@@ -18,7 +18,7 @@ usage() {
   cat <<EOF
 Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native]
 
-Runs tests/measure_time.rs and tests/measure_heap.rs (release build, feature __internals; two binaries,
+Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
 the upstream checkout at PATH, then merges both into .temp/measure/<version>.json. The Python side runs
 in the same place as the Rust side: natively on Linux, in one Linux container (scripts/measure.Dockerfile)
@@ -87,7 +87,7 @@ mkdir -p .temp/measure
 if [ "$threads_native" = true ]; then
   echo "== Rust: thread scaling over the corpus sample (native) ==" >&2
   TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 \
-    cargo test --locked --release --features __internals --test measure_threads -- --nocapture >&2
+    cargo test --locked --release --features __internals,decompress --test measure_threads -- --nocapture >&2
   exit 0
 fi
 
@@ -125,7 +125,7 @@ echo "== Rust: load_html and extract over the corpus (time, then heap) ==" >&2
 # A partial run must not leave the last full run's time files for --check-digests to compare
 rm -f .temp/measure/*-rust-time*.json
 TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 TRAFILATURA_MEASURE_ONLY="$only" \
-  cargo test --locked --release --features __internals --test measure_time --test measure_heap -- --nocapture >&2
+  cargo test --locked --release --features __internals,decompress --test measure_time --test measure_heap -- --nocapture >&2
 
 echo "== Python: upstream load_html and extract ==" >&2
 uv run --frozen --no-dev --directory tools/parity python -m parity.measure \

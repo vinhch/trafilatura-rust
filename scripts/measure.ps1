@@ -30,7 +30,7 @@ function Show-Usage {
     @"
 Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native]
 
-Runs tests/measure_time.rs and tests/measure_heap.rs (release build, feature __internals; two binaries,
+Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
 the upstream checkout at PATH, then merges both into .temp/measure/<version>.json. The Python side runs
 in the same place as the Rust side: natively on Linux, in one Linux container (scripts/measure.Dockerfile)
@@ -86,7 +86,7 @@ if ($ThreadsNative) {
     $env:TRAFILATURA_UPSTREAM = $Upstream
     $env:TRAFILATURA_MEASURE = '1'
     try {
-        cargo test --locked --release --features __internals --test measure_threads -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
+        cargo test --locked --release --features __internals,decompress --test measure_threads -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
         if ($LASTEXITCODE -ne 0) { Fail 'the thread-scaling measurement failed' }
     } finally {
         Remove-Item Env:TRAFILATURA_MEASURE -ErrorAction SilentlyContinue
@@ -120,7 +120,7 @@ $env:TRAFILATURA_UPSTREAM = $Upstream
 $env:TRAFILATURA_MEASURE = '1'
 $env:TRAFILATURA_MEASURE_ONLY = $Only
 try {
-    cargo test --locked --release --features __internals --test measure_time --test measure_heap -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
+    cargo test --locked --release --features __internals,decompress --test measure_time --test measure_heap -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE -ne 0) { Fail 'the Rust measurement failed' }
 } finally {
     Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY -ErrorAction SilentlyContinue
