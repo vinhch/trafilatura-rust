@@ -108,6 +108,11 @@ RULE_CASES = [
     ("doctype-leading-whitespace", " \n<!doctype html><p>a</p>"),
     ("doctype-alone", "<!DOCTYPE html>"),
     ("comment-alone", "<!--c-->"),
+    ("unterminated-comment", "<!--x--"),
+    ("unterminated-comment-after-text", "<p>a<!--x--"),
+    ("doctype-no-name", "<!DOCTYPE>"),
+    ("doctype-no-name-then-p", "<!DOCTYPE><p>a</p>"),
+    ("doctype-no-name-space", "<!DOCTYPE >x"),
     # fromstring shapes
     ("fromstring-full-document", "<html><head><title>t</title></head><body><p>a</p></body></html>"),
     ("fromstring-head-present", "<title>t</title><p>x</p>"),
