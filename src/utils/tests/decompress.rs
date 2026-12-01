@@ -241,6 +241,19 @@ fn brotli_like_text_under_small_cap_is_unchanged() {
     assert_eq!(small, raw);
 }
 
+#[test]
+fn plain_text_reads_as_oversized_brotli() {
+    // Raw text, no brotli framing: its first bytes read as an uncompressed meta-block header, so the
+    // decoder emits past a small cap before it can fail. This is why D-29 leaves brotli out.
+    let mut page = b"Quick read <html><body><p>".to_vec();
+    page.extend(std::iter::repeat_n(b'x', 1200));
+    page.extend_from_slice(b"</p></body></html>");
+    let mut out = Vec::new();
+    let decoder = brotli_decompressor::Decompressor::new(page.as_slice(), 4096);
+    let result = crate::utils::capped(decoder, 1000, &mut out);
+    assert!(matches!(result, Err(CapError::Oversized)));
+}
+
 /// A brotli stream of one uncompressed meta-block holding `literal`, then the empty last
 /// meta-block (RFC 7932, section 9.2). WBITS is 16, so `literal` is at most 65,536 bytes.
 fn brotli_uncompressed(literal: &[u8]) -> Vec<u8> {
