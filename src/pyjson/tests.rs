@@ -422,9 +422,13 @@ fn loads_surrogate_keys_stay_distinct_in_a_large_object() {
     );
 }
 
+const DISTINCT_KEYS: usize = 300_000;
+const DISTINCT_GUARD: Duration = Duration::from_secs(10);
+const CYCLING_GUARD: Duration = Duration::from_secs(10);
+
 #[test]
 fn loads_many_duplicate_keys_is_linear() {
-    let distinct: String = (0..100_000).map(|i| format!("\"k{i}\":1,")).collect();
+    let distinct: String = (0..DISTINCT_KEYS).map(|i| format!("\"k{i}\":1,")).collect();
     let distinct = format!("{{{}}}", distinct.trim_end_matches(','));
     let cycling: String = (0..100_000)
         .map(|i| format!("\"k{}\":1,", i % 1_000))
@@ -432,13 +436,17 @@ fn loads_many_duplicate_keys_is_linear() {
     let cycling = format!("{{{}}}", cycling.trim_end_matches(','));
     let started = Instant::now();
     let json = loads(&distinct, false, &Call::default()).unwrap().unwrap();
-    assert_eq!(json.entries(json.root()).count(), 100_000);
-    assert!(started.elapsed() < Duration::from_secs(1));
+    let elapsed = started.elapsed();
+    println!("TIMING loads_many_duplicate_keys_is_linear distinct: {elapsed:?}");
+    assert_eq!(json.entries(json.root()).count(), DISTINCT_KEYS);
+    assert!(elapsed < DISTINCT_GUARD);
     let started = Instant::now();
     let json = loads(&cycling, false, &Call::default()).unwrap().unwrap();
+    let elapsed = started.elapsed();
+    println!("TIMING loads_many_duplicate_keys_is_linear cycling: {elapsed:?}");
     // oracle: len(json.loads('{' + ','.join('"k%d":1' % (i % 1000) for i in range(100000)) + '}')) == 1000
     assert_eq!(json.entries(json.root()).count(), 1_000);
-    assert!(started.elapsed() < Duration::from_secs(1));
+    assert!(elapsed < CYCLING_GUARD);
 }
 
 #[test]

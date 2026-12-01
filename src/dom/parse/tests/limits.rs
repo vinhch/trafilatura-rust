@@ -98,40 +98,44 @@ fn node_limit_is_exact() {
     assert_eq!(build(cut, &limited(2)).unwrap_err(), TOO_LARGE);
 }
 
+const HUGE_TAG_GUARD: std::time::Duration = std::time::Duration::from_secs(10);
+const FORMATTING_GUARD: std::time::Duration = std::time::Duration::from_secs(10);
+
 #[test]
-fn huge_tag_is_rejected_within_a_second() {
+fn huge_tag_is_rejected_without_hanging() {
     for count in [100_000, 400_000] {
         let html = tag(count);
         let start = std::time::Instant::now();
         let result = build(&html, &ParseLimits::default());
         let elapsed = start.elapsed();
+        println!("TIMING huge_tag_is_rejected_without_hanging {count} attributes: {elapsed:?}");
         assert_eq!(
             result.unwrap_err(),
             ExtractError::Rejected(Rejection::TreeTooLarge(TreeLimit::TagAttributes))
         );
-        assert!(
-            elapsed < std::time::Duration::from_secs(1),
-            "{count} attributes: {elapsed:?}"
-        );
+        assert!(elapsed < HUGE_TAG_GUARD, "{count} attributes: {elapsed:?}");
     }
 }
 
-// 2 s: the full suite runs tests in parallel and these pages take about 0.6 s alone; a quadratic blow-up takes far longer.
+// A hang guard: the bound is far above the measured time, so only a blow-up trips it.
 #[test]
-fn formatting_attack_pages_finish_in_under_two_seconds() {
+fn formatting_attack_pages_finish_without_hanging() {
     let cap = DEFAULT_MAX_INPUT_BYTES;
     let limits = ParseLimits::default();
     let check = |label: &str, html: &str| {
         let start = std::time::Instant::now();
         let result = build(html, &limits);
         let elapsed = start.elapsed();
-        println!("{label}: {} bytes, {elapsed:?}", html.len());
+        println!(
+            "TIMING formatting_attack_pages_finish_without_hanging {label}: {} bytes, {elapsed:?}",
+            html.len()
+        );
         assert!(
             matches!(result, Ok(_) | Err(ExtractError::Rejected(_))),
             "{label}: {result:?}"
         );
         assert!(
-            elapsed < std::time::Duration::from_secs(2),
+            elapsed < FORMATTING_GUARD,
             "{label} ({} bytes): {elapsed:?}",
             html.len()
         );

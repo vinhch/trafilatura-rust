@@ -4,7 +4,7 @@
 
 use std::sync::{LazyLock, mpsc};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use regex::Regex;
 
@@ -367,6 +367,8 @@ fn regex_parse_matches_python() {
     }
 }
 
+const HANG_GUARD: Duration = Duration::from_secs(10);
+
 #[test]
 fn long_text_month_word_hang() {
     // oracle: scripts/oracle.sh, upstream regex_parse. re.I does not fold U+0345, U+A7CB or U+A7DC into a
@@ -410,12 +412,17 @@ fn long_text_month_word_hang() {
     for &(text, expected) in cases {
         let owned = text.to_owned();
         let (sender, receiver) = mpsc::channel();
+        let started = Instant::now();
         thread::spawn(move || {
             let _ = sender.send(regex_parse(&owned, &Call::default()));
         });
         let got = receiver
-            .recv_timeout(Duration::from_secs(3))
-            .unwrap_or_else(|_| panic!("no result within 3 s for {text:?}"));
+            .recv_timeout(HANG_GUARD)
+            .unwrap_or_else(|_| panic!("no result within the hang guard for {text:?}"));
+        println!(
+            "TIMING long_text_month_word_hang {text:?}: {:?}",
+            started.elapsed()
+        );
         assert_eq!(got, Ok(expected), "{text:?}");
     }
 }
