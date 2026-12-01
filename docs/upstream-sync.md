@@ -45,7 +45,9 @@ tab that it is enabled.
    the new archive and directory (`fixtures-<version>.tar.zst`, `.temp/fixtures/<version>`); `git rm`
    the old version's archive in the same change, add the new one, and run `scripts/test.sh`. A
    fixture that changed without a matching upstream change is a parser or port difference: fix it,
-   or record it in `deviations.md`.
+   or record it in `deviations.md`. Regenerate `tests/unit_tests/oracle_fast_cases.rs` beside the
+   fixtures (the command is in its header): `tools/parity/tests/test_oracle_fast_unit.py` fails until
+   the file matches the new pin.
 7. Re-check every `deviations.md` row against the new release: upstream may have fixed what a row
    works around, and the row then goes.
 8. Update `version` and `commit` in `[package.metadata.upstream]` in the same change as the port.

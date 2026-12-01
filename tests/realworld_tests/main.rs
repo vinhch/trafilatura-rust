@@ -254,7 +254,7 @@ fn test_extract() {
 /// made for `xmloutput is False` left out. Upstream's assertions that fail under fast mode
 /// fail the same way for the XML output, so the D-1 values of
 /// `extract_cases` hold here too. Oracle: `scripts/oracle.sh 'from parity.oracle_fast_unit import run_realworld; print(run_realworld("test_extract"))'`,
-/// which lists the failing assert lines per case (`xmloutput` True and False give the same lines).
+/// which lists the failing assert lines per case (`xmloutput` True and False give the same lines); the output is recorded in `tests/unit_tests/oracle_fast_cases.rs`.
 // upstream: realworld_tests.py::test_extract
 #[test]
 fn test_extract_xml() {

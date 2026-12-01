@@ -8,6 +8,15 @@ fn xml_root(output: &str) -> (Tree, NodeId) {
     (tree, root)
 }
 
+/// The recorded fast-mode oracle output of the case `name`.
+fn oracle_value(name: &str) -> &'static str {
+    super::oracle_fast_cases::RUN_CASES
+        .iter()
+        .find(|case| case.name == name)
+        .unwrap_or_else(|| panic!("no recorded oracle case {name}"))
+        .output
+}
+
 /// The element children of `id` named `tag`.
 fn children_named(tree: &Tree, id: NodeId, tag: &str) -> Vec<NodeId> {
     tree.children(id)
@@ -17,7 +26,7 @@ fn children_named(tree: &Tree, id: NodeId, tag: &str) -> Vec<NodeId> {
 
 // upstream: unit_tests.py::test_yoast_faq_block
 // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_yoast_faq_block"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_yoast_faq_block"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_yoast_faq_block() {
     // Yoast FAQ block questions are bold but act as headers and must be kept (issue #471).
@@ -58,7 +67,7 @@ fn test_yoast_faq_block() {
 
 // upstream: unit_tests.py::test_linebreak_before_inline_kept_in_xml
 // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_linebreak_before_inline_kept_in_xml"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_linebreak_before_inline_kept_in_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_linebreak_before_inline_kept_in_xml() {
     // XML/TEI keep a tail-less <lb/> before inline content.
@@ -85,7 +94,7 @@ fn test_nested_element_tail_kept() {
     // Nested lists, formatted paragraphs and dropped src-less images inside an item or a quote keep
     // their structure and tail.
     // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_nested_element_tail_kept"))'
+    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_nested_element_tail_kept"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let cases = [
         (
             "list-in-quote",
@@ -190,11 +199,11 @@ fn test_check_tei_loose_text() {
 // upstream: unit_tests.py::test_extract_div_keeps_inline_link
 // D-1: upstream extracts with fast=False, through its Readability fallback, which keeps the link. The
 // crate's fast mode drops the link and joins the lines, so the asserted values are that fast-mode output.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link"))' -> FAIL (the upstream assertion)
-// fast-mode markdown (the document of the test, include_links=True): 'The garden team measured\nthree plots\nbefore planting ...'
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_markdown"))'
-// fast-mode xml: <p>The garden team measured three plots before planting ...</p>, no ref element
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_xml"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link"))' -> FAIL (the upstream assertion); recorded in `tests/unit_tests/oracle_fast_cases.rs`
+// fast-mode markdown (the document of the test, include_links=True): recorded in `oracle_fast_cases.rs`
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_markdown"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+// fast-mode xml (the same document): recorded in `oracle_fast_cases.rs`
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_extract_div_keeps_inline_link() {
     // Exercise the Readability fallback with default size thresholds and self-created HTML.
@@ -207,13 +216,7 @@ fn test_extract_div_keeps_inline_link() {
     );
     assert_eq!(
         extract(&document, &Kw::new().markdown().links(true)).as_deref(),
-        Some(
-            format!(
-                "The garden team measured\nthree plots\n{}",
-                following.trim_start()
-            )
-            .as_str()
-        )
+        Some(oracle_value("test_extract_div_keeps_inline_link_markdown"))
     );
     let result = extract(&document, &Kw::new().format(ApiFormat::Xml).links(true)).unwrap();
     let (tree, root) = xml_root(&result);
@@ -222,14 +225,18 @@ fn test_extract_div_keeps_inline_link() {
         tree.node(paragraph).text.as_deref(),
         Some(format!("The garden team measured three plots{following}").as_str())
     );
+    assert_eq!(
+        result,
+        oracle_value("test_extract_div_keeps_inline_link_xml")
+    );
 }
 
 // upstream: unit_tests.py::test_lb_only_subtree_stays_one_paragraph
 // D-1: upstream extracts with fast=False, which emits the lb-only subtree as one paragraph. The fast
 // mode extracts nothing from this body, so the asserted output is the empty main.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph"))' -> FAIL (the upstream assertion)
-// fast-mode xml with config=ZERO: <doc fingerprint="...">\n  <main/>\n  <comments/>\n</doc>
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph_xml"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph"))' -> FAIL (the upstream assertion); recorded in `tests/unit_tests/oracle_fast_cases.rs`
+// fast-mode xml with config=ZERO: recorded in `oracle_fast_cases.rs`
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_lb_only_subtree_stays_one_paragraph() {
     let html_str = "<html><body><div class=\"entry-content\">\
@@ -240,6 +247,10 @@ fn test_lb_only_subtree_stays_one_paragraph() {
     assert_eq!(result.matches("<p>").count(), 0);
     assert_eq!(result.matches("<lb/>").count(), 0);
     assert!(result.contains("<main/>"));
+    assert_eq!(
+        result,
+        oracle_value("test_lb_only_subtree_stays_one_paragraph_xml")
+    );
 }
 
 // upstream: unit_tests.py::test_table_processing
@@ -376,7 +387,7 @@ fn test_table_processing() {
 
 // upstream: unit_tests.py::test_xml_table_preserves_empty_cells
 // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_xml_table_preserves_empty_cells"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_xml_table_preserves_empty_cells"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_xml_table_preserves_empty_cells() {
     // XML cleanup keeps blank cells so the following values stay in their columns.
@@ -460,7 +471,7 @@ fn test_table_cell_escaping_stays_out_of_xml() {
 
 // upstream: unit_tests.py::test_short_document_fallback_preserves_image
 // D-1: upstream extracts with fast=False in its first and its loops; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_short_document_fallback_preserves_image"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_short_document_fallback_preserves_image"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_short_document_fallback_preserves_image() {
     // A text-only fallback must not erase a requested image when it recovers no text.
@@ -542,7 +553,7 @@ fn test_short_document_fallback_preserves_image() {
 
 // upstream: unit_tests.py::test_longer_fallback_can_replace_requested_image
 // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_longer_fallback_can_replace_requested_image"))'
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_longer_fallback_can_replace_requested_image"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_longer_fallback_can_replace_requested_image() {
     // A real content recovery still wins even when its source cannot preserve an image.
@@ -568,7 +579,7 @@ fn test_recall_escalation_captured_comment_list() {
     // A captured ol/ul comment list must not come back in the body through the recall escalation
     // (#881). Upstream runs both fast=False and fast=True; the crate has the fast mode only (D-1), so
     // both cases assert the fast-mode output.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_recall_escalation_captured_comment_list"))'
+    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_recall_escalation_captured_comment_list"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let intro: String = (0..5)
         .map(|i| {
             format!(
@@ -604,7 +615,7 @@ fn test_table_nested_in_cell_pipeline() {
     // End-to-end: nested table is extracted as a separate table by the main walk, not inlined, so
     // there is no duplication.
     // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_table_nested_in_cell_pipeline"))'
+    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_table_nested_in_cell_pipeline"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let outer_text = "This is the outer row with plenty of text to survive readability. ".repeat(2);
     let inner_text = "Inner nested table cell with sufficient content for extraction. ".repeat(2);
     let doc = format!(
@@ -625,7 +636,7 @@ fn test_table_nested_in_cell_pipeline() {
 fn test_list_item_attr_whitelist() {
     // Nested elements in a list item keep meaningful attrs only (no stray class/width leak).
     // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_list_item_attr_whitelist"))'
+    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_list_item_attr_whitelist"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let body = "<ul><li>x <img src=\"p.jpg\" class=\"c\" width=\"9\" alt=\"a\"/> <a href=\"http://x.io\" class=\"q\">lnk</a> y</li></ul>";
     let out = extract_doc(
         body,
@@ -731,7 +742,7 @@ fn test_list_processing() {
 fn test_nested_list_first_item_not_duplicated() {
     // The first item of a nested list must not come back as an extra item of the parent list.
     // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_nested_list_first_item_not_duplicated"))'
+    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_nested_list_first_item_not_duplicated"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let three_levels =
         "<ul><li>a<ul><li>b<ul><li>c</li></ul></li><li>b2</li></ul></li><li>d</li></ul>";
     assert_eq!(
@@ -755,7 +766,7 @@ fn test_nested_list_first_item_not_duplicated() {
 #[test]
 fn test_code_blocks() {
     // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_code_blocks"))'
+    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_code_blocks"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let xml = Kw::zero().format(ApiFormat::Xml);
     let highlightjs = "<div class=\"s-prose js-post-body\" itemprop=\"text\">\n\
         <p>Code:</p>\n\

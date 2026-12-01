@@ -71,6 +71,8 @@ mod htmlprocessing;
 mod markdown_math;
 mod metadata_links_tei;
 mod options_discard;
+#[allow(dead_code)]
+mod oracle_fast_cases;
 mod serializer;
 mod tables;
 mod xml_output;
