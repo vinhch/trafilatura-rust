@@ -239,6 +239,9 @@ pub(super) const IDIOSYNCRASIES_CASES: &[(&str, Option<&str>)] = &[
     ("date 02.09.2017\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}01.09.2017", Some("2017-09-02")),
     ("date 02.09.2017\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}01.09.2017", Some("2017-09-02")),
     ("date 02.09.2017\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}\u{FC}01.09.2017", Some("2017-09-02")),
+    ("g\u{FC}ncellenme         tarihi         :         01.09.2017", Some("2017-09-01")),
+    ("x 1.1.11.12.2017         tarihinde         g\u{FC}ncellendi y", Some("2017-12-11")),
+    ("x 2017.1.12.12.2017         tarihinde         g\u{FC}ncellendi y", Some("2017-12-12")),
 ];
 
 /// A text, whether its pattern is JSON_PUBLISHED (else JSON_MODIFIED), then `pattern_search(text, pattern, options)`.

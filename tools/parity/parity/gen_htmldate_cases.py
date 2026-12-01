@@ -734,6 +734,11 @@ IDIOSYNCRASIES_INPUTS = [
     "date 02.09.2017" + "ü" * 44 + "01.09.2017",
     "date 02.09.2017" + "ü" * 45 + "01.09.2017",
     "date 02.09.2017" + "ü" * 46 + "01.09.2017",
+    # the measured reach: a cue 45 code points before its core, and matches that end 46 code points after the core
+    # the probe finds
+    "güncellenme" + " " * 9 + "tarihi" + " " * 9 + ":" + " " * 9 + "01.09.2017",
+    "x 1.1.11.12.2017" + " " * 9 + "tarihinde" + " " * 9 + "güncellendi y",
+    "x 2017.1.12.12.2017" + " " * 9 + "tarihinde" + " " * 9 + "güncellendi y",
 ]
 
 PATTERN_SEARCH_INPUTS = [
