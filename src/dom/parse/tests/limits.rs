@@ -98,6 +98,9 @@ fn node_limit_is_exact() {
     assert_eq!(build(cut, &limited(2)).unwrap_err(), TOO_LARGE);
 }
 
+// Hang guard, 10 s: `huge_tag` and the 14 x 14 entries pages do work the 1,000-attribute cap bounds (D-5), so
+// this catches a hang only (CI: under 1 ms for `huge_tag`, 0.3 s at most for the entries pages); a slowdown is
+// `bench.yml`'s to find.
 const HUGE_TAG_GUARD: std::time::Duration = std::time::Duration::from_secs(10);
 const FORMATTING_GUARD: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -117,7 +120,10 @@ fn huge_tag_is_rejected_without_hanging() {
     }
 }
 
-// A hang guard: the bound is far above the measured time, so only a blow-up trips it.
+// Hang guard, 10 s, 10 times the slowest CI time (0.89 s, windows). The cap-filling pages catch a per-token
+// cost that grows with the input: a scan of every node per push took 54 s on the first cap page, 0.3 s
+// unmutated. The shuffled-names page, the 14 x 14 entries pages and `huge_tag` catch a hang only, since the
+// 1,000-attribute cap bounds their work (D-5); slowdowns belong to `bench.yml`.
 #[test]
 fn formatting_attack_pages_finish_without_hanging() {
     let cap = DEFAULT_MAX_INPUT_BYTES;

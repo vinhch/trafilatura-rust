@@ -367,6 +367,7 @@ fn regex_parse_matches_python() {
     }
 }
 
+// Hang guard, 10 s: each case takes a few milliseconds in CI (6 ms at most), so only a hang trips it.
 const HANG_GUARD: Duration = Duration::from_secs(10);
 
 #[test]
