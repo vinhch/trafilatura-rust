@@ -551,7 +551,7 @@ pub(crate) fn idiosyncrasies_search(
         }
     }
     // the cap was hit on a date-dense document: search the whole text; below the cap the iterator is
-    // exhausted and another `next()` would rescan the text from the start
+    // exhausted and another `next()` would scan the tail again
     if !probed_hit && visited == MAX_CORES && core_matches.next().is_some() {
         found = texts.captures(htmlstring);
     }

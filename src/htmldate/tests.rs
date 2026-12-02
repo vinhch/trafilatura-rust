@@ -506,19 +506,24 @@ fn idiosyncrasies_core_cap() {
 
 #[test]
 fn idiosyncrasies_search_cap_boundary() {
-    // the 1,000-core cap: the unbounded search runs only when a core follows the 1,000th
+    // the 1,000-core cap: a core after the 1,000th makes the search unbounded, so a cue beyond the probed
+    // windows is found only then
     let core = "01.09.2017 ";
     let search = |text: &str| idiosyncrasies_search(text, &search_options(), &Call::default());
     let some = |date: &str| Ok(Some(date.to_owned()));
     assert_eq!(search(&core.repeat(999)), Ok(None));
     assert_eq!(search(&core.repeat(1000)), Ok(None));
     assert_eq!(search(&core.repeat(1001)), Ok(None));
+    // the gap puts the cue outside the window of the last core before it
+    let gap = " ".repeat(100);
+    // the cue's core is the 1,000th: the window probe finds it
     assert_eq!(
-        search(&format!("{}date: 02.09.2017", core.repeat(999))),
+        search(&format!("{}{gap}date: 02.09.2017", core.repeat(999))),
         some("2017-09-02")
     );
+    // the cue's core is the 1,001st: only the whole-text search finds it
     assert_eq!(
-        search(&format!("{}date: 02.09.2017", core.repeat(1000))),
+        search(&format!("{}{gap}date: 02.09.2017", core.repeat(1000))),
         some("2017-09-02")
     );
     assert_eq!(
