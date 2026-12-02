@@ -23,6 +23,7 @@ $TableRows = 15
 function Fail {
     param([Parameter(Mandatory = $true)][string]$Message)
     $Host.UI.WriteErrorLine("$ScriptName`: $Message")
+    Remove-Item Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
     exit 1
 }
 
@@ -148,7 +149,9 @@ if ($UseDocker -or $Callgrind -or $Dhat -or $Arena -or -not $IsLinux) {
         -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
         -w /work $DockerImage `
         scripts/measure.sh @ModeArgs @OnlyArgs
-    exit $LASTEXITCODE
+    $ContainerExit = $LASTEXITCODE
+    Remove-Item Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
+    exit $ContainerExit
 }
 
 if ($Optin) {
@@ -161,7 +164,7 @@ if ($Optin) {
         cargo test --locked --release --features __internals,decompress --test measure_heap -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
         if ($LASTEXITCODE -ne 0) { Fail 'the opt-in run of measure_heap failed' }
     } finally {
-        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY, Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
     }
     exit 0
 }
