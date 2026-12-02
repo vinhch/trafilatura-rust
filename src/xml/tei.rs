@@ -306,17 +306,16 @@ pub fn check_tei(
     // detached subtree, which changes no output
     for elem in union_below(tree, &bodies, &[], call)? {
         tick(&mut visited, call)?;
-        let kind = tree.tag(elem).map(|tag| {
-            (
-                TEI_VALID_TAGS.contains(&tag),
-                TEI_REMOVE_TAIL.contains(&tag),
-                tag == "div",
-            )
-        });
-        let Some((true, remove_tail, is_div)) = kind else {
+        let tag = tree.tag(elem);
+        let (is_valid, remove_tail, is_div) = (
+            TEI_VALID_TAGS.contains(&tag),
+            TEI_REMOVE_TAIL.contains(&tag),
+            tag == "div",
+        );
+        if !is_valid {
             merge_with_parent(tree, elem, false, call)?;
             continue;
-        };
+        }
         if remove_tail {
             handle_unwanted_tails(tree, elem);
         } else if is_div {
@@ -341,11 +340,11 @@ pub(super) fn text_bodies(
     let mut bodies = Vec::new();
     for node in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
-        let selected = tree.tag(node) == Some("body")
+        let selected = tree.tag(node) == "body"
             && tree
                 .node(node)
                 .parent()
-                .is_some_and(|text| tree.tag(text) == Some("text") && tree.is_ancestor(root, text));
+                .is_some_and(|text| tree.tag(text) == "text" && tree.is_ancestor(root, text));
         if selected {
             bodies.push(node);
         }
@@ -368,7 +367,7 @@ pub(super) fn div_line_breaks(
         if tree
             .node(lb)
             .parent()
-            .is_some_and(|parent| tree.tag(parent) == Some("div"))
+            .is_some_and(|parent| tree.tag(parent) == "div")
         {
             found.push(lb);
         }
@@ -391,7 +390,7 @@ pub(super) fn union_below(
     for &body in bodies {
         for node in tree.iterdescendants(body, &[]) {
             tick(&mut visited, call)?;
-            if tags.is_empty() || tree.tag(node).is_some_and(|tag| tags.contains(&tag)) {
+            if tags.is_empty() || tags.contains(&tree.tag(node)) {
                 found.push(node);
             }
         }
@@ -420,7 +419,7 @@ fn convert_head(tree: &mut Tree, head: NodeId, call: &Call<'_>) -> Result<(), Ex
         tree.remove(head);
         elem = new_elem;
     }
-    if tree.tag(parent) == Some("p") {
+    if tree.tag(parent) == "p" {
         move_element_one_level_up(tree, elem, call)?;
     }
     Ok(())
@@ -455,7 +454,7 @@ fn handle_text_content_of_div_nodes(tree: &mut Tree, element: NodeId) {
         .map(str::to_owned)
     {
         match tree.first_child(element) {
-            Some(first) if tree.tag(first) == Some("p") => {
+            Some(first) if tree.tag(first) == "p" => {
                 let joined = format!(
                     "{text} {}",
                     tree.node(first).text.as_deref().unwrap_or_default()
@@ -476,7 +475,7 @@ fn handle_text_content_of_div_nodes(tree: &mut Tree, element: NodeId) {
         .map(str::to_owned)
     {
         match tree.last_child(element) {
-            Some(last) if tree.tag(last) == Some("p") => {
+            Some(last) if tree.tag(last) == "p" => {
                 let joined = format!(
                     "{} {tail}",
                     tree.node(last).text.as_deref().unwrap_or_default()
@@ -519,7 +518,7 @@ fn tei_handle_complex_head(
     let mut visited = 0;
     for child in children {
         tick(&mut visited, call)?;
-        if tree.tag(child) != Some("p") {
+        if tree.tag(child) != "p" {
             tree.append(new_element, child);
             continue;
         }
@@ -573,8 +572,8 @@ pub fn wrap_unwanted_siblings_of_div(
         tick(&mut visited, call)?;
         sibling = tree.node(current).next_sibling();
         match tree.tag(current) {
-            Some("div") => break,
-            Some(tag) if TEI_DIV_SIBLINGS.contains(&tag) => {
+            "div" => break,
+            tag if TEI_DIV_SIBLINGS.contains(&tag) => {
                 if let Some(run) = runs.last_mut() {
                     run.push(current);
                 }
@@ -667,7 +666,7 @@ pub fn handle_unwanted_tails(tree: &mut Tree, element: NodeId) {
     let Some(tail) = stripped.filter(|tail| !tail.is_empty()) else {
         return;
     };
-    if tree.tag(element) == Some("p") {
+    if tree.tag(element) == "p" {
         let text = truthy(tree.node(element).text.as_deref()).map(str::to_owned);
         tree.node_mut(element).text = Some(match text {
             Some(text) => format!("{text} {tail}"),

@@ -79,7 +79,7 @@ pub(crate) fn elem_text(tree: &Tree, element: NodeId) -> String {
 // upstream: main_extractor.py::_wraps_inline
 fn wraps_inline(tree: &Tree, element: NodeId) -> bool {
     tree.child_count(element) > 0
-        && (tree.tag(element) == Some("ref")
+        && (tree.tag(element) == "ref"
             || tree
                 .children(element)
                 .any(|child| in_tags(tree, child, INLINE_CARRIED)))
@@ -87,7 +87,7 @@ fn wraps_inline(tree: &Tree, element: NodeId) -> bool {
 
 /// Whether `element` is named one of `tags`.
 fn in_tags(tree: &Tree, element: NodeId, tags: &[&str]) -> bool {
-    tree.tag(element).is_some_and(|tag| tags.contains(&tag))
+    tags.contains(&tree.tag(element))
 }
 
 /// `" ".join(filter(None, (first, second)))`: the non-empty pieces joined by a space.
@@ -206,7 +206,7 @@ fn define_newelem(
         let mut visited = 0usize;
         for sub in subs {
             tick(&mut visited, call)?;
-            if in_tags(tree, sub, INLINE_CARRIED) || tree.tag(sub) == Some("lb") {
+            if in_tags(tree, sub, INLINE_CARRIED) || tree.tag(sub) == "lb" {
                 define_newelem(tree, Some(sub), child, true, call)?;
                 // mark only the carried subtree done; non-carried siblings (e.g. a nested `p`)
                 // stay processable
@@ -231,13 +231,13 @@ pub fn process_nested_elements(
     while let Some(subelem) = walk.next(tree) {
         tick(&mut visited, ctx.call)?;
         let tag = tree.tag(subelem);
-        if tag == Some("list") {
+        if tag == "list" {
             let processed = handle_lists(tree, subelem, ctx)?;
             append_block(tree, new_child_elem, processed, subelem);
-        } else if tag == Some("p") && tree.child_count(subelem) > 0 {
+        } else if tag == "p" && tree.child_count(subelem) > 0 {
             let processed = handle_paragraphs(tree, subelem, QUOTE_TAGS, ctx)?;
             append_block(tree, new_child_elem, processed, subelem);
-        } else if tag == Some("graphic") {
+        } else if tag == "graphic" {
             let processed = handle_image(tree, subelem, Some(&ctx.options))?;
             append_block(tree, new_child_elem, processed, subelem);
         } else if in_tags(tree, subelem, INLINE_CARRIED) {
@@ -280,7 +280,7 @@ fn append_block(tree: &mut Tree, parent: NodeId, processed: Option<NodeId>, sour
     }
     .unwrap_or_default();
     // a dropped block still separates the text around it, a dropped image does not
-    let separate = tree.tag(source) != Some("graphic")
+    let separate = tree.tag(source) != "graphic"
         && (!before.is_empty() || last.is_some())
         && !before.chars().next_back().is_some_and(pystr::is_space)
         && !tail.chars().next().is_some_and(pystr::is_space);
@@ -316,7 +316,7 @@ pub fn handle_lists(
         tick(&mut visited, ctx.call)?;
         // items of a nested list are processed by the recursive call and renamed "done",
         // but the walk fetches the first of them before that happens: skip it here
-        if tree.tag(child) == Some("done") {
+        if tree.tag(child) == "done" {
             continue;
         }
         let new_child_elem = tree.new_element("item");
@@ -362,7 +362,7 @@ pub fn handle_lists(
 // upstream: main_extractor.py::is_code_block_element
 fn is_code_block_element(tree: &Tree, element: NodeId) -> bool {
     // pip
-    if has_content(tree.get(element, "lang")) || tree.tag(element) == Some("code") {
+    if has_content(tree.get(element, "lang")) || tree.tag(element) == "code" {
         return true;
     }
     // GitHub
@@ -377,7 +377,7 @@ fn is_code_block_element(tree: &Tree, element: NodeId) -> bool {
     let is_blank = |text: Option<&str>| pystr::strip(text.unwrap_or("")).is_empty();
     let code = tree
         .children(element)
-        .find(|&child| tree.tag(child) == Some("code"));
+        .find(|&child| tree.tag(child) == "code");
     code.is_some_and(|code| {
         tree.child_count(element) == 1
             && is_blank(tree.node(element).text.as_deref())
@@ -428,7 +428,7 @@ pub fn handle_other_elements(
     potential_tags: &[&str],
     ctx: &Ctx<'_>,
 ) -> Result<Option<NodeId>, ExtractError> {
-    let is_div = tree.tag(element) == Some("div");
+    let is_div = tree.tag(element) == "div";
     // handle w3schools code
     if is_div
         && tree
@@ -468,16 +468,15 @@ pub fn handle_paragraphs(
     let processed_element = tree.new_element_like(element);
     // unexpected children, foreign ones included: keep their text in place
     tree.strip_tags_where(element, |tree, node| {
-        !tree
-            .tag(node)
-            .is_some_and(|tag| tag == "done" || potential_tags.contains(&tag))
+        let tag = tree.tag(node);
+        !(tag == "done" || potential_tags.contains(&tag))
     });
     let mut walk = LiveIter::new(tree, element, &[]);
     let mut visited = 0usize;
     while let Some(child) = walk.next(tree) {
         tick(&mut visited, ctx.call)?;
         if let Some(processed_child) = handle_textnode(tree, child, ctx, false, true) {
-            if tree.tag(processed_child) == Some("p") {
+            if tree.tag(processed_child) == "p" {
                 let text = join_nonempty(
                     tree.node(processed_element).text.as_deref(),
                     tree.node(processed_child).text.as_deref(),
@@ -504,7 +503,7 @@ pub fn handle_paragraphs(
                 for &item in &items {
                     tick(&mut visited, ctx.call)?;
                     let node = tree.node(item);
-                    if tree.tag(item) == Some("lb") && has_content(node.tail.as_deref()) {
+                    if tree.tag(item) == "lb" && has_content(node.tail.as_deref()) {
                         let tail = node
                             .tail
                             .as_deref()
@@ -531,7 +530,7 @@ pub fn handle_paragraphs(
             node.text = text;
             node.tail = tail;
 
-            if tree.tag(processed_child) == Some("graphic")
+            if tree.tag(processed_child) == "graphic"
                 && let Some(image) = handle_image(tree, processed_child, Some(&ctx.options))?
             {
                 newsub = image;
@@ -541,7 +540,7 @@ pub fn handle_paragraphs(
         tree.set_name(child, "done");
     }
     if let Some(last) = tree.last_child(processed_element) {
-        if tree.tag(last) == Some("lb") && tree.node(last).tail.is_none() {
+        if tree.tag(last) == "lb" && tree.node(last).tail.is_none() {
             delete_element(tree, last, true);
         }
         return Ok(Some(processed_element));
@@ -597,15 +596,15 @@ pub fn handle_textelem(
     potential_tags: &[&str],
     ctx: &Ctx<'_>,
 ) -> Result<Option<NodeId>, ExtractError> {
-    if tree.tag(element) == Some("list") {
+    if tree.tag(element) == "list" {
         handle_lists(tree, element, ctx)
     } else if in_tags(tree, element, CODES_QUOTES) {
         handle_quotes(tree, element, ctx)
-    } else if tree.tag(element) == Some("head") {
+    } else if tree.tag(element) == "head" {
         handle_titles(tree, element, ctx)
-    } else if tree.tag(element) == Some("p") {
+    } else if tree.tag(element) == "p" {
         handle_paragraphs(tree, element, potential_tags, ctx)
-    } else if tree.tag(element) == Some("lb") {
+    } else if tree.tag(element) == "lb" {
         if !text_chars_test(tree.node(element).tail.as_deref()) {
             return Ok(None);
         }
@@ -617,9 +616,9 @@ pub fn handle_textelem(
         Ok(Some(new_element))
     } else if in_tags(tree, element, INLINE_CONSUMING) {
         Ok(handle_formatting(tree, element, ctx))
-    } else if tree.tag(element) == Some("table") && potential_tags.contains(&"table") {
+    } else if tree.tag(element) == "table" && potential_tags.contains(&"table") {
         handle_table(tree, element, potential_tags, ctx)
-    } else if tree.tag(element) == Some("graphic") && potential_tags.contains(&"graphic") {
+    } else if tree.tag(element) == "graphic" && potential_tags.contains(&"graphic") {
         handle_image(tree, element, Some(&ctx.options))
     } else {
         handle_other_elements(tree, element, potential_tags, ctx)

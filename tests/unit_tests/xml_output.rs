@@ -20,7 +20,7 @@ fn oracle_value(name: &str) -> &'static str {
 /// The element children of `id` named `tag`.
 fn children_named(tree: &Tree, id: NodeId, tag: &str) -> Vec<NodeId> {
     tree.children(id)
-        .filter(|&child| tree.tag(child) == Some(tag))
+        .filter(|&child| tree.tag(child) == tag)
         .collect()
 }
 

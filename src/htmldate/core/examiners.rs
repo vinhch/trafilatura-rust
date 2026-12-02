@@ -212,7 +212,7 @@ fn tagged_descendants(
     let mut visited = 0;
     for id in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
-        if tree.tag(id).is_some_and(|name| tags.contains(&name)) {
+        if tags.contains(&tree.tag(id)) {
             found.push(id);
         }
     }
@@ -234,9 +234,8 @@ pub(crate) fn date_candidates(
     for id in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
         let tag = tree.tag(id);
-        let always = tag.is_some_and(|name| ALWAYS_TAGS.contains(&name));
-        let in_scope =
-            extensive_search || always || tag.is_some_and(|name| FAST_TAGS.contains(&name));
+        let always = ALWAYS_TAGS.contains(&tag);
+        let in_scope = extensive_search || always || FAST_TAGS.contains(&tag);
         if in_scope && (always || is_date_candidate(tree, id)) {
             found.push(id);
         }
@@ -310,7 +309,7 @@ pub(crate) fn examine_header(
     let mut visited = 0;
     for elem in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
-        if tree.tag(elem) != Some("meta") {
+        if tree.tag(elem) != "meta" {
             continue;
         }
         if tree.get(elem, "content").is_none() && tree.get(elem, "datetime").is_none() {

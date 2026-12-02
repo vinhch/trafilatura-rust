@@ -41,18 +41,17 @@ fn find(tree: &Tree, root: NodeId, tag: &str) -> Option<NodeId> {
 
 /// The child of `id` named `tag`.
 fn child_named(tree: &Tree, id: NodeId, tag: &str) -> Option<NodeId> {
-    tree.children(id)
-        .find(|&child| tree.tag(child) == Some(tag))
+    tree.children(id).find(|&child| tree.tag(child) == tag)
 }
 
 /// The tags of `ids`, in order.
 fn tags(tree: &Tree, ids: impl Iterator<Item = NodeId>) -> Vec<&str> {
-    ids.filter_map(|id| tree.tag(id)).collect()
+    ids.map(|id| tree.tag(id)).collect()
 }
 
 /// The `(tag, text)` pairs of `ids`.
 fn tag_text(tree: &Tree, ids: impl Iterator<Item = NodeId>) -> Vec<(&str, Option<&str>)> {
-    ids.filter_map(|id| Some((tree.tag(id)?, tree.node(id).text.as_deref())))
+    ids.map(|id| (tree.tag(id), tree.node(id).text.as_deref()))
         .collect()
 }
 
@@ -61,9 +60,9 @@ fn tag_text_tail(
     tree: &Tree,
     ids: impl Iterator<Item = NodeId>,
 ) -> Vec<(&str, Option<&str>, Option<&str>)> {
-    ids.filter_map(|id| {
+    ids.map(|id| {
         let node = tree.node(id);
-        Some((tree.tag(id)?, node.text.as_deref(), node.tail.as_deref()))
+        (tree.tag(id), node.text.as_deref(), node.tail.as_deref())
     })
     .collect()
 }
@@ -598,7 +597,7 @@ fn test_ab_with_p_parent_resolved() {
 
     let tree = check("<body><p>text1<head>text2</head></p></body>");
     let ab = find(&tree, tree.root(), "ab").unwrap();
-    assert_eq!(tree.tag(tree.node(ab).parent().unwrap()), Some("body"));
+    assert_eq!(tree.tag(tree.node(ab).parent().unwrap()), "body");
     assert_eq!(tree.node(ab).text.as_deref(), Some("text2"));
 
     let tree = check("<TEI><text><body><p><head>text1</head></p>text2</body></text></TEI>");
@@ -789,7 +788,7 @@ fn stripped_tails<'t>(
         .map(|id| {
             let node = tree.node(id);
             (
-                tree.tag(id).unwrap(),
+                tree.tag(id),
                 node.text.as_deref(),
                 node.tail.as_deref().map(str::trim),
             )

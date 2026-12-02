@@ -72,7 +72,7 @@ pub fn prune_unwanted_sections(
     if favor_precision {
         let mut visited = 0usize;
         while let Some(last) = tree.last_child(root)
-            && tree.tag(last) == Some("head")
+            && tree.tag(last) == "head"
         {
             tick(&mut visited, call)?;
             delete_element(tree, last, false);
@@ -137,9 +137,9 @@ pub fn recover_wild_text(
     // `.//code|.//p|.//quote|.//table|.//div[contains(@class, 'w3-code')]`, plus
     // `|.//div|.//lb|.//list` in recall: one walk in document order
     let subelems = select::descendants(tree, root, call, |tree, node| match tree.tag(node) {
-        Some("code" | "p" | "quote" | "table") => true,
-        Some("div") => recall || select::attr(tree, node, "class").contains("w3-code"),
-        Some("lb" | "list") => recall,
+        "code" | "p" | "quote" | "table" => true,
+        "div" => recall || select::attr(tree, node, "class").contains("w3-code"),
+        "lb" | "list" => recall,
         _ => false,
     })?;
     // dedup against the snapshot taken before this pass: exact match, or a length-gated
@@ -307,11 +307,11 @@ pub(super) fn extract_body(
         for &subelem in &subelems {
             tick(&mut visited, call)?;
             let tag = tree.tag(subelem);
-            only_lb &= tag == Some("lb");
-            only_inline &= tag.is_some_and(|tag| tag == "lb" || INLINE_FORMATTABLE.contains(&tag));
+            only_lb &= tag == "lb";
+            only_inline &= tag == "lb" || INLINE_FORMATTABLE.contains(&tag);
         }
         let single_run = only_lb
-            || (tree.tag(subtree) == Some("div") && potential_tags.contains(&"div") && only_inline);
+            || (tree.tag(subtree) == "div" && potential_tags.contains(&"div") && only_inline);
         if single_run {
             subelems = vec![subtree];
         }
@@ -364,7 +364,7 @@ pub(super) fn extract_body(
         // exit once there is real content, not just a lone image
         let content = tree
             .children(result_body)
-            .filter(|&child| tree.tag(child) != Some("graphic"))
+            .filter(|&child| tree.tag(child) != "graphic")
             .take(2)
             .count();
         if content > 1 {
@@ -411,7 +411,7 @@ pub fn extract_content(
         debug_assert_eq!(order.len(), twins.len());
         for (&elem, &twin) in order.iter().zip(&twins) {
             tick(&mut visited, call)?;
-            if tree.tag(elem) == Some("done") {
+            if tree.tag(elem) == "done" {
                 consumed.insert(twin);
             }
         }

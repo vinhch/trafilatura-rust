@@ -201,11 +201,8 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
             call.check()?;
         }
         let node = tree.node(elem);
-        let parent_tag = node
-            .parent()
-            .and_then(|parent| tree.tag(parent))
-            .unwrap_or("");
-        let tag = tree.tag(elem).unwrap_or("");
+        let parent_tag = node.parent().map_or("", |parent| tree.tag(parent));
+        let tag = tree.tag(elem);
         // preserve space if the element or its parent is a specific tag
         let preserve_space =
             SPACING_PROTECTED.contains(&tag) || SPACING_PROTECTED.contains(&parent_tag);

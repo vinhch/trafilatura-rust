@@ -12,7 +12,6 @@ use crate::utils::{sanitize, text_chars_test};
 use super::{
     collapse_emphasis, consumes_inline_children, escape_and_convert_math_tree, has_text,
     heading_prefix, image_markup, merge_adjacent_hi, replace_text, strip_block_whitespace,
-    tag_name,
 };
 
 use super::markdown::escape_cell;
@@ -128,7 +127,7 @@ fn preceding_items(tree: &Tree, id: NodeId) -> usize {
     std::iter::successors(tree.node(id).prev_sibling(), |&sibling| {
         tree.node(sibling).prev_sibling()
     })
-    .filter(|&sibling| tree.tag(sibling) == Some("item"))
+    .filter(|&sibling| tree.tag(sibling) == "item")
     .count()
 }
 
@@ -144,19 +143,19 @@ struct ItemCounts {
 /// `item`, one followed by another `item`.
 // upstream: xml.py::_closes_container
 pub(crate) fn closes_container(tree: &Tree, element: NodeId, tag: &str) -> bool {
-    if tree.tag(element) == Some(tag) {
+    if tree.tag(element) == tag {
         return tree.first_child(element).is_none();
     }
     tree.node(element)
         .next_sibling()
-        .is_none_or(|next| tag == "item" && tree.tag(next) == Some("item"))
+        .is_none_or(|next| tag == "item" && tree.tag(next) == "item")
 }
 
 /// Whether nothing in the enclosing `item` renders before the element.
 // upstream: xml.py::_opens_item
 pub(crate) fn opens_item(tree: &Tree, element: NodeId) -> bool {
     let mut current = element;
-    while tree.tag(current) != Some("item") {
+    while tree.tag(current) != "item" {
         let node = tree.node(current);
         let Some(parent) = node.parent() else {
             return false;
@@ -183,7 +182,7 @@ pub(crate) fn item_needs_marker(
     }
     for child in tree.children(item) {
         tick(visited, call)?;
-        if tree.tag(child) == Some("list") {
+        if tree.tag(child) == "list" {
             return Ok(false);
         }
         // `itertext` leaves out the tail of the child, which belongs to the item's content
@@ -221,7 +220,7 @@ fn append_tail(
     let parent = tree.node(element).parent();
     let stripped = strip(tail);
     if include_formatting
-        && tag == Some("list")
+        && tag == "list"
         && in_item
         && !in_cell
         && !stripped.is_empty()
@@ -234,24 +233,24 @@ fn append_tail(
         out.push(&format!("\u{2424}\n{}{stripped}", " ".repeat(indent)));
         return;
     }
-    if in_cell || in_item || tag == Some("list") {
+    if in_cell || in_item || tag == "list" {
         let mut core = stripped.to_owned();
         // keep the source separators, block elements lost theirs during extraction
-        let in_formattable = tag.is_some_and(|name| INLINE_FORMATTABLE.contains(&name));
+        let in_formattable = INLINE_FORMATTABLE.contains(&tag);
         if !core.is_empty() && (tail.chars().next().is_some_and(is_space) || !in_formattable) {
             core.insert(0, ' ');
         }
-        let next_is_inline = tree.node(element).next_sibling().is_some_and(|next| {
-            tree.tag(next)
-                .is_some_and(|name| INLINE_CARRIED.contains(&name))
-        });
+        let next_is_inline = tree
+            .node(element)
+            .next_sibling()
+            .is_some_and(|next| INLINE_CARRIED.contains(&tree.tag(next)));
         if tail.chars().next_back().is_some_and(is_space) && next_is_inline {
             core.push(' ');
         }
         out.append_spaced(&escape_cell(&core, in_cell));
         return;
     }
-    if tag.is_some_and(|name| NEWLINE_ELEMS.contains(&name)) {
+    if NEWLINE_ELEMS.contains(&tag) {
         // block elements already end on their own line, so source HTML indentation in the tail is
         // noise
         out.push(lstrip(tail));
@@ -273,24 +272,24 @@ fn open_element(
     in_item: bool,
     items_before: usize,
 ) -> Result<(bool, bool), ExtractError> {
-    let tag = tag_name(tree, element);
-    let tag = tag.as_deref();
+    let name = tree.node(element).name.clone();
+    let tag: &str = &name;
     let State { out, visited } = state;
-    if tag == Some("cell") && tree.node(element).prev_sibling().is_none() {
+    if tag == "cell" && tree.node(element).prev_sibling().is_none() {
         out.push("| ");
     }
 
-    let is_block = tag.is_some_and(|name| NEWLINE_ELEMS.contains(&name));
+    let is_block = NEWLINE_ELEMS.contains(&tag);
     if is_block && !in_cell && !in_item && !out.ends_with_separator() {
         // a block element starts on its own line, not mashed onto preceding loose text
         out.push("\n");
-    } else if matches!(tag, Some("head" | "p" | "quote" | "table"))
+    } else if matches!(tag, "head" | "p" | "quote" | "table")
         && !is_all_space(out.last_char())
         && !out.ends_with_separator()
         && (has_text(tree, element)
             || tree
                 .first_child(element)
-                .is_none_or(|first| tree.tag(first) != Some("lb")))
+                .is_none_or(|first| tree.tag(first) != "lb"))
     {
         // flattened into an item or a cell, it still needs a separator
         out.push(" ");
@@ -299,7 +298,7 @@ fn open_element(
     let consumes_children = consumes_inline_children(tree, element);
     let renders_inline = has_text(tree, element) || consumes_children;
 
-    if tag == Some("item") && !in_cell && item_needs_marker(tree, element, walk.call, visited)? {
+    if tag == "item" && !in_cell && item_needs_marker(tree, element, walk.call, visited)? {
         out.push(&list_marker(
             tree,
             element,
@@ -310,7 +309,7 @@ fn open_element(
 
     // whitespace-only item text would split the marker from the content
     if renders_inline
-        && (tag != Some("item")
+        && (tag != "item"
             || consumes_children
             || text_chars_test(tree.node(element).text.as_deref()))
     {
@@ -324,7 +323,7 @@ fn open_element(
         )?;
         out.push(&escape_cell(&text, in_cell));
     } else if walk.include_formatting
-        && tag == Some("head")
+        && tag == "head"
         && !in_cell
         && tree.first_child(element).is_some()
     {
@@ -333,7 +332,7 @@ fn open_element(
     }
 
     // a sublist starts on its own line, not mashed onto the parent item
-    if tag == Some("list") && in_item && !matches!(out.last_char(), "\n" | "") {
+    if tag == "list" && in_item && !matches!(out.last_char(), "\n" | "") {
         out.push("\n");
     }
     Ok((consumes_children, renders_inline))
@@ -354,9 +353,9 @@ fn close_element(
     parent_items_before: usize,
 ) {
     let tag = tree.tag(element);
-    let is_block = tag.is_some_and(|name| NEWLINE_ELEMS.contains(&name));
+    let is_block = NEWLINE_ELEMS.contains(&tag);
     if !renders_inline {
-        if tag == Some("graphic") {
+        if tag == "graphic" {
             out.push(&escape_cell(
                 &image_markup(tree, element, include_formatting),
                 in_cell,
@@ -371,21 +370,21 @@ fn close_element(
             }
         } else if is_block {
             // newlines for textless elements
-            if tag == Some("row") {
+            if tag == "row" {
                 let cells = || {
                     tree.children(element)
-                        .filter(|&cell| tree.tag(cell) == Some("cell"))
+                        .filter(|&cell| tree.tag(cell) == "cell")
                 };
                 // rows are materialized to full width upstream; draw the head separator below
                 if cells().any(|cell| tree.get(cell, "role") == Some("head")) {
                     out.push(&format!("\n|{}\n", "---|".repeat(cells().count())));
                 }
-            } else if !in_cell && !(tag == Some("lb") && in_item && opens_item(tree, element)) {
+            } else if !in_cell && !(tag == "lb" && in_item && opens_item(tree, element)) {
                 // block elements inside a cell must not inject a row-breaking newline, and a
                 // leading line break in an item must not split the marker from the text
                 out.push("\n");
             }
-        } else if !matches!(tag, Some("cell" | "item")) {
+        } else if !matches!(tag, "cell" | "item") {
             // cells still need to append vertical bars
             if in_cell {
                 append_tail(
@@ -405,25 +404,22 @@ fn close_element(
     let last_in_item = in_item && closes_container(tree, element, "item");
     let last_in_cell = in_cell && closes_container(tree, element, "cell");
     if is_block && !in_cell && !in_item {
-        out.push(if include_formatting && tag != Some("row") {
+        out.push(if include_formatting && tag != "row" {
             "\n\u{2424}\n"
         } else {
             "\n"
         });
-    } else if tag == Some("cell") {
+    } else if tag == "cell" {
         out.push(" | ");
-    } else if matches!(tag, Some("head" | "item")) && in_cell && !last_in_cell {
+    } else if matches!(tag, "head" | "item") && in_cell && !last_in_cell {
         // separate flattened block elements inside a cell (e.g. list items) instead of mashing them
         out.append_spaced(" ");
-    } else if !tag.is_some_and(|name| SPECIAL_FORMATTING.contains(&name))
-        && !last_in_item
-        && !last_in_cell
-    {
+    } else if !SPECIAL_FORMATTING.contains(&tag) && !last_in_item && !last_in_cell {
         out.append_spaced(" ");
     }
 
     // a graphic's tail is already handled above
-    if tag != Some("graphic") {
+    if tag != "graphic" {
         append_tail(
             tree,
             element,
@@ -457,8 +453,8 @@ fn process_element(
 ) -> Result<(), ExtractError> {
     tick(&mut state.visited, walk.call)?;
     // in_cell and in_item are inherited down the recursion instead of re-walking the ancestors
-    let in_cell = in_cell || tree.tag(element) == Some("cell");
-    let in_item = in_item || tree.tag(element) == Some("item");
+    let in_cell = in_cell || tree.tag(element) == "cell";
+    let in_item = in_item || tree.tag(element) == "item";
 
     let (consumes_children, renders_inline) =
         open_element(tree, element, state, walk, in_cell, in_item, counts.own)?;
@@ -474,7 +470,7 @@ fn process_element(
                 parent: counts.own,
             };
             process_element(tree, child, state, walk, in_cell, in_item, child_counts)?;
-            if tree.tag(child) == Some("item") {
+            if tree.tag(child) == "item" {
                 items_before = items_before.saturating_add(1);
             }
         }

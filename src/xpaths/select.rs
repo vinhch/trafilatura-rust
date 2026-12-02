@@ -54,7 +54,7 @@ pub(crate) fn has_attr(tree: &Tree, id: NodeId, name: &str) -> bool {
 
 /// Whether `id` is named one of `names`.
 pub(crate) fn is_html(tree: &Tree, id: NodeId, names: &[&str]) -> bool {
-    tree.tag(id).is_some_and(|name| names.contains(&name))
+    names.contains(&tree.tag(id))
 }
 
 /// Whether the string value of `id` (its text, descendants included) is `expected`. It reads the

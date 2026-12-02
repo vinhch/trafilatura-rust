@@ -226,7 +226,7 @@ fn test_nested_block_tail_kept() {
     for (block, expected) in cases {
         let mut tree = xml_tree(block);
         let element = tree.root();
-        let result = if tree.tag(element) == Some("quote") {
+        let result = if tree.tag(element) == "quote" {
             handle_quotes(&mut tree, element, &ctx)
         } else {
             handle_table(&mut tree, element, &tags, &ctx)

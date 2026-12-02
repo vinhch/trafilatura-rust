@@ -47,15 +47,15 @@ fn first_match(tree: &Tree, start: NodeId, from: Option<NodeId>, tags: &[&str]) 
 }
 
 impl Tree {
-    /// The local name of the element; always `Some`: every element on the libxml2 tree has a plain
-    /// name.
-    pub fn tag(&self, id: NodeId) -> Option<&str> {
-        Some(&*self.node(id).name)
+    /// The local name of the element, as lxml's `tag` on the libxml2 tree, where no element has a
+    /// namespace.
+    pub fn tag(&self, id: NodeId) -> &str {
+        &self.node(id).name
     }
 
     /// Whether `id` is one of `tags` by `tag`; an empty list matches every element.
     pub(super) fn matches(&self, id: NodeId, tags: &[&str]) -> bool {
-        tags.is_empty() || self.tag(id).is_some_and(|name| tags.contains(&name))
+        tags.is_empty() || tags.contains(&self.tag(id))
     }
 
     /// The node after `current` in document order inside the subtree of `start`: its first child,

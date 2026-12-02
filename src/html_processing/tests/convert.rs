@@ -99,7 +99,7 @@ fn convert_quotes_detects_code() {
         let (mut tree, elem) = fragment("<pre></pre>");
         tree.node_mut(elem).text = Some(format!("x{indicator}y"));
         convert_quotes(&mut tree, elem, &call).unwrap();
-        assert_eq!(tree.tag(elem), Some("code"), "{indicator:?}");
+        assert_eq!(tree.tag(elem), "code", "{indicator:?}");
     }
 }
 

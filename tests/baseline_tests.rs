@@ -75,7 +75,7 @@ fn test_baseline() {
     for input in [HtmlInput::Bytes(b""), HtmlInput::Str("")] {
         let (tree, body, text, len) =
             baseline(input, &ParseLimits::default(), &Call::default()).unwrap();
-        assert_eq!(tree.tag(body), Some("body"));
+        assert_eq!(tree.tag(body), "body");
         assert_eq!(text, "");
         assert_eq!(len, 0);
     }

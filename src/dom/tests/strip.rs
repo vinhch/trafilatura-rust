@@ -139,6 +139,6 @@ fn strip_tags_where_strips_svg_elements() {
     let mut tree = fragment("<p>a<svg><title>t</title></svg>b</p>");
     let p = tree.first_child(tree.root()).unwrap();
     assert_eq!(tree.iter(p, &[]).count(), 3);
-    tree.strip_tags_where(p, |tree, node| tree.tag(node) != Some("p"));
+    tree.strip_tags_where(p, |tree, node| tree.tag(node) != "p");
     assert_eq!(xml(&tree, p), "<p>atb</p>");
 }

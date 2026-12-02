@@ -224,10 +224,7 @@ pub(super) fn clean_attributes(
     let mut visited = 0;
     for element in nodes {
         tick(&mut visited, call)?;
-        if !tree
-            .tag(element)
-            .is_some_and(|tag| WITH_ATTRIBUTES.contains(&tag))
-        {
+        if !WITH_ATTRIBUTES.contains(&tree.tag(element)) {
             tree.clear_attrs(element);
         }
     }

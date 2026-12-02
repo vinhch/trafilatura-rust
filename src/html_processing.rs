@@ -82,7 +82,7 @@ fn collect_tagged(
         if index.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
         }
-        if tree.tag(node).is_some_and(|name| tags.contains(&name)) {
+        if tags.contains(&tree.tag(node)) {
             found.push(node);
         }
     }
@@ -196,7 +196,7 @@ pub fn tree_cleaning_with(
                 call.check()?;
             }
             visited = visited.saturating_add(1);
-            let reclassify = if tree.tag(element) == Some("figure") {
+            let reclassify = if tree.tag(element) == "figure" {
                 tree.find(element, "table").is_some()
             } else {
                 matches!(tree.get(element, "role"), Some("presentation" | "none"))
@@ -232,9 +232,8 @@ pub fn tree_cleaning_with(
         if index.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
         }
-        if let Some(name) = tree.tag(node)
-            && let Some(&entry) = cleaning_list.iter().find(|&&entry| entry == name)
-        {
+        let name = tree.tag(node);
+        if let Some(&entry) = cleaning_list.iter().find(|&&entry| entry == name) {
             present.insert(entry);
         }
     }
@@ -288,7 +287,7 @@ fn any_paragraph_survives(
         if index.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
         }
-        if tree.tag(node) != Some("p") {
+        if tree.tag(node) != "p" {
             continue;
         }
         // lxml matches no ancestor against an empty list; an empty `tags` here would match them all
@@ -431,14 +430,14 @@ pub fn is_paragraph_listing(
         let Some(parent) = tree.node(link).parent() else {
             return Ok(false);
         };
-        if tree.tag(parent) != Some("p") {
+        if tree.tag(parent) != "p" {
             return Ok(false);
         }
         // `len(parent.findall(".//ref")) > 1`: stops at the second one
         let mut refs = 0usize;
         for node in tree.iterdescendants(parent, &[]) {
             tick(&mut visited, call)?;
-            if tree.tag(node) == Some("ref") {
+            if tree.tag(node) == "ref" {
                 refs = refs.saturating_add(1);
                 if refs > 1 {
                     return Ok(false);
@@ -510,7 +509,7 @@ pub fn link_density_test(
         }
     }
     let has_next = tree.node(element).next_sibling().is_some();
-    let limit_len = match (tree.tag(element) == Some("p"), has_next) {
+    let limit_len = match (tree.tag(element) == "p", has_next) {
         (true, false) => 60,
         (true, true) => 30,
         (false, false) => 300,
@@ -600,9 +599,7 @@ pub fn delete_by_link_density(
             // whole list is checked separately, and removing it here would leave the item empty
             let parent = tree.node(element).parent();
             if tagname == "p"
-                && parent
-                    .and_then(|parent| tree.tag(parent))
-                    .is_some_and(|name| matches!(name, "item" | "td" | "th"))
+                && parent.is_some_and(|parent| matches!(tree.tag(parent), "item" | "td" | "th"))
             {
                 continue;
             }
@@ -641,12 +638,12 @@ pub fn handle_textnode(
     preserve_spaces: bool,
 ) -> Option<NodeId> {
     let tag = tree.tag(elem);
-    if tag == Some("graphic") && image_src(tree, elem).is_some() {
+    if tag == "graphic" && image_src(tree, elem).is_some() {
         return Some(elem);
     }
-    let is_lb = tag == Some("lb");
+    let is_lb = tag == "lb";
     let node = tree.node(elem);
-    if tag == Some("done")
+    if tag == "done"
         || (tree.child_count(elem) == 0
             && !has_content(node.text.as_deref())
             && !has_content(node.tail.as_deref())
@@ -703,7 +700,7 @@ pub fn handle_textnode(
 // upstream: htmlprocessing.py::process_node
 pub fn process_node(tree: &mut Tree, elem: NodeId, ctx: &Ctx<'_>) -> Option<NodeId> {
     let node = tree.node(elem);
-    if tree.tag(elem) == Some("done")
+    if tree.tag(elem) == "done"
         || (tree.child_count(elem) == 0
             && !has_content(node.text.as_deref())
             && !has_content(node.tail.as_deref()))
@@ -720,7 +717,7 @@ pub fn process_node(tree: &mut Tree, elem: NodeId, ctx: &Ctx<'_>) -> Option<Node
     node.tail = tail;
 
     // adapt content string
-    if tree.tag(elem) != Some("lb")
+    if tree.tag(elem) != "lb"
         && !has_content(tree.node(elem).text.as_deref())
         && has_content(tree.node(elem).tail.as_deref())
         && tree.child_count(elem) == 0

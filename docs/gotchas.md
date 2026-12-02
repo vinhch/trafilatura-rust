@@ -97,9 +97,8 @@ function.
   XPath matches them too.
 - MathML and SVG are cleaned. On the libxml2 tree `math` and `svg` are plain HTML elements, so `recover_math`
   and the `MANUALLY_CLEANED` loop see them, and `math` is recovered to its LaTeX as upstream's tree does. The port
-  reads a tag by name (`tree.tag(id) == Some(..)`), so a comparison with `elem.tag == "graphic"` or
-  `elem.tag in (...)` works for them too, and it never returns early on `None`: `handle_textnode` and
-  `process_node` keep such elements.
+  reads a tag by name (`tree.tag(id) == ".."`), so a comparison with `elem.tag == "graphic"` or
+  `elem.tag in (...)` works for them too: `handle_textnode` and `process_node` keep such elements.
 - XPath position and union. `.//x[1]` selects every `x` that is the first `x` child of its parent;
   `(.//x)[1]` selects the first `x` in the document. A union in string context (`re:test(@id|@class,
   ...)`) reads only the first node in document order, which for two attributes is the one written

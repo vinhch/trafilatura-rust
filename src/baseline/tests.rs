@@ -418,7 +418,7 @@ fn html2txt_and_baseline_on_empty_load() {
             ""
         );
         let (tree, body, text, len) = baseline(HtmlInput::Str(doc), &limits, &call).unwrap();
-        assert_eq!(tree.tag(body), Some("body"));
+        assert_eq!(tree.tag(body), "body");
         assert_eq!(text, "");
         assert_eq!(len, 0);
         assert_eq!(tree.child_count(body), 0);

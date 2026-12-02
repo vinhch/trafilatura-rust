@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::dom::{LiveIter, LocalName, NodeId, Tree};
+use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::tick;
 use crate::pystr::{lstrip, rstrip, strip};
@@ -112,11 +112,11 @@ pub fn merge_with_parent(
 /// Whether the element is a line break before inline content.
 // upstream: xml.py::separates_inline
 pub(crate) fn separates_inline(tree: &Tree, element: NodeId) -> bool {
-    tree.tag(element) == Some("lb")
-        && tree.node(element).next_sibling().is_some_and(|next| {
-            tree.tag(next)
-                .is_some_and(|name| INLINE_CARRIED.contains(&name))
-        })
+    tree.tag(element) == "lb"
+        && tree
+            .node(element)
+            .next_sibling()
+            .is_some_and(|next| INLINE_CARRIED.contains(&tree.tag(next)))
 }
 
 /// Removes, bottom-up, the elements without children, text and tail that `keeps_empty` does not
@@ -155,8 +155,8 @@ pub(crate) fn keeps_empty(tree: &Tree, element: NodeId, rows: &mut HashMap<NodeI
     let Some(parent) = tree.node(element).parent() else {
         return true;
     };
-    tree.tag(element) == Some("graphic")
-        || tree.tag(parent) == Some("code")
+    tree.tag(element) == "graphic"
+        || tree.tag(parent) == "code"
         || separates_inline(tree, element)
         || is_padding_cell(tree, element, rows)
 }
@@ -171,7 +171,7 @@ pub(crate) fn is_padding_cell(
     element: NodeId,
     rows: &mut HashMap<NodeId, bool>,
 ) -> bool {
-    if tree.tag(element) != Some("cell") {
+    if tree.tag(element) != "cell" {
         return false;
     }
     let Some(row) = tree.node(element).parent() else {
@@ -202,10 +202,7 @@ pub fn strip_double_tags(
         let mut walk = LiveIter::descendants(tree, element, &TAGS);
         while let Some(nested) = walk.next(tree) {
             tick(&mut visited, call)?;
-            let parent_tag = tree
-                .node(nested)
-                .parent()
-                .and_then(|parent| tree.tag(parent));
+            let parent_tag = tree.node(nested).parent().map(|parent| tree.tag(parent));
             if tree.tag(nested) == tree.tag(element)
                 && parent_tag.is_none_or(|tag| !NESTING_WHITELIST.contains(&tag))
             {
@@ -220,9 +217,7 @@ pub fn strip_double_tags(
 /// `process_element` recursing into them.
 // upstream: xml.py::_consumes_inline_children
 pub(crate) fn consumes_inline_children(tree: &Tree, element: NodeId) -> bool {
-    tree.tag(element)
-        .is_some_and(|tag| INLINE_CONSUMING.contains(&tag))
-        && tree.first_child(element).is_some()
+    INLINE_CONSUMING.contains(&tree.tag(element)) && tree.first_child(element).is_some()
 }
 
 /// The Markdown `#` marker of a `head`: its level from `rend` (`h1` to `h6`), else 2.
@@ -269,9 +264,7 @@ fn collect_inline_text(
         next = tree.node(child).next_sibling();
         tick(visited, call)?;
         let tag = tree.tag(child);
-        if matches!(tag, Some("graphic" | "lb"))
-            || !tag.is_some_and(|name| INLINE_FORMATTABLE.contains(&name))
-        {
+        if matches!(tag, "graphic" | "lb") || !INLINE_FORMATTABLE.contains(&tag) {
             push_leaf_text(&mut collected, tree, child, include_formatting);
         } else {
             // `replace_text` calls back into this function: the depth is the tree's, bounded by
@@ -291,8 +284,8 @@ fn collect_inline_text(
 /// on the stack at every level of the recursion.
 fn push_leaf_text(collected: &mut String, tree: &Tree, child: NodeId, include_formatting: bool) {
     match tree.tag(child) {
-        Some("graphic") => collected.push_str(&image_markup(tree, child, include_formatting)),
-        Some("lb") => collected.push('\n'),
+        "graphic" => collected.push_str(&image_markup(tree, child, include_formatting)),
+        "lb" => collected.push('\n'),
         // fallback: a structural tag nested inside an inline one (malformed input)
         _ => {
             if let Some(text) = &tree.node(child).text {
@@ -361,14 +354,14 @@ fn finish_text(
     if include_formatting
         && !text.is_empty()
         && !in_cell
-        && matches!(tree.tag(element), Some("p" | "quote" | "item"))
+        && matches!(tree.tag(element), "p" | "quote" | "item")
     {
         text = escape_block_start(&text).into_owned();
     }
     if include_formatting && !text.is_empty() {
         text = to_markdown(tree, element, text, in_cell, call, visited)?;
     }
-    if tree.tag(element) == Some("ref") {
+    if tree.tag(element) == "ref" {
         let stripped = strip(&text);
         if !stripped.is_empty() {
             let target = tree
@@ -378,7 +371,7 @@ fn finish_text(
             text = text.replacen(stripped, &link, 1);
         }
     }
-    if tree.tag(element) == Some("cell") {
+    if tree.tag(element) == "cell" {
         text = strip(&text).to_owned();
         // separate the cell's text from its children
         if !text.is_empty() && tree.first_child(element).is_some() {
@@ -398,11 +391,11 @@ fn to_markdown(
     visited: &mut usize,
 ) -> Result<String, ExtractError> {
     Ok(match tree.tag(element) {
-        Some("article" | "list" | "table") => strip(&text).to_owned(),
-        Some("head") if !in_cell => format!("{} {text}", heading_prefix(tree, element)),
+        "article" | "list" | "table" => strip(&text).to_owned(),
+        "head" if !in_cell => format!("{} {text}", heading_prefix(tree, element)),
         // the tree-wide pass already escaped every `~`, so no literal `~~` survives in the text
-        Some("del") => md_wrap(&text, "~~", None),
-        Some("hi") => {
+        "del" => md_wrap(&text, "~~", None),
+        "hi" => {
             let rend = tree.get(element, "rend").unwrap_or("");
             let html_tag = HI_HTML_TAGS
                 .iter()
@@ -418,7 +411,7 @@ fn to_markdown(
                 (None, None) => text,
             }
         }
-        Some("code") => code_markup(tree, element, text, call, visited)?,
+        "code" => code_markup(tree, element, text, call, visited)?,
         _ => text,
     })
 }
@@ -446,12 +439,6 @@ fn code_markup(
     }
     let fence = code_fence(&text, 3);
     Ok(format!("{fence}\n{text}\n{fence}\n"))
-}
-
-/// The local name of the element, owned so the tree can be borrowed mutably while the name is in
-/// use; always `Some`, as `Tree::tag`.
-fn tag_name(tree: &Tree, element: NodeId) -> Option<LocalName> {
-    Some(tree.node(element).name.clone())
 }
 
 /// Whether the element has a non-empty text, as Python's `bool(element.text)`.
@@ -485,8 +472,8 @@ fn escape_and_convert_math_tree(
     tick(visited, call)?;
     let tag = tree.tag(element);
     let is_code_span =
-        tag == Some("hi") && hi_marker(tree.get(element, "rend").unwrap_or("")) == Some("`");
-    if tag == Some("code") || is_code_span {
+        tag == "hi" && hi_marker(tree.get(element, "rend").unwrap_or("")) == Some("`");
+    if tag == "code" || is_code_span {
         return Ok(());
     }
     if let Some(text) = tree.node(element).text.as_deref()
@@ -525,7 +512,7 @@ fn redundant_child(tree: &Tree, element: NodeId, active: u8) -> Option<NodeId> {
     let covered = hi_bit(tree.get(child, "rend")).is_some_and(|bit| active & bit != 0);
     (blank(&tree.node(element).text)
         && only_child
-        && tree.tag(child) == Some("hi")
+        && tree.tag(child) == "hi"
         && blank(&tree.node(child).tail)
         && covered)
         .then_some(child)
@@ -544,7 +531,7 @@ fn collapse_emphasis(
     visited: &mut usize,
 ) -> Result<(), ExtractError> {
     tick(visited, call)?;
-    if tree.tag(element) == Some("hi") {
+    if tree.tag(element) == "hi" {
         if let Some(bit) = hi_bit(tree.get(element, "rend")) {
             active |= bit;
         }
@@ -594,8 +581,8 @@ fn merge_adjacent_hi(
         tick(visited, call)?;
         let rend = tree.get(current, "rend");
         mergeable.push(
-            tree.tag(current) == Some("hi")
-                && tree.tag(next) == Some("hi")
+            tree.tag(current) == "hi"
+                && tree.tag(next) == "hi"
                 && rend == tree.get(next, "rend")
                 && rend.is_some_and(|rend| MERGEABLE_RENDS.contains(&rend))
                 && tree.first_child(current).is_none()

@@ -345,7 +345,7 @@ fn document(head: &str, body: &str) -> Tree {
 }
 
 fn paragraphs(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
-    collect_nodes(tree, root, call, |node| tree.tag(node) == Some("p"))
+    collect_nodes(tree, root, call, |node| tree.tag(node) == "p")
 }
 
 fn title_of(head: &str, body: &str) -> Option<String> {
@@ -485,7 +485,7 @@ fn metainfo_joins_the_text_pieces_with_spaces() {
 }
 
 fn short_bold(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
-    collect_nodes(tree, root, call, |node| tree.tag(node) == Some("b"))
+    collect_nodes(tree, root, call, |node| tree.tag(node) == "b")
 }
 
 thread_local! {

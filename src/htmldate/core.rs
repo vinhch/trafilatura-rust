@@ -141,7 +141,7 @@ fn canonical_href(
     let mut visited = 0;
     for elem in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
-        if tree.tag(elem) == Some("link") && tree.get(elem, "rel") == Some("canonical") {
+        if tree.tag(elem) == "link" && tree.get(elem, "rel") == Some("canonical") {
             return Ok(tree.get(elem, "href").map(str::to_owned));
         }
     }

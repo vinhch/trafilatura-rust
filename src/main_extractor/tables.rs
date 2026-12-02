@@ -163,14 +163,14 @@ fn fill_cell(
     let mut visited = 0usize;
     while let Some(child) = walk.next(tree) {
         tick(&mut visited, ctx.call)?;
-        if tree.tag(child) == Some("done") {
+        if tree.tag(child) == "done" {
             continue;
         }
         if nested_elems.contains(&child) {
             // nested tables are left to the main loop, their tail moves to the cell holding them;
             // a nested table always has an enclosing table, so a missing one cannot happen and
             // counts as not nested
-            if tree.tag(child) == Some("table")
+            if tree.tag(child) == "table"
                 && tree
                     .iterancestors(child, &["table"])
                     .next()
@@ -200,7 +200,7 @@ fn fill_cell(
             } else {
                 processed
             }
-        } else if tree.tag(child) == Some("list") {
+        } else if tree.tag(child) == "list" {
             let processed_list = handle_lists(tree, child, ctx)?;
             // lists in cells only in recall mode: keeping them otherwise is noise
             let kept = processed_list.filter(|_| ctx.options.focus == Focus::Recall);
@@ -263,7 +263,7 @@ pub(super) fn handle_table_limited(
     let children: Vec<NodeId> = tree.children(table_elem).collect();
     for elem in children {
         tick(&mut visited, ctx.call)?;
-        if tree.tag(elem) == Some("tr") {
+        if tree.tag(elem) == "tr" {
             let cells: Vec<NodeId> = tree
                 .children(elem)
                 .filter(|&cell| in_tags(tree, cell, TABLE_ELEMS))
@@ -280,20 +280,20 @@ pub(super) fn handle_table_limited(
                 row.push(elem);
             }
             continue;
-        } else if tree.tag(elem) == Some("caption") {
+        } else if tree.tag(elem) == "caption" {
             let pieces: Vec<&str> = tree.itertext_lxml(elem).collect();
             captions.push(pystr::strip(&pieces.join(" ")).to_string());
             // text consumed above, not to be emitted again, images are left to the main loop
             let mut walk = LiveIter::descendants(tree, elem, &[]);
             while let Some(sub) = walk.next(tree) {
                 tick(&mut visited, ctx.call)?;
-                if tree.tag(sub) == Some("graphic") {
+                if tree.tag(sub) == "graphic" {
                     tree.node_mut(sub).tail = None;
                 } else {
                     tree.set_name(sub, "done");
                 }
             }
-        } else if tree.tag(elem) == Some("table") {
+        } else if tree.tag(elem) == "table" {
             continue;
         }
         tree.set_name(elem, "done");
@@ -324,7 +324,7 @@ pub(super) fn handle_table_limited(
         let mut row_has_th = false;
         for cell in cells {
             tick(&mut visited, ctx.call)?;
-            let is_header = tree.tag(cell) == Some("th") && !header_row_emitted;
+            let is_header = tree.tag(cell) == "th" && !header_row_emitted;
             row_has_th = row_has_th || is_header;
             flush_rowspan_phantoms(tree, &mut rowspan_map, &mut newrow, budget)?;
             let new_child_elem = define_cell_type(tree, is_header, budget)?;

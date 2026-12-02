@@ -53,7 +53,7 @@ pub fn convert_lists(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(
     while let Some(subelem) = walk.next(tree) {
         tick(&mut visited, call)?;
         // keep track of dd/dt items
-        let tag = tree.tag(subelem).unwrap_or_default().to_string();
+        let tag = tree.tag(subelem).to_string();
         if tag == "dd" || tag == "dt" {
             tree.set(subelem, "rend", &format!("{tag}-{counter}"));
             // increment counter after <dd> in description list
@@ -72,7 +72,7 @@ pub fn convert_lists(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(
 /// `call` about every `CHECK_INTERVAL` nodes.
 // upstream: htmlprocessing.py::convert_quotes
 pub fn convert_quotes(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
-    let is_pre = tree.tag(elem) == Some("pre");
+    let is_pre = tree.tag(elem) == "pre";
     let mut hljs = Vec::new();
     if is_pre {
         let spans = collect_tagged(tree, call, tree.iterdescendants(elem, &[]), &["span"])?;
@@ -92,7 +92,7 @@ pub fn convert_quotes(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<
         && ((tree.child_count(elem) == 1
             && tree
                 .first_child(elem)
-                .is_some_and(|child| tree.tag(child) == Some("span")))
+                .is_some_and(|child| tree.tag(child) == "span"))
             || !hljs.is_empty()
             || {
                 let text = tree.node(elem).text.as_deref().unwrap_or("");
@@ -145,21 +145,21 @@ pub fn convert_details(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result
 // upstream: htmlprocessing.py::CONVERSIONS
 fn convert(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
     match tree.tag(elem) {
-        Some("dl" | "ol" | "ul") => convert_lists(tree, elem, call),
-        Some("h1" | "h2" | "h3" | "h4" | "h5" | "h6") => {
+        "dl" | "ol" | "ul" => convert_lists(tree, elem, call),
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
             convert_headings(tree, elem);
             Ok(())
         }
-        Some("br" | "hr") => {
+        "br" | "hr" => {
             convert_line_breaks(tree, elem);
             Ok(())
         }
-        Some("blockquote" | "pre" | "q") => convert_quotes(tree, elem, call),
-        Some("del" | "s" | "strike") => {
+        "blockquote" | "pre" | "q" => convert_quotes(tree, elem, call),
+        "del" | "s" | "strike" => {
             convert_deletions(tree, elem);
             Ok(())
         }
-        Some("details") => convert_details(tree, elem, call),
+        "details" => convert_details(tree, elem, call),
         _ => Ok(()),
     }
 }
@@ -275,7 +275,7 @@ pub fn convert_tags(
             tick(&mut visited, call)?;
             let rend = REND_TAG_MAPPING
                 .iter()
-                .find(|&&(tag, _)| tree.tag(elem) == Some(tag))
+                .find(|&&(tag, _)| tree.tag(elem) == tag)
                 .map_or("", |&(_, rend)| rend);
             tree.clear_attrs(elem);
             tree.set(elem, "rend", rend);
@@ -338,9 +338,7 @@ fn html_conversion(
     element: NodeId,
 ) -> Result<Option<Cow<'static, str>>, ExtractError> {
     let invalid = || ExtractError::Rejected(Rejection::InvalidValue);
-    let Some(tag) = tree.tag(element) else {
-        return Ok(None);
-    };
+    let tag = tree.tag(element);
     Ok(Some(Cow::Borrowed(match tag {
         "list" => "ul",
         "item" => "li",

@@ -55,17 +55,17 @@ static TAG_HREF: LazyLock<Option<Regex>> = LazyLock::new(|| compile("/tag(?:y|ie
 
 // upstream: metadata.py::URL_SELECTORS (`.//head//link[@rel="canonical"]`)
 fn is_canonical_link(tree: &Tree, node: NodeId) -> bool {
-    tree.tag(node) == Some("link") && tree.get(node, "rel") == Some("canonical")
+    tree.tag(node) == "link" && tree.get(node, "rel") == Some("canonical")
 }
 
 // upstream: metadata.py::URL_SELECTORS (`.//head//base`)
 fn is_base(tree: &Tree, node: NodeId) -> bool {
-    tree.tag(node) == Some("base")
+    tree.tag(node) == "base"
 }
 
 // upstream: metadata.py::URL_SELECTORS (`.//head//link[@rel="alternate"][@hreflang="x-default"]`)
 fn is_default_alternate_link(tree: &Tree, node: NodeId) -> bool {
-    tree.tag(node) == Some("link")
+    tree.tag(node) == "link"
         && tree.get(node, "rel") == Some("alternate")
         && tree.get(node, "hreflang") == Some("x-default")
 }
@@ -83,7 +83,7 @@ fn head_descendants(
             && tree
                 .iterancestors(node, &[])
                 .take_while(|&up| up != root)
-                .any(|up| tree.tag(up) == Some("head"))
+                .any(|up| tree.tag(up) == "head")
     })
 }
 
@@ -122,7 +122,7 @@ pub fn examine_title_element(
     root: NodeId,
     call: &Call<'_>,
 ) -> Result<(String, Option<String>, Option<String>), ExtractError> {
-    let titles = head_descendants(tree, root, call, |node| tree.tag(node) == Some("title"))?;
+    let titles = head_descendants(tree, root, call, |node| tree.tag(node) == "title")?;
     let Some(&title_element) = titles.first() else {
         return Ok((String::new(), None, None));
     };
@@ -149,7 +149,7 @@ pub fn extract_title(
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
     // only one h1-element: take it
-    let h1_results = collect_nodes(tree, root, call, |node| tree.tag(node) == Some("h1"))?;
+    let h1_results = collect_nodes(tree, root, call, |node| tree.tag(node) == "h1")?;
     if let [only] = h1_results.as_slice() {
         let title = block_text(tree, *only, call)?;
         if !title.is_empty() {
@@ -178,7 +178,7 @@ pub fn extract_title(
         }
     }
     // take first h2-title
-    let h2_results = collect_nodes(tree, root, call, |node| tree.tag(node) == Some("h2"))?;
+    let h2_results = collect_nodes(tree, root, call, |node| tree.tag(node) == "h2")?;
     if let Some(&h2_result) = h2_results.first() {
         title = block_text(tree, h2_result, call)?;
     }
@@ -212,7 +212,7 @@ fn meta_base_url(
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
     let metas = head_descendants(tree, root, call, |node| {
-        tree.tag(node) == Some("meta") && tree.get(node, "content").is_some()
+        tree.tag(node) == "meta" && tree.get(node, "content").is_some()
     })?;
     let mut visited = 0;
     for element in metas {
@@ -324,7 +324,7 @@ pub fn extract_catstags(
     // category fallback
     if is_category && results.is_empty() {
         let metas = head_descendants(tree, root, call, |node| {
-            tree.tag(node) == Some("meta")
+            tree.tag(node) == "meta"
                 && (tree.get(node, "property") == Some("article:section")
                     || tree
                         .get(node, "name")
@@ -393,7 +393,7 @@ pub fn extract_license(
 ) -> Result<Option<String>, ExtractError> {
     // look for links labeled as license
     let links = collect_nodes(tree, root, call, |node| {
-        tree.tag(node) == Some("a")
+        tree.tag(node) == "a"
             && tree.get(node, "href").is_some()
             && tree.get(node, "rel").is_some_and(|rel| {
                 pystr::split_whitespace(&pystr::lower(rel)).any(|token| token == "license")
@@ -408,15 +408,15 @@ pub fn extract_license(
     }
     // probe footer elements for CC links
     let is_footer = |node: NodeId| {
-        tree.tag(node) == Some("footer")
-            || (tree.tag(node) == Some("div")
+        tree.tag(node) == "footer"
+            || (tree.tag(node) == "div"
                 && ["class", "id"].iter().any(|name| {
                     tree.get(node, name)
                         .is_some_and(|value| value.contains("footer"))
                 }))
     };
     let links = collect_nodes(tree, root, call, |node| {
-        tree.tag(node) == Some("a")
+        tree.tag(node) == "a"
             && tree.get(node, "href").is_some()
             && tree
                 .iterancestors(node, &[])

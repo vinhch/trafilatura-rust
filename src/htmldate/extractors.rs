@@ -592,9 +592,7 @@ pub(crate) fn discard_unwanted(
     let mut visited = 0;
     for id in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
-        if tree.tag(id) == Some("div")
-            && matches!(tree.get(id, "id"), Some("wm-ipp-base" | "wm-ipp"))
-        {
+        if tree.tag(id) == "div" && matches!(tree.get(id, "id"), Some("wm-ipp-base" | "wm-ipp")) {
             doomed.push(id);
         }
     }
@@ -615,7 +613,7 @@ pub(crate) fn img_search(
     let mut visited = 0;
     for elem in tree.iterdescendants(root, &[]) {
         tick(&mut visited, call)?;
-        if tree.tag(elem) == Some("meta")
+        if tree.tag(elem) == "meta"
             && tree.get(elem, "property") == Some("og:image")
             && let Some(content) = tree.get(elem, "content")
         {
@@ -649,7 +647,7 @@ pub(crate) fn json_search(
             tree.get(elem, "type"),
             Some("application/ld+json" | "application/settings+json")
         );
-        if tree.tag(elem) != Some("script") || !is_json {
+        if tree.tag(elem) != "script" || !is_json {
             continue;
         }
         // a script without text, or without a `"date` key, is skipped

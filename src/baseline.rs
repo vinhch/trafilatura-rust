@@ -148,7 +148,7 @@ fn collect_tagged(
     let mut visited = 0;
     for node in nodes {
         tick(&mut visited, call)?;
-        if tree.tag(node).is_some_and(|name| tags.contains(&name)) {
+        if tags.contains(&tree.tag(node)) {
             found.push(node);
         }
     }

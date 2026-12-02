@@ -333,11 +333,11 @@ fn head_meta(
     keep: impl Fn(NodeId) -> bool,
 ) -> Result<Vec<NodeId>, ExtractError> {
     collect_nodes(tree, root, call, |node| {
-        tree.tag(node) == Some("meta")
+        tree.tag(node) == "meta"
             && tree
                 .node(node)
                 .parent()
-                .is_some_and(|parent| parent != root && tree.tag(parent) == Some("head"))
+                .is_some_and(|parent| parent != root && tree.tag(parent) == "head")
             && keep(node)
     })
 }
@@ -360,7 +360,7 @@ pub fn extract_meta_json(
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
     let scripts = collect_nodes(tree, root, call, |node| {
-        tree.tag(node) == Some("script")
+        tree.tag(node) == "script"
             && matches!(
                 tree.get(node, "type"),
                 Some("application/ld+json" | "application/settings+json")

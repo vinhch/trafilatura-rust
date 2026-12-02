@@ -110,7 +110,7 @@ fn cleaning_deletes_a_root_that_is_the_only_match() {
 /// `.//div[@class='widget']`
 fn widget_divs(tree: &Tree, context: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
     descendants(tree, context, call, |tree, id| {
-        tree.tag(id) == Some("div") && tree.get(id, "class") == Some("widget")
+        tree.tag(id) == "div" && tree.get(id, "class") == Some("widget")
     })
 }
 

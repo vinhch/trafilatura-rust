@@ -45,7 +45,7 @@ fn image_of(html: &str) -> Option<(Tree, NodeId)> {
 /// `tree.find(".//{parent}/{child}") is not None`.
 fn has_child_path(tree: &Tree, root: NodeId, parent: &str, child: &str) -> bool {
     tree.iterdescendants(root, &[child])
-        .any(|node| tree.node(node).parent().and_then(|up| tree.tag(up)) == Some(parent))
+        .any(|node| tree.node(node).parent().map(|up| tree.tag(up)) == Some(parent))
 }
 
 /// `sanitize(etree.tostring(remove_empty_elements(strip_double_tags(tree)))).replace("\n", "")`.
