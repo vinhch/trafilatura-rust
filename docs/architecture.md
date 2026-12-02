@@ -351,18 +351,19 @@ the bytes live at the profiles' peaks. The copy rows exclude the copy's arena no
 - Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds 50% of the TXT peak and 16% of each rich peak over the
   five profiles. The arena never frees until the tree is dropped.
 
-Per-page shares of one profile, as percent of peak bytes and of blocks (`peak / blocks`). They do not carry to
-the summed peak (Measurement). exotic_tags shows no copy blocks but a non-zero copy peak; the cause is not
+Per-page shares of one profile, as percent of peak bytes and of blocks (`peak / blocks`: the keys `peak_share` and
+`blocks_share` in the output of `parity.dhat_shares`). They do not carry to the summed peak (Measurement). exotic_tags has copy
+blocks (172 in `tree_copy`, 31% of the profile's blocks) and no copy bytes at its peak (0%); the cause is not
 investigated.
 
 | run, frame | exotic_tags | financescout24 | gothamist | cnn royal | nymag |
 | --- | --- | --- | --- | --- | --- |
-| extract, `tree_copy` | 31 / 0 | 31 / 11 | 23 / 12 | 17 / 15 | 32 / 15 |
-| extract, `detached_copy` | 32 / 0 | 33 / 14 | 23 / 13 | 18 / 16 | 33 / 18 |
-| rich-md, `tree_copy` | 24 / 0 | 22 / 12 | 18 / 44 | 17 / 39 | 29 / 40 |
-| rich-md, `detached_copy` | 33 / 0 | 35 / 15 | 18 / 44 | 17 / 40 | 30 / 40 |
-| rich-html, `tree_copy` | 25 / 0 | 23 / 12 | 18 / 44 | 17 / 39 | 30 / 40 |
-| rich-html, `detached_copy` | 35 / 0 | 37 / 15 | 18 / 44 | 17 / 40 | 30 / 40 |
+| extract, `tree_copy` | 0 / 31 | 11 / 31 | 12 / 23 | 15 / 17 | 15 / 32 |
+| extract, `detached_copy` | 0 / 32 | 14 / 33 | 13 / 23 | 16 / 18 | 18 / 33 |
+| rich-md, `tree_copy` | 0 / 24 | 12 / 22 | 44 / 18 | 39 / 17 | 40 / 29 |
+| rich-md, `detached_copy` | 0 / 33 | 15 / 35 | 44 / 18 | 40 / 17 | 40 / 30 |
+| rich-html, `tree_copy` | 0 / 25 | 12 / 23 | 44 / 18 | 39 / 17 | 40 / 30 |
+| rich-html, `detached_copy` | 0 / 35 | 15 / 37 | 44 / 18 | 40 / 17 | 40 / 30 |
 
 Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
 neither is implemented.
