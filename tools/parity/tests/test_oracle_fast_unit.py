@@ -45,7 +45,8 @@ def test_generated_file_matches_oracle():
         capture_output=True,
         text=True,
         encoding="utf-8",
-        check=True,
+        check=False,
     )
+    assert result.returncode == 0, result.stderr
     expected = (REPO_ROOT / "tests" / "unit_tests" / "oracle_fast_cases.rs").read_text(encoding="utf-8")
     assert result.stdout == expected

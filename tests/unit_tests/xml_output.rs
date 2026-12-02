@@ -200,10 +200,8 @@ fn test_check_tei_loose_text() {
 // D-1: upstream extracts with fast=False, through its Readability fallback, which keeps the link. The
 // crate's fast mode drops the link and joins the lines, so the asserted values are that fast-mode output.
 // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link"))' -> FAIL (the upstream assertion); recorded in `tests/unit_tests/oracle_fast_cases.rs`
-// fast-mode markdown (the document of the test, include_links=True): recorded in `oracle_fast_cases.rs`
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_markdown"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
-// fast-mode xml (the same document): recorded in `oracle_fast_cases.rs`
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+// oracle, fast-mode markdown of the test document with include_links=True: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_markdown"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+// oracle, fast-mode xml of the same document: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_extract_div_keeps_inline_link_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_extract_div_keeps_inline_link() {
     // Exercise the Readability fallback with default size thresholds and self-created HTML.
@@ -235,8 +233,7 @@ fn test_extract_div_keeps_inline_link() {
 // D-1: upstream extracts with fast=False, which emits the lb-only subtree as one paragraph. The fast
 // mode extracts nothing from this body, so the asserted output is the empty main.
 // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph"))' -> FAIL (the upstream assertion); recorded in `tests/unit_tests/oracle_fast_cases.rs`
-// fast-mode xml with config=ZERO: recorded in `oracle_fast_cases.rs`
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+// oracle, fast-mode xml with config=ZERO: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_lb_only_subtree_stays_one_paragraph_xml"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_lb_only_subtree_stays_one_paragraph() {
     let html_str = "<html><body><div class=\"entry-content\">\
