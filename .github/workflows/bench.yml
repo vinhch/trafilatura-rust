@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # Must stay equal to rust-version in Cargo.toml, as in _ci.yml (OI-6 in docs/phase-plan.md).
+      # Must stay equal to rust-version in Cargo.toml, as in _ci.yml (docs/development.md).
       - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
       - name: Read the upstream pin
         id: pin

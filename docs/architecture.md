@@ -286,5 +286,5 @@ measured before 10b, with the html5ever builder, and have not been measured sinc
 - Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds about 79% of one profiled page's peak in
   the TXT and rich sets. The arena never frees until the tree is dropped.
 
-Text sharing between a node and its copy is tracked as F-25 in `docs/phase-plan.md`. Arena compaction has
-no register entry. Neither is implemented.
+Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
+neither is implemented.

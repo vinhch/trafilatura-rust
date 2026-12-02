@@ -56,8 +56,14 @@ a local run execute the same checks. Which job runs the parity test: `docs/parit
 - `upstream-watch.yml` runs weekly and opens an issue when upstream tags a release newer than the pin
   (`docs/upstream-sync.md`).
 
-Actions are pinned by commit SHA and Dependabot moves them, except `dtolnay/rust-toolchain`, which
-moves by hand with `rust-version` and the nightly date (OI-6 in `docs/phase-plan.md`).
+Actions are pinned by commit SHA and Dependabot moves them, except `dtolnay/rust-toolchain`: its ref is
+a branch tip, so it moves by hand. A toolchain bump moves these together: `rust-version` in `Cargo.toml`,
+the `dtolnay/rust-toolchain` pins in `_ci.yml` (test job), `bench.yml`, `quality.yml` (fuzz and mutants
+jobs) and `release.yml`, the `rust:` base image of `scripts/fuzz.Dockerfile` and
+`scripts/measure.Dockerfile`, and the nightly date of the `minimal-versions` job in `_ci.yml`, whose
+action pin is the master commit because it takes a `toolchain` input. After a bump, rerun
+`scripts/regression` with a base that differs from head in `src/` only: the gated peak must move, which
+shows the script's `cargo clean` still keeps head from reusing the base build.
 
 ## Releasing
 

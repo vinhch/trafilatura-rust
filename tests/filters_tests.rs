@@ -13,7 +13,7 @@
 //!
 //! Not ported here: the `language_filter` and `check_html_lang` lines of `test_filters`, which are
 //! unit tests of `utils` (`check_html_lang_matches_python` in `src/utils/tests/text.rs`; the filter is a
-//! stub, OI-4); `test_prune_xpath` (the crate takes no caller selectors, D-7, followup F-16). The
+//! stub, OI-4); `test_prune_xpath` (the crate takes no caller selectors, D-7). The
 //! lines that need the language detection of OI-4 are not ported here.
 
 use std::collections::HashSet;

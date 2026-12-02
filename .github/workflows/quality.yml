@@ -44,7 +44,7 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           path: upstream
       # The gnuasan target gives AddressSanitizer on stable. Like the pin in _ci.yml, this one moves
-      # with rust-version by hand (OI-6 in docs/phase-plan.md).
+      # with rust-version by hand (docs/development.md).
       - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
         with:
           targets: x86_64-unknown-linux-gnuasan
@@ -89,7 +89,7 @@ jobs:
           repository: adbar/trafilatura
           ref: ${{ steps.pin.outputs.commit }}
           path: upstream
-      # Like the pin in _ci.yml, this one moves with rust-version by hand (OI-6 in docs/phase-plan.md).
+      # Like the pin in _ci.yml, this one moves with rust-version by hand (docs/development.md).
       - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:

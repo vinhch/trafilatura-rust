@@ -101,7 +101,7 @@ The tables name each item and what it is for; [docs.rs](https://docs.rs/trafilat
 | `links(bool)` | Whether links are kept with their targets |
 | `images(bool)` | Whether images are kept |
 | `tables(bool)` | Whether tables are kept |
-| `target_language(impl Into<String>)` | A two-letter code; pages in another language are rejected |
+| `target_language(impl Into<String>)` | A two-letter code; a page whose `html` `lang` names another language is rejected (content language detection is not ported) |
 | `config(Config)` | The values of upstream's `settings.cfg` |
 | `max_nodes(Option<usize>)` | The element count above which a page is rejected while parsing; `None` lifts it |
 | `max_input_bytes(Option<usize>)` | The raw input length above which a page is rejected before any work; `None` lifts it |
@@ -169,7 +169,7 @@ Every field is an `Option`, and metadata fields are set only when metadata is ex
 | `TreeTooLarge(TreeLimit)` | A tree limit is exceeded: `TreeLimit::MaxNodes` (`max_nodes` while parsing), `TagAttributes` (more than 1,000 attributes on one tag), `MaxTreeSize { children }` (`Config::max_tree_size` on the extracted body, `children` is the count), or `TableCells` (the cell budget of a table) |
 | `TooShort { text_chars, comments_chars }` | The extracted text is under the `Config` minimums; both counts are in characters |
 | `Duplicate` | A shared `DedupCache` has seen the text more than `max_repetitions` times |
-| `WrongLanguage` | The detected language does not match `target_language` |
+| `WrongLanguage` | The detected language does not match `target_language`; not returned, since content language detection is not ported, as upstream without `py3langid` |
 | `InputTooLarge(InputLimit)` | A size limit is exceeded: `MaxInputBytes` (the raw input is over `max_input_bytes`), `MaxFileSize` (gzip or zstd input whose decompressed output is over `Config::max_file_size`; corrupt or truncated streams are not rejected), or `JsonSize` (a JSON node count or offset does not fit 32 bits) |
 | `InvalidValue` | A value upstream raises on, such as `Format::Python` passed to `extract` |
 

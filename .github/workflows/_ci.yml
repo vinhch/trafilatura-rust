@@ -98,7 +98,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The master commit: the release-branch pin of the test job hard-codes 1.98.1 and takes no `toolchain`
       # input, and cargo-minimal-versions would then run silently on stable through RUSTC_BOOTSTRAP. The
-      # nightly is pinned by date and moves with the other toolchain pins (OI-6 in docs/phase-plan.md);
+      # nightly is pinned by date and moves with the other toolchain pins (docs/development.md);
       # --direct needs -Z direct-minimal-versions.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:

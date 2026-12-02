@@ -65,7 +65,7 @@ function.
   (`docs/parity-harness.md`).
   lxml wheels bundle libxml2, and the Windows wheels bundle an older one than the Linux and macOS wheels, so
   upstream itself differs by platform: fixtures come from Linux. The generated headers name the libxml2 version
-  each run used. Upstream may switch parsers (OI-5, checked in `upstream-sync.md`).
+  each run used. Upstream may switch parsers (checked in `upstream-sync.md`, step 5).
 - The token loop stops at the first limit: the emitter queues one `Token::Abort` and nothing after it
   (`dom/parse/emitter.rs`), and the builder stops at the depth cut (D-5), keeping the partial tree. A run of text,
   comment or attribute value has no cancellation check inside it (`docs/architecture.md`, Runtime contract).
@@ -81,7 +81,7 @@ function.
   reads `defer="defer"`), and the empty string otherwise. The HTML method writes a valueless attribute bare, and
   `a=""` keeps its quotes.
 - Void elements are the 13 whose `empty` column is set in libxml2's `html40ElementTable` (`dom/parse/tables.rs`).
-  `source`, `track`, `embed` and `wbr` are not void in libxml2 2.14.6; 2.15 makes `source` and `track` void (OI-5).
+  `source`, `track`, `embed` and `wbr` are not void in libxml2 2.14.6; 2.15 makes `source` and `track` void (`upstream-sync.md`, step 5).
 - Decode strictly, with CPython's codecs. Upstream tries each guessed codec on the whole input and falls
   back to UTF-8 with replacement only when all fail, so a guess that decodes the first 5000 bytes but not
   a later one moves on to the next guess (`charset_norm::codecs::decode` with `Errors::Strict`). A codec
