@@ -261,6 +261,8 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 - Summed medians: time is the summed 5-run median per option set. Two full runs of one commit on the
   Windows host differed by about 2.5% in summed time, and one run was faster in every option set. The
   summed allocation counts and peaks moved by under 0.02%. A change inside that noise is not a measured win.
+- Instruction counts: callgrind (`scripts/measure.sh --callgrind`) gives each page's whole and parse Ir, the measure
+  of a CPU-only change. The caveats for comparing two commits are in `parity-harness.md`.
 - Allocation shares: dhat profiles (`TRAFILATURA_MEASURE_DHAT=1` with `--only`) give each site's share of
   the option set's allocation blocks and the largest share of the bytes live at one page's peak.
 - Line numbers in dhat need line tables. The Docker release build has none, so a site's file and line
@@ -274,17 +276,91 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 
 ### Findings
 
-The largest measured costs sit in shared structures, so each one is a change to the tree or the parser,
-not to one function. Allocation shares are of the option set's blocks over the eight profiled pages. They were
-measured before 10b, with the html5ever builder, and have not been measured since.
+The measured costs of the tree and the parser, which the DOM memory layout design (F-25 in
+`docs/phase-plan.md`) starts from. Every figure was measured at `925cafd`, the last commit that changes
+`src/`; `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
-- DOM text storage: the text insert (`add_text` in `src/dom/parse/builder.rs`, through `Tree::add_text_owned`)
-  was the largest allocation site of the load set (46% of its blocks) and 18% of the TXT blocks. Each text node
-  owns a growable `String`.
-- DOM copy: `detached_copy` in `src/dom/walk.rs` copies the name, the attributes, the text and the tail
-  of each node in `Tree::copy`. It holds about 15% of the TXT blocks, and up to 18% of one page's TXT peak.
-- Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds about 79% of one profiled page's peak in
-  the TXT and rich sets. The arena never frees until the tree is dropped.
+Instruction counts (`scripts/measure.sh --callgrind`), summed over the pages of each set. `parse` is
+`build_document`, a lower bound (decode excluded). The corpus sets run the 5 sample pages, 3 non-Latin pages and
+3 short-TXT pages (`tei`: the sample only); `synthetic` runs 19 pages.
+
+| set | pages | whole Ir | parse Ir | parse share of whole |
+| --- | ---: | ---: | ---: | ---: |
+| txt | 11 | 721,400,854 | 477,859,214 | 66% |
+| rich_md | 11 | 998,597,442 | 499,571,128 | 50% |
+| rich_html | 11 | 880,408,655 | 500,825,999 | 57% |
+| meta_txt | 11 | 833,039,246 | 500,889,852 | 60% |
+| links_html | 11 | 874,040,798 | 500,928,349 | 57% |
+| tei | 5 | 464,900,529 | 297,298,618 | 64% |
+| synthetic | 19 | 111,194,289,495 | 40,727,169,911 | 37% |
+
+Peak and allocations (`scripts/measure.sh --docker --optin`), summed over the 1,044 corpus pages; the peak is the
+sum of the per-page peaks. `load` is decode plus parse. The synthetic row has 16 pages (the two ordered-list pages
+are skipped), and its largest single peak is 1,058,130,862 bytes (`data_table_20m`). The meta_txt and tei peaks are
+equal on every page; the cause is not investigated.
+
+| option set | peak bytes | allocations | allocated bytes |
+| --- | ---: | ---: | ---: |
+| extract (TXT) | 811,911,506 | 11,111,961 | 1,625,469,769 |
+| rich_md | 995,655,776 | 15,635,566 | 2,338,764,473 |
+| rich_html | 985,050,599 | 15,082,710 | 2,253,870,916 |
+| meta_txt | 980,125,995 | 13,602,245 | 2,228,545,784 |
+| links_html | 985,036,362 | 14,810,697 | 2,246,620,342 |
+| tei | 980,125,995 | 13,843,959 | 2,244,441,311 |
+| load | 445,434,184 | 5,616,571 | n/a |
+| synthetic (extract) | 4,527,192,756 | 31,684,664 | 10,445,134,247 |
+
+- Node size: `size_of::<Node>()` is 120 bytes.
+- Nodes per input byte (`Tree::len` after `load_html`, over the 1,044 pages): median 0.0076, maximum 0.056.
+- Parse reallocations per page: median 9, maximum 13. They are derived from `Tree::len`, not counted: a parse only
+  pushes, the arena starts at capacity 1 and `Vec::push` doubles it, never below 4, so the length fixes the count.
+  Another std growth policy changes it.
+- Copy reallocations (`copy_grow_calls`, the reallocations `Tree::copy` and `Tree::copy_into` cause): 149 over
+  the first five pages of each of the six corpus sets (txt 21, rich_md 24, rich_html 26, meta_txt 26, links_html 26,
+  tei 26), 3 to 12 per sample page; 293 over all pages of the six sets.
+- `reserve` against `reserve_exact` in `Tree::copy` and `Tree::copy_into` (the experiment in `parity-harness.md`), on
+  the five pages of the sample: the summed TXT peak rises from 3,600,139 to 3,911,369 bytes (+8.6%), its allocation
+  count from 46,149 to 46,154 (+0.011%), the rich_md peak by 3.1% and the rich_html peak by 3.2%, and
+  `copy_grow_calls` from 149 to 157. Peak and `copy_grow_calls` are the evidence.
+- The Ir the experiment measured is not evidence about `reserve_exact`. At `925cafd`, `reserve_exact` lowers `whole_ir`
+  summed over the first five pages of the six corpus sets from 2,787,488,849 to 2,658,124,713 (-4.64%; the unpatched
+  binary measures 2,787,430,366 and 2,787,488,849 in two runs, a 0.002% spread). The whole drop is in `parse_ir` of
+  the three large pages, in the self cost of html5gum's `RawText::run`, not in allocator functions: a parse never
+  calls the two patched functions, so this is a code-generation shift of the build, not a copy-growth effect. At
+  `1500002` the same patch measured +0.12% (2,798,520,696 to 2,801,817,078).
+
+Allocation shares over the five sample profiles (exotic_tags, financescout24, gothamist, edition.cnn.com-royal,
+nymag.com.polarization), summed per run. `blocks` is the share of the run's allocation blocks, `peak` the share of
+the bytes live at the profiles' peaks. The copy rows exclude the copy's arena node storage, which dhat charges to
+`Tree::new` (the arena row).
+
+| run | text insert blocks | copy blocks | arena blocks | copy peak | text insert peak | arena peak |
+| --- | --- | --- | --- | --- | --- | --- |
+| extract (TXT) | 8.8% (4,060) | 26% (12,200) | 0.18% (84) | 13% | 4.1% | 50% |
+| rich-md | 6.7% (4,155) | 23% (14,036) | 0.15% (93) | 38% | 35% | 16% |
+| rich-html | 7.2% (4,155) | 23% (13,140) | 0.16% (93) | 38% | 35% | 16% |
+| load | 14% (4,155) | 0 | 0.17% (52) | 0 | 46% | 8.7% |
+
+- DOM text storage: the text insert (`add_text` in `src/dom/parse/builder.rs`, through `Tree::add_text_owned`) holds
+  14% of the load run's blocks and 8.8% of the TXT run's. Each text node owns a growable `String`.
+- DOM copy: `detached_copy` in `src/dom/walk.rs` copies the name, the attributes, the text and the tail of each node
+  in `Tree::copy`. It holds 27%, 26% and 26% of the blocks of the TXT, rich-md and rich-html runs, where the copy
+  column above is `Tree::copy` as a whole.
+- Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds 50% of the TXT peak and 16% of each rich peak over the
+  five profiles. The arena never frees until the tree is dropped.
+
+Per-page shares of one profile, as percent of peak bytes and of blocks (`peak / blocks`). They do not carry to
+the summed peak (Measurement). exotic_tags shows no copy blocks but a non-zero copy peak; the cause is not
+investigated.
+
+| run, frame | exotic_tags | financescout24 | gothamist | cnn royal | nymag |
+| --- | --- | --- | --- | --- | --- |
+| extract, `tree_copy` | 31 / 0 | 31 / 11 | 23 / 12 | 17 / 15 | 32 / 15 |
+| extract, `detached_copy` | 32 / 0 | 33 / 14 | 23 / 13 | 18 / 16 | 33 / 18 |
+| rich-md, `tree_copy` | 24 / 0 | 22 / 12 | 18 / 44 | 17 / 39 | 29 / 40 |
+| rich-md, `detached_copy` | 33 / 0 | 35 / 15 | 18 / 44 | 17 / 40 | 30 / 40 |
+| rich-html, `tree_copy` | 25 / 0 | 23 / 12 | 18 / 44 | 17 / 39 | 30 / 40 |
+| rich-html, `detached_copy` | 35 / 0 | 37 / 15 | 18 / 44 | 17 / 40 | 30 / 40 |
 
 Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
 neither is implemented.

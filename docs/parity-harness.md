@@ -213,7 +213,13 @@ prints their paths.
   `examine_elements` and `html2txt_tree` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
   to `do_reserve_and_handle` or `finish_grow` (the F-25 (e) copy reallocations, which dhat charges to the
-  block's first allocation site); the full pass has 293 over the sample sets, all to `do_reserve_and_handle`.
+  block's first allocation site); the full pass has 293 over all pages of the six corpus sets, all to
+  `do_reserve_and_handle`.
+- Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
+  the code it measures, because the edit changes code generation (the `reserve_exact` experiment moved the parse
+  of three large pages by 7 to 8 M Ir through html5gum code the patch never runs). An Ir comparison across commits
+  is evidence only for a site or function the edit touches, or when the edit is on the measured path. The `sh` and
+  `ps1` launches of one binary differ by up to 0.07% per set in `whole_ir`.
 - Synthetic pages: `tests/measure/mod.rs` builds the pages no corpus page reaches (D-5, D-9, the
   ordered-list numbering of Phase 8) and each target runs them once, without warm-up, writing
   `.temp/measure/<version>-rust-<kind>-synthetic.json` beside the corpus file. `large_page` has 1.1M
@@ -299,20 +305,38 @@ prints their paths.
   arena for the copy. Apply this patch to `src/dom/walk.rs` in the working tree only (never commit it):
 
   ```diff
+  --- a/src/dom/walk.rs
+  +++ b/src/dom/walk.rs
+  @@ -193,7 +193,7 @@
+       /// error the nodes copied so far stay in the arena, detached.
+       pub fn copy(&mut self, id: NodeId, call: &Call<'_>) -> Result<NodeId, ExtractError> {
+           let size = self.subtree_size(id, call)?;
   -        self.nodes.reserve(size);
   +        self.nodes.reserve_exact(size);
-  ...
+           let root = self.copy_node(id);
+           // The copies of the ancestors of the node being copied, up to the copy of `id`.
+           let mut path = vec![root];
+  @@ -232,7 +232,7 @@
+           call: &Call<'_>,
+       ) -> Result<NodeId, ExtractError> {
+           let size = self.subtree_size(id, call)?;
   -        dst.nodes.reserve(size);
   +        dst.nodes.reserve_exact(size);
+           let root = dst.push(self.detached_copy(id));
+           let mut path = vec![root];
+           let mut current = self.node(id).first_child;
   ```
 
-  Measure the sample with and without it: `scripts/measure.sh --docker --only @sample` (the heap file
-  `<version>-rust-heap-sample.json`; on a partial run the merge step exits 1 after that file is written, so
-  read the file and ignore the exit), then `scripts/measure.sh --callgrind` (a full pass: `measure_ir` takes no
-  `@sample`; read the first five pages of each set, the sample, from `<version>-rust-ir.json`). Compare the sums
-  of `extract_peak_bytes` and `extract_alloc_count` over the five pages, `whole_ir` and `arcs.copy_grow_calls`
-  over the sample pages of the six sets. Copy `.temp/measure/` aside before the second run, which overwrites it,
-  and check `git diff --quiet -- src/dom/walk.rs` exits 0 after the revert.
+  Measure the sample with and without it. Heap: `scripts/measure.sh --docker --only '@sample'` (quote `'@sample'`
+  in PowerShell), which writes `<version>-rust-heap-sample.json`. A partial run also deletes the time files and
+  `python.json` in `.temp/measure/` (restore them from a copy), and its merge step exits 1 by design after the heap
+  file is written: read the file and ignore the exit. Ir: `scripts/measure.sh --callgrind`, a full pass because
+  `measure_ir` takes no `@sample`; read the first five pages of each of the six corpus sets (txt, rich_md,
+  rich_html, meta_txt, links_html, tei), the sample, from `<version>-rust-ir.json`. Compare the sums of
+  `extract_peak_bytes` and `extract_alloc_count` over the five heap pages, and of `whole_ir` and
+  `arcs.copy_grow_calls` over those 30 rows. Copy `.temp/measure/` aside before the second run, which overwrites
+  it, and check `git diff --quiet -- src/dom/walk.rs` exits 0 after the revert. The Ir result of the experiment is
+  not evidence about `reserve_exact`: see the Findings of `architecture.md`.
 - Heap numbers are close to deterministic, not identical: the per-page peak varies by about 1% between
   runs of the same commit. Over five runs the min-to-max spread of the sample's summed
   `extract_alloc_count` was about 0.02% and of its summed `extract_peak_bytes` about 0.3%. The
