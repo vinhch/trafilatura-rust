@@ -269,8 +269,7 @@ function.
 - htmldate searches `lxml.html.tostring` output, which differs from `etree.tostring`: the HTML method
   writes void elements and an empty `li` with no end tag, `script` and `style` text raw, `href`,
   `action` and `src` (and `name` on `a`) percent-escaped, boolean attributes bare, and drops every
-  `<meta http-equiv="Content-Type">`. lxml writes elements of a foreign namespace under `ns0:`, but the
-  libxml2 tree has none.
+  `<meta http-equiv="Content-Type">`.
   `Tree::tostring_html` follows these rules; its rows are in `src/dom/html_cases.rs`.
 - A dict built by inversion keeps the last key. `HTML_TAG_MAPPING` inverts `REND_TAG_MAPPING`, so
   `#i` gives `i` (not `em`), `#b` gives `strong` and `#t` gives `var`.
