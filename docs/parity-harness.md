@@ -260,7 +260,8 @@ prints their paths.
   `<set>_peak_bytes` go to `.temp/measure/<version>-rust-heap-optin.json` (`-sample` with `@sample`), cleared
   first; the time files, the digests, the fixed measure set and every other heap file stay as without the
   variable. `python -m parity.measure --compare-optin DIR` compares `DIR/base` and `DIR/head`, each with one
-  `*-rust-heap-optin.json`: per set the summed `alloc_count` and `peak_bytes` over the pages on both sides,
+  `*-rust-heap-optin*.json` (the full file or the `-sample` one; two matches in a directory are an error naming
+  both): per set the summed `alloc_count` and `peak_bytes` over the pages on both sides,
   exit 1 when any sum grows by more than 1%.
 - Heap profile: `TRAFILATURA_MEASURE_DHAT=1` with `--only` makes `measure_heap` write one dhat profile per
   profiled call to `<dhat dir>/<page>-<run>.json` (the dhat dir is `.temp/measure/dhat`, or

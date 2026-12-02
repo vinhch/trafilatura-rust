@@ -28,7 +28,7 @@ a page or key on one side only is a difference.
 
     python -m parity.measure --compare-optin DIR
 
-The fifth form compares DIR/base and DIR/head, each holding one `<version>-rust-heap-optin.json` (the opt-in
+The fifth form compares DIR/base and DIR/head, each holding one `<version>-rust-heap-optin.json` or `-optin-sample.json` (the opt-in
 sets of `TRAFILATURA_MEASURE_OPTIN=1`): per set, the summed allocation count and peak bytes over the pages on
 both sides. It returns 1 when either sum of any set grows by more than GATE_PERCENT.
 """
@@ -576,14 +576,14 @@ def check_digests(base: Path, out: Path) -> int:
 
 
 OPTIN_SETS = ("meta_txt", "links_html", "tei")
-OPTIN_SUFFIX = "-rust-heap-optin.json"
+OPTIN_GLOB = "*-rust-heap-optin*.json"
 
 
 def _optin_pages(directory: Path) -> dict[str, dict]:
     "The pages by id of the one opt-in heap file in `directory`; ValueError names a missing or malformed file."
-    found = sorted(directory.glob(f"*{OPTIN_SUFFIX}"))
+    found = sorted(directory.glob(OPTIN_GLOB))
     if len(found) != 1:
-        raise ValueError(f"{directory} holds {len(found)} *{OPTIN_SUFFIX} files, expected one")
+        raise ValueError(f"{directory} holds {len(found)} {OPTIN_GLOB} files, expected one: {[path.name for path in found]}")
     try:
         pages = {page["id"]: page for page in _read(found[0])["pages"]}
         for page in pages.values():
