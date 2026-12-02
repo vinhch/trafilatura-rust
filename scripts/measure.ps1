@@ -87,7 +87,7 @@ $Upstream = (Resolve-Path $Upstream).Path
 $null = New-Item -ItemType Directory -Force '.temp/measure'
 $OnlyArgs = if ($Only) { @('--only', $Only) } else { @() }
 $Rows = if ($Only) { $TableRows } else { 0 }
-$CallgrindArgs = if ($Callgrind) { @('--callgrind') } else { @() }
+$CallgrindArgs = @(if ($Callgrind) { '--callgrind' })
 
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
 if ($ThreadsNative) {
