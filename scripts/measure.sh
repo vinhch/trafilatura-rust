@@ -33,7 +33,8 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    Cannot be combined with --only.
   --callgrind      Run only tests/measure_ir.rs under valgrind --tool=callgrind, always in the container, with no
                    Python side and no merge. One dump per extraction goes to .temp/measure/callgrind/callgrind.out.*
-                   (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json.
+                   (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json;
+                   parity.measure_ir then writes the per-page counts to .temp/measure/<version>-rust-ir.json.
                    --only takes synthetic:<name> to run one synthetic page. The release build keeps line tables.
   -h, --help       Show this message.
 EOF
@@ -140,6 +141,7 @@ fi
 if [ "$callgrind" = true ]; then
   echo "== Rust: instruction counts per page (callgrind) ==" >&2
   rm -rf .temp/measure/callgrind
+  rm -f .temp/measure/*-rust-ir-pages.json .temp/measure/*-rust-ir.json
   mkdir -p .temp/measure/callgrind
   # Line tables only: callgrind attributes costs to source lines without a full debug build
   build_log="$(CARGO_PROFILE_RELEASE_DEBUG=line-tables-only TRAFILATURA_UPSTREAM="$upstream" \
@@ -152,8 +154,14 @@ if [ "$callgrind" = true ]; then
   # Collection starts inside measured_page and each return dumps, so a dump holds one call. --dump-after
   # takes the demangled name whole: a wildcard pattern never fires.
   TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 TRAFILATURA_MEASURE_ONLY="$only" \
-    exec valgrind --tool=callgrind --collect-atstart=no --toggle-collect='*measured_page*' \
-    --dump-after=measure_ir::measured_page --callgrind-out-file=.temp/measure/callgrind/callgrind.out.%p "$binary" >&2
+    valgrind --tool=callgrind --collect-atstart=no --toggle-collect='*measured_page*' \
+    --dump-after=measure_ir::measured_page --callgrind-out-file=.temp/measure/callgrind/callgrind.out.%p "$binary" >&2 \
+    || fail "valgrind run of measure_ir failed"
+  pages_files=(.temp/measure/*-rust-ir-pages.json)
+  [ "${#pages_files[@]}" -eq 1 ] && [ -f "${pages_files[0]}" ] || fail "expected one .temp/measure/*-rust-ir-pages.json, found ${#pages_files[@]}"
+  exec uv run --frozen --no-dev --directory tools/parity python -m parity.measure_ir \
+    --dumps "$repo_root/.temp/measure/callgrind" --manifest "$repo_root/${pages_files[0]}" \
+    --out "$repo_root/${pages_files[0]%-pages.json}.json"
 fi
 
 echo "== Rust: load_html and extract over the corpus (time, then heap) ==" >&2

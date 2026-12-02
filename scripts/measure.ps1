@@ -45,7 +45,8 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    Cannot be combined with --only.
   --callgrind      Run only tests/measure_ir.rs under valgrind --tool=callgrind, always in the container, with no
                    Python side and no merge. One dump per extraction goes to .temp/measure/callgrind/callgrind.out.*
-                   (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json.
+                   (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json;
+                   parity.measure_ir then writes the per-page counts to .temp/measure/<version>-rust-ir.json.
                    --only takes synthetic:<name> to run one synthetic page. The release build keeps line tables.
   -h, --help       Show this message.
 "@

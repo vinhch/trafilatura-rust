@@ -193,6 +193,26 @@ prints their paths.
   `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
   each page of `synthetic()` and `date_candidates` (date candidates under a 4 MiB element). One untimed
   warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page.
+  The last dump part is an empty program-termination dump (summary 0); `parity.measure_ir` drops it.
+- Instruction count sites: `python -m parity.measure_ir --dumps DIR --manifest FILE --out FILE` (run by
+  `scripts/measure.sh --callgrind`) parses the raw callgrind text in Python and writes
+  `.temp/measure/<version>-rust-ir.json`: per page `whole_ir` (`measured_page`, inclusive), `parse_ir`, `sites`,
+  `arcs` and `symbols` (the symbol each site measured), plus the sums of each set. `--compare BASE HEAD`
+  prints the sums of two such files and always returns 0. A site is the inclusive cost of one symbol, matched
+  as a whole normalized path (trailing hash, generic argument lists and the `<Path>::m` brackets dropped);
+  no substring or suffix matches, and a recursion level (`name'2`) is its own symbol. `MissingSite` fires when
+  a site's sum over a set listed in `REACHES` is zero, and per page for the named pages of `PAGE_REACHES`
+  (`html2txt_tree` on the `short_txt` group, `examine_elements` on `date_candidates`); only the sets and pages
+  in the manifest are checked, so a partial `--only` run checks what it ran. A site absent from a page where
+  it does not run counts 0. A site with no `fn=` record in any dump of its set is inlined and measures its
+  fallback symbol instead: a callee fallback is a lower bound, a caller fallback an upper bound. Measured on
+  the full pass: `parse` (`parse_document`, inlined) counts `build_document` (lower bound; decode excluded,
+  `load_html` never); `uri_escape` (inlined) counts its caller `push_html_attribute` (upper bound);
+  `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `normalize_nfc`, `fix_relative_urls`,
+  `examine_elements` and `html2txt_tree` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
+  `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
+  to `do_reserve_and_handle` or `finish_grow` (the F-25 (e) copy reallocations, which dhat charges to the
+  block's first allocation site); the full pass has 293 over the sample sets, all to `do_reserve_and_handle`.
 - Synthetic pages: `tests/measure/mod.rs` builds the pages no corpus page reaches (D-5, D-9, the
   ordered-list numbering of Phase 8) and each target runs them once, without warm-up, writing
   `.temp/measure/<version>-rust-<kind>-synthetic.json` beside the corpus file. `large_page` has 1.1M
