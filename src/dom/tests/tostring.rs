@@ -5,14 +5,14 @@ use crate::dom::html_cases::{
 
 /// A detached `x` with a child per `(text, tail)` of `children`, named `c0`, `c1`, ...
 fn x_with(text: Option<&str>, children: &[(Option<&str>, Option<&str>)]) -> (Tree, Vec<NodeId>) {
-    let mut tree = Tree::new(LocalName::from("x"), Ns::Html, Vec::new());
+    let mut tree = Tree::new(LocalName::from("x"), Vec::new());
     let root = tree.root();
     tree.node_mut(root).text = text.map(str::to_string);
     let ids = children
         .iter()
         .enumerate()
         .map(|(index, &(text, tail))| {
-            let id = tree.add_child(root, LocalName::from(format!("c{index}")), Ns::Html, vec![]);
+            let id = tree.add_child(root, LocalName::from(format!("c{index}")), vec![]);
             tree.node_mut(id).text = text.map(str::to_string);
             tree.node_mut(id).tail = tail.map(str::to_string);
             id
@@ -71,7 +71,7 @@ fn itertext_lxml_matches_lxml() {
 
     // oracle: x = etree.fromstring("<x><s><c/></s></x>"); x[0].tail = ""; etree.strip_tags(x, "s")
     let (mut tree, ids) = x_with(None, &[(None, Some(""))]);
-    let inner = tree.add_child(ids[0], LocalName::from("c"), Ns::Html, vec![]);
+    let inner = tree.add_child(ids[0], LocalName::from("c"), vec![]);
     tree.strip_tags(tree.root(), &["c0"]);
     assert_eq!(tree.node(inner).tail.as_deref(), Some(""));
     assert_eq!(pieces(&tree), [""]);
@@ -100,7 +100,7 @@ fn add(
 }
 
 fn root_named(name: &str, text: Option<&str>) -> Tree {
-    let mut tree = Tree::new(LocalName::from(name), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from(name), vec![]);
     let root = tree.root();
     tree.node_mut(root).text = text.map(str::to_string);
     tree
@@ -317,7 +317,7 @@ fn copy_into_matches_copy() {
     let before = tree.tostring(root, false, true);
     let size = tree.iter(p, &[]).count();
 
-    let mut dst = Tree::new(LocalName::from("body"), Ns::Html, vec![]);
+    let mut dst = Tree::new(LocalName::from("body"), vec![]);
     let loose = dst.new_element("loose");
     let len = dst.len();
     let into = tree.copy_into(p, &mut dst, &Call::default()).unwrap();

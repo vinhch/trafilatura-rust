@@ -23,7 +23,7 @@ fn pair(key: &str, value: &str) -> (String, String) {
 
 /// `<div><a/><b/></div>` with the ids of `div`, `a`, `b`.
 fn div_with_a_b() -> (Tree, NodeId, NodeId, NodeId) {
-    let mut tree = Tree::new(LocalName::from("div"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("div"), vec![]);
     let div = tree.root();
     let a = tree.new_element("a");
     let b = tree.new_element("b");
@@ -36,7 +36,7 @@ fn div_with_a_b() -> (Tree, NodeId, NodeId, NodeId) {
 fn append_moves_tail_with_node() {
     // oracle: div = html.fromstring("<div><b>x</b>t<c/></div>"); b, c = div; c.append(b)
     //   -> div.text None, [e.tag for e in div] == ["c"], [e.tag for e in c] == ["b"], b.tail == "t"
-    let mut tree = Tree::new(LocalName::from("div"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("div"), vec![]);
     let div = tree.root();
     let b = tree.new_element("b");
     let c = tree.new_element("c");
@@ -56,7 +56,7 @@ fn append_moves_tail_with_node() {
 fn remove_drops_tail() {
     // oracle: div = html.fromstring("<div><b/>t</div>"); b = div[0]; div.remove(b)
     //   -> div.text None, len(div) == 0, b.getparent() None, b.tail == "t"
-    let mut tree = Tree::new(LocalName::from("div"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("div"), vec![]);
     let div = tree.root();
     let b = tree.new_element("b");
     tree.append(div, b);
@@ -173,7 +173,7 @@ fn add_next_without_parent_or_onto_itself_is_noop() {
 fn append_into_own_descendant_is_noop() {
     // oracle: div = html.fromstring("<div><p/></div>"); div[0].append(div) raises
     //   ValueError("cannot append parent to itself")
-    let mut tree = Tree::new(LocalName::from("html"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("html"), vec![]);
     let html = tree.root();
     let div = tree.new_element("div");
     let p = tree.new_element("p");
@@ -200,7 +200,7 @@ fn append_into_own_descendant_is_noop() {
 fn set_replaces_existing_attribute_in_place() {
     // oracle: e = html.fromstring("<div id='x' class='y'/>"); e.set("id", "z")
     //   -> list(e.attrib.items()) == [("id", "z"), ("class", "y")]
-    let mut tree = Tree::new(LocalName::from("div"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("div"), vec![]);
     let div = tree.root();
     tree.set(div, "id", "x");
     tree.set(div, "class", "y");
@@ -223,5 +223,4 @@ fn set_name_renames_in_place() {
     let (mut tree, _, a, _) = div_with_a_b();
     tree.set_name(a, "section");
     assert_eq!(&*tree.node(a).name, "section");
-    assert_eq!(tree.node(a).ns, Ns::Html);
 }

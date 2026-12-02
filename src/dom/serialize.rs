@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use super::parse::tables::BOOLEAN_ATTRIBUTES;
-use super::{Node, NodeId, Ns, Tree, is_valueless_value};
+use super::{Node, NodeId, Tree, is_valueless_value};
 
 /// libxml2 stops indenting after this many levels (two spaces each).
 const MAX_INDENT_LEVEL: usize = 30;
@@ -18,9 +18,6 @@ const VOID_ELEMENTS: &[&str] = &[
     "area", "base", "basefont", "br", "col", "frame", "hr", "img", "input", "isindex", "link",
     "meta", "param",
 ];
-
-const SVG_NAMESPACE: &str = "http://www.w3.org/2000/svg";
-const MATHML_NAMESPACE: &str = "http://www.w3.org/1998/Math/MathML";
 
 /// lxml's `__str_replace_meta_content_type`, run on the whole output: case-sensitive, and `[^>]`
 /// crosses newlines.
@@ -87,31 +84,13 @@ fn push_line_start(out: &mut String, level: usize) {
     out.extend(std::iter::repeat_n(' ', level.min(MAX_INDENT_LEVEL) * 2));
 }
 
-/// The namespace libxml2 declares for a foreign element; `None` for an HTML element.
-fn namespace_uri(ns: Ns) -> Option<&'static str> {
-    match ns {
-        Ns::Html => None,
-        Ns::Svg => Some(SVG_NAMESPACE),
-        Ns::MathMl => Some(MATHML_NAMESPACE),
-    }
-}
-
-/// The element name as the method writes it. The HTML method prefixes a foreign element with `ns0`.
-fn push_name(out: &mut String, node: &Node, method: Method) {
-    if method == Method::Html && node.ns != Ns::Html {
-        out.push_str("ns0:");
-    }
-    out.push_str(&node.name);
-}
-
-/// Void elements and an empty `li` have no end tag in the HTML method. Only HTML elements count.
+/// Void elements and an empty `li` have no end tag in the HTML method.
 fn is_bare_html(node: &Node, empty: bool) -> bool {
     let name: &str = &node.name;
-    node.ns == Ns::Html && (VOID_ELEMENTS.contains(&name) || (empty && name == "li"))
+    VOID_ELEMENTS.contains(&name) || (empty && name == "li")
 }
 
-/// An element whose text is raw in the HTML method, whatever its namespace (libxml2 compares the name
-/// without case).
+/// An element whose text is raw in the HTML method (libxml2 compares the name without case).
 fn is_raw_text_element(name: &str) -> bool {
     name.eq_ignore_ascii_case("script") || name.eq_ignore_ascii_case("style")
 }
@@ -203,11 +182,10 @@ fn push_html_attribute(out: &mut String, element: &Node, name: &str, value: &str
     {
         return;
     }
-    let uri = element.ns == Ns::Html
-        && (["href", "action", "src"]
-            .iter()
-            .any(|attr| name.eq_ignore_ascii_case(attr))
-            || (name.eq_ignore_ascii_case("name") && &*element.name == "a"));
+    let uri = ["href", "action", "src"]
+        .iter()
+        .any(|attr| name.eq_ignore_ascii_case(attr))
+        || (name.eq_ignore_ascii_case("name") && &*element.name == "a");
     let value = if uri {
         Cow::Owned(uri_escape(value))
     } else {
@@ -312,7 +290,7 @@ impl Tree {
                         push_line_start(&mut out, level);
                     }
                     out.push_str("</");
-                    push_name(&mut out, self.node(node_id), method);
+                    out.push_str(&self.node(node_id).name);
                     out.push('>');
                     self.push_tail(&mut out, node_id, level, with_tail, method);
                 }
@@ -324,22 +302,11 @@ impl Tree {
         out
     }
 
-    /// `<name` and the attributes of `id`. The HTML method declares the namespace on the outermost
-    /// element of a foreign subtree, before its attributes.
+    /// `<name` and the attributes of `id`.
     fn push_start_tag(&self, out: &mut String, id: NodeId, method: Method) {
         let node = self.node(id);
         out.push('<');
-        push_name(out, node, method);
-        let foreign = match method {
-            Method::Html => namespace_uri(node.ns),
-            Method::Xml => None,
-        };
-        let parent_ns = node.parent().map(|parent| self.node(parent).ns);
-        if let Some(uri) = foreign.filter(|_| parent_ns != Some(node.ns)) {
-            out.push_str(" xmlns:ns0=\"");
-            out.push_str(uri);
-            out.push('"');
-        }
+        out.push_str(&node.name);
         for (name, value) in &node.attrs {
             match method {
                 Method::Xml => {

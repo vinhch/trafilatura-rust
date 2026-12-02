@@ -32,35 +32,30 @@ fn dump_matches_python_format() {
     // The same tree built by hand, without the implied head, gives the Python string verbatim.
     let name = |n: &str| LocalName::from(n);
     let attr = |k: &str, v: &str| (name(k), Arc::<str>::from(v));
-    let mut tree = Tree::new(name("html"), Ns::Html, vec![]);
-    let body = tree.add_child(tree.root(), name("body"), Ns::Html, vec![]);
-    let div = tree.add_child(
-        body,
-        name("div"),
-        Ns::Html,
-        vec![attr("b", "2"), attr("a", "1")],
-    );
+    let mut tree = Tree::new(name("html"), vec![]);
+    let body = tree.add_child(tree.root(), name("body"), vec![]);
+    let div = tree.add_child(body, name("div"), vec![attr("b", "2"), attr("a", "1")]);
     tree.add_text(div, "x");
-    let p = tree.add_child(div, name("p"), Ns::Html, vec![]);
+    let p = tree.add_child(div, name("p"), vec![]);
     tree.add_text(p, " ");
     tree.add_text(div, "tail");
-    let svg = tree.add_child(body, name("svg"), Ns::Svg, vec![]);
-    tree.add_child(svg, name("path"), Ns::Svg, vec![attr("d", "M0")]);
+    let svg = tree.add_child(body, name("svg"), vec![]);
+    tree.add_child(svg, name("path"), vec![attr("d", "M0")]);
     assert_eq!(dump(&tree), python);
 }
 
 #[test]
 fn dump_tags_plain_svg_by_ancestor() {
     let name = |n: &str| LocalName::from(n);
-    let mut tree = Tree::new(name("html"), Ns::Html, vec![]);
-    let body = tree.add_child(tree.root(), name("body"), Ns::Html, vec![]);
-    let svg = tree.add_child(body, name("svg"), Ns::Html, vec![]);
-    let path = tree.add_child(svg, name("path"), Ns::Html, vec![]);
-    let math = tree.add_child(body, name("math"), Ns::Html, vec![]);
-    tree.add_child(math, name("mi"), Ns::Html, vec![]);
-    let outer = tree.add_child(body, name("svg"), Ns::Html, vec![]);
-    let inner = tree.add_child(outer, name("math"), Ns::Html, vec![]);
-    tree.add_child(inner, name("mn"), Ns::Html, vec![]);
+    let mut tree = Tree::new(name("html"), vec![]);
+    let body = tree.add_child(tree.root(), name("body"), vec![]);
+    let svg = tree.add_child(body, name("svg"), vec![]);
+    let path = tree.add_child(svg, name("path"), vec![]);
+    let math = tree.add_child(body, name("math"), vec![]);
+    tree.add_child(math, name("mi"), vec![]);
+    let outer = tree.add_child(body, name("svg"), vec![]);
+    let inner = tree.add_child(outer, name("math"), vec![]);
+    tree.add_child(inner, name("mn"), vec![]);
     // The outermost name wins, as `foreign = foreign or ...` in treedump.
     let expected = concat!(
         "html\n  body\n",
@@ -84,15 +79,15 @@ fn text_and_tail_follow_lxml() {
 }
 
 fn root_with_child() -> (Tree, NodeId, NodeId) {
-    let mut tree = Tree::new(LocalName::from("a"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("a"), vec![]);
     let root = tree.root();
-    let child = tree.add_child(root, LocalName::from("b"), Ns::Html, vec![]);
+    let child = tree.add_child(root, LocalName::from("b"), vec![]);
     (tree, root, child)
 }
 
 #[test]
 fn add_text_owned_moves_into_empty_target() {
-    let mut tree = Tree::new(LocalName::from("a"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("a"), vec![]);
     let root = tree.root();
     let text = String::from("abc");
     let ptr = text.as_ptr();
@@ -113,7 +108,7 @@ fn add_text_owned_appends_to_last_child_tail() {
 
 #[test]
 fn add_text_owned_ignores_empty_text() {
-    let mut tree = Tree::new(LocalName::from("a"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("a"), vec![]);
     let root = tree.root();
     tree.add_text_owned(root, String::new());
     assert_eq!(tree.node(root).text, None);
@@ -121,7 +116,7 @@ fn add_text_owned_ignores_empty_text() {
 
 #[test]
 fn add_text_owned_drops_spare_capacity() {
-    let mut tree = Tree::new(LocalName::from("a"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("a"), vec![]);
     let root = tree.root();
     let mut text = String::with_capacity(64);
     text.push_str("abc");

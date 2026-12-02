@@ -52,7 +52,7 @@ pub(crate) fn has_attr(tree: &Tree, id: NodeId, name: &str) -> bool {
     tree.get(id, name).is_some()
 }
 
-/// Whether `id` is an HTML element named one of `names`; SVG and MathML elements never are.
+/// Whether `id` is named one of `names`.
 pub(crate) fn is_html(tree: &Tree, id: NodeId, names: &[&str]) -> bool {
     tree.tag(id).is_some_and(|name| names.contains(&name))
 }

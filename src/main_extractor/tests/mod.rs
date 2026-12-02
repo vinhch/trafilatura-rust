@@ -67,11 +67,9 @@ fn xml(source: &str) -> Tree {
                 })
                 .collect();
             let id = match (tree.as_mut(), stack.last()) {
-                (Some(tree), Some(&parent)) => {
-                    tree.add_child(parent, LocalName::from(name), Ns::Html, attrs)
-                }
+                (Some(tree), Some(&parent)) => tree.add_child(parent, LocalName::from(name), attrs),
                 _ => {
-                    let new = Tree::new(LocalName::from(name), Ns::Html, attrs);
+                    let new = Tree::new(LocalName::from(name), attrs);
                     let root = new.root();
                     tree = Some(new);
                     root

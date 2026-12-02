@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use regex::Regex;
 
 use crate::cancel::Call;
-use crate::dom::{LocalName, NodeId, Ns, Tree};
+use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pydatetime::DateTime;
 use crate::pyhtml::unescape;
@@ -323,7 +323,7 @@ impl Document {
     /// An empty document: no metadata and an empty `body` for the text and for the comments
     /// (upstream's defaults, two separate elements).
     pub(crate) fn new() -> Self {
-        let mut tree = Tree::new(LocalName::from("body"), Ns::Html, Vec::new());
+        let mut tree = Tree::new(LocalName::from("body"), Vec::new());
         let body = tree.root();
         let comments_body = tree.new_element("body");
         Self {

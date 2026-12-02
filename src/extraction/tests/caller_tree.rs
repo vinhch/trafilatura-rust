@@ -96,7 +96,7 @@ fn deep_caller_tree_on_small_stack() {
     let outcome = std::thread::Builder::new()
         .stack_size(512 * 1024)
         .spawn(|| {
-            let mut tree = Tree::new(LocalName::from("html"), Ns::Html, Vec::new());
+            let mut tree = Tree::new(LocalName::from("html"), Vec::new());
             let root = tree.root();
             let body = tree.new_element("body");
             tree.append(root, body);

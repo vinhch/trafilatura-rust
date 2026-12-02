@@ -42,26 +42,11 @@ pub(crate) fn is_valueless_value(value: &Arc<str>) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct NodeId(u32);
 
-/// Namespace of an element.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Ns {
-    /// HTML elements.
-    Html,
-    /// SVG elements. No parser builds them now: libxml2 has no foreign content (F-85).
-    #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-    Svg,
-    /// MathML elements. No parser builds them now: libxml2 has no foreign content (F-85).
-    #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-    MathMl,
-}
-
 /// An element with its lxml-style `text` (before the first child) and `tail` (after its end tag).
 #[derive(Clone, Debug)]
 pub struct Node {
     /// Local name, without prefix.
     pub name: LocalName,
-    /// Namespace.
-    pub ns: Ns,
     /// Attributes in source order, by local name.
     pub attrs: Vec<(LocalName, Arc<str>)>,
     /// Text before the first child element.
@@ -76,10 +61,9 @@ pub struct Node {
 }
 
 impl Node {
-    fn new(name: LocalName, ns: Ns, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
+    fn new(name: LocalName, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
         Self {
             name,
-            ns,
             attrs,
             text: None,
             tail: None,
@@ -130,9 +114,9 @@ pub struct Tree {
 
 impl Tree {
     /// A tree holding only a root element.
-    pub fn new(name: LocalName, ns: Ns, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
+    pub fn new(name: LocalName, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
         Self {
-            nodes: vec![Node::new(name, ns, attrs)],
+            nodes: vec![Node::new(name, attrs)],
             root: NodeId(0),
             table_cells: 0,
             dropped_script_text: false,
@@ -193,10 +177,9 @@ impl Tree {
         &mut self,
         parent: NodeId,
         name: LocalName,
-        ns: Ns,
         attrs: Vec<(LocalName, Arc<str>)>,
     ) -> NodeId {
-        let id = self.push(Node::new(name, ns, attrs));
+        let id = self.push(Node::new(name, attrs));
         self.link_last(parent, id);
         id
     }
@@ -205,10 +188,9 @@ impl Tree {
     pub(crate) fn add_document_root(
         &mut self,
         name: LocalName,
-        ns: Ns,
         attrs: Vec<(LocalName, Arc<str>)>,
     ) -> NodeId {
-        let id = self.push(Node::new(name, ns, attrs));
+        let id = self.push(Node::new(name, attrs));
         self.document_roots.push(id);
         id
     }

@@ -5,7 +5,7 @@ use std::panic::AssertUnwindSafe;
 use super::cache::key_of;
 use super::cases::{BOW_CASES, FINGERPRINT_CASES, VALIDATE_CASES};
 use super::*;
-use crate::dom::{LocalName, Ns};
+use crate::dom::LocalName;
 use crate::error::Rejection;
 use crate::settings::{Config, Extractor, Format, LRU_SIZE};
 
@@ -253,7 +253,7 @@ fn run_scoped_without_cache_runs_the_body_as_it_is() {
 
 #[test]
 fn duplicate_test_without_cache_flags_nothing() {
-    let mut tree = Tree::new(LocalName::from("p"), Ns::Html, Vec::new());
+    let mut tree = Tree::new(LocalName::from("p"), Vec::new());
     let root = tree.root();
     tree.add_text(root, &"x".repeat(200));
     let options = Extractor::new(

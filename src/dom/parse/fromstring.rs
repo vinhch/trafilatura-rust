@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use super::ParseLimits;
 use super::builder::build_document;
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::dom::{NodeId, Ns, Tree};
+use crate::dom::{NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 
 /// `lxml.html.defs.block_tags`: the names `_contains_block_level_tag` looks for.
@@ -85,13 +85,10 @@ fn append_text(slot: &mut Option<String>, more: &str) {
     }
 }
 
-/// `parent.findall(name)` over HTML elements: the children named `name`, in order.
+/// `parent.findall(name)`: the children named `name`, in order.
 fn children_named(tree: &Tree, parent: NodeId, name: &str) -> Vec<NodeId> {
     tree.children(parent)
-        .filter(|&child| {
-            let node = tree.node(child);
-            node.ns == Ns::Html && &*node.name == name
-        })
+        .filter(|&child| &*tree.node(child).name == name)
         .collect()
 }
 
@@ -130,7 +127,7 @@ fn move_children(
     Ok(())
 }
 
-/// `_contains_block_level_tag`: whether `root` or a descendant has a block tag name, in any namespace.
+/// `_contains_block_level_tag`: whether `root` or a descendant has a block tag name.
 /// Checks `call` about every `CHECK_INTERVAL` nodes.
 // upstream: lxml/html/__init__.py::_contains_block_level_tag
 fn contains_block_level_tag(

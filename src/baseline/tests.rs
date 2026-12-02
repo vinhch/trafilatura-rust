@@ -393,7 +393,7 @@ fn build_body_checks_call_per_text() {
     let token = CancelToken::new();
     token.cancel();
     let call = Call::default().cancel(&token);
-    let mut tree = Tree::new(LocalName::from("html"), Ns::Html, Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
     let texts = vec!["one".to_string(), "two".to_string(), "three".to_string()];
     assert_eq!(
         build_body(&mut tree, texts, false, DEDUPE_SCAN_CAP, &call).map(|found| found.1),

@@ -160,7 +160,7 @@ fn max_tree_size_strips_hi_before_counting() {
         (tail, 2, Ok(()), "<body><p>x</p>atail<p>y</p></body>"),
     ];
     for (build, limit, expected, xml) in rows {
-        let mut tree = Tree::new(LocalName::from("html"), Ns::Html, Vec::new());
+        let mut tree = Tree::new(LocalName::from("html"), Vec::new());
         let body = build(&mut tree);
         let outcome = check_tree_size(&mut tree, body, Some(limit));
         assert_eq!(outcome, expected, "limit {limit}");

@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::cancel::Call;
-use crate::dom::{LocalName, NodeId, Ns, ParseLimits, Tree, parse_fragment};
+use crate::dom::{LocalName, NodeId, ParseLimits, Tree, parse_fragment};
 use crate::error::{ExtractError, Rejection, caught};
 use crate::html_processing::tick;
 use crate::pyhtml::unescape;
@@ -612,7 +612,7 @@ pub fn baseline(
     call: &Call<'_>,
 ) -> Result<(Tree, NodeId, String, usize), ExtractError> {
     let Some(mut tree) = load(input, limits, call)? else {
-        let tree = Tree::new(LocalName::from("body"), Ns::Html, Vec::new());
+        let tree = Tree::new(LocalName::from("body"), Vec::new());
         let body = tree.root();
         return Ok((tree, body, String::new(), 0));
     };

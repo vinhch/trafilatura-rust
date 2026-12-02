@@ -226,8 +226,7 @@ pub fn tree_cleaning_with(
     } else {
         None
     };
-    // the loop only deletes, so a tag absent now stays absent; `tree.tag` matches the HTML namespace
-    // only, as `LiveIter` does
+    // the loop only deletes, so a tag absent now stays absent
     let mut present = HashSet::new();
     for (index, node) in tree.iter(root, &[]).enumerate() {
         if index.is_multiple_of(CHECK_INTERVAL) {

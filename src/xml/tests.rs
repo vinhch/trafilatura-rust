@@ -4,7 +4,7 @@ use super::control::remove_blank_text;
 use super::tei::{check_tei, div_line_breaks, move_element_one_level_up, text_bodies, union_below};
 use super::*;
 use crate::cancel::{CHECK_INTERVAL, Call, CancelToken, assert_every_check_stops};
-use crate::dom::{LocalName, MAX_DEPTH, NodeId, Ns, Tree, dump};
+use crate::dom::{LocalName, MAX_DEPTH, NodeId, Tree, dump};
 use crate::error::{ExtractError, Rejection};
 use crate::html_processing::build_html_output;
 
@@ -34,15 +34,12 @@ fn xml(source: &str) -> Tree {
             (None, None) => (tag, false, false),
         };
         let (name, attrs) = name.split_once(' ').unwrap_or((name, ""));
-        let tree = tree
-            .get_or_insert_with(|| Tree::new(LocalName::from(name), Ns::Html, attributes(attrs)));
+        let tree = tree.get_or_insert_with(|| Tree::new(LocalName::from(name), attributes(attrs)));
         if closes {
             stack.pop();
         } else {
             let id = match stack.last() {
-                Some(&parent) => {
-                    tree.add_child(parent, LocalName::from(name), Ns::Html, attributes(attrs))
-                }
+                Some(&parent) => tree.add_child(parent, LocalName::from(name), attributes(attrs)),
                 None => tree.root(),
             };
             if !self_closing {
@@ -701,12 +698,12 @@ fn chain(levels: usize, level: impl Fn(usize) -> Level) -> Tree {
             .collect()
     };
     let (name, attrs, text) = level(0);
-    let mut tree = Tree::new(LocalName::from(name), Ns::Html, make_attrs(attrs));
+    let mut tree = Tree::new(LocalName::from(name), make_attrs(attrs));
     let mut parent = tree.root();
     tree.node_mut(parent).text = text.map(str::to_owned);
     for index in 1..levels {
         let (name, attrs, text) = level(index);
-        parent = tree.add_child(parent, LocalName::from(name), Ns::Html, make_attrs(attrs));
+        parent = tree.add_child(parent, LocalName::from(name), make_attrs(attrs));
         tree.node_mut(parent).text = text.map(str::to_owned);
     }
     tree

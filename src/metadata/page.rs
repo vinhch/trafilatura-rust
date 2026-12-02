@@ -8,7 +8,7 @@ use regex::Regex;
 use crate::baseline::block_text;
 use crate::cancel::Call;
 use crate::courlan::{normalize_url, validate_url};
-use crate::dom::{LocalName, NodeId, Ns, Tree};
+use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::{prune_unwanted_nodes, tick};
 use crate::json_metadata::normalize_authors;
@@ -195,7 +195,7 @@ pub fn extract_author(
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
     // the copy lives in a scratch tree, so it does not stay in the caller's arena
-    let mut scratch = Tree::new(LocalName::from("html"), Ns::Html, Vec::new());
+    let mut scratch = Tree::new(LocalName::from("html"), Vec::new());
     let subtree = tree.copy_into(root, &mut scratch, call)?;
     prune_unwanted_nodes(&mut scratch, subtree, AUTHOR_DISCARD_XPATHS, false, call)?;
     let Some(author) = extract_metainfo(&scratch, subtree, AUTHOR_XPATHS, 120, call)? else {

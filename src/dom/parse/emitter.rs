@@ -10,7 +10,6 @@ use web_atoms::LocalName;
 
 use super::tables::{DataMode, element};
 use super::{ATTRIBUTES_PER_NODE, BOM, MAX_TAG_ATTRIBUTES, ParseLimits, is_unread_text_element};
-use crate::dom::Ns;
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
 /// Longest tag or attribute name kept, in bytes.
@@ -331,9 +330,8 @@ impl html5gum::Emitter for &mut Emitter {
         let attrs = mem::take(&mut self.attrs);
         let valueless = mem::take(&mut self.valueless);
         let self_closing = self.self_closing;
-        self.in_unread_text = self.drop_script_text
-            && !self_closing
-            && is_unread_text_element(&name, Ns::Html, &attrs);
+        self.in_unread_text =
+            self.drop_script_text && !self_closing && is_unread_text_element(&name, &attrs);
         let state = if self_closing {
             None
         } else {

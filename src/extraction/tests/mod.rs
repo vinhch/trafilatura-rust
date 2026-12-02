@@ -11,7 +11,7 @@ use std::collections::HashSet;
 
 use super::*;
 use crate::cancel::CancelToken;
-use crate::dom::{LocalName, Ns};
+use crate::dom::LocalName;
 use crate::error::Rejection;
 use crate::settings::{Config, MAX_FILE_SIZE};
 use crate::utils::{HtmlInput, load_html};

@@ -10,7 +10,7 @@ use crate::baseline::{baseline_tree, html2txt_tree};
 use crate::cancel::Call;
 use crate::context::Ctx;
 use crate::deduplication::{content_fingerprint, duplicate_test, run_scoped};
-use crate::dom::{LocalName, NodeId, Ns, ParseLimits, Tree};
+use crate::dom::{LocalName, NodeId, ParseLimits, Tree};
 use crate::error::{ExtractError, MissingFields, Rejection, TreeLimit, caught};
 use crate::html_processing::{
     build_html_output, convert_tags, prune_unwanted_nodes, tick, tree_cleaning,
@@ -510,7 +510,7 @@ fn bare_extraction_pass(
         }
         Source::Tree(caller, element) => {
             // the cascade prunes and edits the tree it gets
-            let mut tree = Tree::new(LocalName::from("html"), Ns::Html, Vec::new());
+            let mut tree = Tree::new(LocalName::from("html"), Vec::new());
             let root = caller.copy_into(element, &mut tree, call)?;
             (tree, root)
         }

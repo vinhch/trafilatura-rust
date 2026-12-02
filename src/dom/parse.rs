@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use web_atoms::{LocalName, local_name};
 
-use super::{Ns, Tree};
+use super::Tree;
 use crate::cancel::Call;
 use crate::error::ExtractError;
 use crate::settings::{DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES};
@@ -67,16 +67,9 @@ impl Default for ParseLimits {
 pub(crate) const READ_SCRIPT_TYPES: [&str; 2] =
     ["application/ld+json", "application/settings+json"];
 
-/// Whether the text of this element is never read: an HTML `style`, or an HTML `script` whose first
-/// `type` attribute is absent or not in `READ_SCRIPT_TYPES` (exact, case-sensitive).
-pub(crate) fn is_unread_text_element(
-    name: &LocalName,
-    ns: Ns,
-    attrs: &[(LocalName, Arc<str>)],
-) -> bool {
-    if ns != Ns::Html {
-        return false;
-    }
+/// Whether the text of this element is never read: a `style`, or a `script` whose first `type`
+/// attribute is absent or not in `READ_SCRIPT_TYPES` (exact, case-sensitive).
+pub(crate) fn is_unread_text_element(name: &LocalName, attrs: &[(LocalName, Arc<str>)]) -> bool {
     if *name == local_name!("style") {
         return true;
     }

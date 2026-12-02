@@ -201,7 +201,7 @@ pub(crate) fn is_date_candidate(tree: &Tree, elem: NodeId) -> bool {
         .is_some_and(|id| id.contains("footer-info-lastmod"))
 }
 
-/// The HTML elements of `root`'s subtree named in `tags`, in document order; checks `call` at each node.
+/// The elements of `root`'s subtree named in `tags`, in document order; checks `call` at each node.
 fn tagged_descendants(
     tree: &Tree,
     root: NodeId,

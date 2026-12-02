@@ -6,7 +6,7 @@ const NEL: char = '\u{85}';
 
 /// A tree of one `html` element holding a `script` with the given `type` and text.
 fn script_tree(kind: &str, text: Option<&str>) -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from("html"), Ns::Html, Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
     let root = tree.root();
     let script = tree.new_element("script");
     tree.set(script, "type", kind);

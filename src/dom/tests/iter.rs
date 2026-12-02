@@ -182,7 +182,7 @@ fn deep_chain_walks_iteratively() {
     std::thread::Builder::new()
         .stack_size(64 * 1024)
         .spawn(|| {
-            let mut tree = Tree::new(LocalName::from("div"), Ns::Html, vec![]);
+            let mut tree = Tree::new(LocalName::from("div"), vec![]);
             let mut parent = tree.root();
             tree.node_mut(parent).text = Some("x".into());
             for _ in 1..256 {

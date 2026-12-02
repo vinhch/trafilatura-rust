@@ -13,8 +13,7 @@ crate keeps.
 The handler gets the first element named `target` in document order, the root when `target` is empty; a
 target below the root gives it a parent, which `handle_formatting` and `is_code_block_element` read. The
 case holds the result's `treedump.dump_tree` (none when the handler returns None) and the dump of the whole
-snippet after the call, since the handlers rename what they consume to `done`. A snippet holds no `svg` or
-`math`: `treedump` tags those by name in a tree without namespaces, the crate's dump by namespace.
+snippet after the call, since the handlers rename what they consume to `done`.
 
 `HtmlCase`: an HTML snippet (`lxml.html.fromstring`) goes through `tree_cleaning` and `convert_tags`, then
 `op` runs:

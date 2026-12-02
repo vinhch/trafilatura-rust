@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::dom::{LiveIter, LocalName, NodeId, Ns, Tree};
+use crate::dom::{LiveIter, LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::tick;
 use crate::pystr::{lstrip, rstrip, strip};
@@ -448,11 +448,10 @@ fn code_markup(
     Ok(format!("{fence}\n{text}\n{fence}\n"))
 }
 
-/// The local name of an HTML element, owned so the tree can be borrowed mutably while the name is
-/// in use; `None` for SVG and MathML, as `Tree::tag`.
+/// The local name of the element, owned so the tree can be borrowed mutably while the name is in
+/// use; always `Some`, as `Tree::tag`.
 fn tag_name(tree: &Tree, element: NodeId) -> Option<LocalName> {
-    let node = tree.node(element);
-    (node.ns == Ns::Html).then(|| node.name.clone())
+    Some(tree.node(element).name.clone())
 }
 
 /// Whether the element has a non-empty text, as Python's `bool(element.text)`.

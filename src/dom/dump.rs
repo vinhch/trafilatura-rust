@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use super::{LocalName, Node, NodeId, Ns, Tree};
+use super::{LocalName, Node, NodeId, Tree};
 
 // The XML 1.0 name productions.
 pub(crate) fn is_name_start(c: char) -> bool {
@@ -58,37 +58,17 @@ fn push_text_line(out: &mut String, depth: usize, text: Option<&str>) {
     out.push('\n');
 }
 
-/// The `@svg`/`@math` tag of a foreign element: from its namespace in a tree that has any
-/// namespaced element, else from the outermost `svg`/`math` ancestor-or-self (`inherited` is the
-/// tag the parent passed down, read only when `plain`). Mirrors
-/// `tools/parity/parity/treedump.py::dump_tree`.
+/// The `@svg`/`@math` tag of an element: from the outermost `svg`/`math` ancestor-or-self
+/// (`inherited` is the tag the parent passed down). Mirrors
+/// `tools/parity/parity/treedump.py::dump_tree` on a tree with no namespaced element, which the
+/// libxml2 tree always is.
 #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-fn foreign_tag(node: &Node, plain: bool, inherited: Option<&'static str>) -> Option<&'static str> {
-    if !plain {
-        return match node.ns {
-            Ns::Html => None,
-            Ns::Svg => Some("svg"),
-            Ns::MathMl => Some("math"),
-        };
-    }
+fn foreign_tag(node: &Node, inherited: Option<&'static str>) -> Option<&'static str> {
     inherited.or(match &*node.name {
         "svg" => Some("svg"),
         "math" => Some("math"),
         _ => None,
     })
-}
-
-/// True when no element of the subtree at `start` has a namespace.
-#[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-fn is_plain(tree: &Tree, start: NodeId) -> bool {
-    let mut stack = vec![start];
-    while let Some(id) = stack.pop() {
-        if tree.node(id).ns != Ns::Html {
-            return false;
-        }
-        stack.extend(tree.children(id));
-    }
-    true
 }
 
 #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
@@ -123,9 +103,10 @@ fn attribute_local_name(name: &str) -> &str {
 /// One line per node in document order, two spaces of indent per depth.
 ///
 /// Element: `name[@svg|@math] key="value" ...` with attributes sorted by name and values as JSON
-/// strings; the tag follows `treedump.py` (namespace, or `svg`/`math` ancestor-or-self when no
-/// element has a namespace). Text and tail: `#text "..."` at the child depth (text) or the element's own depth
-/// (tail); whitespace-only text is kept, empty text is omitted.
+/// strings; the tag is `svg` or `math` from the outermost `svg`/`math` ancestor-or-self, as
+/// `treedump.py` tags a tree with no namespaced element. Text and tail: `#text "..."` at the child
+/// depth (text) or the element's own depth (tail); whitespace-only text is kept, empty text is
+/// omitted.
 #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
 pub fn dump(tree: &Tree) -> String {
     dump_from(tree, tree.root())
@@ -135,9 +116,8 @@ pub fn dump(tree: &Tree) -> String {
 /// The element at `start` is the root of the dump, so its tail is left out.
 #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
 pub fn dump_from(tree: &Tree, start: NodeId) -> String {
-    let plain = is_plain(tree, start);
     let root = tree.node(start);
-    let root_tag = foreign_tag(root, plain, None);
+    let root_tag = foreign_tag(root, None);
     let mut out = String::new();
     push_element_line(&mut out, 0, root, root_tag);
     push_text_line(&mut out, 1, root.text.as_deref());
@@ -156,7 +136,7 @@ pub fn dump_from(tree: &Tree, start: NodeId) -> String {
         };
         let child = tree.node(child_id);
         frame.2 = child.next;
-        let child_tag = foreign_tag(child, plain, inherited);
+        let child_tag = foreign_tag(child, inherited);
         push_element_line(&mut out, depth.saturating_add(1), child, child_tag);
         push_text_line(&mut out, depth.saturating_add(2), child.text.as_deref());
         stack.push((

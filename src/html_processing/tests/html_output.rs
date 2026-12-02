@@ -5,10 +5,10 @@ type Attrs<'a> = &'a [(&'a str, &'a str)];
 
 /// `<xml>` with one child per `(name, attributes, text)`, in the HTML namespace.
 fn xml_with(children: &[(&str, Attrs<'_>, &str)]) -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from("xml"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("xml"), vec![]);
     let root = tree.root();
     for &(name, child_attrs, text) in children {
-        let child = tree.add_child(root, LocalName::from(name), Ns::Html, attrs(child_attrs));
+        let child = tree.add_child(root, LocalName::from(name), attrs(child_attrs));
         tree.node_mut(child).text = Some(text.to_owned());
     }
     (tree, root)
@@ -135,20 +135,10 @@ fn convert_to_html_attributes() {
 #[test]
 fn convert_to_html_drops_attributes_of_converted_elements() {
     // oracle: the same call on <xml><list rend="ol"><item id="i">x</item></list></xml>
-    let mut tree = Tree::new(LocalName::from("xml"), Ns::Html, vec![]);
+    let mut tree = Tree::new(LocalName::from("xml"), vec![]);
     let root = tree.root();
-    let list = tree.add_child(
-        root,
-        LocalName::from("list"),
-        Ns::Html,
-        attrs(&[("rend", "ol")]),
-    );
-    let item = tree.add_child(
-        list,
-        LocalName::from("item"),
-        Ns::Html,
-        attrs(&[("id", "i")]),
-    );
+    let list = tree.add_child(root, LocalName::from("list"), attrs(&[("rend", "ol")]));
+    let item = tree.add_child(list, LocalName::from("item"), attrs(&[("id", "i")]));
     tree.node_mut(item).text = Some("x".into());
     assert_eq!(
         html_of(&mut tree, root).as_deref(),
@@ -160,9 +150,9 @@ fn convert_to_html_drops_attributes_of_converted_elements() {
 fn convert_to_html_renames_any_root_to_body() {
     // oracle: the same call on <list rend="ol"><item>x</item></list>: the root becomes `ul` and
     // loses its attribute, then is renamed `body`
-    let mut tree = Tree::new(LocalName::from("list"), Ns::Html, attrs(&[("rend", "ol")]));
+    let mut tree = Tree::new(LocalName::from("list"), attrs(&[("rend", "ol")]));
     let root = tree.root();
-    let item = tree.add_child(root, LocalName::from("item"), Ns::Html, vec![]);
+    let item = tree.add_child(root, LocalName::from("item"), vec![]);
     tree.node_mut(item).text = Some("x".into());
     assert_eq!(
         html_of(&mut tree, root).as_deref(),
@@ -181,12 +171,12 @@ fn convert_to_html_renames_any_root_to_body() {
 #[test]
 fn build_html_output_meta() {
     let build = |meta: Option<&[(&str, &str)]>| {
-        let mut tree = Tree::new(LocalName::from("xml"), Ns::Html, vec![]);
+        let mut tree = Tree::new(LocalName::from("xml"), vec![]);
         let root = tree.root();
-        let p = tree.add_child(root, LocalName::from("p"), Ns::Html, vec![]);
+        let p = tree.add_child(root, LocalName::from("p"), vec![]);
         tree.node_mut(p).text = Some("a & b".into());
-        let list = tree.add_child(root, LocalName::from("list"), Ns::Html, vec![]);
-        let item = tree.add_child(list, LocalName::from("item"), Ns::Html, vec![]);
+        let list = tree.add_child(root, LocalName::from("list"), vec![]);
+        let item = tree.add_child(list, LocalName::from("item"), vec![]);
         tree.node_mut(item).text = Some("x".into());
         build_html_output(&mut tree, root, meta, &Call::default())
     };

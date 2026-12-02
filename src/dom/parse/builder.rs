@@ -14,7 +14,7 @@ use super::ParseLimits;
 use super::emitter::{Emitter, Token, tokens};
 use super::tables::{BOOLEAN_ATTRIBUTES, element, end_priority, start_closes};
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::dom::{NodeId, Ns, Tree, valueless};
+use crate::dom::{NodeId, Tree, valueless};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
 /// libxml2's `htmlInsertMode`: how far the implied `head` and `body` have got. An implied element is
@@ -81,11 +81,11 @@ impl Builder {
         let parent = self.top();
         let id = match self.tree.as_mut() {
             Some(tree) => match parent {
-                Some(parent) => tree.add_child(parent, name.clone(), Ns::Html, attrs),
-                None => tree.add_document_root(name.clone(), Ns::Html, attrs),
+                Some(parent) => tree.add_child(parent, name.clone(), attrs),
+                None => tree.add_document_root(name.clone(), attrs),
             },
             None => {
-                let tree = Tree::new(name.clone(), Ns::Html, attrs);
+                let tree = Tree::new(name.clone(), attrs);
                 let root = tree.root();
                 self.tree = Some(tree);
                 root

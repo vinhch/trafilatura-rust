@@ -82,7 +82,7 @@ pub mod __internals {
         HashInput, Simhash, content_fingerprint, duplicate_test, generate_bow_hash, sample_tokens,
     };
     pub use crate::dom::{
-        LiveIter, LocalName, Node, NodeId, Ns, ParseLimits, Tree, dump, dump_from, parse_document,
+        LiveIter, LocalName, Node, NodeId, ParseLimits, Tree, dump, dump_from, parse_document,
         parse_fragment,
     };
     pub use crate::extraction::{

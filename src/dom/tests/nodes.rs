@@ -24,7 +24,7 @@ fn copy_stops_when_cancelled() {
 #[test]
 fn copy_into_stops_when_cancelled() {
     let (tree, p, token) = cancelled_copy_fixture();
-    let mut dst = Tree::new(LocalName::from("body"), Ns::Html, vec![]);
+    let mut dst = Tree::new(LocalName::from("body"), vec![]);
     assert_eq!(
         tree.copy_into(p, &mut dst, &Call::default().cancel(&token)),
         Err(ExtractError::Cancelled)
@@ -55,7 +55,7 @@ fn copy_into_stops_mid_walk() {
     let total = assert_every_check_stops(|call| {
         let tree = mid_walk_fragment();
         let p = tree.first_child(tree.root()).unwrap();
-        let mut dst = Tree::new(LocalName::from("body"), Ns::Html, vec![]);
+        let mut dst = Tree::new(LocalName::from("body"), vec![]);
         tree.copy_into(p, &mut dst, call)
     });
     assert_eq!(total, 6);
@@ -139,14 +139,12 @@ fn svg_elements_are_html_for_name_tests() {
 }
 
 #[test]
-fn set_name_drops_namespace() {
-    // An SVG element built by hand: libxml2 gives every element the HTML namespace.
+fn set_name_renames_for_name_tests() {
     let mut tree = parse("<html><body></body></html>");
     let body = find(&tree, "body");
-    let a = tree.add_child(body, "a".into(), Ns::Svg, Vec::new());
+    let a = tree.add_child(body, "a".into(), Vec::new());
     tree.set_name(a, "ref");
     // oracle: x.tag = 'ref'; r.xpath('.//ref') finds it
-    assert_eq!(tree.node(a).ns, Ns::Html);
     assert_eq!(
         tree.iter(tree.root(), &["ref"]).collect::<Vec<_>>(),
         vec![a]
@@ -211,16 +209,15 @@ fn root_of_detached_and_attached() {
 }
 
 #[test]
-fn new_element_like_keeps_namespace() {
+fn new_element_like_keeps_only_the_name() {
     let mut tree = parse("<html><body></body></html>");
     let body = find(&tree, "body");
-    let title = tree.add_child(body, "title".into(), Ns::Svg, Vec::new());
-    assert_eq!(tree.node(title).ns, Ns::Svg);
+    let title = tree.add_child(body, "title".into(), Vec::new());
     tree.set(title, "id", "x");
     tree.node_mut(title).tail = Some("tail".to_string());
     let copy = tree.new_element_like(title);
     let node = tree.node(copy);
-    assert_eq!((&*node.name, node.ns), ("title", Ns::Svg));
+    assert_eq!(&*node.name, "title");
     assert!(node.attrs.is_empty() && node.text.is_none() && node.tail.is_none());
     assert_eq!(node.parent(), None);
 }
@@ -228,21 +225,18 @@ fn new_element_like_keeps_namespace() {
 #[test]
 fn try_new_element_like_follows_lxml_tag_rule() {
     // oracle: etree.Element(name) and etree.SubElement(etree.Element("x"), name) agree on every name:
-    //   "p", "x-y", "a.b", "_x", "Àx" and "{http://www.w3.org/2000/svg}title" are accepted;
+    //   "p", "x-y", "a.b", "_x" and "Àx" are accepted;
     //   "o:p", "http:" and 'a"b' raise ValueError("Invalid tag name ...")
     let mut tree = parse("<html><body></body></html>");
     let body = find(&tree, "body");
-    let svg_title = tree.add_child(body, "title".into(), Ns::Svg, Vec::new());
+    let title = tree.add_child(body, "title".into(), Vec::new());
     let accepted = ["p", "x-y", "a.b", "_x", "\u{C0}x"];
     for name in accepted {
         let source = tree.new_element(name);
         assert!(tree.try_new_element_like(source).is_ok(), "{name}");
     }
-    let copy = tree.try_new_element_like(svg_title).unwrap();
-    assert_eq!(
-        (&*tree.node(copy).name, tree.node(copy).ns),
-        ("title", Ns::Svg)
-    );
+    let copy = tree.try_new_element_like(title).unwrap();
+    assert_eq!(&*tree.node(copy).name, "title");
     let invalid = Err(ExtractError::Rejected(Rejection::InvalidValue));
     for name in ["o:p", "http:", "a\"b"] {
         let source = tree.new_element(name);

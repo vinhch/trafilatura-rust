@@ -56,8 +56,8 @@ function.
 - SVG and MathML elements are plain HTML elements on the libxml2 tree, with no namespace, so `.//*` includes
   them and a name test such as `tags == {"lb"}` sees their names. `strip_tags` and
   `SubElement(orig, processed.tag)` treat them like any other tag. The port strips every descendant whose tag is
-  outside `potential_tags` and `done`, and builds copies with `new_element_like`; its `Ns::Svg` and `Ns::MathMl`
-  branches are kept for trees built by hand, since no parser builds those namespaces any more (F-85).
+  outside `potential_tags` and `done`, and builds copies with `new_element_like`. The port's tree has no
+  namespace at all: every element is one of these plain elements.
 - The parser is libxml2's. Upstream parses with `lxml.html.HTMLParser` (libxml2), configured in `utils.py`
   (`HTML_PARSER`: comments and processing instructions removed). The crate tokenizes with html5gum and applies
   libxml2 2.14.6's rules (`dom/parse/`): no implied `tbody`, no adoption agency, misnested and stray tags handled
@@ -94,7 +94,7 @@ function.
   `contains(translate(@id,'CM','cm'), 'main-content')` matches `Main-Content` but not `MAIN-CONTENT`.
   Port each call as its own character map.
 - Names and namespaces. On the libxml2 tree SVG and MathML elements have no namespace, so a plain tag name in
-  XPath matches them too. Renaming an element drops its namespace.
+  XPath matches them too.
 - MathML and SVG are cleaned. On the libxml2 tree `math` and `svg` are plain HTML elements, so `recover_math`
   and the `MANUALLY_CLEANED` loop see them, and `math` is recovered to its LaTeX as upstream's tree does. The port
   reads a tag by name (`tree.tag(id) == Some(..)`), so a comparison with `elem.tag == "graphic"` or
@@ -269,9 +269,9 @@ function.
   does on the libxml2 tree, which writes no `ns0:` prefix.
 - htmldate searches `lxml.html.tostring` output, which differs from `etree.tostring`: the HTML method
   writes void elements and an empty `li` with no end tag, `script` and `style` text raw, `href`,
-  `action` and `src` (and `name` on `a`) percent-escaped, boolean attributes bare, elements of a foreign namespace
-  under `ns0:` with `xmlns:ns0` on the outermost one (only a hand-built tree has them, F-85), and drops every
-  `<meta http-equiv="Content-Type">`.
+  `action` and `src` (and `name` on `a`) percent-escaped, boolean attributes bare, and drops every
+  `<meta http-equiv="Content-Type">`. lxml writes elements of a foreign namespace under `ns0:`, but the
+  libxml2 tree has none.
   `Tree::tostring_html` follows these rules; its rows are in `src/dom/html_cases.rs`.
 - A dict built by inversion keeps the last key. `HTML_TAG_MAPPING` inverts `REND_TAG_MAPPING`, so
   `#i` gives `i` (not `em`), `#b` gives `strong` and `#t` gives `var`.

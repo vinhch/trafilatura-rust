@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
-use crate::dom::{LiveIter, LocalName, NodeId, Ns, Tree};
+use crate::dom::{LiveIter, LocalName, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::html_processing::{handle_textnode, has_content, process_node, tick};
 use crate::pystr;
@@ -85,7 +85,7 @@ fn wraps_inline(tree: &Tree, element: NodeId) -> bool {
                 .any(|child| in_tags(tree, child, INLINE_CARRIED)))
 }
 
-/// Whether `element` is an HTML element named one of `tags`.
+/// Whether `element` is named one of `tags`.
 fn in_tags(tree: &Tree, element: NodeId, tags: &[&str]) -> bool {
     tree.tag(element).is_some_and(|tag| tags.contains(&tag))
 }
@@ -516,13 +516,12 @@ pub fn handle_paragraphs(
                         tree.node_mut(item).text = Some(text);
                     }
                 }
-                let direct: HashSet<(LocalName, Ns)> = items
+                let direct: HashSet<LocalName> = items
                     .iter()
-                    .map(|&item| (tree.node(item).name.clone(), tree.node(item).ns))
+                    .map(|&item| tree.node(item).name.clone())
                     .collect();
                 tree.strip_tags_where(processed_child, |tree, node| {
-                    let node = tree.node(node);
-                    direct.contains(&(node.name.clone(), node.ns))
+                    direct.contains(&tree.node(node).name)
                 });
                 copy_attrs(tree, child, newsub);
             }

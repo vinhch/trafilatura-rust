@@ -5,19 +5,19 @@
 use std::sync::Arc;
 
 use super::dump::is_valid_name;
-use super::{LocalName, Node, NodeId, Ns, Tree};
+use super::{LocalName, Node, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 
 impl Tree {
-    /// A detached element in the HTML namespace, without attributes.
+    /// A detached element without attributes.
     pub fn new_element(&mut self, name: &str) -> NodeId {
-        self.push(Node::new(LocalName::from(name), Ns::Html, Vec::new()))
+        self.push(Node::new(LocalName::from(name), Vec::new()))
     }
 
-    /// A detached element with the name and namespace of `id` and no attributes, text or tail.
+    /// A detached element with the name of `id` and no attributes, text or tail.
     pub fn new_element_like(&mut self, id: NodeId) -> NodeId {
         let source = self.node(id);
-        let node = Node::new(source.name.clone(), source.ns, Vec::new());
+        let node = Node::new(source.name.clone(), Vec::new());
         self.push(node)
     }
 
@@ -128,12 +128,9 @@ impl Tree {
         self.detach(child);
     }
 
-    /// Renames the element into the HTML namespace: lxml's `el.tag = name` drops the namespace of
-    /// an SVG or MathML element.
+    /// Renames the element, as lxml's `el.tag = name`.
     pub fn set_name(&mut self, id: NodeId, name: &str) {
-        let node = self.node_mut(id);
-        node.name = LocalName::from(name);
-        node.ns = Ns::Html;
+        self.node_mut(id).name = LocalName::from(name);
     }
 
     /// The value of attribute `attr`.
@@ -179,7 +176,7 @@ impl Tree {
         self.strip_tags_where(id, |tree, node| tree.matches(node, tags));
     }
 
-    /// `strip_tags` for the descendants of `id` that `strip` accepts, whatever their namespace.
+    /// `strip_tags` for the descendants of `id` that `strip` accepts.
     pub fn strip_tags_where(&mut self, id: NodeId, strip: impl Fn(&Tree, NodeId) -> bool) {
         let mut current = self.step(id, id);
         while let Some(node) = current {

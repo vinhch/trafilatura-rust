@@ -4,24 +4,23 @@ use super::*;
 /// namespace, the shape libxml2 gives upstream; returns the tree and the `p`.
 fn math_page(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str) -> (Tree, NodeId) {
     let name = |n: &str| LocalName::from(n);
-    let mut tree = Tree::new(name("html"), Ns::Html, vec![]);
-    let body = tree.add_child(tree.root(), name("body"), Ns::Html, vec![]);
-    let p = tree.add_child(body, name("p"), Ns::Html, vec![]);
+    let mut tree = Tree::new(name("html"), vec![]);
+    let body = tree.add_child(tree.root(), name("body"), vec![]);
+    let p = tree.add_child(body, name("p"), vec![]);
     tree.add_text(p, "a ");
-    let math = tree.add_child(p, name("math"), Ns::Html, attrs(math_attrs));
+    let math = tree.add_child(p, name("math"), attrs(math_attrs));
     match tex {
         Some(tex) => {
-            let semantics = tree.add_child(math, name("semantics"), Ns::Html, vec![]);
+            let semantics = tree.add_child(math, name("semantics"), vec![]);
             let annotation = tree.add_child(
                 semantics,
                 name("annotation"),
-                Ns::Html,
                 attrs(&[("encoding", "application/x-tex")]),
             );
             tree.add_text(annotation, tex);
         }
         None => {
-            let mi = tree.add_child(math, name("mi"), Ns::Html, vec![]);
+            let mi = tree.add_child(math, name("mi"), vec![]);
             tree.add_text(mi, "q");
         }
     }

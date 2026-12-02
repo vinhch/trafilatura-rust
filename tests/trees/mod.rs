@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use trafilatura_rust::__internals::{
-    Config, Ctx, Extractor, Focus, Format, LocalName, NodeId, Ns, ParseLimits, Tree, convert_tags,
+    Config, Ctx, Extractor, Focus, Format, LocalName, NodeId, ParseLimits, Tree, convert_tags,
     extract_comments, extract_content, parse_document, tree_cleaning,
 };
 use trafilatura_rust::Call;
@@ -95,9 +95,9 @@ pub fn xml_tree(source: &str) -> Tree {
         let (name, attrs) = tag.split_once(char::is_whitespace).unwrap_or((tag, ""));
         let (name, attrs) = (LocalName::from(name), parse_attrs(attrs));
         let id = match (tree.as_mut(), stack.last()) {
-            (Some(tree), Some(&parent)) => tree.add_child(parent, name, Ns::Html, attrs),
+            (Some(tree), Some(&parent)) => tree.add_child(parent, name, attrs),
             (None, _) => {
-                let new = Tree::new(name, Ns::Html, attrs);
+                let new = Tree::new(name, attrs);
                 let root = new.root();
                 tree = Some(new);
                 root

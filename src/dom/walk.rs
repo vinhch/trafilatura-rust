@@ -2,7 +2,7 @@
 //! explicit state, so the stack never grows with the depth of the tree.
 
 use super::parse::is_unread_text_element;
-use super::{Node, NodeId, Ns, Tree};
+use super::{Node, NodeId, Tree};
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::error::ExtractError;
 
@@ -47,15 +47,13 @@ fn first_match(tree: &Tree, start: NodeId, from: Option<NodeId>, tags: &[&str]) 
 }
 
 impl Tree {
-    /// The local name of an HTML element, `None` for SVG and MathML: their lxml tag is
-    /// `{ns}name`, which never equals a plain name.
+    /// The local name of the element; always `Some`: every element on the libxml2 tree has a plain
+    /// name.
     pub fn tag(&self, id: NodeId) -> Option<&str> {
-        let node = self.node(id);
-        (node.ns == Ns::Html).then(|| &*node.name)
+        Some(&*self.node(id).name)
     }
 
-    /// Whether `id` is one of `tags` by `tag`; an empty list matches every element, in any
-    /// namespace.
+    /// Whether `id` is one of `tags` by `tag`; an empty list matches every element.
     pub(super) fn matches(&self, id: NodeId, tags: &[&str]) -> bool {
         tags.is_empty() || self.tag(id).is_some_and(|name| tags.contains(&name))
     }
@@ -134,7 +132,7 @@ impl Tree {
                 call.check()?;
             }
             let node = self.node(id);
-            if is_unread_text_element(&node.name, node.ns, &node.attrs) {
+            if is_unread_text_element(&node.name, &node.attrs) {
                 return Ok(true);
             }
         }
@@ -298,7 +296,7 @@ impl Tree {
     /// A node with the data of `id` and none of its links, not stored anywhere yet.
     fn detached_copy(&self, id: NodeId) -> Node {
         let source = self.node(id);
-        let mut node = Node::new(source.name.clone(), source.ns, source.attrs.clone());
+        let mut node = Node::new(source.name.clone(), source.attrs.clone());
         node.text.clone_from(&source.text);
         node.tail.clone_from(&source.tail);
         node
