@@ -425,25 +425,20 @@ pub fn synthetic() -> Vec<Synthetic> {
     pages
 }
 
-/// A page of `candidates` date-bearing spans nested under one `<div>` whose own text is 4 MiB, so a
-/// date search that reads the text of each candidate's ancestors reads that text once per candidate.
+/// A chain of `DEPTH` nested `<div class="post-date">` elements, each with `OWN_TEXT_BYTES` of text and no
+/// date. Every div is a date candidate and none yields a date, so `examine_elements` visits all of them
+/// and reads the whole subtree text of each: the text of the elements below it, in total about `DEPTH`
+/// times the size of the page's text.
 pub fn date_candidates_page() -> Synthetic {
-    const CANDIDATES: usize = 200;
-    let mut body = filled(
-        "<div class=\"post\">",
-        "Lorem ipsum dolor sit amet. ",
-        "",
-        4 * MIB,
-    );
-    for day in 0..CANDIDATES {
-        write!(
-            body,
-            "<span class=\"date\">{:02} March 2024</span>",
-            day % 28 + 1
-        )
-        .unwrap();
+    const DEPTH: usize = 200;
+    const OWN_TEXT_BYTES: usize = 16 * 1024;
+    let own_text = filled("", "Lorem ipsum dolor sit amet. ", "", OWN_TEXT_BYTES);
+    let mut body = String::with_capacity(DEPTH * (OWN_TEXT_BYTES + 32));
+    for _ in 0..DEPTH {
+        body.push_str("<div class=\"post-date\">");
+        body.push_str(&own_text);
     }
-    body.push_str("</div>");
+    body.push_str(&"</div>".repeat(DEPTH));
     body.push_str(&short_paragraph());
     Synthetic {
         name: "date_candidates",
