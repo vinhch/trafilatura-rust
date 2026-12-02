@@ -278,7 +278,8 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 
 The measured costs of the tree and the parser, which the DOM memory layout design (F-25 in
 `docs/phase-plan.md`) starts from. Every figure was measured at `925cafd`, the last commit that changes
-`src/`; `parity-harness.md` (Test and measurement) gives the command that regenerates each.
+`src/` (the measurement run's HEAD, `a6e77a5`, differs from it only in `src/htmldate/tests.rs`).
+`parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
 Instruction counts (`scripts/measure.sh --callgrind`), summed over the pages of each set. `parse` is
 `build_document`, a lower bound (decode excluded). The corpus sets run the 5 sample pages, 3 non-Latin pages and
