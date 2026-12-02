@@ -3,7 +3,7 @@ use super::*;
 /// Attribute pairs in source order.
 type Attrs<'a> = &'a [(&'a str, &'a str)];
 
-/// `<xml>` with one child per `(name, attributes, text)`, in the HTML namespace.
+/// `<xml>` with one child per `(name, attributes, text)`.
 fn xml_with(children: &[(&str, Attrs<'_>, &str)]) -> (Tree, NodeId) {
     let mut tree = Tree::new(LocalName::from("xml"), vec![]);
     let root = tree.root();

@@ -1,7 +1,7 @@
 use super::*;
 
-/// `<html><body><p>a <math ...>...</math>{tail}</p></body></html>` with every element in the HTML
-/// namespace, the shape libxml2 gives upstream; returns the tree and the `p`.
+/// `<html><body><p>a <math ...>...</math>{tail}</p></body></html>` with `math` a plain element, the
+/// shape libxml2 gives upstream; returns the tree and the `p`.
 fn math_page(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str) -> (Tree, NodeId) {
     let name = |n: &str| LocalName::from(n);
     let mut tree = Tree::new(name("html"), vec![]);
@@ -43,7 +43,7 @@ fn cleaned_paragraph(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str)
 }
 
 #[test]
-fn recover_math_on_html_namespace_math() {
+fn recover_math_on_plain_math() {
     // the annotation holds the original LaTeX and takes precedence over alttext
     let (text, has_math) = cleaned_paragraph(&[("alttext", "rendered")], Some("x^2"), " b");
     assert_eq!(text, "a \\(x^2\\) b");
