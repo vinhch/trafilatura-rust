@@ -275,8 +275,8 @@ fn append_block(tree: &mut Tree, parent: NodeId, processed: Option<NodeId>, sour
     };
     let last = tree.last_child(parent);
     let before = match last {
-        None => tree.node(parent).text.clone(),
-        Some(last) => tree.node(last).tail.clone(),
+        None => tree.node_mut(parent).text.take(),
+        Some(last) => tree.node_mut(last).tail.take(),
     }
     .unwrap_or_default();
     // a dropped block still separates the text around it, a dropped image does not
