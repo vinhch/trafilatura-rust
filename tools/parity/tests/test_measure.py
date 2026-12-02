@@ -468,3 +468,28 @@ def test_check_digests_missing_key_is_difference(tmp_path, capsys):
     _time_run(tmp_path / "run", [{"id": "a", "output_digest": "1"}])
     assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 1
     assert "a rich_md_digest 2 missing" in capsys.readouterr().out
+
+
+def _optin_side(root, side, counts, peak=1000):
+    directory = root / side
+    directory.mkdir(parents=True)
+    pages = [{"id": f"p{n}", **{f"{s}_{k}": v for s in measure.OPTIN_SETS for k, v in (("alloc_count", count), ("peak_bytes", peak))}} for n, count in enumerate(counts)]
+    (directory / "0.0-rust-heap-optin.json").write_text(json.dumps({"pages": pages}))
+
+
+def test_compare_optin_fails_on_growth(tmp_path, capsys):
+    _optin_side(tmp_path, "base", [1000, 1000])
+    _optin_side(tmp_path, "head", [1000, 1021])
+    assert measure.compare_optin(tmp_path) == 1
+    assert "FAIL" in capsys.readouterr().out
+
+
+def test_compare_optin_passes_at_the_gate(tmp_path):
+    _optin_side(tmp_path, "base", [1000, 1000])
+    _optin_side(tmp_path, "head", [1000, 1020])
+    assert measure.compare_optin(tmp_path) == 0
+
+
+def test_compare_optin_names_a_missing_file(tmp_path, capsys):
+    assert measure.compare_optin(tmp_path) == 1
+    assert "heap-optin" in capsys.readouterr().err

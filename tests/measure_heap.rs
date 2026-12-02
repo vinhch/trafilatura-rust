@@ -10,7 +10,9 @@
 //! test: it runs only with `TRAFILATURA_MEASURE=1` (see `scripts/measure.sh`). The dhat allocator slows
 //! every allocation, so the timings come from `measure_time`, which also times the ordered lists (dhat
 //! would multiply their minutes). With `TRAFILATURA_MEASURE_DHAT=1` and `--only`, each profiled call
-//! also writes its dhat profile to `.temp/measure/dhat/`.
+//! writes its dhat profile (untrimmed backtraces) to the dhat folder of `measure::dhat_file` and no
+//! measurement file is written. With `TRAFILATURA_MEASURE_OPTIN=1` the sets `meta_txt`, `links_html` and
+//! `tei` are measured as well, into `<version>-rust-heap-optin.json`; the other files are unchanged.
 
 #[allow(dead_code)]
 mod measure;
@@ -46,7 +48,11 @@ fn profiled<T>(
         drop(call());
     }
     let profiler = match file {
-        Some(path) => dhat::Profiler::builder().file_name(path).build(),
+        // The default trims a backtrace to its first 10 frames, which would cut the callers off
+        Some(path) => dhat::Profiler::builder()
+            .file_name(path)
+            .trim_backtraces(None)
+            .build(),
         None => dhat::Profiler::builder().testing().build(),
     };
     let before = dhat::HeapStats::get();
@@ -97,6 +103,30 @@ fn measure_page(id: &str, bytes: &[u8]) -> Value {
     })
 }
 
+/// One extraction of a page.
+type Extract = fn(&[u8]) -> Result<String, ExtractError>;
+
+/// The opt-in sets: the name of its keys, of its dhat profile and the extraction.
+const OPTIN_SETS: [(&str, &str, Extract); 3] = [
+    ("meta_txt", "meta-txt", measure::extract_meta_txt),
+    ("links_html", "links-html", measure::extract_links_html),
+    ("tei", "tei", measure::extract_tei),
+];
+
+/// The heap of each opt-in set on one page: `<set>_ok`, `<set>_alloc_bytes`, `<set>_alloc_count` and
+/// `<set>_peak_bytes`.
+fn measure_optin_page(id: &str, bytes: &[u8]) -> Value {
+    let mut page = serde_json::Map::new();
+    for (set, run, extract) in OPTIN_SETS {
+        let heap = profiled(true, measure::dhat_file(id, run), || extract(bytes));
+        page.insert(format!("{set}_ok"), json!(heap.outcome.is_ok()));
+        page.insert(format!("{set}_alloc_bytes"), json!(heap.alloc_bytes));
+        page.insert(format!("{set}_alloc_count"), json!(heap.alloc_count));
+        page.insert(format!("{set}_peak_bytes"), json!(heap.peak_bytes));
+    }
+    Value::Object(page)
+}
+
 /// One profiled run, no warm-up.
 fn measure_synthetic(page: &measure::Synthetic) -> Value {
     let extract = profiled(false, measure::dhat_file(page.name, "extract"), || {
@@ -127,4 +157,11 @@ fn main() {
         |page| !page.name.starts_with("ordered_list"),
         measure_synthetic,
     );
+    if measure::optin_requested() {
+        measure::run_corpus(
+            "heap-optin",
+            json!({ "peak_scope": "page" }),
+            measure_optin_page,
+        );
+    }
 }

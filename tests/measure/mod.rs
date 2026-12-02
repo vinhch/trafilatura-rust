@@ -155,14 +155,24 @@ pub fn dhat_requested() -> bool {
     std::env::var("TRAFILATURA_MEASURE_DHAT").is_ok_and(|value| value == "1")
 }
 
-/// The dhat profile file of one call when `dhat_requested`: `.temp/measure/dhat/<page>-<run>.json`.
-pub fn dhat_file(page: &str, run: &str) -> Option<PathBuf> {
-    if !dhat_requested() {
-        return None;
-    }
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".temp/measure/dhat");
+/// Whether `TRAFILATURA_MEASURE_OPTIN=1` asks `measure_heap` for the opt-in sets as well.
+pub fn optin_requested() -> bool {
+    std::env::var("TRAFILATURA_MEASURE_OPTIN").is_ok_and(|value| value == "1")
+}
+
+/// The folder of the dhat profiles: `$TRAFILATURA_MEASURE_DHAT_DIR` under the repository, default
+/// `.temp/measure/dhat`.
+fn dhat_dir() -> PathBuf {
+    let relative = std::env::var("TRAFILATURA_MEASURE_DHAT_DIR")
+        .unwrap_or_else(|_| ".temp/measure/dhat".to_owned());
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
     std::fs::create_dir_all(&dir).unwrap();
-    Some(dir.join(format!("{page}-{run}.json")))
+    dir
+}
+
+/// The dhat profile file of one call when `dhat_requested`: `<dhat dir>/<page>-<run>.json`.
+pub fn dhat_file(page: &str, run: &str) -> Option<PathBuf> {
+    dhat_requested().then(|| dhat_dir().join(format!("{page}-{run}.json")))
 }
 
 /// What a synthetic page must give.
@@ -561,11 +571,49 @@ const ONLY_SAMPLE: &str = "@sample";
 /// Prefix of the `$TRAFILATURA_MEASURE_ONLY` value that selects one synthetic page by name.
 pub const ONLY_SYNTHETIC_PREFIX: &str = "synthetic:";
 
-/// Runs the corpus with `measure_page` and the synthetic pages `include` accepts with `synthetic`, as
-/// `$TRAFILATURA_MEASURE_ONLY` says: unset, both; `synthetic`, only the synthetic pages (the corpus
-/// file is left alone); `synthetic:<name>`, only that synthetic page, likewise; `@sample`, only
-/// `sample` of the corpus, into the `-sample` file; anything else, the corpus pages whose source
-/// contains it.
+/// Prefix of the `$TRAFILATURA_MEASURE_ONLY` value that selects a page group (`short_txt` or
+/// `non_latin`), which only `measure_ir` and the dhat mode of `measure_heap` accept.
+pub const ONLY_GROUP_PREFIX: &str = "group:";
+
+/// Pages in each of the `non_latin` and `short_txt` groups.
+pub const GROUP_PAGES: usize = 3;
+
+/// The pages of the group `name` names; panics on an unknown name.
+pub fn group_pages<'a>(pages: &'a [CorpusPage], name: &str) -> Vec<&'a CorpusPage> {
+    match name {
+        "short_txt" => short_txt_pages(pages, GROUP_PAGES),
+        "non_latin" => non_latin_pages(pages, GROUP_PAGES),
+        _ => panic!("unknown page group {name:?}: expected short_txt or non_latin"),
+    }
+}
+
+/// Runs the corpus with `measure_page` as `$TRAFILATURA_MEASURE_ONLY` says: `@sample`, only `sample`,
+/// into the `-sample` file; `group:<name>`, only that group (dhat mode only, nothing is written but the
+/// profiles); `synthetic` or `synthetic:<name>`, no corpus page; anything else, the corpus pages whose
+/// source contains it.
+pub fn run_corpus(kind: &str, extra: Value, measure_page: impl Fn(&str, &[u8]) -> Value) {
+    let only = std::env::var("TRAFILATURA_MEASURE_ONLY").unwrap_or_default();
+    if only == ONLY_SAMPLE {
+        run(&format!("{kind}-sample"), extra, measure_page, sample);
+    } else if let Some(name) = only.strip_prefix(ONLY_GROUP_PREFIX) {
+        assert!(
+            dhat_requested(),
+            "TRAFILATURA_MEASURE_ONLY={only:?}: group selections are accepted by --dhat and --callgrind only"
+        );
+        run(kind, extra, measure_page, |pages| group_pages(pages, name));
+    } else if only != "synthetic" && !only.starts_with(ONLY_SYNTHETIC_PREFIX) {
+        run(kind, extra, measure_page, |pages| {
+            pages
+                .iter()
+                .filter(|page| page.source.contains(&only))
+                .collect()
+        });
+    }
+}
+
+/// Runs the corpus (`run_corpus`) and the synthetic pages `include` accepts with `synthetic`: unset,
+/// both; `synthetic`, only the synthetic pages (the corpus file is left alone); `synthetic:<name>`, only
+/// that synthetic page, likewise; any other value, no synthetic page.
 pub fn run_all(
     kind: &str,
     extra: Value,
@@ -573,20 +621,9 @@ pub fn run_all(
     include: impl Fn(&Synthetic) -> bool,
     synthetic: impl Fn(&Synthetic) -> Value,
 ) {
+    run_corpus(kind, extra.clone(), measure_page);
     let only = std::env::var("TRAFILATURA_MEASURE_ONLY").unwrap_or_default();
-    if only == ONLY_SAMPLE {
-        run(&format!("{kind}-sample"), extra, measure_page, sample);
-        return;
-    }
     let one_synthetic = only.strip_prefix(ONLY_SYNTHETIC_PREFIX);
-    if only != "synthetic" && one_synthetic.is_none() {
-        run(kind, extra.clone(), measure_page, |pages| {
-            pages
-                .iter()
-                .filter(|page| page.source.contains(&only))
-                .collect()
-        });
-    }
     if only.is_empty() || only == "synthetic" || one_synthetic.is_some() {
         let wanted = |page: &Synthetic| one_synthetic.is_none_or(|name| page.name == name);
         run_synthetic(kind, extra, |page| include(page) && wanted(page), synthetic);
@@ -639,13 +676,20 @@ fn run_synthetic(
             result
         })
         .collect();
-    let path = output_path(&format!("{kind}-synthetic"));
-    write_document(&path, extra, &pages);
-    println!(
-        "wrote {} synthetic pages to {}",
-        pages.len(),
-        path.display()
-    );
+    if dhat_requested() {
+        println!(
+            "dhat mode: {} synthetic pages profiled, no file written",
+            pages.len()
+        );
+    } else {
+        let path = output_path(&format!("{kind}-synthetic"));
+        write_document(&path, extra, &pages);
+        println!(
+            "wrote {} synthetic pages to {}",
+            pages.len(),
+            path.display()
+        );
+    }
     assert!(
         mismatches.is_empty(),
         "synthetic pages with an unexpected outcome: {mismatches:?}"
@@ -675,7 +719,28 @@ fn run(
             page
         })
         .collect();
+    if dhat_requested() {
+        write_dhat_pages(&all, &pages);
+        return;
+    }
     let path = output_path(file);
     write_document(&path, extra, &pages);
     println!("wrote {} pages to {}", pages.len(), path.display());
+}
+
+/// `pages.json` beside the dhat profiles: the ids of `sample` and of the pages profiled, which
+/// `parity.dhat_shares` reads to tell whether the whole sample was profiled. In dhat mode no
+/// measurement file is written.
+fn write_dhat_pages(all: &[CorpusPage], profiled: &[Value]) {
+    let listing = json!({
+        "sample": sample(all).iter().map(|page| &page.id).collect::<Vec<_>>(),
+        "pages": profiled.iter().map(|page| &page["id"]).collect::<Vec<_>>(),
+    });
+    let path = dhat_dir().join("pages.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&listing).unwrap()).unwrap();
+    println!(
+        "dhat mode: {} pages profiled, listed in {}",
+        profiled.len(),
+        path.display()
+    );
 }

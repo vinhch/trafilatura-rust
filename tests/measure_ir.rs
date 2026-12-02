@@ -19,9 +19,6 @@ use trafilatura_rust::ExtractError;
 
 use measure::{CorpusPage, Synthetic};
 
-/// Pages in each of the `non_latin` and `short_txt` groups.
-const GROUP_PAGES: usize = 3;
-
 /// One extraction of a page.
 type Extract = fn(&[u8]) -> Result<String, ExtractError>;
 
@@ -65,12 +62,16 @@ fn ids(pages: &[&CorpusPage]) -> Vec<String> {
 }
 
 /// The synthetic pages the run measures: all of `synthetic()` and `date_candidates_page()`, or the one
-/// that `TRAFILATURA_MEASURE_ONLY=synthetic:<name>` names. Nothing else is selectable here.
+/// that `TRAFILATURA_MEASURE_ONLY=synthetic:<name>` names; none for a `group:<name>` run. Nothing else
+/// is selectable here.
 fn synthetic_pages(only: &str) -> Vec<Synthetic> {
     let mut pages = measure::synthetic();
     pages.push(measure::date_candidates_page());
     if only.is_empty() {
         return pages;
+    }
+    if only.starts_with(measure::ONLY_GROUP_PREFIX) {
+        return Vec::new();
     }
     let name = only
         .strip_prefix(measure::ONLY_SYNTHETIC_PREFIX)
@@ -87,15 +88,16 @@ fn main() {
         return;
     }
     let only = std::env::var("TRAFILATURA_MEASURE_ONLY").unwrap_or_default();
-    let corpus_run = only.is_empty();
+    let group = only.strip_prefix(measure::ONLY_GROUP_PREFIX);
+    let corpus_run = only.is_empty() || group.is_some();
     let mut manifest = Vec::new();
     let mut groups = json!({ "non_latin": [], "short_txt": [] });
 
     if corpus_run {
         let all = measure::corpus().expect("upstream checkout or fixtures missing");
         let sample = measure::sample(&all);
-        let non_latin = measure::non_latin_pages(&all, GROUP_PAGES);
-        let short_txt = measure::short_txt_pages(&all, GROUP_PAGES);
+        let non_latin = measure::group_pages(&all, "non_latin");
+        let short_txt = measure::group_pages(&all, "short_txt");
         for page in &short_txt {
             let chars = measure::fixture_txt(page).map(|txt| txt.chars().count());
             assert!(
@@ -106,16 +108,25 @@ fn main() {
         }
         groups = json!({ "non_latin": ids(&non_latin), "short_txt": ids(&short_txt) });
 
-        let grouped: Vec<&CorpusPage> = sample
-            .iter()
-            .chain(&non_latin)
-            .chain(&short_txt)
-            .copied()
-            .collect();
+        // A group run measures that group's pages with the corpus sets and skips `tei`
+        let grouped: Vec<&CorpusPage> = match group {
+            Some(name) => measure::group_pages(&all, name),
+            None => sample
+                .iter()
+                .chain(&non_latin)
+                .chain(&short_txt)
+                .copied()
+                .collect(),
+        };
+        let tei_pages = if group.is_some() {
+            &[][..]
+        } else {
+            &sample[..]
+        };
         let sets = CORPUS_SETS
             .iter()
             .map(|(name, extract)| (*name, *extract, &grouped[..]))
-            .chain([("tei", measure::extract_tei as Extract, &sample[..])]);
+            .chain([("tei", measure::extract_tei as Extract, tei_pages)]);
         for (set, extract, pages) in sets {
             let Some(first) = pages.first() else { continue };
             // Statics and caches fill on the first call, which the counts must not include

@@ -192,7 +192,8 @@ prints their paths.
   and the groups `non_latin` (3 pages with the highest share of fixture TXT chars at or above U+0300) and
   `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
   each page of `synthetic()` and `date_candidates` (date candidates under a 4 MiB element). One untimed
-  warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page.
+  warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page;
+  `--only group:short_txt` or `group:non_latin` runs the five corpus sets on that group alone.
   The last dump part is an empty program-termination dump (summary 0); `parity.measure_ir` drops it.
 - Instruction count sites: `python -m parity.measure_ir --dumps DIR --manifest FILE --out FILE` (run by
   `scripts/measure.sh --callgrind`) parses the raw callgrind text in Python and writes
@@ -252,9 +253,40 @@ prints their paths.
   output is a full run of the same `scripts/measure` command, on the same platform, at the commit the
   change starts from (a `git worktree` of it keeps the working tree free); its `.temp/measure/`
   directory is `BASE`.
+- Opt-in heap sets: `scripts/measure.sh --optin` (or `.ps1`) runs `measure_heap` alone with
+  `TRAFILATURA_MEASURE_OPTIN=1` (forwarded into the container with `-e`), which measures three more sets on
+  each selected corpus page after the usual ones: `meta_txt` (TXT with metadata), `links_html` (rich HTML at
+  `LINKS_BASE_URL`) and `tei` (TEI XML). Their keys `<set>_ok`, `<set>_alloc_bytes`, `<set>_alloc_count` and
+  `<set>_peak_bytes` go to `.temp/measure/<version>-rust-heap-optin.json` (`-sample` with `@sample`), cleared
+  first; the time files, the digests, the fixed measure set and every other heap file stay as without the
+  variable. `python -m parity.measure --compare-optin DIR` compares `DIR/base` and `DIR/head`, each with one
+  `*-rust-heap-optin.json`: per set the summed `alloc_count` and `peak_bytes` over the pages on both sides,
+  exit 1 when any sum grows by more than 1%.
 - Heap profile: `TRAFILATURA_MEASURE_DHAT=1` with `--only` makes `measure_heap` write one dhat profile per
-  profiled call to `.temp/measure/dhat/<page>-<run>.json`, `run` being `load`, `extract`, `rich-md` or
-  `rich-html`. The profile is written after the call's heap is read. Without `--only` the target skips.
+  profiled call to `<dhat dir>/<page>-<run>.json` (the dhat dir is `.temp/measure/dhat`, or
+  `$TRAFILATURA_MEASURE_DHAT_DIR` under the repository), `run` being `load`, `extract`, `rich-md`, `rich-html`
+  and, with `TRAFILATURA_MEASURE_OPTIN=1`, `meta-txt`, `links-html` and `tei`. The profile is written after the
+  call's heap is read and keeps untrimmed backtraces (the default cuts each at 10 frames), which changes no
+  count. In this mode no time or heap file is written; `pages.json` in the dhat dir lists the ids of the
+  sample and of the pages profiled. Without `--only` the target skips.
+- Site shares: `scripts/measure.sh --dhat --only X` (or `.ps1`) runs `measure_heap` in the container with
+  `CARGO_PROFILE_RELEASE_DEBUG=limited` into `.temp/measure/dhat/<slug>/`, the slug being `X` with each
+  character outside `A-Za-z0-9._` replaced by `_` (`@sample` gives `_sample`); that folder is cleared first and
+  nothing else is touched. `X` is `@sample`, `group:short_txt`, `group:non_latin` or a source substring.
+  `python -m parity.dhat_shares --profiles DIR --out FILE` then writes `.temp/measure/dhat/<slug>-shares.json`:
+  per profile and summed per run, each entry of `FRAMES` with `blocks` (allocation count), `blocks_share` (of
+  all blocks) and `peak_share` (of the bytes live at the global peak). A program point counts toward a frame
+  when any frame of its stack, normalized as `parity.measure_ir` normalizes symbols (trailing hash, generic
+  argument lists and the `<Path>::m` brackets dropped), equals the pattern whole; `trim` does not match
+  `trim_lines`. The frames are whole paths only with debug info: line tables alone leave bare names such as
+  `copy`, which no pattern matches, so `--dhat` builds with `limited`. dhat charges a realloc to the block's
+  first allocation site, so a copy's arena growth is charged to `Tree::new`, and the shares of `tree_copy` and
+  `detached_copy` exclude the copy's arena node storage. `FRAMES`: `tree_copy` (`Tree::copy`), `detached_copy`
+  (`Tree::detached_copy`), `html2txt_tree`, `text_insert` (`Builder::add_text`, its `to_owned`), `arena`
+  (`Tree::new`, the nodes vector) and `trim` (`utils::text::trim`). `tree_copy`, `text_insert` and `arena`
+  must sum to a non-zero count over the sample's profiles, else `MissingFrame` (a pattern bug, not a result);
+  the check runs only when every id of `sample` in `pages.json` was profiled, so `--only` runs on other pages or
+  on a group never fail on it.
 - Heap numbers are close to deterministic, not identical: the per-page peak varies by about 1% between
   runs of the same commit. Over five runs the min-to-max spread of the sample's summed
   `extract_alloc_count` was about 0.02% and of its summed `extract_peak_bytes` about 0.3%. The
@@ -281,8 +313,10 @@ prints their paths.
 | `TRAFILATURA_FIXTURES` | tests | fixture directory instead of `.temp/fixtures/<version>` |
 | `PARITY_REQUIRE_FIXTURES` | parity test | missing fixtures fail instead of skip |
 | `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir` | `1` lets the targets run; they skip otherwise |
-| `TRAFILATURA_MEASURE_ONLY` | measure targets | unset: the corpus, then the synthetic pages; `synthetic`: only the synthetic pages, the corpus file untouched; `@sample`: only the sample of the corpus, into the `-sample` file; `synthetic:<name>`: only that synthetic page, the corpus file untouched; any other text: only the corpus pages whose source path contains it |
-| `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call to `.temp/measure/dhat/`; forwarded into the container by `scripts/measure.sh` and `.ps1` |
+| `TRAFILATURA_MEASURE_ONLY` | `measure_time`, `measure_heap`, `measure_ir` | selects the pages. `measure_time` and `measure_heap`: unset (the corpus, then the synthetic pages), `synthetic` (only the synthetic pages, the corpus file untouched), `synthetic:<name>` (only that synthetic page, likewise), `@sample` (only the sample of the corpus, into the `-sample` file), `group:short_txt` or `group:non_latin` (that group's pages; `measure_heap` takes these only with `TRAFILATURA_MEASURE_DHAT=1`, `measure_time` never), any other text (only the corpus pages whose source path contains it). `measure_ir`: unset (all sets), `synthetic:<name>` (that synthetic page) or `group:short_txt` / `group:non_latin` (the five corpus sets on that group, no `tei`, no synthetic page); any other value panics. `group:` anywhere else panics with a message naming `--dhat` and `--callgrind`, as `scripts/measure.sh` fails earlier |
+| `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call and no measurement file; forwarded into the container by `scripts/measure.sh` and `.ps1` |
+| `TRAFILATURA_MEASURE_DHAT_DIR` | `measure_heap` | folder of the dhat profiles, relative to the repository; default `.temp/measure/dhat`; `--dhat` sets it to `.temp/measure/dhat/<slug>` |
+| `TRAFILATURA_MEASURE_OPTIN` | `measure_heap` | `1` also measures the opt-in sets `meta_txt`, `links_html` and `tei` into the opt-in heap file; set by `--optin`, forwarded into the container |
 | `TRAFILATURA_MEASURE_RUNTIME` | `parity.measure`, measure targets | labels the host of a measurement: `docker` inside the container, `native` by default, so a table says when the two sides ran on different runtimes |
 
 ## Generated test data

@@ -28,7 +28,7 @@ function Fail {
 
 function Show-Usage {
     @"
-Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind]
+Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin]
 
 Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
@@ -47,7 +47,18 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    Python side and no merge. One dump per extraction goes to .temp/measure/callgrind/callgrind.out.*
                    (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json;
                    parity.measure_ir then writes the per-page counts to .temp/measure/<version>-rust-ir.json.
-                   --only takes synthetic:<name> to run one synthetic page. The release build keeps line tables.
+                   --only takes synthetic:<name> to run one synthetic page, or group:short_txt / group:non_latin to
+                   run that page group. The release build keeps line tables.
+  --dhat           Run only tests/measure_heap.rs with one dhat profile per profiled call, always in the container,
+                   with no time or heap file, no Python side and no merge. Needs --only. The profiles go to
+                   .temp/measure/dhat/<slug of --only>/ (that folder is cleared first; the slug replaces each
+                   character outside A-Za-z0-9._ with _) and parity.dhat_shares writes the frame shares to
+                   .temp/measure/dhat/<slug>-shares.json. --only takes @sample, group:short_txt, group:non_latin,
+                   or a substring of the page source.
+  --optin          Run only tests/measure_heap.rs with TRAFILATURA_MEASURE_OPTIN=1: the opt-in sets meta_txt,
+                   links_html and tei go to .temp/measure/<version>-rust-heap-optin.json (cleared first); no time
+                   file is touched, and there is no Python side and no merge. Compare two such runs with
+                   python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold the file).
   -h, --help       Show this message.
 "@
 }
@@ -57,6 +68,8 @@ $Upstream = if ($env:TRAFILATURA_UPSTREAM) { $env:TRAFILATURA_UPSTREAM } else { 
 $UseDocker = $false
 $ThreadsNative = $false
 $Callgrind = $false
+$Dhat = $false
+$Optin = $false
 $Only = ''
 for ($Index = 0; $Index -lt $args.Count; $Index++) {
     switch ($args[$Index]) {
@@ -74,12 +87,20 @@ for ($Index = 0; $Index -lt $args.Count; $Index++) {
         }
         '--threads-native' { $ThreadsNative = $true }
         '--callgrind' { $Callgrind = $true }
+        '--dhat' { $Dhat = $true }
+        '--optin' { $Optin = $true }
         default { Fail "unknown argument: $($args[$Index])" }
     }
 }
 
 if ($ThreadsNative -and $Only) { Fail '--threads-native measures the corpus sample only; it cannot take --only' }
-if ($Callgrind -and $ThreadsNative) { Fail '--callgrind and --threads-native each run one target; pick one' }
+if (@($Callgrind, $Dhat, $Optin, $ThreadsNative).Where({ $_ }).Count -gt 1) {
+    Fail '--callgrind, --dhat, --optin and --threads-native each run one target; pick one'
+}
+if ($Dhat -and -not $Only) { Fail '--dhat needs --only: it writes one profile per profiled call' }
+if ($Only.StartsWith('group:') -and -not ($Callgrind -or $Dhat)) {
+    Fail "--only ${Only}: group selections are accepted by --dhat and --callgrind only"
+}
 
 Set-Location $RepoRoot
 if (-not (Test-Path (Join-Path $Upstream 'trafilatura/utils.py'))) { Fail "$Upstream is not an upstream trafilatura checkout" }
@@ -87,7 +108,8 @@ $Upstream = (Resolve-Path $Upstream).Path
 $null = New-Item -ItemType Directory -Force '.temp/measure'
 $OnlyArgs = if ($Only) { @('--only', $Only) } else { @() }
 $Rows = if ($Only) { $TableRows } else { 0 }
-$CallgrindArgs = @(if ($Callgrind) { '--callgrind' })
+$ModeArgs = @(if ($Callgrind) { '--callgrind' } elseif ($Dhat) { '--dhat' } elseif ($Optin) { '--optin' })
+if ($Optin) { $env:TRAFILATURA_MEASURE_OPTIN = '1' }
 
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
 if ($ThreadsNative) {
@@ -103,7 +125,7 @@ if ($ThreadsNative) {
     exit 0
 }
 
-if ($UseDocker -or $Callgrind -or -not $IsLinux) {
+if ($UseDocker -or $Callgrind -or $Dhat -or -not $IsLinux) {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail 'docker is required on this platform (or run on Linux)' }
     docker build -f (Join-Path $PSScriptRoot 'measure.Dockerfile') -t $DockerImage $PSScriptRoot 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE -ne 0) { Fail "docker build of $DockerImage failed" }
@@ -115,11 +137,26 @@ if ($UseDocker -or $Callgrind -or -not $IsLinux) {
         -v trafilatura-measure-target:/work/target `
         -v trafilatura-measure-cargo:/usr/local/cargo/registry `
         -v trafilatura-measure-uv:/root/.cache/uv `
-        -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT `
+        -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN `
         -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
         -w /work $DockerImage `
-        scripts/measure.sh @CallgrindArgs @OnlyArgs
+        scripts/measure.sh @ModeArgs @OnlyArgs
     exit $LASTEXITCODE
+}
+
+if ($Optin) {
+    [Console]::Error.WriteLine('== Rust: opt-in heap sets ==')
+    Remove-Item -Path '.temp/measure/*-rust-heap-optin*.json' -ErrorAction SilentlyContinue
+    $env:TRAFILATURA_UPSTREAM = $Upstream
+    $env:TRAFILATURA_MEASURE = '1'
+    $env:TRAFILATURA_MEASURE_ONLY = $Only
+    try {
+        cargo test --locked --release --features __internals,decompress --test measure_heap -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
+        if ($LASTEXITCODE -ne 0) { Fail 'the opt-in run of measure_heap failed' }
+    } finally {
+        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY -ErrorAction SilentlyContinue
+    }
+    exit 0
 }
 
 [Console]::Error.WriteLine('== Rust: load_html and extract over the corpus (time, then heap) ==')
