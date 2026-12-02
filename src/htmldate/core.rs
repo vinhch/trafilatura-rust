@@ -36,7 +36,7 @@ pub(super) use examiners::{
 pub(super) use patterns::{THREE_LOOSE_CATCH, YEAR_PATTERN};
 #[cfg(test)]
 pub(super) use search::select_candidate;
-pub(super) use search::{examine_text, search_page};
+pub(super) use search::{examine_text, examine_text_pieces, search_page};
 
 /// The publication date of the page at `root`, `YYYY-MM-DD`; `None` when it has none. `tree` is not changed: the
 /// pruning works on a copy of `root`.

@@ -67,7 +67,7 @@ const DEFAULT: DateTime = DateTime {
     offset: None,
 };
 
-fn parse(html: &str) -> Tree {
+pub(super) fn parse(html: &str) -> Tree {
     parse_document(html, &ParseLimits::default(), &Call::default()).expect("the page parses")
 }
 
@@ -329,7 +329,7 @@ fn validate_and_convert_matches_python() {
 }
 
 /// The options of the string extractors: the bounds of the generated tables, no output format.
-fn search_options() -> Extractor {
+pub(super) fn search_options() -> Extractor {
     Extractor {
         extensive: false,
         max: LATEST,

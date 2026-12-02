@@ -13,7 +13,7 @@ use crate::htmldate::validators::{
     Format, check_extracted_reference, int_text, is_valid_date_str, update_reference,
 };
 
-use super::{compare_reference, examine_text, has_plausible_candidates};
+use super::{compare_reference, examine_text, examine_text_pieces, has_plausible_candidates};
 
 /// The meta keys that hold a publication date, by `name`, `property` or `http-equiv`; lowercase.
 // upstream: core.py::DATE_ATTRIBUTES
@@ -269,12 +269,12 @@ pub(crate) fn examine_elements(
     for &elem in elements {
         tick(&mut visited, call)?;
         // the element text, then the link title (Blogspot)
-        let content = tree.text_content(elem);
+        if let Some(attempt) = examine_text_pieces(tree.itertext(elem), options, call)? {
+            return Ok(Some(attempt));
+        }
         let title = tree.get(elem, "title").unwrap_or("");
-        for text in [content.as_str(), title] {
-            if let Some(attempt) = examine_text(text, options, call)? {
-                return Ok(Some(attempt));
-            }
+        if let Some(attempt) = examine_text(title, options, call)? {
+            return Ok(Some(attempt));
         }
     }
     Ok(None)

@@ -8,11 +8,11 @@ use crate::cancel::Call;
 use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
 use crate::pydatetime::DateTime;
-use crate::pystr::compile_py;
+use crate::pystr::{compile_py, is_space};
 
 use crate::htmldate::extractors::{YMD_PATTERN, regex_parse, try_date_expr, try_date_expr_opts};
 use crate::htmldate::settings::{MAX_POSSIBLE_CANDIDATES, MAX_SEGMENT_LEN, MIN_SEGMENT_LEN};
-use crate::htmldate::utils::{Extractor, Pattern, trim_text};
+use crate::htmldate::utils::{Extractor, Pattern};
 use crate::htmldate::validators::{
     Counter, Format, compare_values, correct_year, filter_ymd_candidate, int_text,
     is_valid_datetime, plausible_year_filter, validate_and_convert,
@@ -64,6 +64,53 @@ fn match_at_start<'t>(pattern: &Pattern, item: &'t str) -> Option<Captures<'t>> 
     (captures.get(0)?.start() == 0).then_some(captures)
 }
 
+/// The first `MAX_SEGMENT_LEN` code points of `trim_text` of the concatenated `pieces`, reading no more of them
+/// than that takes.
+// upstream: utils.py::trim_text, then the `text[:MAX_SEGMENT_LEN]` slice of core.py::examine_text
+fn trimmed_prefix<'a>(pieces: impl Iterator<Item = &'a str>) -> String {
+    let mut prefix = String::new();
+    let mut length = 0;
+    let mut after_space = false;
+    for ch in pieces.flat_map(str::chars) {
+        if is_space(ch) {
+            after_space = length > 0;
+            continue;
+        }
+        if after_space {
+            prefix.push(' ');
+            length += 1;
+            after_space = false;
+            if length == MAX_SEGMENT_LEN {
+                break;
+            }
+        }
+        prefix.push(ch);
+        length += 1;
+        if length == MAX_SEGMENT_LEN {
+            break;
+        }
+    }
+    prefix
+}
+
+/// `examine_text` of the text that is the concatenation of `pieces`.
+// upstream: core.py::examine_text
+pub(crate) fn examine_text_pieces<'a>(
+    pieces: impl Iterator<Item = &'a str>,
+    options: &Extractor,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let head = trimmed_prefix(pieces);
+    if head.chars().count() <= MIN_SEGMENT_LEN {
+        return Ok(None);
+    }
+    let Some(non_digits) = NON_DIGITS_REGEX.as_ref() else {
+        return Ok(None);
+    };
+    let segment = non_digits.replace(&head, "");
+    try_date_expr_opts(Some(&segment), options, call)
+}
+
 /// Prepares a text segment and tries to read a date from it.
 // upstream: core.py::examine_text
 pub(crate) fn examine_text(
@@ -71,16 +118,7 @@ pub(crate) fn examine_text(
     options: &Extractor,
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
-    let text = trim_text(text);
-    if text.chars().count() <= MIN_SEGMENT_LEN {
-        return Ok(None);
-    }
-    let head: String = text.chars().take(MAX_SEGMENT_LEN).collect();
-    let Some(non_digits) = NON_DIGITS_REGEX.as_ref() else {
-        return Ok(None);
-    };
-    let segment = non_digits.replace(&head, "");
-    try_date_expr_opts(Some(&segment), options, call)
+    examine_text_pieces(std::iter::once(text), options, call)
 }
 
 /// Whether a candidate count is neither zero nor excessive.
