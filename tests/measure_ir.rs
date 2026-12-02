@@ -7,7 +7,7 @@
 //! Instruction counts per page: every extraction runs inside `measured_page`, the one function
 //! callgrind collects, so `scripts/measure.sh --callgrind` gets one dump per call. A measurement, not
 //! a test: it runs only with `TRAFILATURA_MEASURE=1`. The manifest `<version>-rust-ir-pages.json`
-//! lists the calls in dump order.
+//! lists the calls in dump order, the page groups and the `--only` value (empty for a full run).
 
 #[allow(dead_code)]
 mod measure;
@@ -157,7 +157,7 @@ fn main() {
         }
         manifest.push(json!({ "set": "synthetic", "page": page.name }));
     }
-    let document: Value = json!({ "pages": manifest, "groups": groups });
+    let document: Value = json!({ "pages": manifest, "groups": groups, "only": only });
     let path = measure::output_path("ir-pages");
     std::fs::write(&path, serde_json::to_string_pretty(&document).unwrap()).unwrap();
     println!("wrote {} calls to {}", manifest.len(), path.display());

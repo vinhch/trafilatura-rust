@@ -38,10 +38,13 @@ def _write_dumps(tmp_path, dumps, parts):
     return dumps_dir
 
 
-def _run(tmp_path, pages, dumps, groups=None):
+def _run(tmp_path, pages, dumps, groups=None, only=None):
     dumps_dir = _write_dumps(tmp_path, dumps, range(1, len(dumps) + 1))
     manifest = tmp_path / "pages.json"
-    manifest.write_text(json.dumps({"groups": groups or {}, "pages": [{"set": s, "page": p} for s, p in pages]}))
+    listing = {"groups": groups or {}, "pages": [{"set": s, "page": p} for s, p in pages]}
+    if only is not None:
+        listing["only"] = only
+    manifest.write_text(json.dumps(listing))
     return measure_ir.page_rows(dumps_dir, manifest)
 
 
@@ -85,6 +88,30 @@ def test_missing_site_fails(tmp_path, monkeypatch):
     _only(monkeypatch, {"a": Site("c::a")}, reaches={"a": ("s",)})
     with pytest.raises(MissingSite):
         _run(tmp_path, [("s", "p1"), ("s", "p2")], [[(WHOLE, 9, [])], [(WHOLE, 9, [])]])
+
+
+def test_full_manifest_fails_a_reaching_set_without_the_site(tmp_path, monkeypatch):
+    _only(monkeypatch, {"a": Site("c::a")}, reaches={"a": ("s",)})
+    with pytest.raises(MissingSite, match="over set s"):
+        _run(tmp_path, [("s", "p")], [[(WHOLE, 9, [])]], only="")
+
+
+def test_partial_manifest_skips_per_set_checks(tmp_path, monkeypatch):
+    _only(monkeypatch, {"a": Site("c::a")}, reaches={"a": ("s",)})
+    rows = _run(tmp_path, [("s", "p")], [[(WHOLE, 9, [])]], only="synthetic:p")
+    assert rows[0]["sites"] == {"a": 0}
+
+
+def test_partial_manifest_still_checks_pages(tmp_path, monkeypatch):
+    _only(monkeypatch, {"a": Site("c::a")}, page_reaches={"a": ("p",)})
+    with pytest.raises(MissingSite, match="page p"):
+        _run(tmp_path, [("s", "p")], [[(WHOLE, 9, [])]], only="synthetic:p")
+
+
+def test_partial_manifest_skips_copy_grow_check_on_corpus_rows(tmp_path, monkeypatch):
+    _only(monkeypatch, {}, arcs=GROW)
+    rows = _run(tmp_path, [("txt", "p")], NO_GROW, only="group:short_txt")
+    assert rows[0]["arcs"] == {"copy_grow_calls": 0}
 
 
 def test_missing_site_fails_on_a_named_page(tmp_path, monkeypatch):

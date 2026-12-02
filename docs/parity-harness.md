@@ -187,7 +187,8 @@ prints their paths.
   --toggle-collect='*measured_page*' --dump-after=measure_ir::measured_page`), so each call is one dump in
   `.temp/measure/callgrind/callgrind.out.*`, cleared first. Dumps pair with calls by the `part:` number of
   the dump header, not by file name. `.temp/measure/<version>-rust-ir-pages.json` lists the calls in dump
-  order as `pages` (`set`, `page`) and the two page groups as `groups`. Sets: `txt`, `rich_md`, `rich_html`,
+  order as `pages` (`set`, `page`), the two page groups as `groups` and the `--only` value as `only` (empty
+  for a full run; a manifest without the key counts as a full run). Sets: `txt`, `rich_md`, `rich_html`,
   `meta_txt` (TXT with metadata) and `links_html` (rich HTML with the URL `LINKS_BASE_URL`) over the sample
   and the groups `non_latin` (3 pages with the highest share of fixture TXT chars at or above U+0300) and
   `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
@@ -203,8 +204,9 @@ prints their paths.
   as a whole normalized path (trailing hash, generic argument lists and the `<Path>::m` brackets dropped);
   no substring or suffix matches, and a recursion level (`name'2`) is its own symbol. `MissingSite` fires when
   a site's sum over a set listed in `REACHES` is zero, and per page for the named pages of `PAGE_REACHES`
-  (`html2txt_tree` on the `short_txt` group, `examine_elements` on `date_candidates`); only the sets and pages
-  in the manifest are checked, so a partial `--only` run checks what it ran. A site absent from a page where
+  (`html2txt_tree` on the `short_txt` group, `examine_elements` on `date_candidates`). A partial run (a
+  non-empty `only` in the manifest, the `--only` value) runs the per-page checks on its rows and skips the
+  per-set checks and the `copy_grow_calls` check, because a subset of a set need not reach every site of it. A site absent from a page where
   it does not run counts 0. A site with no `fn=` record in any dump of its set is inlined and measures its
   fallback symbol instead: a callee fallback is a lower bound, a caller fallback an upper bound. Measured on
   the full pass: `parse` (`parse_document`, inlined) counts `build_document` (lower bound; decode excluded,

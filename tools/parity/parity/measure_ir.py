@@ -53,7 +53,8 @@ ARCS = {
     "copy_grow_calls": Arc(("trafilatura_rust::dom::Tree::copy", "trafilatura_rust::dom::Tree::copy_into"), GROW_PATHS),
 }
 
-# Sets whose per-set sum of a site must be non-zero. A site absent from one page of such a set is fine.
+# Sets whose per-set sum of a site must be non-zero on a full run. A site absent from one page of such a set is
+# fine; a partial `--only` run holds a subset of a set's pages, so it skips this check.
 ALL_SETS = ("txt", "rich_md", "rich_html", "meta_txt", "links_html", "tei", "synthetic")
 HTML_SETS = ("rich_md", "rich_html", "links_html")
 REACHES = {
@@ -222,7 +223,7 @@ def _check_copy_grow(rows: list[dict]) -> None:
 
 
 def page_rows(dumps_dir: Path, manifest: Path) -> list[dict]:
-    "One row per manifest page: `set`, `page`, `whole_ir`, `parse_ir`, `sites`, `arcs` and `symbols` (the symbol each site measured). Raises MissingSite."
+    "One row per manifest page: `set`, `page`, `whole_ir`, `parse_ir`, `sites`, `arcs` and `symbols` (the symbol each site measured). Raises MissingSite. A manifest with a non-empty `only` (a partial run) skips the per-set and copy_grow_calls checks."
     listing = json.loads(manifest.read_text(encoding="utf-8"))
     pages = listing["pages"]
     dumps = _load_dumps(dumps_dir, len(pages))
@@ -250,8 +251,10 @@ def page_rows(dumps_dir: Path, manifest: Path) -> list[dict]:
             }
             _check_row(row, "parse" in symbols)
             rows.append(row)
-    _check_copy_grow(rows)
-    _check_sets({s: {**v} for s, v in sums.items()})
+    partial = bool(listing.get("only", ""))
+    if not partial:
+        _check_copy_grow(rows)
+        _check_sets({s: {**v} for s, v in sums.items()})
     _check_pages(rows, listing.get("groups", {}))
     order = {(p["set"], p["page"]): i for i, p in enumerate(pages)}
     rows.sort(key=lambda row: order[(row["set"], row["page"])])
