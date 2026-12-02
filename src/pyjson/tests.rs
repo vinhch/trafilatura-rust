@@ -423,7 +423,7 @@ fn loads_surrogate_keys_stay_distinct_in_a_large_object() {
 }
 
 const DISTINCT_KEYS: usize = 300_000;
-// Hang guards, 10 s (CI: 0.18 s distinct, 0.01 s cycling on windows). The distinct keys are uncapped, so a
+// Hang guards, the 10 s floor (CI on windows: 0.18 s distinct, 13 ms cycling; 10 times either is under 10 s). The distinct keys are uncapped, so a
 // scan of the keys seen so far per key took 95 s for 300,000 keys, 0.1 s unmutated. The cycling input repeats
 // 1,000 names, so its work is bounded and the guard catches a hang only.
 const DISTINCT_GUARD: Duration = Duration::from_secs(10);
