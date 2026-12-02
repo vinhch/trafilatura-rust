@@ -1,5 +1,3 @@
-use std::time::{Duration, Instant};
-
 use super::author::{
     AUTHOR_EMAIL, AUTHOR_EMOJI_REMOVE, AUTHOR_PREFIX, AUTHOR_REMOVE_NICKNAME,
     AUTHOR_REMOVE_NUMBERS, AUTHOR_REMOVE_PREPOSITION, AUTHOR_REMOVE_SPECIAL, AUTHOR_REPLACE_JOIN,
@@ -221,15 +219,14 @@ fn many_authors_stop_on_cancel() {
 
 #[test]
 fn fullest_form_filter_checks_the_call() {
-    let current = (0..20_000)
-        .map(|n| format!("Author Number{n}x"))
-        .collect::<Vec<_>>()
-        .join("; ");
-    let started = Instant::now();
-    let call = Call::default().deadline(started + Duration::from_millis(20));
-    let result = normalize_authors(Some(&current), "123", &call);
-    assert_eq!(result, Err(ExtractError::DeadlineExceeded));
-    assert!(started.elapsed() < Duration::from_secs(10));
+    // check 1 is the loop over the new names, check 2 the first tick of the fullest-form filter
+    let trip = CheckTrip::at(2);
+    let call = Call::default().trip(&trip);
+    let current = "Author Number1x; Author Number2x";
+    assert_eq!(
+        normalize_authors(Some(current), "123", &call),
+        Err(ExtractError::Cancelled)
+    );
 }
 
 #[test]

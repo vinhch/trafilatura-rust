@@ -143,6 +143,12 @@ case, keeping each
 test name (`test_extract_with_metadata` becomes `fn test_extract_with_metadata`), so a changed upstream
 test points at one Rust test.
 
+A test never decides pass or fail on speed, except a hang guard, whose bound is the larger of 10 s and
+10 times the test's slowest measured time on CI (the junit report of the CI test job keeps passing output).
+A complexity claim is tested by an input sized so the regression takes several times the bound, or by an
+operation count that can grow; an input whose worst case a cap bounds is a hang guard only. A timing ratio
+test stays `#[ignore]`. A test ported from upstream keeps upstream's bound.
+
 ## Commands
 
 `docs/development.md` lists the scripts; `scripts/test.sh` (or `.ps1`) runs every check CI runs.

@@ -639,6 +639,7 @@ fn list_marker_parent_and_no_list() {
 }
 
 // The numbering of an ordered list costs a constant per item: render time stays linear in the items.
+// A measurement tool: run by hand with --ignored. It times, so it never runs in CI.
 #[test]
 #[ignore = "slow"]
 fn ordered_list_numbering_is_linear() {
@@ -811,6 +812,7 @@ fn output_deep_nesting_fits_512k_stack() {
 }
 
 // Merging a run of adjacent `hi` costs a constant per element: time stays linear in the run length.
+// A measurement tool: run by hand with --ignored. It times, so it never runs in CI.
 #[test]
 #[ignore = "slow"]
 fn adjacent_hi_merge_is_linear() {
