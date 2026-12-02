@@ -82,6 +82,49 @@ fn trim_uses_python_whitespace() {
 }
 
 #[test]
+fn trim_borrows_clean_input() {
+    for clean in [
+        "",
+        "one",
+        "a b c",
+        "caf\u{e9} \u{65e5}\u{672c}",
+        "a\u{200b}b",
+    ] {
+        assert!(matches!(trim(clean), Cow::Borrowed(_)), "{clean:?}");
+    }
+    for dirty in [" ", " a", "a ", "a  b", "a\tb", "a\u{a0}b", "a\u{1c}b"] {
+        assert!(matches!(trim(dirty), Cow::Owned(_)), "{dirty:?}");
+    }
+    assert_eq!(trim_owned(String::from("a b")), "a b");
+    assert_eq!(trim_owned(String::from(" a  b ")), "a b");
+}
+
+#[test]
+fn trim_collapses_every_whitespace_run() {
+    // oracle: trim(s) for each input; U+2003 and U+3000 are Python whitespace, U+200B is not
+    for (input, expected) in [
+        ("", ""),
+        ("   \t\n", ""),
+        ("  lead", "lead"),
+        ("trail  ", "trail"),
+        ("a  b", "a b"),
+        ("a\tb", "a b"),
+        ("a\nb", "a b"),
+        ("a\u{a0}b", "a b"),
+        ("a \u{2003}b", "a b"),
+        ("\u{3000}a\u{3000}", "a"),
+        ("a b c", "a b c"),
+        (
+            "caf\u{e9} na\u{ef}ve \u{65e5}\u{672c}",
+            "caf\u{e9} na\u{ef}ve \u{65e5}\u{672c}",
+        ),
+        ("caf\u{e9}  \u{65e5}\u{672c}", "caf\u{e9} \u{65e5}\u{672c}"),
+    ] {
+        assert_eq!(trim(input), expected, "{input:?}");
+    }
+}
+
+#[test]
 fn line_processing_matches_python() {
     // oracle: line_processing(*args)
     let table: &[(&str, bool, bool, Option<&str>)] = &[

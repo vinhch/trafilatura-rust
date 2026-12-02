@@ -13,7 +13,7 @@ use crate::context::Ctx;
 use crate::dom::{NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pystr;
-use crate::utils::trim;
+use crate::utils::trim_owned;
 
 mod cache;
 
@@ -138,7 +138,7 @@ pub fn duplicate_test(tree: &Tree, element: NodeId, ctx: &Ctx<'_>) -> bool {
         return false;
     }
     let pieces: Vec<&str> = tree.itertext_lxml(element).collect();
-    let text = trim(&pieces.join(" "));
+    let text = trim_owned(pieces.join(" "));
     let previous = dedup.record(key_of(&text));
     previous.is_some_and(|previous| previous > ctx.options.max_repetitions as u64)
         && text.chars().count() > ctx.options.min_duplcheck_size

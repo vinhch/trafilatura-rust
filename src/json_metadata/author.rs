@@ -229,7 +229,8 @@ pub fn normalize_authors(
         // remove @username
         let author = sub_all(&AUTHOR_TWITTER, &author, "");
         // replace special characters with space
-        let author = trim(&sub_all(&AUTHOR_REPLACE_JOIN, &author, " "));
+        let joined = sub_all(&AUTHOR_REPLACE_JOIN, &author, " ");
+        let author = trim(&joined);
         let author = sub_all(&AUTHOR_REMOVE_NICKNAME, &author, "");
         // remove special characters
         let author = sub_all(&AUTHOR_REMOVE_SPECIAL, &author, "");

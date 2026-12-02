@@ -380,7 +380,7 @@ fn render_text(raw: &str, limits: &ParseLimits, call: &Call<'_>) -> Result<Strin
         let root = fragment.root();
         return block_text(&mut fragment, root, call);
     }
-    Ok(trim(&raw))
+    Ok(trim(&raw).into_owned())
 }
 
 /// `render_text` of each raw value, in order.

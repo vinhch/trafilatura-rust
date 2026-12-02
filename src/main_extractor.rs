@@ -14,7 +14,7 @@ use crate::html_processing::{handle_textnode, has_content, process_node, tick};
 use crate::pystr;
 use crate::pyurl::urljoin;
 use crate::settings::{DEFAULT_MAX_NODES, Extractor, INLINE_CARRIED, INLINE_CONSUMING};
-use crate::utils::{FORMATTING_PROTECTED, image_src, text_chars_test, trim};
+use crate::utils::{FORMATTING_PROTECTED, image_src, text_chars_test, trim_owned};
 use crate::xml::delete_element;
 
 mod content;
@@ -71,7 +71,7 @@ pub const MAX_OUTPUT_NODES: usize = 2 * DEFAULT_MAX_NODES;
 /// it, or invented spaces defeat the comparison.
 // upstream: main_extractor.py::_elem_text
 pub(crate) fn elem_text(tree: &Tree, element: NodeId) -> String {
-    trim(&tree.itertext(element).collect::<String>())
+    trim_owned(tree.itertext(element).collect::<String>())
 }
 
 /// A formatting element whose children must be carried verbatim: `ref`, or `hi` and `del`

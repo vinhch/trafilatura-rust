@@ -14,7 +14,7 @@ use crate::pystr;
 use crate::settings::{
     DEDUPE_SCAN_CAP, Focus, INLINE_FORMATTABLE, MIN_DUPLICATE_LENGTH, TAG_CATALOG,
 };
-use crate::utils::{SPACING_PROTECTED, text_chars_test, trim};
+use crate::utils::{SPACING_PROTECTED, text_chars_test, trim_owned};
 use crate::xml::delete_element;
 use crate::xpaths::select;
 use crate::xpaths::{
@@ -193,7 +193,7 @@ pub fn recover_wild_text(
         // a copy carrying its source tail is a fragment of a text run: no length gate
         let tail = tree.node(processed).tail.as_deref();
         let fragment = if text_chars_test(tail) {
-            trim(&format!("{text}{}", tail.unwrap_or_default()))
+            trim_owned(format!("{text}{}", tail.unwrap_or_default()))
         } else {
             String::new()
         };

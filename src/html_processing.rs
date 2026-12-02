@@ -12,7 +12,7 @@ use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pystr;
 use crate::settings::{CUT_EMPTY_ELEMS, Focus, MANUALLY_CLEANED, MANUALLY_STRIPPED};
-use crate::utils::{LINK_FARM_RATIO, image_src, textfilter, trim};
+use crate::utils::{LINK_FARM_RATIO, image_src, textfilter, trim, trim_owned};
 use crate::xml::{delete_element, separates_inline};
 use crate::xpaths::Selector;
 use crate::xpaths::select::descendants;
@@ -121,9 +121,9 @@ pub fn recover_math(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
         } else {
             ("\\(", "\\)")
         };
-        let node = tree.node_mut(element);
-        let tail = node.tail.take().unwrap_or_default();
-        node.tail = Some(format!("{opening}{latex}{closing}{tail}"));
+        let tail = tree.node(element).tail.as_deref().unwrap_or_default();
+        let tail = format!("{opening}{latex}{closing}{tail}");
+        tree.node_mut(element).tail = Some(tail);
     }
     Ok(())
 }
@@ -402,7 +402,7 @@ pub fn collect_link_info(
     let mut texts = Vec::new();
     for &link in links {
         tick(&mut visited, call)?;
-        let text = trim(&tree.text_content(link));
+        let text = trim_owned(tree.text_content(link));
         if !text.is_empty() {
             texts.push(text);
         }
@@ -620,7 +620,9 @@ pub fn delete_by_link_density(
 
 /// Python's `trim(value) or None`: `None` stays `None`, an empty trim becomes `None`.
 fn trim_or_none(value: Option<&str>) -> Option<String> {
-    value.map(trim).filter(|trimmed| !trimmed.is_empty())
+    value
+        .map(|value| trim(value).into_owned())
+        .filter(|trimmed| !trimmed.is_empty())
 }
 
 /// Python truthiness of an lxml text or tail: neither `None` nor `""`.

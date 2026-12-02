@@ -13,7 +13,7 @@ use crate::error::ExtractError;
 use crate::html_processing::{prune_unwanted_nodes, tick};
 use crate::json_metadata::normalize_authors;
 use crate::pystr::{self, PY_SPACE_CLASS, ignore_case_i};
-use crate::utils::{line_processing, safe_base_url, trim};
+use crate::utils::{line_processing, safe_base_url, trim_owned};
 use crate::xpaths::{
     AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, Selector, TAGS_XPATHS, TITLE_XPATHS,
 };
@@ -104,7 +104,7 @@ pub fn extract_metainfo(
             call.check()?;
             // `" ".join` keeps the empty pieces
             let pieces: Vec<&str> = tree.itertext_lxml(elem).collect();
-            let content = trim(&pieces.join(" "));
+            let content = trim_owned(pieces.join(" "));
             let length = content.chars().count();
             if 2 < length && length < len_limit {
                 return Ok(Some(content));
@@ -126,7 +126,7 @@ pub fn examine_title_element(
     let Some(&title_element) = titles.first() else {
         return Ok((String::new(), None, None));
     };
-    let title = trim(&tree.text_content(title_element));
+    let title = trim_owned(tree.text_content(title_element));
     let parts = HTMLTITLE_REGEX
         .as_ref()
         .and_then(|regex| regex.captures(&title))

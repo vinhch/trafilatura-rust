@@ -557,7 +557,7 @@ pub fn normalize_json(string: &str) -> Result<String, ExtractError> {
         };
         text = Cow::Owned(unescape(&replaced)?.into_owned());
     }
-    Ok(trim(&sub_all(&HTML_STRIP_TAGS, &text, "")))
+    Ok(trim(&sub_all(&HTML_STRIP_TAGS, &text, "")).into_owned())
 }
 
 mod author;

@@ -111,8 +111,24 @@ fn trim_lines(text: &str) -> String {
 }
 
 /// Removes the unnecessary spaces within a text: every run of whitespace becomes one space.
+/// Borrows the input when it is already trimmed and single-spaced.
 // upstream: utils.py::trim
-pub fn trim(string: &str) -> String {
+pub fn trim(string: &str) -> Cow<'_, str> {
+    // starts as if after a space, so a leading space is a space run
+    let mut previous_space = true;
+    let mut is_normalized = true;
+    for c in string.chars() {
+        let space = pystr::is_space(c);
+        if space && (previous_space || c != ' ') {
+            is_normalized = false;
+            break;
+        }
+        previous_space = space;
+    }
+    // a non-empty text ending in a space is not trimmed
+    if is_normalized && (string.is_empty() || !previous_space) {
+        return Cow::Borrowed(string);
+    }
     // The result is never longer than the input, so one allocation covers it.
     let mut trimmed = String::with_capacity(string.len());
     for (index, part) in pystr::split_whitespace(string).enumerate() {
@@ -121,7 +137,16 @@ pub fn trim(string: &str) -> String {
         }
         trimmed.push_str(part);
     }
-    trimmed
+    Cow::Owned(trimmed)
+}
+
+/// `trim` of an owned text: keeps its allocation when the text is already normalized.
+pub(crate) fn trim_owned(string: String) -> String {
+    let trimmed = match trim(&string) {
+        Cow::Owned(trimmed) => Some(trimmed),
+        Cow::Borrowed(_) => None,
+    };
+    trimmed.unwrap_or(string)
 }
 
 /// Removes HTML space entities, then incompatible Unicode and invalid XML characters, on line level;
@@ -144,7 +169,7 @@ pub fn line_processing(line: &str, preserve_space: bool, trailing_space: bool) -
         return Some(cleaned.into_owned());
     }
     // remove newlines that are not related to punctuation or markup
-    let new_line = trim(&trim_lines(&cleaned));
+    let new_line = trim_owned(trim_lines(&cleaned));
     // prune empty lines
     if new_line.chars().all(pystr::is_space) {
         return None;

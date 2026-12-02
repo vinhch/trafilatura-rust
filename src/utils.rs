@@ -443,6 +443,7 @@ pub fn load_html(
 
 mod text;
 
+pub(crate) use text::trim_owned;
 pub use text::{
     FORMATTING_PROTECTED, LINK_FARM_RATIO, SPACING_PROTECTED, as_list, check_html_lang, image_src,
     language_filter, line_processing, normalize_unicode, remove_control_characters, safe_base_url,

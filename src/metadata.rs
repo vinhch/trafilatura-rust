@@ -275,13 +275,14 @@ fn is_unset(value: &Option<String>) -> bool {
 /// by `, `. Fails with `InvalidValue` on a character reference of more than 4300 digits.
 // upstream: metadata.py::normalize_tags
 pub fn normalize_tags(tags: &str) -> Result<String, ExtractError> {
-    let trimmed = trim(&unescape(tags)?);
+    let unescaped = unescape(tags)?;
+    let trimmed = trim(&unescaped);
     if trimmed.is_empty() {
         return Ok(String::new());
     }
     let unquoted = match CLEAN_META_TAGS.as_ref() {
         Some(regex) => regex.replace_all(&trimmed, ""),
-        None => trimmed.as_str().into(),
+        None => trimmed,
     };
     Ok(unquoted
         .split(", ")

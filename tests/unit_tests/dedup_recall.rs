@@ -15,7 +15,7 @@ fn recovered_texts(filler: &str) -> Vec<String> {
     let body = tree.new_element("body");
     recover_wild_text(&mut tree, root, body, &ctx_for(&options, &call), None, None).unwrap();
     tree.children(body)
-        .map(|el| trim(&tree.itertext(el).collect::<String>()))
+        .map(|el| trim(&tree.itertext(el).collect::<String>()).into_owned())
         .collect()
 }
 
