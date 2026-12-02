@@ -192,7 +192,7 @@ prints their paths.
   `meta_txt` (TXT with metadata) and `links_html` (rich HTML with the URL `LINKS_BASE_URL`) over the sample
   and the groups `non_latin` (3 pages with the highest share of fixture TXT chars at or above U+0300) and
   `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
-  each page of `synthetic()` and `date_candidates` (date candidates under a 4 MiB element). One untimed
+  each page of `synthetic()` and `date_candidates` (200 nested date candidates of 16 KiB of text each, no date). One untimed
   warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page;
   `--only group:short_txt` or `group:non_latin` runs the five corpus sets on that group alone.
   The last dump part is an empty program-termination dump (summary 0); `parity.measure_ir` drops it.
@@ -215,13 +215,24 @@ prints their paths.
   `examine_elements` and `html2txt_tree` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
   to `do_reserve_and_handle` or `finish_grow` (the F-25 (e) copy reallocations, which dhat charges to the
-  block's first allocation site); the full pass has 293 over all pages of the six corpus sets, all to
-  `do_reserve_and_handle`.
+  block's first allocation site); the counts are in the Findings of `architecture.md`.
 - Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
-  the code it measures, because the edit changes code generation (the `reserve_exact` experiment moved the parse
-  of three large pages by 7 to 8 M Ir through html5gum code the patch never runs). An Ir comparison across commits
+  the code it measures, because the edit changes code generation (the `reserve_exact` experiment, Findings in `architecture.md`).
+  An Ir comparison across commits
   is evidence only for a site or function the edit touches, or when the edit is on the measured path. The `sh` and
   `ps1` launches of one binary differ by up to 0.07% per set in `whole_ir`.
+- One-time costs in the counts: lazily built statics and regex caches are paid by the first page and set that
+  reach them, and the kit warms up one page per set, so a set's sum includes the one-time cost of every code
+  path that page does not reach, in the first set that reaches it. In the full run the date search shows it:
+  nhk.or.jp.k100 costs 40,213,665 whole Ir under `rich_md` against 13,842,352 under `rich_html`, and its
+  `examine_elements` 22,824,433 Ir against 64,810 (a difference of about 26.4 M Ir, 2.6% of the 998,597,442 whole Ir
+  of `rich_md`). A run of `--callgrind --only group:non_latin`, where nhk is the first page of its sets and so the
+  warm-up page, measures that page's `rich_md` `examine_elements` at 64,812 Ir and its whole Ir at 13,925,924.
+  The same run shows a second one-time cost on another page: banyuetan under `rich_md` costs 60,571,170 whole Ir
+  against 19,390,882 under `rich_html`, 40,142,097 Ir of the difference under
+  `json_metadata::author::normalize_authors`, 39,560,772 of it in `Once::call` regex builds (nhk has no author).
+  Compare per site and per page across sets, not a first set's sum against a later one. Warming every extractor over the first page of the first set before collecting
+  would remove the effect; the kit does not do it yet.
 - Synthetic pages: `tests/measure/mod.rs` builds the pages no corpus page reaches (D-5, D-9, the
   ordered-list numbering of Phase 8) and each target runs them once, without warm-up, writing
   `.temp/measure/<version>-rust-<kind>-synthetic.json` beside the corpus file. `large_page` has 1.1M

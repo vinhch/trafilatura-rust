@@ -263,7 +263,7 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
   summed allocation counts and peaks moved by under 0.02%. A change inside that noise is not a measured win.
 - Instruction counts: callgrind (`scripts/measure.sh --callgrind`) gives each page's whole and parse Ir, the measure
   of a CPU-only change. The caveats for comparing two commits are in `parity-harness.md`.
-- Allocation shares: dhat profiles (`TRAFILATURA_MEASURE_DHAT=1` with `--only`) give each site's share of
+- Allocation shares: dhat profiles (`scripts/measure.sh --dhat --only X`, or the `.ps1` twin) give each site's share of
   the option set's allocation blocks and the largest share of the bytes live at one page's peak.
 - Line numbers in dhat need line tables. The Docker release build has none, so a site's file and line
   come from a native build with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`. Its totals match the
