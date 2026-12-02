@@ -25,7 +25,6 @@ Phase numbers are ids, not positions: the Order column gives the sequence, and B
 
 | Order | Phase | Status | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
-| 6 | 15. Test hardening: F-75, F-78, F-85, F-88, F-95, then the register sweep. 15a, F-75, F-78, F-88, F-95: the fast-mode oracle values in one generated file checked on every PR, the probe-window reach rows, wall-clock verdicts turned into hang guards, the comment and DOCTYPE tree cases. 15b, F-85: `Ns` removed. 15c, the Followups and Open items registers checked against HEAD and shortened, each closure approved | 15a done (1fb84c7..e96aa68), 15b done (3fb59fc..5f3b27d) | Each listed followup closed or rewritten, and the registers swept | none |
 | 7 | 16. Performance pass 2, local fixes: F-26, F-27, F-28, F-48, F-63, F-65, F-77 | Not started | Each listed followup closed or rewritten | none |
 | 8 | 17. DOM memory layout: F-25. Changes the `Node` layout every ported function reads, so it runs its own design gate on Phase 16's measurements | Not started | F-25 closed or rewritten | 16 |
 | 9 | 11. Slow mode (closes D-1): port `external.py` and `readability_lxml.py`, add the `fast` option, fill every `// deviation: D-1` branch, regenerate parity fixtures in both modes; port the used parts of `justext` or use a maintained jusText crate, judged on parity fixtures and the dependency policy; likely behind a cargo feature | Optional, not planned | Corpus parity in both modes | none |
@@ -48,6 +47,7 @@ Phase numbers are ids, not positions: the Order column gives the sequence, and B
 | 12. File size and test speed: a size guide for hand-written `.rs` files enforced by `scripts/size-check`, module directories for the production files over it, inline test modules moved out and large test files split, tests built at `opt-level = 1` with the stack proofs in a dev-profile step | `9723a84` |
 | 13. Resource use: `Extractor::extract_batch` on scoped workers with its how-to and example, the measurement method (output digests on two option sets, dhat allocation shares, a native threads run), one fix (`char_len` counts characters without building the text), the resource rules in `AGENTS.md` and `docs/architecture.md`, and the clippy lints: four perf lints at warn, and `format_collect` left off | `354c12a..0cdd91c` |
 | 14. Release hygiene: the measure build decodes gzip pages (F-76); the brotli reason of D-29 measured on both decoders and pinned by `plain_text_reads_as_oversized_brotli` (F-81); F-84 closed, since CI runs 64-bit targets only and the `to_u32` test skips the case a 32-bit target cannot reach | `6ace6df..1d3f96f` |
+| 15. Test hardening: the fast-mode oracle values of F-75 in one generated file checked on every PR, the probe-window reach rows of F-78, wall-clock verdicts turned into hang guards with the rule in `AGENTS.md` (F-88), the comment and DOCTYPE tree cases of F-95 (15a); `Ns` removed (F-85, 15b); the Followups and Open items registers checked against HEAD and shortened (15c) | 15a `1fb84c7..e96aa68`, 15b `3fb59fc..5f3b27d`, 15c `7face88` |
 
 ## Open items register
 
