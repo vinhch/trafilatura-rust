@@ -505,6 +505,31 @@ fn idiosyncrasies_core_cap() {
 }
 
 #[test]
+fn idiosyncrasies_search_cap_boundary() {
+    // the 1,000-core cap: the unbounded search runs only when a core follows the 1,000th
+    let core = "01.09.2017 ";
+    let search = |text: &str| idiosyncrasies_search(text, &search_options(), &Call::default());
+    let some = |date: &str| Ok(Some(date.to_owned()));
+    assert_eq!(search(&core.repeat(999)), Ok(None));
+    assert_eq!(search(&core.repeat(1000)), Ok(None));
+    assert_eq!(search(&core.repeat(1001)), Ok(None));
+    assert_eq!(
+        search(&format!("{}date: 02.09.2017", core.repeat(999))),
+        some("2017-09-02")
+    );
+    assert_eq!(
+        search(&format!("{}date: 02.09.2017", core.repeat(1000))),
+        some("2017-09-02")
+    );
+    assert_eq!(
+        search(&format!("{}date: 02.09.2017", core.repeat(5))),
+        some("2017-09-02")
+    );
+    assert_eq!(search(&"var a = [1, 2, 3];\n".repeat(1000)), Ok(None));
+    assert_eq!(search(""), Ok(None));
+}
+
+#[test]
 fn external_date_gives_none() {
     // D-13: dateparser is not ported, so no string gives a date from the external parser
     assert_eq!(external_date("15 de marzo de 2017"), None);
