@@ -250,8 +250,8 @@ items from the batch's iterator, and the call joins all of them before it return
 Every other entry point runs on the caller's thread.
 
 Thread scaling is measured through `extract_batch` on the Windows 11 host (20 logical threads, `scripts/measure.sh
---threads-native`): eight threads give 5.8 times the pages per second of one thread. The count is not
-gated, because host noise is too large (`parity-harness.md`).
+--threads-native`): eight threads give 4.4 to 4.5 times the pages per second of one thread (two runs, after an untimed
+one-thread warm-up pass). The count is not gated, because host noise is too large (`parity-harness.md`).
 
 ### Measurement
 
