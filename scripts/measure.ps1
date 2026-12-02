@@ -28,7 +28,7 @@ function Fail {
 
 function Show-Usage {
     @"
-Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin]
+Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin] [--arena]
 
 Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
@@ -59,6 +59,10 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    links_html and tei go to .temp/measure/<version>-rust-heap-optin.json (cleared first); no time
                    file is touched, and there is no Python side and no merge. Compare two such runs with
                    python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold the file).
+  --arena         Run only tests/measure_arena.rs, always in the container, with no Python side and no merge: the
+                   size of a DOM node, nodes per input byte over the corpus and the arena reallocations of a parse go
+                   to .temp/measure/<version>-rust-arena.json (cleared first). No time or heap file is touched.
+                   Cannot be combined with --only.
   -h, --help       Show this message.
 "@
 }
@@ -70,6 +74,7 @@ $ThreadsNative = $false
 $Callgrind = $false
 $Dhat = $false
 $Optin = $false
+$Arena = $false
 $Only = ''
 for ($Index = 0; $Index -lt $args.Count; $Index++) {
     switch ($args[$Index]) {
@@ -89,14 +94,16 @@ for ($Index = 0; $Index -lt $args.Count; $Index++) {
         '--callgrind' { $Callgrind = $true }
         '--dhat' { $Dhat = $true }
         '--optin' { $Optin = $true }
+        '--arena' { $Arena = $true }
         default { Fail "unknown argument: $($args[$Index])" }
     }
 }
 
 if ($ThreadsNative -and $Only) { Fail '--threads-native measures the corpus sample only; it cannot take --only' }
-if (@($Callgrind, $Dhat, $Optin, $ThreadsNative).Where({ $_ }).Count -gt 1) {
-    Fail '--callgrind, --dhat, --optin and --threads-native each run one target; pick one'
+if (@($Callgrind, $Dhat, $Optin, $Arena, $ThreadsNative).Where({ $_ }).Count -gt 1) {
+    Fail '--callgrind, --dhat, --optin, --arena and --threads-native each run one target; pick one'
 }
+if ($Arena -and $Only) { Fail '--arena measures the whole corpus; it cannot take --only' }
 if ($Dhat -and -not $Only) { Fail '--dhat needs --only: it writes one profile per profiled call' }
 if ($Only.StartsWith('group:') -and -not ($Callgrind -or $Dhat)) {
     Fail "--only ${Only}: group selections are accepted by --dhat and --callgrind only"
@@ -108,7 +115,7 @@ $Upstream = (Resolve-Path $Upstream).Path
 $null = New-Item -ItemType Directory -Force '.temp/measure'
 $OnlyArgs = if ($Only) { @('--only', $Only) } else { @() }
 $Rows = if ($Only) { $TableRows } else { 0 }
-$ModeArgs = @(if ($Callgrind) { '--callgrind' } elseif ($Dhat) { '--dhat' } elseif ($Optin) { '--optin' })
+$ModeArgs = @(if ($Callgrind) { '--callgrind' } elseif ($Dhat) { '--dhat' } elseif ($Optin) { '--optin' } elseif ($Arena) { '--arena' })
 if ($Optin) { $env:TRAFILATURA_MEASURE_OPTIN = '1' }
 
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
@@ -125,7 +132,7 @@ if ($ThreadsNative) {
     exit 0
 }
 
-if ($UseDocker -or $Callgrind -or $Dhat -or -not $IsLinux) {
+if ($UseDocker -or $Callgrind -or $Dhat -or $Arena -or -not $IsLinux) {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail 'docker is required on this platform (or run on Linux)' }
     docker build -f (Join-Path $PSScriptRoot 'measure.Dockerfile') -t $DockerImage $PSScriptRoot 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE -ne 0) { Fail "docker build of $DockerImage failed" }
@@ -155,6 +162,20 @@ if ($Optin) {
         if ($LASTEXITCODE -ne 0) { Fail 'the opt-in run of measure_heap failed' }
     } finally {
         Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY -ErrorAction SilentlyContinue
+    }
+    exit 0
+}
+
+if ($Arena) {
+    [Console]::Error.WriteLine('== Rust: arena facts of the DOM ==')
+    Remove-Item -Path '.temp/measure/*-rust-arena.json' -ErrorAction SilentlyContinue
+    $env:TRAFILATURA_UPSTREAM = $Upstream
+    $env:TRAFILATURA_MEASURE = '1'
+    try {
+        cargo test --locked --release --features __internals,decompress --test measure_arena -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
+        if ($LASTEXITCODE -ne 0) { Fail 'the run of measure_arena failed' }
+    } finally {
+        Remove-Item Env:TRAFILATURA_MEASURE -ErrorAction SilentlyContinue
     }
     exit 0
 }

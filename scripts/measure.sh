@@ -16,7 +16,7 @@ readonly table_rows=15
 
 usage() {
   cat <<EOF
-Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin]
+Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin] [--arena]
 
 Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
@@ -47,6 +47,10 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    links_html and tei go to .temp/measure/<version>-rust-heap-optin.json (cleared first); no time
                    file is touched, and there is no Python side and no merge. Compare two such runs with
                    python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold the file).
+  --arena         Run only tests/measure_arena.rs, always in the container, with no Python side and no merge: the
+                   size of a DOM node, nodes per input byte over the corpus and the arena reallocations of a parse go
+                   to .temp/measure/<version>-rust-arena.json (cleared first). No time or heap file is touched.
+                   Cannot be combined with --only.
   -h, --help       Show this message.
 EOF
 }
@@ -63,6 +67,7 @@ threads_native=false
 callgrind=false
 dhat=false
 optin=false
+arena=false
 only=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -95,6 +100,9 @@ while [ "$#" -gt 0 ]; do
     --optin)
       optin=true
       ;;
+    --arena)
+      arena=true
+      ;;
     *)
       fail "unknown argument: $1"
       ;;
@@ -106,11 +114,14 @@ if [ "$threads_native" = true ] && [ -n "$only" ]; then
   fail "--threads-native measures the corpus sample only; it cannot take --only"
 fi
 modes=0
-for mode in "$callgrind" "$dhat" "$optin" "$threads_native"; do
+for mode in "$callgrind" "$dhat" "$optin" "$arena" "$threads_native"; do
   [ "$mode" = true ] && modes=$((modes + 1))
 done
 if [ "$modes" -gt 1 ]; then
-  fail "--callgrind, --dhat, --optin and --threads-native each run one target; pick one"
+  fail "--callgrind, --dhat, --optin, --arena and --threads-native each run one target; pick one"
+fi
+if [ "$arena" = true ] && [ -n "$only" ]; then
+  fail "--arena measures the whole corpus; it cannot take --only"
 fi
 if [ "$dhat" = true ] && [ -z "$only" ]; then
   fail "--dhat needs --only: it writes one profile per profiled call"
@@ -140,6 +151,7 @@ mode_args=()
 [ "$callgrind" = true ] && mode_args+=(--callgrind)
 [ "$dhat" = true ] && mode_args+=(--dhat)
 [ "$optin" = true ] && mode_args+=(--optin)
+[ "$arena" = true ] && mode_args+=(--arena)
 [ "$optin" = true ] && export TRAFILATURA_MEASURE_OPTIN=1
 only_args=()
 rows=""
@@ -149,9 +161,10 @@ if [ -n "$only" ]; then
 fi
 
 # Off Linux the container runs this script again (as Linux, without --docker): one code path for both.
-# --callgrind always takes the container, which has valgrind, and --dhat too, so its frames are Linux's;
+# --callgrind always takes the container, which has valgrind, --dhat too, so its frames are Linux's, and --arena
+# too, so its sizes are Linux's;
 # inside it the runtime variable stops the loop.
-if [ "$use_docker" = true ] || { { [ "$callgrind" = true ] || [ "$dhat" = true ]; } && [ "${TRAFILATURA_MEASURE_RUNTIME:-}" != docker ]; } || [ "$(uname -s)" != "Linux" ]; then
+if [ "$use_docker" = true ] || { { [ "$callgrind" = true ] || [ "$dhat" = true ] || [ "$arena" = true ]; } && [ "${TRAFILATURA_MEASURE_RUNTIME:-}" != docker ]; } || [ "$(uname -s)" != "Linux" ]; then
   command -v docker >/dev/null || fail "docker is required on this platform (or run on Linux)"
   # Git Bash on Windows needs host paths in Windows form and must not rewrite the container paths
   host_path() {
@@ -221,6 +234,15 @@ if [ "$optin" = true ]; then
   TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 TRAFILATURA_MEASURE_ONLY="$only" \
     cargo test --locked --release --features __internals,decompress --test measure_heap -- --nocapture >&2 \
     || fail "the opt-in run of measure_heap failed"
+  exit 0
+fi
+
+if [ "$arena" = true ]; then
+  echo "== Rust: arena facts of the DOM ==" >&2
+  rm -f .temp/measure/*-rust-arena.json
+  TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 \
+    cargo test --locked --release --features __internals,decompress --test measure_arena -- --nocapture >&2 \
+    || fail "the run of measure_arena failed"
   exit 0
 fi
 

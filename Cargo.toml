@@ -142,6 +142,11 @@ harness = false
 required-features = ["__internals"]
 
 [[test]]
+name = "measure_arena"
+harness = false
+required-features = ["__internals"]
+
+[[test]]
 name = "measure_heap"
 harness = false
 required-features = ["__internals"]

@@ -288,6 +288,31 @@ prints their paths.
   must sum to a non-zero count over the sample's profiles, else `MissingFrame` (a pattern bug, not a result);
   the check runs only when every id of `sample` in `pages.json` was profiled, so `--only` runs on other pages or
   on a group never fail on it.
+- Arena facts: `scripts/measure.sh --arena` (or `.ps1`) runs `tests/measure_arena.rs` in the container, with no
+  Python side and no merge, and writes `.temp/measure/<version>-rust-arena.json` (cleared first; no time or heap
+  file is touched; `--only` is refused). It holds `size_of_node` (`size_of::<Node>()`), `nodes_per_byte_median` and
+  `nodes_per_byte_max` (`Tree::len` after `load_html` over the input file's bytes, every corpus page that loads),
+  `reallocations_median` and `reallocations_max`, and the same per page in `per_page`. A parse only pushes, so the
+  reallocations are derived from `Tree::len`: the arena starts at capacity 1 and `Vec::push` doubles it, never
+  below 4. They are not read from the arena; another std growth policy changes the count.
+- Copy growth experiment: `reserve_exact` in place of `reserve` where `Tree::copy` and `Tree::copy_into` size the
+  arena for the copy. Apply this patch to `src/dom/walk.rs` in the working tree only (never commit it):
+
+  ```diff
+  -        self.nodes.reserve(size);
+  +        self.nodes.reserve_exact(size);
+  ...
+  -        dst.nodes.reserve(size);
+  +        dst.nodes.reserve_exact(size);
+  ```
+
+  Measure the sample with and without it: `scripts/measure.sh --docker --only @sample` (the heap file
+  `<version>-rust-heap-sample.json`; on a partial run the merge step exits 1 after that file is written, so
+  read the file and ignore the exit), then `scripts/measure.sh --callgrind` (a full pass: `measure_ir` takes no
+  `@sample`; read the first five pages of each set, the sample, from `<version>-rust-ir.json`). Compare the sums
+  of `extract_peak_bytes` and `extract_alloc_count` over the five pages, `whole_ir` and `arcs.copy_grow_calls`
+  over the sample pages of the six sets. Copy `.temp/measure/` aside before the second run, which overwrites it,
+  and check `git diff --quiet -- src/dom/walk.rs` exits 0 after the revert.
 - Heap numbers are close to deterministic, not identical: the per-page peak varies by about 1% between
   runs of the same commit. Over five runs the min-to-max spread of the sample's summed
   `extract_alloc_count` was about 0.02% and of its summed `extract_peak_bytes` about 0.3%. The
@@ -313,7 +338,7 @@ prints their paths.
 | `TRAFILATURA_UPSTREAM` | Rust tests, scripts, `tools/parity/tests` (the generator takes `--upstream`) | upstream checkout; default `../trafilatura` |
 | `TRAFILATURA_FIXTURES` | tests | fixture directory instead of `.temp/fixtures/<version>` |
 | `PARITY_REQUIRE_FIXTURES` | parity test | missing fixtures fail instead of skip |
-| `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir` | `1` lets the targets run; they skip otherwise |
+| `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir`, `measure_arena` | `1` lets the targets run; they skip otherwise |
 | `TRAFILATURA_MEASURE_ONLY` | `measure_time`, `measure_heap`, `measure_ir` | selects the pages. `measure_time` and `measure_heap`: unset (the corpus, then the synthetic pages), `synthetic` (only the synthetic pages, the corpus file untouched), `synthetic:<name>` (only that synthetic page, likewise), `@sample` (only the sample of the corpus, into the `-sample` file), `group:short_txt` or `group:non_latin` (that group's pages; `measure_heap` takes these only with `TRAFILATURA_MEASURE_DHAT=1`, `measure_time` never), any other text (only the corpus pages whose source path contains it). `measure_ir`: unset (all sets), `synthetic:<name>` (that synthetic page) or `group:short_txt` / `group:non_latin` (the five corpus sets on that group, no `tei`, no synthetic page); any other value panics. `group:` anywhere else panics with a message naming `--dhat` and `--callgrind`, as `scripts/measure.sh` fails earlier |
 | `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call and no measurement file; forwarded into the container by `scripts/measure.sh` and `.ps1` |
 | `TRAFILATURA_MEASURE_DHAT_DIR` | `measure_heap` | folder of the dhat profiles, relative to the repository; default `.temp/measure/dhat`; `--dhat` sets it to `.temp/measure/dhat/<slug>` |
