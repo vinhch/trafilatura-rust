@@ -192,3 +192,38 @@ def test_compare_reports_only(tmp_path, capsys):
     head.write_text(json.dumps(sums(150)))
     assert measure_ir.compare(base, head) == 0
     assert "+50.00%" in capsys.readouterr().out
+
+
+def test_zero_whole_ir_fails(tmp_path, monkeypatch):
+    _only(monkeypatch, {})
+    with pytest.raises(MissingSite, match="whole_ir"):
+        _run(tmp_path, [("s", "p")], [[("c::other", 5, [])]])
+
+
+def test_zero_parse_ir_fails(tmp_path, monkeypatch):
+    _only(monkeypatch, {"parse": Site("c::parse_document")})
+    with pytest.raises(MissingSite, match="parse_ir"):
+        _run(tmp_path, [("s", "p")], [[(WHOLE, 4, [])]])
+
+
+GROW = {"copy_grow_calls": Arc(("c::copy",), ("c::grow",))}
+NO_GROW = [[(WHOLE, 1, [("c::copy", 1, 1)]), ("c::copy", 1, [])]]
+
+
+def test_zero_copy_grow_calls_on_sample_fails(tmp_path, monkeypatch):
+    _only(monkeypatch, {}, arcs=GROW)
+    with pytest.raises(MissingSite, match="copy_grow_calls"):
+        _run(tmp_path, [("txt", "p"), ("synthetic", "q")], NO_GROW * 2)
+
+
+def test_copy_grow_calls_on_sample_passes(tmp_path, monkeypatch):
+    _only(monkeypatch, {}, arcs=GROW)
+    grows = [(WHOLE, 1, [("c::copy", 1, 3)]), ("c::copy", 1, [("c::grow", 2, 2)])]
+    rows = _run(tmp_path, [("txt", "p")], [grows])
+    assert rows[0]["arcs"] == {"copy_grow_calls": 2}
+
+
+def test_partial_manifest_without_sample_skips_copy_grow_check(tmp_path, monkeypatch):
+    _only(monkeypatch, {}, arcs=GROW)
+    rows = _run(tmp_path, [("synthetic", "q")], NO_GROW)
+    assert rows[0]["arcs"] == {"copy_grow_calls": 0}

@@ -208,6 +208,19 @@ def _check_pages(rows: list[dict], groups: dict[str, list[str]]) -> None:
                 raise MissingSite(f"{name}: zero instructions on page {row['page']} (set {row['set']})")
 
 
+def _check_row(row: dict, has_parse_site: bool) -> None:
+    for key in ("whole_ir", "parse_ir") if has_parse_site else ("whole_ir",):
+        if row[key] == 0:
+            raise MissingSite(f"{key} is zero on page {row['page']} (set {row['set']})")
+
+
+def _check_copy_grow(rows: list[dict]) -> None:
+    "The corpus sets run `Tree::copy` through a growing vector; a zero sum there is a pattern bug."
+    sample = [row for row in rows if row["set"] != "synthetic"]
+    if "copy_grow_calls" in ARCS and sample and sum(row["arcs"].get("copy_grow_calls", 0) for row in sample) == 0:
+        raise MissingSite("copy_grow_calls: zero calls summed over the corpus sets")
+
+
 def page_rows(dumps_dir: Path, manifest: Path) -> list[dict]:
     "One row per manifest page: `set`, `page`, `whole_ir`, `parse_ir`, `sites`, `arcs` and `symbols` (the symbol each site measured). Raises MissingSite."
     listing = json.loads(manifest.read_text(encoding="utf-8"))
@@ -226,7 +239,7 @@ def page_rows(dumps_dir: Path, manifest: Path) -> list[dict]:
             for name, count in counts.items():
                 sums[set_name][name] += count
             parse_ir = counts.pop("parse", 0)
-            rows.append({
+            row = {
                 "set": set_name,
                 "page": page["page"],
                 "whole_ir": dump.inclusive.get(WHOLE, 0),
@@ -234,7 +247,10 @@ def page_rows(dumps_dir: Path, manifest: Path) -> list[dict]:
                 "sites": counts,
                 "arcs": {name: _arc_calls(dump, arc) for name, arc in ARCS.items()},
                 "symbols": {name: (s if isinstance(s, str) else s.pattern) for name, s in symbols.items()},
-            })
+            }
+            _check_row(row, "parse" in symbols)
+            rows.append(row)
+    _check_copy_grow(rows)
     _check_sets({s: {**v} for s, v in sums.items()})
     _check_pages(rows, listing.get("groups", {}))
     order = {(p["set"], p["page"]): i for i, p in enumerate(pages)}
