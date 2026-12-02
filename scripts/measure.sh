@@ -16,7 +16,7 @@ readonly table_rows=15
 
 usage() {
   cat <<EOF
-Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native]
+Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind]
 
 Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
@@ -31,6 +31,10 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
   --threads-native Run only tests/measure_threads.rs, natively: no Python side, no merge, and never in the
                    container, even off Linux or with --docker. Writes .temp/measure/<version>-rust-threads.json.
                    Cannot be combined with --only.
+  --callgrind      Run only tests/measure_ir.rs under valgrind --tool=callgrind, always in the container, with no
+                   Python side and no merge. One dump per extraction goes to .temp/measure/callgrind/callgrind.out.*
+                   (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json.
+                   --only takes synthetic:<name> to run one synthetic page. The release build keeps line tables.
   -h, --help       Show this message.
 EOF
 }
@@ -44,6 +48,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 upstream="${TRAFILATURA_UPSTREAM:-$repo_root/../trafilatura}"
 use_docker=false
 threads_native=false
+callgrind=false
 only=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -67,6 +72,9 @@ while [ "$#" -gt 0 ]; do
     --threads-native)
       threads_native=true
       ;;
+    --callgrind)
+      callgrind=true
+      ;;
     *)
       fail "unknown argument: $1"
       ;;
@@ -76,6 +84,9 @@ done
 
 if [ "$threads_native" = true ] && [ -n "$only" ]; then
   fail "--threads-native measures the corpus sample only; it cannot take --only"
+fi
+if [ "$callgrind" = true ] && [ "$threads_native" = true ]; then
+  fail "--callgrind and --threads-native each run one target; pick one"
 fi
 
 cd "$repo_root"
@@ -91,6 +102,10 @@ if [ "$threads_native" = true ]; then
   exit 0
 fi
 
+callgrind_args=()
+if [ "$callgrind" = true ]; then
+  callgrind_args=(--callgrind)
+fi
 only_args=()
 rows=""
 if [ -n "$only" ]; then
@@ -98,8 +113,9 @@ if [ -n "$only" ]; then
   rows="$table_rows"
 fi
 
-# Off Linux the container runs this script again (as Linux, without --docker): one code path for both
-if [ "$use_docker" = true ] || [ "$(uname -s)" != "Linux" ]; then
+# Off Linux the container runs this script again (as Linux, without --docker): one code path for both.
+# --callgrind always takes the container, which has valgrind; inside it the runtime variable stops the loop.
+if [ "$use_docker" = true ] || { [ "$callgrind" = true ] && [ "${TRAFILATURA_MEASURE_RUNTIME:-}" != docker ]; } || [ "$(uname -s)" != "Linux" ]; then
   command -v docker >/dev/null || fail "docker is required on this platform (or run on Linux)"
   # Git Bash on Windows needs host paths in Windows form and must not rewrite the container paths
   host_path() {
@@ -118,7 +134,26 @@ if [ "$use_docker" = true ] || [ "$(uname -s)" != "Linux" ]; then
     -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT \
     -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 \
     -w /work "$docker_image" \
-    scripts/measure.sh ${only_args[@]+"${only_args[@]}"}
+    scripts/measure.sh ${callgrind_args[@]+"${callgrind_args[@]}"} ${only_args[@]+"${only_args[@]}"}
+fi
+
+if [ "$callgrind" = true ]; then
+  echo "== Rust: instruction counts per page (callgrind) ==" >&2
+  rm -rf .temp/measure/callgrind
+  mkdir -p .temp/measure/callgrind
+  # Line tables only: callgrind attributes costs to source lines without a full debug build
+  build_log="$(CARGO_PROFILE_RELEASE_DEBUG=line-tables-only TRAFILATURA_UPSTREAM="$upstream" \
+    cargo test --locked --release --features __internals,decompress --test measure_ir --no-run 2>&1)" || {
+    echo "$build_log" >&2
+    fail "building measure_ir failed"
+  }
+  binary="$(echo "$build_log" | sed -n 's/.*Executable tests\/measure_ir\.rs (\(.*\))$/\1/p')"
+  [ -x "$binary" ] || fail "cargo did not report the measure_ir executable"
+  # Collection starts inside measured_page and each return dumps, so a dump holds one call. --dump-after
+  # takes the demangled name whole: a wildcard pattern never fires.
+  TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 TRAFILATURA_MEASURE_ONLY="$only" \
+    exec valgrind --tool=callgrind --collect-atstart=no --toggle-collect='*measured_page*' \
+    --dump-after=measure_ir::measured_page --callgrind-out-file=.temp/measure/callgrind/callgrind.out.%p "$binary" >&2
 fi
 
 echo "== Rust: load_html and extract over the corpus (time, then heap) ==" >&2

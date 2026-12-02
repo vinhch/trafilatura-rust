@@ -4,7 +4,7 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! Shared by `measure_time.rs`, `measure_heap.rs`, `measure_sample.rs`, `resource_guards.rs` and
+//! Shared by `measure_time.rs`, `measure_heap.rs`, `measure_ir.rs`, `measure_sample.rs`, `resource_guards.rs` and
 //! `benches/extract.rs`: the page list and its sample, the `load_html` and `extract` calls, the
 //! synthetic pages and the JSON files. The two measure targets are separate binaries because the heap one installs the dhat
 //! allocator, which locks on every allocation and would inflate the timings.
@@ -84,6 +84,54 @@ fn extract_rich(
     )
 }
 
+/// The base URL of `extract_links_html`, which resolves relative links.
+pub const LINKS_BASE_URL: &str = "https://example.org/a/b.html";
+
+/// `extract` in TXT with metadata on.
+pub fn extract_meta_txt(bytes: &[u8]) -> Result<String, ExtractError> {
+    static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
+    EXTRACTOR
+        .get_or_init(|| {
+            Options::new()
+                .format(Format::Txt)
+                .with_metadata(true)
+                .build()
+        })
+        .extract(
+            &Input::bytes(bytes),
+            &Call::default().max_date(RICH_MAX_DATE),
+        )
+}
+
+/// `extract` with the rich option set in HTML, for a page at `LINKS_BASE_URL`.
+pub fn extract_links_html(bytes: &[u8]) -> Result<String, ExtractError> {
+    static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
+    EXTRACTOR
+        .get_or_init(|| {
+            Options::new()
+                .format(Format::Html)
+                .with_metadata(true)
+                .images(true)
+                .links(true)
+                .build()
+        })
+        .extract(
+            &Input::bytes(bytes).url(LINKS_BASE_URL),
+            &Call::default().max_date(RICH_MAX_DATE),
+        )
+}
+
+/// `extract` in TEI XML, which turns metadata on.
+pub fn extract_tei(bytes: &[u8]) -> Result<String, ExtractError> {
+    static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
+    EXTRACTOR
+        .get_or_init(|| Options::new().format(Format::XmlTei).build())
+        .extract(
+            &Input::bytes(bytes),
+            &Call::default().max_date(RICH_MAX_DATE),
+        )
+}
+
 /// Blake2b of `output` as 16 bytes in lowercase hex: the value `parity.measure --check-digests` compares.
 pub fn digest(output: &str) -> String {
     let bytes: [u8; 16] = Blake2b::<U16>::digest(output.as_bytes()).into();
@@ -127,7 +175,7 @@ pub enum Expect {
 }
 
 impl Expect {
-    fn outcome(self) -> &'static str {
+    pub fn outcome(self) -> &'static str {
         match self {
             Self::Ok => "ok",
             Self::TooLarge => "too_large",
@@ -367,6 +415,34 @@ pub fn synthetic() -> Vec<Synthetic> {
     pages
 }
 
+/// A page of `candidates` date-bearing spans nested under one `<div>` whose own text is 4 MiB, so a
+/// date search that reads the text of each candidate's ancestors reads that text once per candidate.
+pub fn date_candidates_page() -> Synthetic {
+    const CANDIDATES: usize = 200;
+    let mut body = filled(
+        "<div class=\"post\">",
+        "Lorem ipsum dolor sit amet. ",
+        "",
+        4 * MIB,
+    );
+    for day in 0..CANDIDATES {
+        write!(
+            body,
+            "<span class=\"date\">{:02} March 2024</span>",
+            day % 28 + 1
+        )
+        .unwrap();
+    }
+    body.push_str("</div>");
+    body.push_str(&short_paragraph());
+    Synthetic {
+        name: "date_candidates",
+        html: document(&body),
+        options: Options::new().with_metadata(true),
+        expect: Expect::Ok,
+    }
+}
+
 /// One page of the parity corpus, as `index.json` lists it.
 pub struct CorpusPage {
     pub id: String,
@@ -423,14 +499,73 @@ pub fn sample(pages: &[CorpusPage]) -> Vec<&CorpusPage> {
         .collect()
 }
 
+/// The TXT of a page in the lxml fixture (`lxml.formats.txt` of `pages/<id>.json`); `None` when the
+/// fixture set or the format is missing.
+pub fn fixture_txt(page: &CorpusPage) -> Option<String> {
+    let path = common::fixture_dir()?
+        .join("pages")
+        .join(format!("{}.json", page.id));
+    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    fixture["lxml"]["formats"]["txt"]
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// The `count` pages whose fixture TXT has the highest share of chars at or above U+0300 (the
+/// combining marks and every script after Latin), by `(share descending, id)`. A page with no or an
+/// empty fixture TXT has no share and is skipped.
+pub fn non_latin_pages(pages: &[CorpusPage], count: usize) -> Vec<&CorpusPage> {
+    let mut shares: Vec<(&CorpusPage, u128, u128)> = pages
+        .iter()
+        .filter_map(|page| {
+            let txt = fixture_txt(page)?;
+            let total = u128::try_from(txt.chars().count()).ok()?;
+            let non_latin = u128::try_from(txt.chars().filter(|c| *c >= '\u{300}').count()).ok()?;
+            (total > 0).then_some((page, non_latin, total))
+        })
+        .collect();
+    // Shares compare by cross-multiplication, so no float rounding decides a tie
+    shares.sort_by(|a, b| {
+        (b.1 * a.2)
+            .cmp(&(a.1 * b.2))
+            .then_with(|| a.0.id.cmp(&b.0.id))
+    });
+    shares
+        .into_iter()
+        .take(count)
+        .map(|(page, ..)| page)
+        .collect()
+}
+
+/// Fixture TXT lengths below this count as short for `short_txt_pages`.
+pub const SHORT_TXT_BELOW: usize = 3_000;
+
+/// The `count` pages with the largest input among those whose fixture TXT has 1 to
+/// `SHORT_TXT_BELOW - 1` chars, by `(size_bytes descending, id)`: big inputs with little text out.
+pub fn short_txt_pages(pages: &[CorpusPage], count: usize) -> Vec<&CorpusPage> {
+    let mut short: Vec<&CorpusPage> = pages
+        .iter()
+        .filter(|page| {
+            fixture_txt(page).is_some_and(|txt| (1..SHORT_TXT_BELOW).contains(&txt.chars().count()))
+        })
+        .collect();
+    short.sort_by(|a, b| (b.size_bytes, &a.id).cmp(&(a.size_bytes, &b.id)));
+    short.truncate(count);
+    short
+}
+
 /// `$TRAFILATURA_MEASURE_ONLY` value that selects `sample` of the corpus and no synthetic page. The
 /// `@` is in no corpus path, which a plain word such as `sample` would match (`http_sample.html`).
 const ONLY_SAMPLE: &str = "@sample";
 
+/// Prefix of the `$TRAFILATURA_MEASURE_ONLY` value that selects one synthetic page by name.
+pub const ONLY_SYNTHETIC_PREFIX: &str = "synthetic:";
+
 /// Runs the corpus with `measure_page` and the synthetic pages `include` accepts with `synthetic`, as
 /// `$TRAFILATURA_MEASURE_ONLY` says: unset, both; `synthetic`, only the synthetic pages (the corpus
-/// file is left alone); `@sample`, only `sample` of the corpus, into the `-sample` file; anything
-/// else, the corpus pages whose source contains it.
+/// file is left alone); `synthetic:<name>`, only that synthetic page, likewise; `@sample`, only
+/// `sample` of the corpus, into the `-sample` file; anything else, the corpus pages whose source
+/// contains it.
 pub fn run_all(
     kind: &str,
     extra: Value,
@@ -443,7 +578,8 @@ pub fn run_all(
         run(&format!("{kind}-sample"), extra, measure_page, sample);
         return;
     }
-    if only != "synthetic" {
+    let one_synthetic = only.strip_prefix(ONLY_SYNTHETIC_PREFIX);
+    if only != "synthetic" && one_synthetic.is_none() {
         run(kind, extra.clone(), measure_page, |pages| {
             pages
                 .iter()
@@ -451,8 +587,9 @@ pub fn run_all(
                 .collect()
         });
     }
-    if only.is_empty() || only == "synthetic" {
-        run_synthetic(kind, extra, include, synthetic);
+    if only.is_empty() || only == "synthetic" || one_synthetic.is_some() {
+        let wanted = |page: &Synthetic| one_synthetic.is_none_or(|name| page.name == name);
+        run_synthetic(kind, extra, |page| include(page) && wanted(page), synthetic);
     }
 }
 

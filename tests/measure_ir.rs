@@ -1,0 +1,154 @@
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+//! Instruction counts per page: every extraction runs inside `measured_page`, the one function
+//! callgrind collects, so `scripts/measure.sh --callgrind` gets one dump per call. A measurement, not
+//! a test: it runs only with `TRAFILATURA_MEASURE=1`. The manifest `<version>-rust-ir-pages.json`
+//! lists the calls in dump order.
+
+#[allow(dead_code)]
+mod measure;
+
+use std::hint::black_box;
+
+use serde_json::{Value, json};
+use trafilatura_rust::ExtractError;
+
+use measure::{CorpusPage, Synthetic};
+
+/// Pages in each of the `non_latin` and `short_txt` groups.
+const GROUP_PAGES: usize = 3;
+
+/// One extraction of a page.
+type Extract = fn(&[u8]) -> Result<String, ExtractError>;
+
+/// The extractions of a set on `@sample` and both groups, by set name.
+const CORPUS_SETS: [(&str, Extract); 5] = [
+    ("txt", measure::extract),
+    ("rich_md", measure::extract_rich_md),
+    ("rich_html", measure::extract_rich_html),
+    ("meta_txt", measure::extract_meta_txt),
+    ("links_html", measure::extract_links_html),
+];
+
+/// Callgrind starts collecting when this function is entered and dumps when it returns. Non-generic
+/// and never inlined: one symbol, so the toggle pattern and the dump name match every call.
+#[inline(never)]
+fn measured_page(call: &mut dyn FnMut()) {
+    call();
+}
+
+/// One extraction of `bytes` inside `measured_page`, its result dropped there.
+fn measure_corpus_call(extract: Extract, bytes: &[u8]) {
+    measured_page(&mut || drop(black_box(extract(black_box(bytes)))));
+}
+
+/// One extraction of a synthetic page with its own options; the outcome word, read after the call.
+fn measure_synthetic_call(page: &Synthetic) -> String {
+    let mut outcome = String::new();
+    measured_page(&mut || {
+        let result = black_box(page.extract());
+        outcome = measure::outcome(&result);
+    });
+    outcome
+}
+
+fn read(page: &CorpusPage) -> Vec<u8> {
+    std::fs::read(&page.path).unwrap()
+}
+
+fn ids(pages: &[&CorpusPage]) -> Vec<String> {
+    pages.iter().map(|page| page.id.clone()).collect()
+}
+
+/// The synthetic pages the run measures: all of `synthetic()` and `date_candidates_page()`, or the one
+/// that `TRAFILATURA_MEASURE_ONLY=synthetic:<name>` names. Nothing else is selectable here.
+fn synthetic_pages(only: &str) -> Vec<Synthetic> {
+    let mut pages = measure::synthetic();
+    pages.push(measure::date_candidates_page());
+    if only.is_empty() {
+        return pages;
+    }
+    let name = only
+        .strip_prefix(measure::ONLY_SYNTHETIC_PREFIX)
+        .unwrap_or_else(|| {
+            panic!("measure_ir: unsupported TRAFILATURA_MEASURE_ONLY value {only:?}")
+        });
+    pages.retain(|page| page.name == name);
+    assert!(!pages.is_empty(), "measure_ir: no synthetic page {name:?}");
+    pages
+}
+
+fn main() {
+    if !measure::requested("measure_ir") {
+        return;
+    }
+    let only = std::env::var("TRAFILATURA_MEASURE_ONLY").unwrap_or_default();
+    let corpus_run = only.is_empty();
+    let mut manifest = Vec::new();
+    let mut groups = json!({ "non_latin": [], "short_txt": [] });
+
+    if corpus_run {
+        let all = measure::corpus().expect("upstream checkout or fixtures missing");
+        let sample = measure::sample(&all);
+        let non_latin = measure::non_latin_pages(&all, GROUP_PAGES);
+        let short_txt = measure::short_txt_pages(&all, GROUP_PAGES);
+        for page in &short_txt {
+            let chars = measure::fixture_txt(page).map(|txt| txt.chars().count());
+            assert!(
+                chars.is_some_and(|chars| (1..measure::SHORT_TXT_BELOW).contains(&chars)),
+                "short_txt page {} has {chars:?} fixture TXT chars",
+                page.id
+            );
+        }
+        groups = json!({ "non_latin": ids(&non_latin), "short_txt": ids(&short_txt) });
+
+        let grouped: Vec<&CorpusPage> = sample
+            .iter()
+            .chain(&non_latin)
+            .chain(&short_txt)
+            .copied()
+            .collect();
+        let sets = CORPUS_SETS
+            .iter()
+            .map(|(name, extract)| (*name, *extract, &grouped[..]))
+            .chain([("tei", measure::extract_tei as Extract, &sample[..])]);
+        for (set, extract, pages) in sets {
+            let Some(first) = pages.first() else { continue };
+            // Statics and caches fill on the first call, which the counts must not include
+            drop(black_box(extract(&read(first))));
+            for page in pages {
+                let bytes = read(page);
+                measure_corpus_call(extract, &bytes);
+                manifest.push(json!({ "set": set, "page": page.id }));
+            }
+            println!("set {set}: {} pages", pages.len());
+        }
+    }
+
+    let synthetic = synthetic_pages(&only);
+    if let Some(first) = synthetic.first() {
+        let warm_up = "<html><body><p>Short page text.</p></body></html>";
+        drop(black_box(first.options.build().extract(
+            &trafilatura_rust::Input::text(warm_up),
+            &trafilatura_rust::Call::default(),
+        )));
+    }
+    let mut mismatches = Vec::new();
+    for page in &synthetic {
+        let outcome = measure_synthetic_call(page);
+        println!("synthetic {} {outcome}", page.name);
+        if outcome != page.expect.outcome() {
+            mismatches.push(page.name);
+        }
+        manifest.push(json!({ "set": "synthetic", "page": page.name }));
+    }
+    let document: Value = json!({ "pages": manifest, "groups": groups });
+    let path = measure::output_path("ir-pages");
+    std::fs::write(&path, serde_json::to_string_pretty(&document).unwrap()).unwrap();
+    println!("wrote {} calls to {}", manifest.len(), path.display());
+    assert!(mismatches.is_empty(), "unexpected outcomes: {mismatches:?}");
+}

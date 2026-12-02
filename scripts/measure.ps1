@@ -28,7 +28,7 @@ function Fail {
 
 function Show-Usage {
     @"
-Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native]
+Usage: scripts/$ScriptName [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind]
 
 Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
@@ -43,6 +43,10 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
   --threads-native Run only tests/measure_threads.rs, natively: no Python side, no merge, and never in the
                    container, even off Linux or with --docker. Writes .temp/measure/<version>-rust-threads.json.
                    Cannot be combined with --only.
+  --callgrind      Run only tests/measure_ir.rs under valgrind --tool=callgrind, always in the container, with no
+                   Python side and no merge. One dump per extraction goes to .temp/measure/callgrind/callgrind.out.*
+                   (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json.
+                   --only takes synthetic:<name> to run one synthetic page. The release build keeps line tables.
   -h, --help       Show this message.
 "@
 }
@@ -51,6 +55,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $Upstream = if ($env:TRAFILATURA_UPSTREAM) { $env:TRAFILATURA_UPSTREAM } else { Join-Path $RepoRoot '../trafilatura' }
 $UseDocker = $false
 $ThreadsNative = $false
+$Callgrind = $false
 $Only = ''
 for ($Index = 0; $Index -lt $args.Count; $Index++) {
     switch ($args[$Index]) {
@@ -67,11 +72,13 @@ for ($Index = 0; $Index -lt $args.Count; $Index++) {
             $Only = $args[$Index]
         }
         '--threads-native' { $ThreadsNative = $true }
+        '--callgrind' { $Callgrind = $true }
         default { Fail "unknown argument: $($args[$Index])" }
     }
 }
 
 if ($ThreadsNative -and $Only) { Fail '--threads-native measures the corpus sample only; it cannot take --only' }
+if ($Callgrind -and $ThreadsNative) { Fail '--callgrind and --threads-native each run one target; pick one' }
 
 Set-Location $RepoRoot
 if (-not (Test-Path (Join-Path $Upstream 'trafilatura/utils.py'))) { Fail "$Upstream is not an upstream trafilatura checkout" }
@@ -79,6 +86,7 @@ $Upstream = (Resolve-Path $Upstream).Path
 $null = New-Item -ItemType Directory -Force '.temp/measure'
 $OnlyArgs = if ($Only) { @('--only', $Only) } else { @() }
 $Rows = if ($Only) { $TableRows } else { 0 }
+$CallgrindArgs = if ($Callgrind) { @('--callgrind') } else { @() }
 
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
 if ($ThreadsNative) {
@@ -94,7 +102,7 @@ if ($ThreadsNative) {
     exit 0
 }
 
-if ($UseDocker -or -not $IsLinux) {
+if ($UseDocker -or $Callgrind -or -not $IsLinux) {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail 'docker is required on this platform (or run on Linux)' }
     docker build -f (Join-Path $PSScriptRoot 'measure.Dockerfile') -t $DockerImage $PSScriptRoot 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE -ne 0) { Fail "docker build of $DockerImage failed" }
@@ -109,7 +117,7 @@ if ($UseDocker -or -not $IsLinux) {
         -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT `
         -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
         -w /work $DockerImage `
-        scripts/measure.sh @OnlyArgs
+        scripts/measure.sh @CallgrindArgs @OnlyArgs
     exit $LASTEXITCODE
 }
 

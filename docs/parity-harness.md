@@ -180,6 +180,19 @@ prints their paths.
   and 8 with `pages_per_sec` and `ratio` to one thread. The sample (`sample`) is extracted through
   `extract_batch`, each count for at least 2 s. The file has no digests and no dhat profile. Not gated:
   host noise is too large.
+- Instruction counts: `scripts/measure.sh --callgrind` (or `.ps1`) runs `tests/measure_ir.rs` under
+  `valgrind --tool=callgrind` in the container (valgrind is in `scripts/measure.Dockerfile`), from a release
+  build with line tables (`CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`). Every extraction runs inside
+  `measured_page`, the only function callgrind collects (`--collect-atstart=no
+  --toggle-collect='*measured_page*' --dump-after=measure_ir::measured_page`), so each call is one dump in
+  `.temp/measure/callgrind/callgrind.out.*`, cleared first. Dumps pair with calls by the `part:` number of
+  the dump header, not by file name. `.temp/measure/<version>-rust-ir-pages.json` lists the calls in dump
+  order as `pages` (`set`, `page`) and the two page groups as `groups`. Sets: `txt`, `rich_md`, `rich_html`,
+  `meta_txt` (TXT with metadata) and `links_html` (rich HTML with the URL `LINKS_BASE_URL`) over the sample
+  and the groups `non_latin` (3 pages with the highest share of fixture TXT chars at or above U+0300) and
+  `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
+  each page of `synthetic()` and `date_candidates` (date candidates under a 4 MiB element). One untimed
+  warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page.
 - Synthetic pages: `tests/measure/mod.rs` builds the pages no corpus page reaches (D-5, D-9, the
   ordered-list numbering of Phase 8) and each target runs them once, without warm-up, writing
   `.temp/measure/<version>-rust-<kind>-synthetic.json` beside the corpus file. `large_page` has 1.1M
@@ -247,8 +260,8 @@ prints their paths.
 | `TRAFILATURA_UPSTREAM` | Rust tests, scripts, `tools/parity/tests` (the generator takes `--upstream`) | upstream checkout; default `../trafilatura` |
 | `TRAFILATURA_FIXTURES` | tests | fixture directory instead of `.temp/fixtures/<version>` |
 | `PARITY_REQUIRE_FIXTURES` | parity test | missing fixtures fail instead of skip |
-| `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads` | `1` lets the targets run; they skip otherwise |
-| `TRAFILATURA_MEASURE_ONLY` | measure targets | unset: the corpus, then the synthetic pages; `synthetic`: only the synthetic pages, the corpus file untouched; `@sample`: only the sample of the corpus, into the `-sample` file; any other text: only the corpus pages whose source path contains it |
+| `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir` | `1` lets the targets run; they skip otherwise |
+| `TRAFILATURA_MEASURE_ONLY` | measure targets | unset: the corpus, then the synthetic pages; `synthetic`: only the synthetic pages, the corpus file untouched; `@sample`: only the sample of the corpus, into the `-sample` file; `synthetic:<name>`: only that synthetic page, the corpus file untouched; any other text: only the corpus pages whose source path contains it |
 | `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call to `.temp/measure/dhat/`; forwarded into the container by `scripts/measure.sh` and `.ps1` |
 | `TRAFILATURA_MEASURE_RUNTIME` | `parity.measure`, measure targets | labels the host of a measurement: `docker` inside the container, `native` by default, so a table says when the two sides ran on different runtimes |
 
