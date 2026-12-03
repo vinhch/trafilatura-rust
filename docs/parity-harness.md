@@ -231,8 +231,9 @@ prints their paths.
   The same run shows a second one-time cost on another page: banyuetan under `rich_md` costs 60,571,170 whole Ir
   against 19,390,882 under `rich_html`, 40,142,097 Ir of the difference under
   `json_metadata::author::normalize_authors`, 39,560,772 of it in `Once::call` regex builds (nhk has no author).
-  Compare per site and per page across sets, not a first set's sum against a later one. Warming every extractor over the first page of the first set before collecting
-  would remove the effect; the kit does not do it yet.
+  Compare per site and per page across sets, not a first set's sum against a later one. Only an untimed pass over every measured page, or putting the paths the
+  date search and the author regexes reach into the warm-up, would remove the effect; warming more extractors over
+  the same page would not.
 - Synthetic pages: `tests/measure/mod.rs` builds the pages no corpus page reaches (D-5, D-9, the
   ordered-list numbering of Phase 8) and each target runs them once, without warm-up, writing
   `.temp/measure/<version>-rust-<kind>-synthetic.json` beside the corpus file. `large_page` has 1.1M
