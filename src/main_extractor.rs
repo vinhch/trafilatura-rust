@@ -60,9 +60,11 @@ pub const MAX_SPAN: usize = 100;
 
 /// Cells table construction may mint in one tree before it fails with
 /// `Rejection::TreeTooLarge(TreeLimit::TableCells)`.
-/// The count runs over every table and every cascade pass of one extraction and ignores the nodes
-/// the parse and the tree copies add, so the cascade can grow the arena to a few times the page
-/// without costing a table its budget. A page whose arena stayed under this size never reaches it.
+/// The count lives on the tree: it runs over every table and every cascade pass on one tree and
+/// ignores the nodes the parse and the tree copies add, so the cascade can grow the arena to a few
+/// times the page without costing a table its budget. A page whose arena stayed under this size
+/// never reaches it. The script-text rerun of `bare_extraction_pass` parses a new tree and counts
+/// from zero, so one extraction can mint up to twice this many cells.
 // deviation: D-9
 pub const MAX_OUTPUT_NODES: usize = 2 * DEFAULT_MAX_NODES;
 
