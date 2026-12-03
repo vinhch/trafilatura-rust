@@ -129,7 +129,7 @@ fn main() {
             .chain([("tei", measure::extract_tei as Extract, tei_pages)]);
         for (set, extract, pages) in sets {
             let Some(first) = pages.first() else { continue };
-            // Statics and caches fill on the first call, which the counts must not include
+            // Fills the statics and caches this page reaches; see the one-time costs in docs/parity-harness.md
             drop(black_box(extract(&read(first))));
             for page in pages {
                 let bytes = read(page);

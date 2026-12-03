@@ -135,23 +135,26 @@ if ($ThreadsNative) {
 
 if ($UseDocker -or $Callgrind -or $Dhat -or $Arena -or -not $IsLinux) {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail 'docker is required on this platform (or run on Linux)' }
-    docker build -f (Join-Path $PSScriptRoot 'measure.Dockerfile') -t $DockerImage $PSScriptRoot 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
-    if ($LASTEXITCODE -ne 0) { Fail "docker build of $DockerImage failed" }
-    # The target dir, cargo registry and uv cache live in named volumes: they survive --rm and keep a Linux
-    # target dir out of the host checkout
-    docker run --rm `
-        -v "${RepoRoot}:/work" `
-        -v "${Upstream}:/upstream:ro" `
-        -v trafilatura-measure-target:/work/target `
-        -v trafilatura-measure-cargo:/usr/local/cargo/registry `
-        -v trafilatura-measure-uv:/root/.cache/uv `
-        -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN `
-        -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
-        -w /work $DockerImage `
-        scripts/measure.sh @ModeArgs @OnlyArgs
-    $ContainerExit = $LASTEXITCODE
-    Remove-Item Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
-    exit $ContainerExit
+    try {
+        docker build -f (Join-Path $PSScriptRoot 'measure.Dockerfile') -t $DockerImage $PSScriptRoot 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
+        if ($LASTEXITCODE -ne 0) { Fail "docker build of $DockerImage failed" }
+        # The target dir, cargo registry and uv cache live in named volumes: they survive --rm and keep a Linux
+        # target dir out of the host checkout
+        docker run --rm `
+            -v "${RepoRoot}:/work" `
+            -v "${Upstream}:/upstream:ro" `
+            -v trafilatura-measure-target:/work/target `
+            -v trafilatura-measure-cargo:/usr/local/cargo/registry `
+            -v trafilatura-measure-uv:/root/.cache/uv `
+            -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN `
+            -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
+            -w /work $DockerImage `
+            scripts/measure.sh @ModeArgs @OnlyArgs
+        $ContainerExit = $LASTEXITCODE
+        exit $ContainerExit
+    } finally {
+        Remove-Item Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
+    }
 }
 
 if ($Optin) {

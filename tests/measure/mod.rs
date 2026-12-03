@@ -426,9 +426,10 @@ pub fn synthetic() -> Vec<Synthetic> {
 }
 
 /// A chain of `DEPTH` nested `<div class="post-date">` elements, each with `OWN_TEXT_BYTES` of text and no
-/// date. Every div is a date candidate and none yields a date, so `examine_elements` visits all of them
-/// and reads the whole subtree text of each: the text of the elements below it, in total about `DEPTH`
-/// times the size of the page's text.
+/// date. Every div is a date candidate and none yields a date, so `examine_elements` visits all of them.
+/// It probes how much of a candidate's subtree text `examine_elements` reads: the whole subtree text of
+/// every candidate sums to about `DEPTH / 2` times the page's text, while reading only the first segment
+/// of each keeps the cost independent of the nesting.
 pub fn date_candidates_page() -> Synthetic {
     const DEPTH: usize = 200;
     const OWN_TEXT_BYTES: usize = 16 * 1024;
