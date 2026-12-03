@@ -43,6 +43,8 @@ use crate::error::ExtractError;
 use crate::pydatetime::DateTime;
 use crate::settings::DateParams;
 
+mod examine_elements;
+
 /// `max_date` "2024-01-31", midnight, naive.
 const LATEST: DateTime = DateTime {
     year: 2024,
@@ -67,7 +69,7 @@ const DEFAULT: DateTime = DateTime {
     offset: None,
 };
 
-pub(super) fn parse(html: &str) -> Tree {
+fn parse(html: &str) -> Tree {
     parse_document(html, &ParseLimits::default(), &Call::default()).expect("the page parses")
 }
 
@@ -329,7 +331,7 @@ fn validate_and_convert_matches_python() {
 }
 
 /// The options of the string extractors: the bounds of the generated tables, no output format.
-pub(super) fn search_options() -> Extractor {
+fn search_options() -> Extractor {
     Extractor {
         extensive: false,
         max: LATEST,

@@ -1,10 +1,10 @@
 //! Tests of `examine_elements` and `examine_text`: the date read from the first segment of each candidate's text.
 
-use super::core::{date_candidates, examine_elements, examine_text_pieces};
-use super::extractors::try_date_expr_opts;
-use super::settings::{MAX_SEGMENT_LEN, MIN_SEGMENT_LEN};
-use super::tests::{parse, search_options};
-use super::utils::{Extractor, trim_text};
+use super::super::core::{date_candidates, examine_elements, examine_text_pieces};
+use super::super::extractors::try_date_expr_opts;
+use super::super::settings::{MAX_SEGMENT_LEN, MIN_SEGMENT_LEN};
+use super::super::utils::{Extractor, trim_text};
+use super::{parse, search_options};
 use crate::cancel::{Call, assert_every_check_stops};
 use crate::dom::{NodeId, Tree};
 use crate::pystr::compile_py;

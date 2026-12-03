@@ -9,8 +9,6 @@ mod validators;
 #[cfg(test)]
 mod examine_cases;
 #[cfg(test)]
-mod examine_elements_tests;
-#[cfg(test)]
 mod extractor_cases;
 #[cfg(test)]
 mod find_date_cases;
