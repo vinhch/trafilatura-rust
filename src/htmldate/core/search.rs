@@ -66,6 +66,12 @@ fn match_at_start<'t>(pattern: &Pattern, item: &'t str) -> Option<Captures<'t>> 
 
 /// The first `MAX_SEGMENT_LEN` code points of `trim_text` of the concatenated `pieces`, reading no more of them
 /// than that takes.
+///
+/// Equivalent to trimming the whole text and slicing it: `examine_text` reads only whether the trimmed text is
+/// longer than `MIN_SEGMENT_LEN` and its first `MAX_SEGMENT_LEN` code points, and `MIN_SEGMENT_LEN` is below
+/// `MAX_SEGMENT_LEN`, so a prefix of at most `MAX_SEGMENT_LEN` code points decides both. Whitespace follows
+/// `pystr::is_space`, as the `split()` of `trim_text` does. A change to `htmldate::utils::trim_text` or to how
+/// `examine_text` consumes the text must also land here.
 // upstream: utils.py::trim_text, then the `text[:MAX_SEGMENT_LEN]` slice of core.py::examine_text
 fn trimmed_prefix<'a>(pieces: impl Iterator<Item = &'a str>) -> String {
     let mut prefix = String::new();
@@ -93,7 +99,8 @@ fn trimmed_prefix<'a>(pieces: impl Iterator<Item = &'a str>) -> String {
     prefix
 }
 
-/// `examine_text` of the text that is the concatenation of `pieces`.
+/// `examine_text` of the text that is the concatenation of `pieces`. Streams the pieces through `trimmed_prefix`:
+/// see its note on equivalence with `examine_text`.
 // upstream: core.py::examine_text
 pub(crate) fn examine_text_pieces<'a>(
     pieces: impl Iterator<Item = &'a str>,
