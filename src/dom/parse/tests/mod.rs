@@ -1,6 +1,7 @@
 mod emitter;
 mod fromstring;
 mod limits;
+mod reader;
 mod rules;
 mod tables;
 

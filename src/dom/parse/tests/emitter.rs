@@ -4,6 +4,7 @@ use std::sync::Arc;
 use html5gum::Emitter as _;
 use web_atoms::LocalName;
 
+use crate::cancel::Call;
 use crate::dom::parse::MAX_TAG_ATTRIBUTES;
 use crate::dom::parse::ParseLimits;
 use crate::dom::parse::emitter::{Emitter, StartTag, Token, tokens};
@@ -13,7 +14,7 @@ const CAP_PAGE_TAGS: usize = 350_000;
 
 fn toks(html: &str) -> Vec<Token> {
     let mut emitter = Emitter::new(&ParseLimits::default(), false);
-    tokens(html, &mut emitter).collect()
+    tokens(html, &mut emitter, &Call::default()).collect()
 }
 
 /// ` a0 a1 … a{count-1}`, every name distinct.
@@ -192,12 +193,12 @@ fn attribute_budget_rejects() {
 
     let mut emitter = Emitter::new(&limits, false);
     let html = format!("<p{}>", attr_list(11));
-    let out: Vec<Token> = tokens(&html, &mut emitter).collect();
+    let out: Vec<Token> = tokens(&html, &mut emitter, &Call::default()).collect();
     assert_eq!(out, vec![too_large(TreeLimit::MaxNodes)]);
 
     let mut emitter = Emitter::new(&limits, false);
     let html = format!("<p{}>", attr_list(10));
-    let out: Vec<Token> = tokens(&html, &mut emitter).collect();
+    let out: Vec<Token> = tokens(&html, &mut emitter, &Call::default()).collect();
     assert_eq!(out.len(), 1);
     assert!(matches!(out.first(), Some(Token::Start(_))));
 }
@@ -233,17 +234,18 @@ fn unread_text_dropped_only_when_asked() {
     let html = "<script>x</script><script type=\"application/ld+json\">{}</script><style>y</style>";
 
     let mut dropping = Emitter::new(&ParseLimits::default(), true);
-    let out: Vec<Token> = tokens(html, &mut dropping).collect();
+    let out: Vec<Token> = tokens(html, &mut dropping, &Call::default()).collect();
     assert_eq!(texts(&out), vec!["{}"]);
     assert!(dropping.dropped_text());
 
     let mut keeping = Emitter::new(&ParseLimits::default(), false);
-    let out: Vec<Token> = tokens(html, &mut keeping).collect();
+    let out: Vec<Token> = tokens(html, &mut keeping, &Call::default()).collect();
     assert_eq!(texts(&out), vec!["x", "{}", "y"]);
     assert!(!keeping.dropped_text());
 
     let mut quoted = Emitter::new(&ParseLimits::default(), true);
-    let out: Vec<Token> = tokens(r#"<script src="x"/>Hello"#, &mut quoted).collect();
+    let out: Vec<Token> =
+        tokens(r#"<script src="x"/>Hello"#, &mut quoted, &Call::default()).collect();
     assert_eq!(texts(&out), vec!["Hello"]);
     assert!(!quoted.dropped_text());
 }

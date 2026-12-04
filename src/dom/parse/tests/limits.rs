@@ -3,6 +3,7 @@
 use super::*;
 use crate::cancel::{CHECK_INTERVAL, CheckTrip};
 use crate::dom::parse::builder::{build_document, build_with};
+use crate::dom::parse::reader::READ_CHECK_BYTES;
 use crate::dom::{NodeId, Tree};
 
 fn build(html: &str, limits: &ParseLimits) -> Result<Tree, ExtractError> {
@@ -426,8 +427,11 @@ fn deadline_checked_in_the_token_loop() {
         ExtractError::Rejected(Rejection::EmptyTree)
     );
     assert_eq!(stats.tokens, 256 * 1024);
-    // One check before the loop, then one per `CHECK_INTERVAL` tokens.
-    assert_eq!(trip.checks(), 1 + stats.tokens.div_ceil(CHECK_INTERVAL));
+    // One check before the loop, one per `CHECK_INTERVAL` tokens, and one per `READ_CHECK_BYTES` bytes the reader hands out.
+    assert_eq!(
+        trip.checks(),
+        1 + stats.tokens.div_ceil(CHECK_INTERVAL) + bogus.len() / READ_CHECK_BYTES
+    );
 
     // Pairs, not a nest: `<b>` alone nests past `MAX_DEPTH` and the parse ends before the third check.
     let html = "<b></b>".repeat(100_000);

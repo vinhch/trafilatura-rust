@@ -8,8 +8,10 @@ use std::sync::Arc;
 use html5gum::{Error, State};
 use web_atoms::LocalName;
 
+use super::reader::CheckedReader;
 use super::tables::{DataMode, element};
 use super::{ATTRIBUTES_PER_NODE, BOM, MAX_TAG_ATTRIBUTES, ParseLimits, is_unread_text_element};
+use crate::cancel::Call;
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
 /// Longest tag or attribute name kept, in bytes.
@@ -229,16 +231,16 @@ fn raw_state(mode: DataMode) -> Option<State> {
     }
 }
 
-/// The tokens of `html`, after one leading U+FEFF is stripped.
+/// The tokens of `html`, after one leading U+FEFF is stripped. A check of `call` that stops inside
+/// the reader ends the tokens with `Token::Abort`.
 pub(super) fn tokens<'e>(
     html: &'e str,
     emitter: &'e mut Emitter,
+    call: &'e Call<'_>,
 ) -> impl Iterator<Item = Token> + 'e {
     let html = html.strip_prefix(BOM).unwrap_or(html);
-    html5gum::Tokenizer::new_with_emitter(html, emitter).map(|token| match token {
-        Ok(token) => token,
-        Err(never) => match never {},
-    })
+    html5gum::Tokenizer::new_with_emitter(CheckedReader::new(html, call), emitter)
+        .map(|token| token.unwrap_or_else(Token::Abort))
 }
 
 impl html5gum::Emitter for &mut Emitter {

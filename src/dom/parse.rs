@@ -127,6 +127,7 @@ pub fn parse_fragment(
 mod builder;
 mod emitter;
 mod fromstring;
+mod reader;
 pub(in crate::dom) mod tables;
 #[cfg(test)]
 mod tree_cases;

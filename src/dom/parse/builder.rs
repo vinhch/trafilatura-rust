@@ -361,7 +361,7 @@ fn run(
     let mut emitter = Emitter::new(limits, limits.drop_script_text);
     let mut builder = Builder::new(limits);
     let mut abort = None;
-    for token in tokens(html, &mut emitter) {
+    for token in tokens(html, &mut emitter, call) {
         if stats.tokens.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
         }
