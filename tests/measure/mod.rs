@@ -24,6 +24,9 @@ use trafilatura_rust::{Call, ExtractError, Extractor, Focus, Format, Input, Opti
 #[path = "../common/mod.rs"]
 mod common;
 
+mod pages;
+pub use pages::*;
+
 /// Whether the run was asked for; otherwise the target prints a notice and exits.
 pub fn requested(name: &str) -> bool {
     let on = std::env::var_os("TRAFILATURA_MEASURE").is_some_and(|value| value == "1");
@@ -182,6 +185,8 @@ pub enum Expect {
     Ok,
     /// `Err(Rejected(TreeTooLarge(_)))`.
     TooLarge,
+    /// The outcome word `outcome()` gives for this result, such as `Rejected(TooShort)`.
+    Word(&'static str),
 }
 
 impl Expect {
@@ -189,6 +194,7 @@ impl Expect {
         match self {
             Self::Ok => "ok",
             Self::TooLarge => "too_large",
+            Self::Word(word) => word,
         }
     }
 }
@@ -196,7 +202,8 @@ impl Expect {
 /// A generated page that probes a limit or a growth path of `extract`.
 pub struct Synthetic {
     pub name: &'static str,
-    pub html: String,
+    /// The page as the caller passes it: bytes, so a page can be non-UTF-8.
+    pub input: Vec<u8>,
     pub options: Options,
     pub expect: Expect,
 }
@@ -204,7 +211,7 @@ pub struct Synthetic {
 impl Synthetic {
     pub fn extract(&self) -> Result<String, ExtractError> {
         self.options.build().extract(
-            &Input::bytes(self.html.as_bytes()),
+            &Input::bytes(&self.input),
             &Call::default().max_date(RICH_MAX_DATE),
         )
     }
@@ -272,7 +279,7 @@ fn ordered_list(items: usize) -> String {
 pub fn ordered_list_page(name: &'static str, items: usize) -> Synthetic {
     Synthetic {
         name,
-        html: document(&ordered_list(items)),
+        input: document(&ordered_list(items)).into_bytes(),
         options: Options::new().format(Format::Markdown),
         expect: Expect::Ok,
     }
@@ -308,13 +315,16 @@ fn recall_page(bytes: usize) -> String {
 const MIB: usize = 1 << 20;
 const JSON_LD_PREFIX: &str = r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","articleBody":""#;
 
-/// Pages for the limits and growth paths no corpus page reaches (D-5, D-9, Phase 8), and the shapes of
-/// large real pages: an inline script, JSON-LD, preformatted text, a data table and a page that
-/// extracts twice. `Nm` in a page name means `N` MiB of input.
-/// `large_page` is above the default parse limit and raises it. `node_limit` is just under
-/// `DEFAULT_MAX_NODES` and `node_limit_over` just over it. `cell_budget` is exactly `MAX_OUTPUT_NODES`
-/// (1,000,000) cells and `cell_budget_over` one row more.
-pub fn synthetic() -> Vec<Synthetic> {
+fn page(name: &'static str, body: &str, options: Options, expect: Expect) -> Synthetic {
+    Synthetic {
+        name,
+        input: document(body).into_bytes(),
+        options,
+        expect,
+    }
+}
+
+fn large_page(name: &'static str) -> Synthetic {
     let mut large = paragraphs(1_100_000);
     large.push_str("<table>");
     for row in 0..10 {
@@ -325,104 +335,173 @@ pub fn synthetic() -> Vec<Synthetic> {
         large.push_str("</tr>");
     }
     large.push_str("</table>");
-    let mut pages = vec![
-        Synthetic {
-            name: "large_page",
-            html: document(&large),
-            options: Options::new().max_nodes(Some(2_000_000)),
-            expect: Expect::Ok,
-        },
-        Synthetic {
-            name: "node_limit",
-            html: document(&paragraphs(499_000)),
-            options: Options::new(),
-            expect: Expect::Ok,
-        },
-        Synthetic {
-            name: "node_limit_over",
-            html: document(&paragraphs(501_000)),
-            options: Options::new(),
-            expect: Expect::TooLarge,
-        },
-        Synthetic {
-            name: "cell_budget",
-            html: document(&wide_table(10_000)),
-            options: Options::new(),
-            expect: Expect::Ok,
-        },
-        Synthetic {
-            name: "cell_budget_over",
-            html: document(&wide_table(10_001)),
-            options: Options::new(),
-            expect: Expect::TooLarge,
-        },
-        ordered_list_page("ordered_list_50k", 50_000),
-        ordered_list_page("ordered_list_200k", 200_000),
-    ];
-    let inline_script = |bytes: usize| {
-        filled(
-            "<script>",
-            "var a = [1, 2, 3];\n",
-            &format!("</script>{}", short_paragraph()),
-            bytes,
-        )
-    };
-    let json_ld = |bytes: usize| {
-        filled(
-            JSON_LD_PREFIX,
-            "word ",
-            &format!("\"}}</script>{}", short_paragraph()),
-            bytes,
-        )
-    };
-    let csv_pre = |bytes: usize| filled("<pre>", "1,alpha,2.5,beta\n", "</pre>", bytes);
-    for (name, body, options) in [
-        ("inline_script_20m", inline_script(20 * MIB), Options::new()),
-        ("inline_script_50m", inline_script(50 * MIB), Options::new()),
-        (
-            "inline_script_20m_meta",
-            inline_script(20 * MIB),
-            Options::new().with_metadata(true),
-        ),
-        (
-            "inline_script_50m_meta",
-            inline_script(50 * MIB),
-            Options::new().with_metadata(true),
-        ),
-        ("json_ld_20m", json_ld(20 * MIB), Options::new()),
-        ("json_ld_50m", json_ld(50 * MIB), Options::new()),
-        ("csv_pre_20m", csv_pre(20 * MIB), Options::new()),
-        // Just above a power of two, where a text buffer grown piece by piece has the most spare capacity.
-        ("csv_pre_33m", csv_pre(33 * MIB), Options::new()),
-        ("csv_pre_50m", csv_pre(50 * MIB), Options::new()),
-        (
-            "data_table_20m",
-            filled(
-                "<table>",
-                "<tr><td>1</td><td>alpha</td><td>2.5</td></tr>",
-                "</table>",
-                20 * MIB,
-            ),
-            Options::new().max_nodes(Some(2_000_000)),
-        ),
-        (
-            "recall_rerun_20m",
-            recall_page(20 * MIB),
-            Options::new().focus(Focus::Recall),
-        ),
-    ] {
-        pages.push(Synthetic {
+    page(
+        name,
+        &large,
+        Options::new().max_nodes(Some(2_000_000)),
+        Expect::Ok,
+    )
+}
+
+fn inline_script_page(name: &'static str, mib: usize, metadata: bool) -> Synthetic {
+    let body = filled(
+        "<script>",
+        "var a = [1, 2, 3];\n",
+        &format!("</script>{}", short_paragraph()),
+        mib * MIB,
+    );
+    page(
+        name,
+        &body,
+        Options::new().with_metadata(metadata),
+        Expect::Ok,
+    )
+}
+
+fn json_ld_page(name: &'static str, mib: usize) -> Synthetic {
+    let body = filled(
+        JSON_LD_PREFIX,
+        "word ",
+        &format!("\"}}</script>{}", short_paragraph()),
+        mib * MIB,
+    );
+    page(name, &body, Options::new(), Expect::Ok)
+}
+
+fn csv_pre_page(name: &'static str, mib: usize) -> Synthetic {
+    let body = filled("<pre>", "1,alpha,2.5,beta\n", "</pre>", mib * MIB);
+    page(name, &body, Options::new(), Expect::Ok)
+}
+
+/// A page builder; the table passes it the name it is listed under.
+type Build = fn(&'static str) -> Synthetic;
+
+/// Pages for the limits and growth paths no corpus page reaches (D-5, D-9, Phase 8, Phase 18), and the
+/// shapes of large real pages: an inline script, JSON-LD, preformatted text, a data table and a page
+/// that extracts twice. `Nm` in a page name means `N` MiB of input; `cap` means just under
+/// `INPUT_CAP`, the default `max_input_bytes`.
+/// `large_page` is above the default parse limit and raises it. `node_limit` is just under
+/// `DEFAULT_MAX_NODES` and `node_limit_over` just over it. `cell_budget` is exactly `MAX_OUTPUT_NODES`
+/// (1,000,000) cells and `cell_budget_over` one row more. The Phase 18 families are in `pages.rs`.
+const PAGES: &[(&str, Build)] = &[
+    ("large_page", large_page),
+    ("node_limit", |name| {
+        page(name, &paragraphs(499_000), Options::new(), Expect::Ok)
+    }),
+    ("node_limit_over", |name| {
+        page(name, &paragraphs(501_000), Options::new(), Expect::TooLarge)
+    }),
+    ("cell_budget", |name| {
+        page(name, &wide_table(10_000), Options::new(), Expect::Ok)
+    }),
+    ("cell_budget_over", |name| {
+        page(name, &wide_table(10_001), Options::new(), Expect::TooLarge)
+    }),
+    ("ordered_list_50k", |name| ordered_list_page(name, 50_000)),
+    ("ordered_list_200k", |name| ordered_list_page(name, 200_000)),
+    ("inline_script_20m", |name| {
+        inline_script_page(name, 20, false)
+    }),
+    ("inline_script_50m", |name| {
+        inline_script_page(name, 50, false)
+    }),
+    ("inline_script_20m_meta", |name| {
+        inline_script_page(name, 20, true)
+    }),
+    ("inline_script_50m_meta", |name| {
+        inline_script_page(name, 50, true)
+    }),
+    ("json_ld_20m", |name| json_ld_page(name, 20)),
+    ("json_ld_50m", |name| json_ld_page(name, 50)),
+    ("csv_pre_20m", |name| csv_pre_page(name, 20)),
+    // Just above a power of two, where a text buffer grown piece by piece has the most spare capacity.
+    ("csv_pre_33m", |name| csv_pre_page(name, 33)),
+    ("csv_pre_50m", |name| csv_pre_page(name, 50)),
+    ("data_table_20m", |name| {
+        let body = filled(
+            "<table>",
+            "<tr><td>1</td><td>alpha</td><td>2.5</td></tr>",
+            "</table>",
+            20 * MIB,
+        );
+        page(
             name,
-            html: document(&body),
-            options,
-            expect: if name == "data_table_20m" {
-                Expect::TooLarge
-            } else {
-                Expect::Ok
-            },
-        });
-    }
-    pages
+            &body,
+            Options::new().max_nodes(Some(2_000_000)),
+            Expect::TooLarge,
+        )
+    }),
+    ("recall_rerun_20m", |name| {
+        page(
+            name,
+            &recall_page(20 * MIB),
+            Options::new().focus(Focus::Recall),
+            Expect::Ok,
+        )
+    }),
+    ("deep_list", |name| deep_list_page(name, DEEP_LIST_ITEMS)),
+    ("dense_json_20m", |name| {
+        dense_json_named(name, 20 * MIB, false)
+    }),
+    ("dense_json_50m", |name| {
+        dense_json_named(name, 50 * MIB, false)
+    }),
+    ("dense_json_cap", |name| {
+        dense_json_named(name, CAP_BYTES, false)
+    }),
+    ("dense_json_20m_meta", |name| {
+        dense_json_named(name, 20 * MIB, true)
+    }),
+    ("dense_json_50m_meta", |name| {
+        dense_json_named(name, 50 * MIB, true)
+    }),
+    ("dense_json_cap_meta", |name| {
+        dense_json_named(name, CAP_BYTES, true)
+    }),
+    ("markup_json_ld", |_| {
+        markup_json_ld_page(MARKUP_PAGE_VALUES)
+    }),
+    ("tokenless_comment_cap", |name| {
+        byte_run_page(name, CAP_BYTES)
+    }),
+    ("tokenless_text_cap", |name| byte_run_page(name, CAP_BYTES)),
+    ("tokenless_attr_cap", |name| byte_run_page(name, CAP_BYTES)),
+    ("tokenless_script_cap", |name| {
+        byte_run_page(name, CAP_BYTES)
+    }),
+    ("bytepath_comment_dashes_cap", |name| {
+        byte_run_page(name, CAP_BYTES)
+    }),
+    ("bytepath_script_dashes_cap", |name| {
+        byte_run_page(name, CAP_BYTES)
+    }),
+    ("bytepath_attr_spaces_cap", |name| {
+        byte_run_page(name, CAP_BYTES)
+    }),
+    ("bytepath_lt_run_cap", |name| byte_run_page(name, CAP_BYTES)),
+    ("non_utf8_detect_cap", |name| {
+        non_utf8_detect_page(name, CAP_BYTES)
+    }),
+    ("legacy_single_byte", legacy_single_byte_page),
+];
+
+/// The synthetic pages, each built when the iterator reaches it and dropped by the caller before the
+/// next: the pages near the input cap would hold about a gigabyte together.
+pub fn synthetic() -> impl Iterator<Item = Synthetic> {
+    PAGES.iter().map(|&(name, build)| build(name))
+}
+
+/// The names `synthetic()` lists, in order.
+pub fn synthetic_names() -> impl Iterator<Item = &'static str> {
+    PAGES.iter().map(|&(name, _)| name)
+}
+
+/// The page `name` names, built alone.
+pub fn synthetic_named(name: &str) -> Option<Synthetic> {
+    PAGES
+        .iter()
+        .find(|&&(listed, _)| listed == name)
+        .map(|&(listed, build)| build(listed))
 }
 
 /// A chain of `DEPTH` nested `<div class="post-date">` elements, each with `OWN_TEXT_BYTES` of text and no
@@ -443,7 +522,7 @@ pub fn date_candidates_page() -> Synthetic {
     body.push_str(&short_paragraph());
     Synthetic {
         name: "date_candidates",
-        html: document(&body),
+        input: document(&body).into_bytes(),
         options: Options::new().with_metadata(true),
         expect: Expect::Ok,
     }
@@ -607,22 +686,22 @@ pub fn run_corpus(kind: &str, extra: Value, measure_page: impl Fn(&str, &[u8]) -
     }
 }
 
-/// Runs the corpus (`run_corpus`) and the synthetic pages `include` accepts with `synthetic`: unset,
-/// both; `synthetic`, only the synthetic pages (the corpus file is left alone); `synthetic:<name>`, only
+/// Runs the corpus (`run_corpus`) and the synthetic pages whose name `include` accepts: unset, both;
+/// `synthetic`, only the synthetic pages (the corpus file is left alone); `synthetic:<name>`, only
 /// that synthetic page, likewise; any other value, no synthetic page.
 pub fn run_all(
     kind: &str,
     extra: Value,
     measure_page: impl Fn(&str, &[u8]) -> Value,
-    include: impl Fn(&Synthetic) -> bool,
+    include: impl Fn(&str) -> bool,
     synthetic: impl Fn(&Synthetic) -> Value,
 ) {
     run_corpus(kind, extra.clone(), measure_page);
     let only = std::env::var("TRAFILATURA_MEASURE_ONLY").unwrap_or_default();
     let one_synthetic = only.strip_prefix(ONLY_SYNTHETIC_PREFIX);
     if only.is_empty() || only == "synthetic" || one_synthetic.is_some() {
-        let wanted = |page: &Synthetic| one_synthetic.is_none_or(|name| page.name == name);
-        run_synthetic(kind, extra, |page| include(page) && wanted(page), synthetic);
+        let wanted = |name: &str| one_synthetic.is_none_or(|one| name == one);
+        run_synthetic(kind, extra, |name| include(name) && wanted(name), synthetic);
     }
 }
 
@@ -647,31 +726,31 @@ fn write_document(path: &Path, extra: Value, pages: &[Value]) {
     std::fs::write(path, serde_json::to_string_pretty(&document).unwrap()).unwrap();
 }
 
-/// Measures each included synthetic page once (no warm-up, no median), writes
-/// `.temp/measure/<version>-rust-<kind>-synthetic.json` and panics, after writing, when an
+/// Measures each included synthetic page once (no warm-up, no median), building it only when its turn
+/// comes, writes `.temp/measure/<version>-rust-<kind>-synthetic.json` and panics, after writing, when an
 /// outcome differs from the page's `Expect`.
 fn run_synthetic(
     kind: &str,
     extra: Value,
-    include: impl Fn(&Synthetic) -> bool,
+    include: impl Fn(&str) -> bool,
     measure: impl Fn(&Synthetic) -> Value,
 ) {
     let mut mismatches = Vec::new();
-    let pages: Vec<Value> = synthetic()
-        .iter()
-        .filter(|page| include(page))
-        .map(|page| {
-            let mut result = measure(page);
-            result["name"] = json!(page.name);
-            result["input_bytes"] = json!(page.html.len());
-            result["expected"] = json!(page.expect.outcome());
-            println!("synthetic {result}");
-            if result["outcome"] != page.expect.outcome() {
-                mismatches.push(page.name);
-            }
-            result
-        })
-        .collect();
+    let mut pages: Vec<Value> = Vec::new();
+    for name in synthetic_names().filter(|name| include(name)) {
+        let Some(page) = synthetic_named(name) else {
+            continue;
+        };
+        let mut result = measure(&page);
+        result["name"] = json!(page.name);
+        result["input_bytes"] = json!(page.input.len());
+        result["expected"] = json!(page.expect.outcome());
+        println!("synthetic {result}");
+        if result["outcome"] != page.expect.outcome() {
+            mismatches.push(page.name);
+        }
+        pages.push(result);
+    }
     if dhat_requested() {
         println!(
             "dhat mode: {} synthetic pages profiled, no file written",

@@ -255,6 +255,26 @@ prints their paths.
   text), `data_table_20m` (a table of 3-cell rows, `max_nodes` raised to 2,000,000, `too_large` at the
   output limit) and `recall_rerun_20m` (a 20 MiB script on a page whose recall extraction reverts to its
   pre-cleaning copy, a page that extracts twice once script text is dropped).
+  The Phase 18 pages sit in `tests/measure/pages.rs` and probe the runtime contract at its limits (`cap`
+  in a name means just under the default `max_input_bytes`, 64 MiB). `Synthetic` holds the page as
+  `input: Vec<u8>`, so a page can be non-UTF-8, and `synthetic()` is an iterator that builds each page
+  when it is reached: a measure run never holds the pages together (about 1 GiB). `deep_list` is a
+  Markdown page of 126 lists, each inside an item of the one above (`<ul>` directly in `<ul>` is
+  flattened by the extraction), with 498,000 items on the innermost, so each item carries 250 bytes of
+  indent. `dense_json_20m`, `dense_json_50m` and `dense_json_cap` (each also as `_meta`, metadata on)
+  are one JSON-LD script of `[1,1,...]` that also holds an `articleBody` string, so the baseline rescue
+  runs `loads` on it (the page's own text is under `min_extracted_size`). `markup_json_ld` is 19
+  `articleBody` values of 490,000 empty elements each, for the `render_text` restart of `max_nodes`.
+  `tokenless_comment_cap`, `tokenless_text_cap`, `tokenless_attr_cap` and `tokenless_script_cap` are an
+  unclosed comment, a text run, an attribute value and a script body of one repeated byte;
+  `bytepath_comment_dashes_cap`, `bytepath_script_dashes_cap`, `bytepath_attr_spaces_cap` and
+  `bytepath_lt_run_cap` are the runs html5gum reads byte by byte. All but `tokenless_text_cap` and
+  `bytepath_lt_run_cap` give `Rejected(TooShort)`. `non_utf8_detect_cap` is a non-UTF-8 page whose
+  head and tail sample matches no codec, so charset-norm's second, whole-input `from_bytes` runs, over a
+  payload that 17 multi-byte codecs strictly decode whole; `legacy_single_byte` is the ordinary case, 5
+  MiB of declared windows-1252. `tests/resource_guards.rs` checks these properties (the non-UTF-8 one
+  with `--include-ignored`). `charset_norm_call_time_at_the_input_cap` there times the one whole-input
+  call: `cargo test --release --features __internals --test resource_guards charset_norm_call_time -- --ignored --nocapture`.
 - The sample: `sample` in `tests/measure/mod.rs` picks the smallest corpus page, the median and the
   three largest, by `(size_bytes, id)`, each once. `TRAFILATURA_MEASURE_ONLY=@sample` makes a target
   measure only the sample, without the synthetic pages, and write

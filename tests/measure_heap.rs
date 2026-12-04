@@ -154,7 +154,7 @@ fn main() {
         "heap",
         json!({ "peak_scope": "page" }),
         measure_page,
-        |page| !page.name.starts_with("ordered_list"),
+        |name| !name.starts_with("ordered_list"),
         measure_synthetic,
     );
     if measure::optin_requested() {

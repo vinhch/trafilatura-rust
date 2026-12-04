@@ -61,26 +61,28 @@ fn ids(pages: &[&CorpusPage]) -> Vec<String> {
     pages.iter().map(|page| page.id.clone()).collect()
 }
 
-/// The synthetic pages the run measures: all of `synthetic()` and `date_candidates_page()`, or the one
-/// that `TRAFILATURA_MEASURE_ONLY=synthetic:<name>` names; none for a `group:<name>` run. Nothing else
-/// is selectable here.
-fn synthetic_pages(only: &str) -> Vec<Synthetic> {
-    let mut pages = measure::synthetic();
-    pages.push(measure::date_candidates_page());
+/// The synthetic pages the run measures, each built when the iterator reaches it: all of `synthetic()`
+/// and `date_candidates_page()`, or the one that `TRAFILATURA_MEASURE_ONLY=synthetic:<name>` names; none
+/// for a `group:<name>` run. Nothing else is selectable here.
+fn synthetic_pages(only: &str) -> Box<dyn Iterator<Item = Synthetic>> {
     if only.is_empty() {
-        return pages;
+        return Box::new(
+            measure::synthetic().chain(std::iter::once_with(measure::date_candidates_page)),
+        );
     }
     if only.starts_with(measure::ONLY_GROUP_PREFIX) {
-        return Vec::new();
+        return Box::new(std::iter::empty());
     }
     let name = only
         .strip_prefix(measure::ONLY_SYNTHETIC_PREFIX)
         .unwrap_or_else(|| {
             panic!("measure_ir: unsupported TRAFILATURA_MEASURE_ONLY value {only:?}")
         });
-    pages.retain(|page| page.name == name);
-    assert!(!pages.is_empty(), "measure_ir: no synthetic page {name:?}");
-    pages
+    let page = measure::synthetic_named(name)
+        .or_else(|| (name == "date_candidates").then(measure::date_candidates_page));
+    Box::new(std::iter::once(page.unwrap_or_else(|| {
+        panic!("measure_ir: no synthetic page {name:?}")
+    })))
 }
 
 fn main() {
@@ -140,17 +142,19 @@ fn main() {
         }
     }
 
-    let synthetic = synthetic_pages(&only);
-    if let Some(first) = synthetic.first() {
-        let warm_up = "<html><body><p>Short page text.</p></body></html>";
-        drop(black_box(first.options.build().extract(
-            &trafilatura_rust::Input::text(warm_up),
-            &trafilatura_rust::Call::default(),
-        )));
-    }
+    // Each page is built as the iterator reaches it and dropped before the next; the first one also
+    // warms the statics and caches with its options
     let mut mismatches = Vec::new();
-    for page in &synthetic {
-        let outcome = measure_synthetic_call(page);
+    let mut warmed_up = false;
+    for page in synthetic_pages(&only) {
+        if !std::mem::replace(&mut warmed_up, true) {
+            let warm_up = "<html><body><p>Short page text.</p></body></html>";
+            drop(black_box(page.options.build().extract(
+                &trafilatura_rust::Input::text(warm_up),
+                &trafilatura_rust::Call::default(),
+            )));
+        }
+        let outcome = measure_synthetic_call(&page);
         println!("synthetic {} {outcome}", page.name);
         if outcome != page.expect.outcome() {
             mismatches.push(page.name);
