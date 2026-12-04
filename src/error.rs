@@ -91,7 +91,8 @@ impl MissingFields {
     }
 }
 
-/// The limit a [`Rejection::TreeTooLarge`] hit, so the caller knows which setting to change.
+/// The limit a [`Rejection::TreeTooLarge`] hit, so the caller knows which one it was. Each has a setting
+/// to change except `TagAttributes` and `RecursionDepth`, which are fixed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TreeLimit {

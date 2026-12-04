@@ -197,13 +197,14 @@ use crate::error::TreeLimit;
 // twice: sized to MAX_DEPTH in extraction and run through the extraction stage alone, and sized to MAX_DEPTH in
 // output and run through every format. The output sizing asserts its depth on the extracted tree.
 //
-// Thresholds, `--profile dev`, found by shrinking the thread stack until the shape overflows. The stack rounds
-// to 64 KiB steps, so each figure is the top of the step that passes (a bisection to 4 KiB). Extraction stage
-// at MAX_DEPTH steps (KiB): a pure list chain 385, an inline chain below a cell or a list 321, an inline chain
-// and the `lb` chain 321. Output stage at MAX_DEPTH steps through a heading, in the text formats: 385. A list step
-// (`handle_lists` and `process_nested_elements`) takes about 1.2 KiB: both keep only their loop and the
-// recursive call, and the other branches sit in `inline(never)` helpers, whose locals would otherwise stay on
-// the stack for the whole recursion. Margin to 512 KiB: 127.
+// Thresholds, `--profile dev`. Each figure is the smallest thread stack, in KiB, on which one stage runs a shape
+// at MAX_DEPTH steps, found by shrinking the stack until the shape overflows. The stack rounds to 64 KiB steps,
+// so a figure is the top of the step that passes (a bisection to 4 KiB). Extraction stage alone: a pure list
+// chain 385, an inline chain below a cell or a list 321, an inline chain 321, the `lb` chain 321. Output stage
+// alone, through a heading, in Txt and Markdown: 385. A list step (`handle_lists` and `process_nested_elements`)
+// takes about 1.2 KiB: both keep only their loop and the recursive call, and the other branches sit in
+// `inline(never)` helpers, whose locals would otherwise stay on the stack for the whole recursion. The worst
+// figure, 385, leaves 127 KiB of the 512 KiB.
 
 const STACK_BYTES: usize = 512 * 1024;
 
