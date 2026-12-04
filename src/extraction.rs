@@ -581,6 +581,8 @@ fn bare_extraction_pass(
         drop(sequence);
         drop(document);
         drop(tree);
+        #[cfg(test)]
+        call.note_rerun();
         // the first pass's duplicate counts are not the document's: the rerun counts from the cache as
         // the first pass found it
         call.dedup_reset();

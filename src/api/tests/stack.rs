@@ -5,11 +5,9 @@
 
 use super::*;
 use crate::cancel::Call;
-use crate::context::Ctx;
-use crate::dom::{MAX_DEPTH, ParseLimits, parse_document};
-use crate::html_processing::tree_cleaning;
+use crate::dom::MAX_DEPTH;
 use crate::settings::Focus;
-use std::borrow::Cow;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The smallest stack a host may give a thread; the contract's bound.
 const STACK_BYTES: usize = 512 * 1024;
@@ -141,35 +139,9 @@ fn pages() -> Vec<Page> {
             html,
             recall: true,
         };
-        assert_rerun_taken(&page);
         pages.push(page);
     }
     pages
-}
-
-/// Asserts that the first pass of a recall page takes the script-text rerun: cleaning on a
-/// dropped-script parse leaves a dropped script to the readers, which sets `needs_script_text`, the
-/// flag `bare_extraction_pass` reads before it runs again on a full parse (`extraction.rs`).
-fn assert_rerun_taken(page: &Page) {
-    let call = Call::default();
-    let limits = ParseLimits {
-        drop_script_text: true,
-        ..ParseLimits::default()
-    };
-    let mut tree = parse_document(&page.html, &limits, &call).unwrap();
-    let root = tree.root();
-    // the text options, as the first pass of `extract` and `bare_extraction` runs them
-    let options = page.extractor(Format::Txt).text;
-    let ctx = Ctx {
-        options: Cow::Borrowed(&options),
-        call: &call,
-    };
-    tree_cleaning(&mut tree, root, &ctx).unwrap();
-    assert!(
-        tree.needs_script_text,
-        "{}: the first pass takes no script-text rerun",
-        page.name
-    );
 }
 
 /// Runs `check` on a thread with the contract's stack, and rethrows what it panicked with.
@@ -187,11 +159,28 @@ fn extract_deep_html_fits_512k_stack() {
     on_small_stack(|| {
         for page in pages() {
             for format in TREE_FORMATS {
+                let reruns = AtomicUsize::new(0);
                 let text = page
                     .extractor(format)
-                    .extract(&Input::text(&page.html), &Call::default())
+                    .extract(
+                        &Input::text(&page.html),
+                        &Call::default().count_reruns(&reruns),
+                    )
                     .unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
                 assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
+                if page.recall {
+                    // `extract` runs `bare_extraction_pass` once outside the rerun (one call chain:
+                    // `internal_extraction`, `bare_extraction`), so one count is the whole rerun.
+                    // XmlTei forces metadata (`settings.rs`), which keeps the script text on the
+                    // first parse, so it takes no rerun.
+                    let expected = if format == Format::XmlTei { 0 } else { 1 };
+                    assert_eq!(
+                        reruns.load(Ordering::SeqCst),
+                        expected,
+                        "{} {format:?}",
+                        page.name
+                    );
+                }
             }
         }
     });

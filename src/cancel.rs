@@ -44,6 +44,8 @@ pub struct Call<'a> {
     dedup: Dedup<'a>,
     #[cfg(test)]
     trip: Option<&'a CheckTrip>,
+    #[cfg(test)]
+    reruns: Option<&'a AtomicUsize>,
 }
 
 impl<'a> Call<'a> {
@@ -122,6 +124,21 @@ impl<'a> Call<'a> {
     pub(crate) fn trip(mut self, trip: &'a CheckTrip) -> Self {
         self.trip = Some(trip);
         self
+    }
+
+    /// Test seam: counts in `counter` the script-text reruns of `bare_extraction_pass`.
+    #[cfg(test)]
+    pub(crate) fn count_reruns(mut self, counter: &'a AtomicUsize) -> Self {
+        self.reruns = Some(counter);
+        self
+    }
+
+    /// Test seam: notes one script-text rerun.
+    #[cfg(test)]
+    pub(crate) fn note_rerun(&self) {
+        if let Some(counter) = self.reruns {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }
     }
 }
 
