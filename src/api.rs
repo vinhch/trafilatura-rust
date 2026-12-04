@@ -389,4 +389,4 @@ pub fn html2txt(input: &Input<'_>, clean: bool, call: &Call<'_>) -> Result<Strin
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use web_atoms::{LocalName, local_name};
 
-use super::ParseLimits;
 use super::emitter::{Emitter, Token, tokens};
 use super::tables::{BOOLEAN_ATTRIBUTES, element, end_priority, start_closes};
+use super::{MAX_DEPTH, ParseLimits};
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{NodeId, Tree, valueless};
 use crate::error::{ExtractError, Rejection, TreeLimit};
@@ -48,7 +48,7 @@ impl Builder {
             open: Vec::new(),
             discarded: 0,
             insert: Insert::Initial,
-            max_depth: limits.max_depth,
+            max_depth: limits.max_depth.min(MAX_DEPTH),
             max_nodes: limits.max_nodes,
             stopped: false,
         }

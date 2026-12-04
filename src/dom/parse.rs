@@ -33,7 +33,8 @@ const BOM: char = '\u{feff}';
 /// Limits applied while parsing.
 #[derive(Clone, Copy, Debug)]
 pub struct ParseLimits {
-    /// Element nesting depth at which parsing stops and the partial tree is kept.
+    /// Element nesting depth at which parsing stops and the partial tree is kept. A value above
+    /// `MAX_DEPTH` is read as `MAX_DEPTH`, libxml2's own bound, which the stack contract relies on.
     pub max_depth: usize,
     /// Element count above which parsing fails with `Rejection::TreeTooLarge(TreeLimit::MaxNodes)`;
     /// so does a total of more than `ATTRIBUTES_PER_NODE` kept attributes per allowed element.

@@ -16,7 +16,7 @@ const STACK_BYTES: usize = 512 * 1024;
 const LEVELS: usize = MAX_DEPTH + 16;
 
 /// The formats that walk the tree on the way out.
-const TREE_FORMATS: [Format; 7] = [
+pub(crate) const TREE_FORMATS: [Format; 7] = [
     Format::Txt,
     Format::Markdown,
     Format::Xml,

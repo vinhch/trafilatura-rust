@@ -87,6 +87,33 @@ fn depth_cut_keeps_partial_tree() {
 }
 
 #[test]
+fn max_depth_above_cap_is_clamped() {
+    let html = "<div>".repeat(1_000);
+    let raised = ParseLimits {
+        max_depth: 10_000,
+        ..ParseLimits::default()
+    };
+    let tree = build(&html, &raised).unwrap();
+    let default = build(&html, &ParseLimits::default()).unwrap();
+    assert_eq!(deepest(&tree, tree.root(), 1), MAX_DEPTH);
+    assert_eq!(
+        deepest(&tree, tree.root(), 1),
+        deepest(&default, default.root(), 1)
+    );
+}
+
+#[test]
+fn max_depth_below_cap_is_kept() {
+    let html = "<div>".repeat(1_000);
+    let lowered = ParseLimits {
+        max_depth: 40,
+        ..ParseLimits::default()
+    };
+    let tree = build(&html, &lowered).unwrap();
+    assert_eq!(deepest(&tree, tree.root(), 1), 40);
+}
+
+#[test]
 fn node_limit_is_exact() {
     // `html`, `body` and `p`: two of the three are implied.
     let page = "<p>x</p>";

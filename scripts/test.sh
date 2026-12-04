@@ -11,6 +11,11 @@ readonly stack_tests=(
   baseline::tests::deep_json_on_small_stack
   dom::tests::iter::deep_chain_walks_iteratively
   extraction::tests::caller_tree::deep_caller_tree_on_small_stack
+  extraction::tests::caller_tree::cell_list_inline_chain_fits_512k_stack
+  extraction::tests::caller_tree::list_over_inline_chain_fits_512k_stack
+  extraction::tests::caller_tree::list_chain_fits_512k_stack
+  extraction::tests::caller_tree::lb_inline_chain_fits_512k_stack
+  extraction::tests::caller_tree::parsed_mixed_shapes_fit_512k_stack
   main_extractor::tests::dispatch::deep_nesting_fits_512k_stack
   pyjson::tests::deep_document_drops_on_small_stack
   xml::tests::output_deep_nesting_fits_512k_stack
