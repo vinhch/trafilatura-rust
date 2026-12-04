@@ -220,6 +220,9 @@ fn define_newelem(
 }
 
 /// Iterates through an element's descendants and rewires them under `new_child_elem`.
+///
+/// Recursive through `handle_lists`; the branches that do not recurse sit in `inline(never)` helpers,
+/// so their locals stay out of the frame a nested list keeps on the stack.
 // upstream: main_extractor.py::process_nested_elements
 pub fn process_nested_elements(
     tree: &mut Tree,
@@ -232,32 +235,46 @@ pub fn process_nested_elements(
     let mut visited = 0usize;
     while let Some(subelem) = walk.next(tree) {
         tick(&mut visited, ctx.call)?;
-        let tag = tree.tag(subelem);
-        if tag == "list" {
+        if tree.tag(subelem) == "list" {
             let processed = handle_lists(tree, subelem, ctx)?;
             append_block(tree, new_child_elem, processed, subelem);
-        } else if tag == "p" && tree.child_count(subelem) > 0 {
-            let processed = handle_paragraphs(tree, subelem, QUOTE_TAGS, ctx)?;
-            append_block(tree, new_child_elem, processed, subelem);
-        } else if tag == "graphic" {
-            let processed = handle_image(tree, subelem, Some(&ctx.options))?;
-            append_block(tree, new_child_elem, processed, subelem);
-        } else if in_tags(tree, subelem, INLINE_CARRIED) {
-            define_newelem(tree, Some(subelem), new_child_elem, true, ctx.call)?;
         } else {
-            if let Some(last) = tree.last_child(subelem)
-                && text_chars_test(tree.node(subelem).tail.as_deref())
-            {
-                // the tail follows the children, which are appended after this element
-                let tail = tree.node_mut(subelem).tail.take().unwrap_or_default();
-                let last_tail = tree.node(last).tail.as_deref().unwrap_or("");
-                let merged = format!("{last_tail}{tail}");
-                tree.node_mut(last).tail = Some(merged);
-            }
-            let processed = handle_textnode(tree, subelem, ctx, false, false);
-            define_newelem(tree, processed, new_child_elem, false, ctx.call)?;
+            carry_nested_element(tree, subelem, new_child_elem, ctx)?;
         }
         tree.set_name(subelem, "done");
+    }
+    Ok(())
+}
+
+/// The non-list branches of `process_nested_elements` for one descendant.
+#[inline(never)]
+fn carry_nested_element(
+    tree: &mut Tree,
+    subelem: NodeId,
+    new_child_elem: NodeId,
+    ctx: &Ctx<'_>,
+) -> Result<(), ExtractError> {
+    let tag = tree.tag(subelem);
+    if tag == "p" && tree.child_count(subelem) > 0 {
+        let processed = handle_paragraphs(tree, subelem, QUOTE_TAGS, ctx)?;
+        append_block(tree, new_child_elem, processed, subelem);
+    } else if tag == "graphic" {
+        let processed = handle_image(tree, subelem, Some(&ctx.options))?;
+        append_block(tree, new_child_elem, processed, subelem);
+    } else if in_tags(tree, subelem, INLINE_CARRIED) {
+        define_newelem(tree, Some(subelem), new_child_elem, true, ctx.call)?;
+    } else {
+        if let Some(last) = tree.last_child(subelem)
+            && text_chars_test(tree.node(subelem).tail.as_deref())
+        {
+            // the tail follows the children, which are appended after this element
+            let tail = tree.node_mut(subelem).tail.take().unwrap_or_default();
+            let last_tail = tree.node(last).tail.as_deref().unwrap_or("");
+            let merged = format!("{last_tail}{tail}");
+            tree.node_mut(last).tail = Some(merged);
+        }
+        let processed = handle_textnode(tree, subelem, ctx, false, false);
+        define_newelem(tree, processed, new_child_elem, false, ctx.call)?;
     }
     Ok(())
 }
@@ -298,19 +315,16 @@ fn append_block(tree: &mut Tree, parent: NodeId, processed: Option<NodeId>, sour
 }
 
 /// Processes list elements including their descendants.
+///
+/// Recursive through `process_nested_elements`; the work around the recursive call sits in
+/// `inline(never)` helpers, so its locals stay out of the frame a nested list keeps on the stack.
 // upstream: main_extractor.py::handle_lists
 pub fn handle_lists(
     tree: &mut Tree,
     element: NodeId,
     ctx: &Ctx<'_>,
 ) -> Result<Option<NodeId>, ExtractError> {
-    let processed_element = tree.new_element_like(element);
-
-    if text_chars_test(tree.node(element).text.as_deref()) {
-        let new_child_elem = tree.new_element("item");
-        tree.append(processed_element, new_child_elem);
-        tree.node_mut(new_child_elem).text = tree.node(element).text.clone();
-    }
+    let processed_element = start_list(tree, element);
 
     let mut walk = LiveIter::descendants(tree, element, &["item"]);
     let mut visited = 0usize;
@@ -323,41 +337,77 @@ pub fn handle_lists(
         }
         let new_child_elem = tree.new_element("item");
         if tree.child_count(child) == 0 {
-            if let Some(processed_child) = process_node(tree, child, ctx) {
-                let node = tree.node(processed_child);
-                let text = join_nonempty(node.text.as_deref(), node.tail.as_deref());
-                tree.node_mut(new_child_elem).text = Some(text);
-            }
+            fill_leaf_item(tree, child, new_child_elem, ctx);
         } else {
             process_nested_elements(tree, child, new_child_elem, ctx)?;
-            let child_tail = tree.node(child).tail.clone();
-            if let Some(last) = tree.last_child(new_child_elem)
-                && text_chars_test(child_tail.as_deref())
-            {
-                let child_tail = child_tail.unwrap_or_default();
-                let merged = match tree.node(last).tail.as_deref() {
-                    Some(last_tail) if text_chars_test(Some(last_tail)) => {
-                        format!("{last_tail} {child_tail}")
-                    }
-                    _ => child_tail,
-                };
-                tree.node_mut(last).tail = Some(merged);
-            }
+            carry_item_tail(tree, child, new_child_elem);
         }
-        if is_text_element(tree, Some(new_child_elem))
-            || tree.iter(new_child_elem, &["graphic"]).next().is_some()
-        {
-            update_elem_rendition(tree, child, new_child_elem);
-            tree.append(processed_element, new_child_elem);
-        }
+        keep_item(tree, child, new_child_elem, processed_element);
         tree.set_name(child, "done");
     }
+    Ok(finish_list(tree, element, processed_element))
+}
+
+/// The new list element of `handle_lists`, holding the text of the list itself as a first item.
+#[inline(never)]
+fn start_list(tree: &mut Tree, element: NodeId) -> NodeId {
+    let processed_element = tree.new_element_like(element);
+    if text_chars_test(tree.node(element).text.as_deref()) {
+        let new_child_elem = tree.new_element("item");
+        tree.append(processed_element, new_child_elem);
+        tree.node_mut(new_child_elem).text = tree.node(element).text.clone();
+    }
+    processed_element
+}
+
+/// The text of an item without children, processed as a node.
+#[inline(never)]
+fn fill_leaf_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, ctx: &Ctx<'_>) {
+    if let Some(processed_child) = process_node(tree, child, ctx) {
+        let node = tree.node(processed_child);
+        let text = join_nonempty(node.text.as_deref(), node.tail.as_deref());
+        tree.node_mut(new_child_elem).text = Some(text);
+    }
+}
+
+/// Moves the tail of an item with children behind the content rewired into `new_child_elem`.
+#[inline(never)]
+fn carry_item_tail(tree: &mut Tree, child: NodeId, new_child_elem: NodeId) {
+    let child_tail = tree.node(child).tail.clone();
+    if let Some(last) = tree.last_child(new_child_elem)
+        && text_chars_test(child_tail.as_deref())
+    {
+        let child_tail = child_tail.unwrap_or_default();
+        let merged = match tree.node(last).tail.as_deref() {
+            Some(last_tail) if text_chars_test(Some(last_tail)) => {
+                format!("{last_tail} {child_tail}")
+            }
+            _ => child_tail,
+        };
+        tree.node_mut(last).tail = Some(merged);
+    }
+}
+
+/// Appends `new_child_elem` to the processed list when it holds text or an image.
+#[inline(never)]
+fn keep_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, processed_element: NodeId) {
+    if is_text_element(tree, Some(new_child_elem))
+        || tree.iter(new_child_elem, &["graphic"]).next().is_some()
+    {
+        update_elem_rendition(tree, child, new_child_elem);
+        tree.append(processed_element, new_child_elem);
+    }
+}
+
+/// Marks the source list done and returns the processed one when it holds text.
+#[inline(never)]
+fn finish_list(tree: &mut Tree, element: NodeId, processed_element: NodeId) -> Option<NodeId> {
     tree.set_name(element, "done");
     if is_text_element(tree, Some(processed_element)) {
         update_elem_rendition(tree, element, processed_element);
-        return Ok(Some(processed_element));
+        return Some(processed_element);
     }
-    Ok(None)
+    None
 }
 
 /// Whether the element is a code element by common structural markers.
