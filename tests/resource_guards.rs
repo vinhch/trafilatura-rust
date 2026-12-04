@@ -5,8 +5,9 @@
     clippy::indexing_slicing
 )]
 //! Guards for the resource changes that swap an expression for a cheaper one with the same value.
-//! The corpus half runs on the fixtures and returns early without them; the synthetic half is
-//! `#[ignore]`d and run by hand with `--include-ignored` (it needs `--features __internals`).
+//! The corpus half runs on the fixtures and returns early without them. The synthetic half checks the
+//! page builders at small sizes; the tests that build pages up to the 64 MiB input cap are `#[ignore]`d
+//! and run by hand with `--include-ignored`. Everything here needs `--features __internals`.
 
 #[allow(dead_code)]
 mod measure;
@@ -64,7 +65,7 @@ fn char_len_equals_text_content_chars_on_corpus_pages() {
 }
 
 #[test]
-#[ignore = "builds the synthetic pages, the largest over 10 MiB; run with --ignored"]
+#[ignore = "builds the synthetic pages, the largest 64 MiB; run with --include-ignored"]
 fn char_len_equals_text_content_chars_on_synthetic_pages() {
     // The synthetic pages probe the limits, so the parse limits are lifted here: the guard checks
     // the counts on the tree a page builds, not whether the page is accepted.

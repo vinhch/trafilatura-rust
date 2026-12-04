@@ -265,9 +265,9 @@ fn shared_pairs() -> Vec<[u8; 2]> {
 /// so that charset-norm's detection takes its most expensive path:
 /// - the payload is pairs every codec of `MULTI_BYTE_CODECS` decodes, so each candidate the detector
 ///   tries decodes the whole input before it is judged (`len` is even for the UTF-16 candidates);
-/// - the first and the last 5,000 bytes, which `detect_encoding` samples first, use only the pairs
-///   with a lead byte 0xA1..=0xA9 (symbol and punctuation rows), which score too messy for any codec:
-///   an empty match list, so the whole-input `from_bytes` runs;
+/// - the first and the last 5,000 bytes, which `detect_encoding` samples first, use all the shared
+///   pairs (lead byte 0xA1..=0xFE), a mix that scores too messy for every codec: an empty match
+///   list, so the whole-input `from_bytes` runs;
 /// - the middle uses only the pairs with a lead byte 0xB0..=0xD7 (common hanzi, hangul and kanji rows),
 ///   which score clean enough that the whole-input call keeps most candidates instead of skipping the
 ///   codecs similar to a rejected one.
