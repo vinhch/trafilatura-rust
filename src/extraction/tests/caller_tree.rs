@@ -167,8 +167,6 @@ fn prepare_tree_copies_backup_only_when_asked() {
     assert_eq!(kept_dump, dropped_dump);
 }
 
-// ---------------------------------------------------------------------- mixed recursive shapes
-
 use crate::api::tests::stack::TREE_FORMATS;
 use crate::api::{Input, Options, settings_format};
 use crate::dom::MAX_DEPTH;
@@ -202,9 +200,10 @@ use crate::dom::MAX_DEPTH;
 // to 64 KiB steps and a test thread needs about 130 KiB for the pipeline alone, so each figure is the smallest
 // passing size of a bisection to 4 KiB. Extraction stage at MAX_DEPTH steps (KiB): a pure list chain 260, lists
 // and an inline chain 260 to 283 (260 from 128 list levels up), an inline chain below a cell or a list 323,
-// the `lb` chain 323. Output stage at MAX_DEPTH steps, every shape and format: 386. Before `handle_lists` and
-// `process_nested_elements` moved their non-recursive work into helpers, a list step cost 2,320 bytes and the
-// pure list chain needed 579 KiB in extraction. Each whole test below, and the parsed page, passes down to 386 KiB.
+// the `lb` chain 323. Output stage at MAX_DEPTH steps, every shape and format: 386. A list step
+// (`handle_lists` and `process_nested_elements`) takes 1,072 bytes: both keep only their loop and the recursive
+// call, and the other branches sit in `inline(never)` helpers, whose locals would otherwise stay on the stack for
+// the whole recursion. Each whole test below, and the parsed page, passes down to 386 KiB.
 
 const STACK_BYTES: usize = 512 * 1024;
 

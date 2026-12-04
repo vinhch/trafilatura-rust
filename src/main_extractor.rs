@@ -246,7 +246,7 @@ pub fn process_nested_elements(
     Ok(())
 }
 
-/// The non-list branches of `process_nested_elements` for one descendant.
+/// The branches of `process_nested_elements` that do not recurse into a list, for one descendant.
 #[inline(never)]
 fn carry_nested_element(
     tree: &mut Tree,
@@ -348,7 +348,7 @@ pub fn handle_lists(
     Ok(finish_list(tree, element, processed_element))
 }
 
-/// The new list element of `handle_lists`, holding the text of the list itself as a first item.
+/// The start of `handle_lists`: the new list element, holding the text of the list itself as a first item.
 #[inline(never)]
 fn start_list(tree: &mut Tree, element: NodeId) -> NodeId {
     let processed_element = tree.new_element_like(element);
@@ -360,7 +360,7 @@ fn start_list(tree: &mut Tree, element: NodeId) -> NodeId {
     processed_element
 }
 
-/// The text of an item without children, processed as a node.
+/// The text of an item without children, processed as a node: a branch of `handle_lists`.
 #[inline(never)]
 fn fill_leaf_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, ctx: &Ctx<'_>) {
     if let Some(processed_child) = process_node(tree, child, ctx) {
@@ -370,7 +370,8 @@ fn fill_leaf_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, ctx: &
     }
 }
 
-/// Moves the tail of an item with children behind the content rewired into `new_child_elem`.
+/// Moves the tail of an item with children behind the content rewired into `new_child_elem`: a step of
+/// `handle_lists`.
 #[inline(never)]
 fn carry_item_tail(tree: &mut Tree, child: NodeId, new_child_elem: NodeId) {
     let child_tail = tree.node(child).tail.clone();
@@ -388,7 +389,7 @@ fn carry_item_tail(tree: &mut Tree, child: NodeId, new_child_elem: NodeId) {
     }
 }
 
-/// Appends `new_child_elem` to the processed list when it holds text or an image.
+/// Appends `new_child_elem` to the processed list when it holds text or an image: a step of `handle_lists`.
 #[inline(never)]
 fn keep_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, processed_element: NodeId) {
     if is_text_element(tree, Some(new_child_elem))
@@ -399,7 +400,7 @@ fn keep_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, processed_e
     }
 }
 
-/// Marks the source list done and returns the processed one when it holds text.
+/// Marks the source list done and returns the processed one when it holds text: the end of `handle_lists`.
 #[inline(never)]
 fn finish_list(tree: &mut Tree, element: NodeId, processed_element: NodeId) -> Option<NodeId> {
     tree.set_name(element, "done");

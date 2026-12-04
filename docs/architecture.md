@@ -224,7 +224,10 @@ would is a deviation and needs the user's approval before it lands.
   commit message.
 - Optimize in the shared layers first (tree, text buffers, selectors, decoding), where it costs the
   ported functions nothing. Keep upstream's function boundaries: do not merge, split or inline ported
-  functions for speed, so an upstream diff still lands on one Rust function. Inside a ported function,
+  functions for speed, so an upstream diff still lands on one Rust function. One exception: a ported function on a recursion path
+  may move its non-recursive branches into `#[inline(never)]` helpers in the same module, to keep its frame
+  small under the `MAX_DEPTH` stack proof; each helper's doc names the ported function it belongs to and the helper
+  carries no `// upstream:` trace. `handle_lists` and `process_nested_elements` are that case. Inside a ported function,
   keep upstream's steps and their order; a reshape there carries a comment saying what it does and why
   it is equivalent.
 - Upstream deep-copies trees (`copy(tree)`, the cleaned backup). Port each copy with the same
