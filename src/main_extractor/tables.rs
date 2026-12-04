@@ -209,7 +209,7 @@ fn fill_cell(
         } else {
             handle_textelem(tree, child, ptags_with_div, ctx)?
         };
-        define_newelem(tree, processed_subchild, new_child_elem, true, ctx.call)?;
+        define_newelem(tree, processed_subchild, new_child_elem, true, ctx.call, 0)?;
         tree.set_name(child, "done");
     }
     Ok(())

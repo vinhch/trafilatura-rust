@@ -166,7 +166,7 @@ Every field is an `Option`, and metadata fields are set only when metadata is ex
 | `WrongHtmlLang` | The `html` element's `lang` does not match `target_language` |
 | `BlacklistedUrl` | The URL is in `url_blacklist` |
 | `MissingMetadata(MissingFields)` | `only_with_metadata` is set and a date, title or URL is missing; `MissingFields` names which (`date()`, `title()`, `url()`, `names()`, in upstream's order) |
-| `TreeTooLarge(TreeLimit)` | A tree limit is exceeded: `TreeLimit::MaxNodes` (`max_nodes` while parsing), `TagAttributes` (more than 1,000 attributes on one tag), `MaxTreeSize { children }` (`Config::max_tree_size` on the extracted body, `children` is the count), or `TableCells` (the cell budget of a table) |
+| `TreeTooLarge(TreeLimit)` | A tree limit is exceeded: `TreeLimit::MaxNodes` (`max_nodes` while parsing), `TagAttributes` (more than 1,000 attributes on one tag), `MaxTreeSize { children }` (`Config::max_tree_size` on the extracted body, `children` is the count), `TableCells` (the cell budget of a table), or `RecursionDepth` (a tree you pass needs more than 256 recursive steps in one walk, D-32; a parsed page never does) |
 | `TooShort { text_chars, comments_chars }` | The extracted text is under the `Config` minimums; both counts are in characters |
 | `Duplicate` | A shared `DedupCache` has seen the text more than `max_repetitions` times |
 | `WrongLanguage` | The detected language does not match `target_language`; not returned, since content language detection is not ported, as upstream without `py3langid` |
@@ -296,7 +296,7 @@ let call = Call::default().max_date("2026-12-31");
 - Bounded input. Besides upstream's limits, `max_nodes`, `max_input_bytes`, a nesting depth of 256 and 1,000 attributes per tag bound each call; the [deviations](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md) list every difference from upstream.
 - No I/O. The crate fetches nothing and writes nothing; it takes a page you already have.
 - Threads. Only `extract_batch` starts threads, and none outlives the call.
-- Stack. `extract`, `bare_extraction` and `html2txt` run within a 512 KiB stack, debug build included, so a default thread stack is enough. A release that needs more is a breaking change. The workers of `extract_batch` size their own stack. `__internals` is outside this contract.
+- Stack. `extract`, `bare_extraction` and `html2txt` run within a 512 KiB stack, debug build included, so a default thread stack is enough; a tree you pass that would recurse deeper than 256 steps is rejected instead (D-32). A release that needs more is a breaking change. The workers of `extract_batch` size their own stack. `__internals` is outside this contract.
 
 The [roadmap](https://github.com/vinhch/trafilatura-rust/blob/main/docs/phase-plan.md) lists what comes next.
 

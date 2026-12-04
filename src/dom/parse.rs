@@ -9,11 +9,24 @@ use web_atoms::{LocalName, local_name};
 
 use super::Tree;
 use crate::cancel::Call;
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::settings::{DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES};
 
 /// libxml2's nesting limit (`docs/architecture.md`, Runtime contract): parsing ends at the cut.
 pub const MAX_DEPTH: usize = 256;
+
+/// The count of the next recursive step of a walk that carries its depth: `depth + 1`, or
+/// `Rejection::TreeTooLarge(TreeLimit::RecursionDepth)` when that passes `MAX_DEPTH`.
+/// A walk calls it where it recurses into a deeper element, so the stack holds at most `MAX_DEPTH` steps.
+// deviation: D-32
+pub(crate) fn descend(depth: usize) -> Result<usize, ExtractError> {
+    match depth.checked_add(1) {
+        Some(next) if next <= MAX_DEPTH => Ok(next),
+        _ => Err(ExtractError::Rejected(Rejection::TreeTooLarge(
+            TreeLimit::RecursionDepth,
+        ))),
+    }
+}
 
 /// Attributes one tag may carry, duplicates included; above it parsing fails with
 /// `Rejection::TreeTooLarge(TreeLimit::TagAttributes)`. It bounds the tokenizer's work on one tag,

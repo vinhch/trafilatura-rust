@@ -5,7 +5,7 @@ use super::tei::{check_tei, div_line_breaks, move_element_one_level_up, text_bod
 use super::*;
 use crate::cancel::{CHECK_INTERVAL, Call, CancelToken, assert_every_check_stops};
 use crate::dom::{LocalName, MAX_DEPTH, NodeId, Tree, dump};
-use crate::error::{ExtractError, Rejection};
+use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::html_processing::build_html_output;
 
 mod formats;
@@ -742,10 +742,12 @@ fn counts(text: &str) -> Counts {
 
 #[test]
 fn output_deep_nesting_fits_512k_stack() {
-    // one tree per recursive shape, past the depth the parser lets through, on the smallest stack a
-    // host may give its threads, in a debug build. Measured by shrinking the stack: `hi chain` and
-    // `ref in hi` overflow first, below about 390 KiB, `list > item` below about 350 KiB.
+    // one tree per recursive shape, on the smallest stack a host may give its threads, in a debug build:
+    // the text walks run at `MAX_DEPTH` steps and reject the next one (D-32), the HTML builder, which is
+    // iterative, runs past the depth the parser lets through. Measured by shrinking the stack: the text
+    // walks at `MAX_DEPTH` steps overflow below about 386 KiB, whatever the shape.
     let levels = MAX_DEPTH + 16;
+    let text_levels = MAX_DEPTH + 1;
     std::thread::Builder::new()
         .stack_size(512 * 1024)
         .spawn(move || {
@@ -759,16 +761,16 @@ fn output_deep_nesting_fits_512k_stack() {
                             ("item", &[], Some("x"))
                         }
                     },
-                    // oracle: for fmt in (False, True): t = xml.xmltotxt(nest(kinds), fmt); (len(t), t.count("- "), t.count("x"), t.count("["), t.count("]")), with nest building 272 nested SubElement levels: a list at the even ones, an item with text x at the odd ones
-                    [(18903, 136, 136, 0, 0), (18904, 136, 136, 0, 0)],
+                    // oracle: for fmt in (False, True): t = xml.xmltotxt(nest(kinds), fmt); (len(t), t.count("- "), t.count("x"), t.count("["), t.count("]")), with nest building 257 nested SubElement levels: a list at the even ones, an item with text x at the odd ones
+                    [(16767, 128, 128, 0, 0), (16768, 128, 128, 0, 0)],
                     // oracle: for the same nest(kinds): out = build_html_output(doc, False) with doc.body = nest(kinds); (len(out), out.count("<ul>"), out.count("<li>"), out.count("<strong>"), out.count("<a "), out.count("x"))
                     (2613, 135, 136, 0, 0, 136),
                 ),
                 (
                     "hi chain",
                     |_| ("hi", &[("rend", "#b")], Some("x")),
-                    // oracle: the same counts for 272 nested hi rend="#b", each with text x
-                    [(272, 0, 272, 0, 0), (1360, 0, 272, 0, 0)],
+                    // oracle: the same counts for 257 nested hi rend="#b", each with text x
+                    [(257, 0, 257, 0, 0), (1285, 0, 257, 0, 0)],
                     // oracle: the same html counts for the hi chain
                     (4909, 0, 0, 271, 0, 272),
                 ),
@@ -781,20 +783,31 @@ fn output_deep_nesting_fits_512k_stack() {
                             ("ref", &[("target", "u")], Some("x"))
                         }
                     },
-                    // oracle: the same counts for 272 levels, hi rend="#b" at the even ones and ref target="u" at the odd ones, each with text x
-                    [(1222, 0, 272, 136, 136), (1766, 0, 272, 136, 136)],
+                    // oracle: the same counts for 257 levels, hi rend="#b" at the even ones and ref target="u" at the odd ones, each with text x
+                    [(1151, 0, 257, 128, 128), (1667, 0, 257, 128, 128)],
                     // oracle: the same html counts for ref in hi
                     (4773, 0, 0, 135, 136, 272),
                 ),
             ];
             for (name, level, expected, expected_html) in shapes {
                 for (include_formatting, expected) in [false, true].into_iter().zip(expected) {
-                    let mut tree = chain(levels, level);
+                    let mut tree = chain(text_levels, level);
                     let text = text_of(&mut tree, include_formatting);
                     assert_eq!(
                         counts(&text),
                         expected,
                         "{name}, formatting {include_formatting}"
+                    );
+                    // one level more is one step past `MAX_DEPTH`
+                    let mut tree = chain(text_levels + 1, level);
+                    let root = tree.root();
+                    assert_eq!(
+                        xml_to_text(&mut tree, Some(root), include_formatting, &Call::default())
+                            .err(),
+                        Some(ExtractError::Rejected(Rejection::TreeTooLarge(
+                            TreeLimit::RecursionDepth
+                        ))),
+                        "{name}, formatting {include_formatting}, past the limit"
                     );
                 }
                 let mut tree = chain(levels, level);
@@ -818,7 +831,7 @@ fn adjacent_hi_merge_is_linear() {
         let mut tree = xml(&source);
         let root = tree.root();
         let start = std::time::Instant::now();
-        merge_adjacent_hi(&mut tree, root, &Call::default(), &mut 0).unwrap();
+        merge_adjacent_hi(&mut tree, root, &Call::default(), &mut 0, 0).unwrap();
         let elapsed = start.elapsed();
         let paragraph = tree.first_child(root).unwrap();
         let merged = tree.first_child(paragraph).unwrap();
@@ -843,7 +856,7 @@ fn merge_adjacent_hi_ticks_in_the_pair_loop() {
     let call = Call::default().cancel(&token);
     let mut visited = 253;
     assert_eq!(
-        merge_adjacent_hi(&mut tree, root, &call, &mut visited),
+        merge_adjacent_hi(&mut tree, root, &call, &mut visited, 0),
         Err(ExtractError::Cancelled)
     );
 }

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
-use crate::dom::{LiveIter, LocalName, NodeId, Tree};
+use crate::dom::{LiveIter, LocalName, NodeId, Tree, descend};
 use crate::error::{ExtractError, Rejection};
 use crate::html_processing::{handle_textnode, has_content, process_node, tick};
 use crate::pystr;
@@ -181,6 +181,9 @@ fn copy_attrs(tree: &mut Tree, source: NodeId, target: NodeId) {
 
 /// Creates a new sub-element of `orig`, optionally carrying its inline children
 /// (`INLINE_CARRIED`).
+///
+/// Recursive through the carried children; `depth` is the step count of the walk it belongs to and a
+/// carried child is one step deeper.
 // upstream: main_extractor.py::define_newelem
 fn define_newelem(
     tree: &mut Tree,
@@ -188,6 +191,7 @@ fn define_newelem(
     orig: NodeId,
     keep_children: bool,
     call: &Call<'_>,
+    depth: usize,
 ) -> Result<(), ExtractError> {
     let Some(processed) = processed else {
         return Ok(());
@@ -209,7 +213,8 @@ fn define_newelem(
         for sub in subs {
             tick(&mut visited, call)?;
             if in_tags(tree, sub, INLINE_CARRIED) || tree.tag(sub) == "lb" {
-                define_newelem(tree, Some(sub), child, true, call)?;
+                // deviation: D-32
+                define_newelem(tree, Some(sub), child, true, call, descend(depth)?)?;
                 // mark only the carried subtree done; non-carried siblings (e.g. a nested `p`)
                 // stay processable
                 rename_done(tree, LiveIter::new(tree, sub, &[]), call)?;
@@ -221,8 +226,8 @@ fn define_newelem(
 
 /// Iterates through an element's descendants and rewires them under `new_child_elem`.
 ///
-/// Recursive through `handle_lists`; the branches that do not recurse sit in `inline(never)` helpers,
-/// so their locals stay out of the frame a nested list keeps on the stack.
+/// The entry of the walk, at step 0. Fails with `Rejection::TreeTooLarge(TreeLimit::RecursionDepth)` when
+/// the nested lists and inline elements below `child` recurse past `MAX_DEPTH` steps (D-32).
 // upstream: main_extractor.py::process_nested_elements
 pub fn process_nested_elements(
     tree: &mut Tree,
@@ -230,16 +235,31 @@ pub fn process_nested_elements(
     new_child_elem: NodeId,
     ctx: &Ctx<'_>,
 ) -> Result<(), ExtractError> {
+    process_nested_elements_at(tree, child, new_child_elem, ctx, 0)
+}
+
+/// `process_nested_elements` at step `depth`.
+///
+/// Recursive through `handle_lists_at`; the branches that do not recurse sit in `inline(never)` helpers,
+/// so their locals stay out of the frame a nested list keeps on the stack.
+fn process_nested_elements_at(
+    tree: &mut Tree,
+    child: NodeId,
+    new_child_elem: NodeId,
+    ctx: &Ctx<'_>,
+    depth: usize,
+) -> Result<(), ExtractError> {
     tree.node_mut(new_child_elem).text = tree.node(child).text.clone();
     let mut walk = LiveIter::descendants(tree, child, &[]);
     let mut visited = 0usize;
     while let Some(subelem) = walk.next(tree) {
         tick(&mut visited, ctx.call)?;
         if tree.tag(subelem) == "list" {
-            let processed = handle_lists(tree, subelem, ctx)?;
+            // deviation: D-32
+            let processed = handle_lists_at(tree, subelem, ctx, descend(depth)?)?;
             append_block(tree, new_child_elem, processed, subelem);
         } else {
-            carry_nested_element(tree, subelem, new_child_elem, ctx)?;
+            carry_nested_element(tree, subelem, new_child_elem, ctx, depth)?;
         }
         tree.set_name(subelem, "done");
     }
@@ -253,16 +273,17 @@ fn carry_nested_element(
     subelem: NodeId,
     new_child_elem: NodeId,
     ctx: &Ctx<'_>,
+    depth: usize,
 ) -> Result<(), ExtractError> {
     let tag = tree.tag(subelem);
     if tag == "p" && tree.child_count(subelem) > 0 {
-        let processed = handle_paragraphs(tree, subelem, QUOTE_TAGS, ctx)?;
+        let processed = handle_paragraphs_at(tree, subelem, QUOTE_TAGS, ctx, depth)?;
         append_block(tree, new_child_elem, processed, subelem);
     } else if tag == "graphic" {
         let processed = handle_image(tree, subelem, Some(&ctx.options))?;
         append_block(tree, new_child_elem, processed, subelem);
     } else if in_tags(tree, subelem, INLINE_CARRIED) {
-        define_newelem(tree, Some(subelem), new_child_elem, true, ctx.call)?;
+        define_newelem(tree, Some(subelem), new_child_elem, true, ctx.call, depth)?;
     } else {
         if let Some(last) = tree.last_child(subelem)
             && text_chars_test(tree.node(subelem).tail.as_deref())
@@ -274,7 +295,7 @@ fn carry_nested_element(
             tree.node_mut(last).tail = Some(merged);
         }
         let processed = handle_textnode(tree, subelem, ctx, false, false);
-        define_newelem(tree, processed, new_child_elem, false, ctx.call)?;
+        define_newelem(tree, processed, new_child_elem, false, ctx.call, depth)?;
     }
     Ok(())
 }
@@ -314,15 +335,27 @@ fn append_block(tree: &mut Tree, parent: NodeId, processed: Option<NodeId>, sour
     }
 }
 
-/// Processes list elements including their descendants.
-///
-/// Recursive through `process_nested_elements`; the work around the recursive call sits in
-/// `inline(never)` helpers, so its locals stay out of the frame a nested list keeps on the stack.
+/// Processes list elements including their descendants. The entry of the walk, at step 0: fails with
+/// `Rejection::TreeTooLarge(TreeLimit::RecursionDepth)` when nested lists and inline elements below
+/// `element` recurse past `MAX_DEPTH` steps (D-32).
 // upstream: main_extractor.py::handle_lists
 pub fn handle_lists(
     tree: &mut Tree,
     element: NodeId,
     ctx: &Ctx<'_>,
+) -> Result<Option<NodeId>, ExtractError> {
+    handle_lists_at(tree, element, ctx, 0)
+}
+
+/// `handle_lists` at step `depth`.
+///
+/// Recursive through `process_nested_elements_at`; the work around the recursive call sits in
+/// `inline(never)` helpers, so its locals stay out of the frame a nested list keeps on the stack.
+fn handle_lists_at(
+    tree: &mut Tree,
+    element: NodeId,
+    ctx: &Ctx<'_>,
+    depth: usize,
 ) -> Result<Option<NodeId>, ExtractError> {
     let processed_element = start_list(tree, element);
 
@@ -339,7 +372,7 @@ pub fn handle_lists(
         if tree.child_count(child) == 0 {
             fill_leaf_item(tree, child, new_child_elem, ctx);
         } else {
-            process_nested_elements(tree, child, new_child_elem, ctx)?;
+            process_nested_elements_at(tree, child, new_child_elem, ctx, depth)?;
             carry_item_tail(tree, child, new_child_elem);
         }
         keep_item(tree, child, new_child_elem, processed_element);
@@ -506,13 +539,26 @@ pub fn handle_other_elements(
     Ok(Some(processed))
 }
 
-/// Processes a paragraph along with its children, trims and cleans the content.
+/// Processes a paragraph along with its children, trims and cleans the content. The entry of the walk,
+/// at step 0: fails with `Rejection::TreeTooLarge(TreeLimit::RecursionDepth)` when carried inline
+/// elements nest past `MAX_DEPTH` steps (D-32).
 // upstream: main_extractor.py::handle_paragraphs
 pub fn handle_paragraphs(
     tree: &mut Tree,
     element: NodeId,
     potential_tags: &[&str],
     ctx: &Ctx<'_>,
+) -> Result<Option<NodeId>, ExtractError> {
+    handle_paragraphs_at(tree, element, potential_tags, ctx, 0)
+}
+
+/// `handle_paragraphs` at step `depth`, the count of the walk that reached the paragraph.
+fn handle_paragraphs_at(
+    tree: &mut Tree,
+    element: NodeId,
+    potential_tags: &[&str],
+    ctx: &Ctx<'_>,
+    depth: usize,
 ) -> Result<Option<NodeId>, ExtractError> {
     if tree.child_count(element) == 0 {
         return Ok(process_node(tree, element, ctx));
@@ -548,6 +594,7 @@ pub fn handle_paragraphs(
                         processed_element,
                         true,
                         ctx.call,
+                        depth,
                     )?;
                     tree.set_name(child, "done");
                     continue;

@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::dom::{LiveIter, NodeId, Tree};
+use crate::dom::{LiveIter, NodeId, Tree, descend};
 use crate::error::ExtractError;
 use crate::html_processing::tick;
 use crate::pystr::{lstrip, rstrip, strip};
@@ -249,7 +249,8 @@ pub(crate) fn image_markup(tree: &Tree, element: NodeId, include_formatting: boo
 /// The text of an inline element with the text of its children: images, line breaks and the
 /// inline formatting children rendered in place, any other child by its own text.
 ///
-/// Ticks `visited` per child.
+/// Ticks `visited` per child. Recursive through `replace_text`: `depth` is the step count of `element`
+/// and an inline child is one step deeper.
 // upstream: xml.py::_collect_inline_text
 fn collect_inline_text(
     tree: &mut Tree,
@@ -257,6 +258,7 @@ fn collect_inline_text(
     include_formatting: bool,
     call: &Call<'_>,
     visited: &mut usize,
+    depth: usize,
 ) -> Result<String, ExtractError> {
     let mut collected = tree.node(element).text.clone().unwrap_or_default();
     let mut next = tree.first_child(element);
@@ -267,9 +269,18 @@ fn collect_inline_text(
         if matches!(tag, "graphic" | "lb") || !INLINE_FORMATTABLE.contains(&tag) {
             push_leaf_text(&mut collected, tree, child, include_formatting);
         } else {
-            // `replace_text` calls back into this function: the depth is the tree's, bounded by
-            // `MAX_DEPTH` and proven by `output_deep_nesting_fits_512k_stack`
-            let piece = replace_text(tree, child, include_formatting, false, call, visited)?;
+            // `replace_text` calls back into this function; the steps are bounded by `MAX_DEPTH` and
+            // proven by `output_deep_nesting_fits_512k_stack`
+            // deviation: D-32
+            let piece = replace_text(
+                tree,
+                child,
+                include_formatting,
+                false,
+                call,
+                visited,
+                descend(depth)?,
+            )?;
             collected.push_str(&piece);
         }
         if let Some(tail) = &tree.node(child).tail {
@@ -299,7 +310,9 @@ fn push_leaf_text(collected: &mut String, tree: &Tree, child: NodeId, include_fo
 /// with the tail. An inline element carries its children in the text. In Markdown mode a `code`
 /// with line breaks loses them from the tree.
 ///
-/// Checks `call` about every `CHECK_INTERVAL` inline children.
+/// Checks `call` about every `CHECK_INTERVAL` inline children. The entry of the walk, at step 0: fails with
+/// `Rejection::TreeTooLarge(TreeLimit::RecursionDepth)` when inline elements nest past `MAX_DEPTH`
+/// steps (D-32).
 // upstream: xml.py::replace_element_text
 pub fn replace_element_text(
     tree: &mut Tree,
@@ -308,11 +321,11 @@ pub fn replace_element_text(
     in_cell: bool,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
-    replace_text(tree, element, include_formatting, in_cell, call, &mut 0)
+    replace_text(tree, element, include_formatting, in_cell, call, &mut 0, 0)
 }
 
 /// `replace_element_text` with the walk counter of its caller, so that the check interval spans the
-/// whole inline subtree.
+/// whole inline subtree, and the step count `depth` of `element`.
 fn replace_text(
     tree: &mut Tree,
     element: NodeId,
@@ -320,9 +333,10 @@ fn replace_text(
     in_cell: bool,
     call: &Call<'_>,
     visited: &mut usize,
+    depth: usize,
 ) -> Result<String, ExtractError> {
     let text = if consumes_inline_children(tree, element) {
-        collect_inline_text(tree, element, include_formatting, call, visited)?
+        collect_inline_text(tree, element, include_formatting, call, visited, depth)?
     } else {
         tree.node(element).text.clone().unwrap_or_default()
     };
@@ -461,13 +475,15 @@ fn hi_marker(rend: &str) -> Option<&'static str> {
 /// `element`, in place. A `code` element, and a `hi` rendered as inline code, are verbatim and
 /// skipped whole; the tail of such an element is prose and is still converted.
 ///
-/// Recursive, bounded like `process_element`. Ticks `visited` per element.
+/// Recursive, bounded like `process_element`: `depth` is the step count of `element`. Ticks `visited` per
+/// element.
 // upstream: xml.py::_escape_and_convert_math_tree
 fn escape_and_convert_math_tree(
     tree: &mut Tree,
     element: NodeId,
     call: &Call<'_>,
     visited: &mut usize,
+    depth: usize,
 ) -> Result<(), ExtractError> {
     tick(visited, call)?;
     let tag = tree.tag(element);
@@ -484,7 +500,8 @@ fn escape_and_convert_math_tree(
     let mut next = tree.first_child(element);
     while let Some(child) = next {
         next = tree.node(child).next_sibling();
-        escape_and_convert_math_tree(tree, child, call, visited)?;
+        // deviation: D-32
+        escape_and_convert_math_tree(tree, child, call, visited, descend(depth)?)?;
         if let Some(tail) = tree.node(child).tail.as_deref()
             && let Cow::Owned(converted) = escape_and_convert_math(tail)
         {
@@ -521,7 +538,8 @@ fn redundant_child(tree: &Tree, element: NodeId, active: u8) -> Option<NodeId> {
 /// Splices out the redundant emphasis levels in the linear `hi` chains below `element`: nested
 /// `font` junk gives `***X***`, not `*******X*******`. Mutates the tree in place.
 ///
-/// Recursive, bounded like `process_element`. Ticks `visited` per element and per splice.
+/// Recursive, bounded like `process_element`: `depth` is the step count of `element`. Ticks `visited` per
+/// element and per splice.
 // upstream: xml.py::_collapse_emphasis
 fn collapse_emphasis(
     tree: &mut Tree,
@@ -529,6 +547,7 @@ fn collapse_emphasis(
     mut active: u8,
     call: &Call<'_>,
     visited: &mut usize,
+    depth: usize,
 ) -> Result<(), ExtractError> {
     tick(visited, call)?;
     if tree.tag(element) == "hi" {
@@ -553,7 +572,8 @@ fn collapse_emphasis(
     let mut next = tree.first_child(element);
     while let Some(child) = next {
         next = tree.node(child).next_sibling();
-        collapse_emphasis(tree, child, active, call, visited)?;
+        // deviation: D-32
+        collapse_emphasis(tree, child, active, call, visited, descend(depth)?)?;
     }
     Ok(())
 }
@@ -561,18 +581,21 @@ fn collapse_emphasis(
 /// Merges the adjacent `hi` siblings with the same `MERGEABLE_RENDS` rend below `element` into one,
 /// to avoid `**X** **Y**`. Mutates the tree in place.
 ///
-/// Recursive, bounded like `process_element`. Ticks `visited` per element and per adjacent pair.
+/// Recursive, bounded like `process_element`: `depth` is the step count of `element`. Ticks `visited` per
+/// element and per adjacent pair.
 // upstream: xml.py::_merge_adjacent_hi
 fn merge_adjacent_hi(
     tree: &mut Tree,
     element: NodeId,
     call: &Call<'_>,
     visited: &mut usize,
+    depth: usize,
 ) -> Result<(), ExtractError> {
     tick(visited, call)?;
     let children: Vec<NodeId> = tree.children(element).collect();
     for &child in &children {
-        merge_adjacent_hi(tree, child, call, visited)?;
+        // deviation: D-32
+        merge_adjacent_hi(tree, child, call, visited, descend(depth)?)?;
     }
     // Every pair is judged on the original nodes before anything is removed: a removed node keeps
     // its tail, and the condition reads the tail of the current element.

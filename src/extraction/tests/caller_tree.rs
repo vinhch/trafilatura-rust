@@ -170,6 +170,7 @@ fn prepare_tree_copies_backup_only_when_asked() {
 use crate::api::tests::stack::TREE_FORMATS;
 use crate::api::{Input, Options, settings_format};
 use crate::dom::MAX_DEPTH;
+use crate::error::TreeLimit;
 
 // The recursion edges of `src/`: every function that recurses past one nesting level of the tree, found by a
 // call-graph scan of all functions and checked against `codegraph callers`, with the entries into it.
@@ -197,13 +198,12 @@ use crate::dom::MAX_DEPTH;
 // output and run through every format. The output sizing asserts its depth on the extracted tree.
 //
 // Thresholds, `--profile dev`, found by shrinking the thread stack until the shape overflows. The stack rounds
-// to 64 KiB steps and a test thread needs about 130 KiB for the pipeline alone, so each figure is the smallest
-// passing size of a bisection to 4 KiB. Extraction stage at MAX_DEPTH steps (KiB): a pure list chain 260, lists
-// and an inline chain 260 to 283 (260 from 128 list levels up), an inline chain below a cell or a list 323,
-// the `lb` chain 323. Output stage at MAX_DEPTH steps, every shape and format: 386. A list step
-// (`handle_lists` and `process_nested_elements`) takes 1,072 bytes: both keep only their loop and the recursive
-// call, and the other branches sit in `inline(never)` helpers, whose locals would otherwise stay on the stack for
-// the whole recursion. Each whole test below, and the parsed page, passes down to 386 KiB.
+// to 64 KiB steps, so each figure is the top of the step that passes (a bisection to 4 KiB). Extraction stage
+// at MAX_DEPTH steps (KiB): a pure list chain 385, an inline chain below a cell or a list 321, an inline chain
+// and the `lb` chain 321. Output stage at MAX_DEPTH steps through a heading, in the text formats: 385. A list step
+// (`handle_lists` and `process_nested_elements`) takes about 1.2 KiB: both keep only their loop and the
+// recursive call, and the other branches sit in `inline(never)` helpers, whose locals would otherwise stay on
+// the stack for the whole recursion. Margin to 512 KiB: 127.
 
 const STACK_BYTES: usize = 512 * 1024;
 
@@ -284,8 +284,9 @@ fn depth_below(tree: &Tree, id: NodeId) -> usize {
         .unwrap_or(0)
 }
 
-/// The extraction stage alone on a copy of `tree`, as `bare_extraction_pass` runs it; the text is not empty.
-fn assert_extracts(tree: &Tree, name: &str) {
+/// The extraction stage alone on a copy of `tree`, as `bare_extraction_pass` runs it: the text and whether the
+/// body holds any.
+fn extraction_stage(tree: &Tree) -> Result<(String, bool), ExtractError> {
     let options = recall_options(Format::Txt);
     let call = Call::default();
     let ctx = Ctx {
@@ -293,13 +294,56 @@ fn assert_extracts(tree: &Tree, name: &str) {
         call: &call,
     };
     let mut copy = Tree::new(LocalName::from("html"), Vec::new());
-    let copied = tree.copy_into(tree.root(), &mut copy, &call).unwrap();
-    let (cleaned, _) = prepare_tree(&mut copy, copied, &ctx, None, false).unwrap();
-    let (postbody, text) = extract_content(&mut copy, cleaned, &ctx).unwrap();
+    let copied = tree.copy_into(tree.root(), &mut copy, &call)?;
+    let (cleaned, _) = prepare_tree(&mut copy, copied, &ctx, None, false)?;
+    let (postbody, text) = extract_content(&mut copy, cleaned, &ctx)?;
+    let has_body_text = copy.itertext(postbody).next().is_some();
+    Ok((text, has_body_text))
+}
+
+/// The extraction stage alone on `tree`; the text is not empty.
+fn assert_extracts(tree: &Tree, name: &str) {
+    let (text, has_body_text) =
+        extraction_stage(tree).unwrap_or_else(|error| panic!("{name}: {error:?}"));
     assert!(!text.is_empty(), "{name}: empty text");
-    assert!(
-        copy.itertext(postbody).next().is_some(),
-        "{name}: empty body"
+    assert!(has_body_text, "{name}: empty body");
+}
+
+fn recursion_depth() -> ExtractError {
+    ExtractError::Rejected(Rejection::TreeTooLarge(TreeLimit::RecursionDepth))
+}
+
+/// The whole pipeline on `tree` in `format`: the text of the output.
+fn pipeline(tree: &Tree, format: Format) -> Result<Option<String>, ExtractError> {
+    pipeline_with(tree, &recall_options(format))
+}
+
+fn pipeline_with(tree: &Tree, options: &Extractor) -> Result<Option<String>, ExtractError> {
+    let call = Call::default();
+    let ctx = Ctx {
+        options: Cow::Borrowed(options),
+        call: &call,
+    };
+    internal_extraction(
+        Source::Tree(tree, tree.root()),
+        None,
+        &ctx,
+        &ParseLimits::default(),
+    )
+    .map(|document| document.text)
+}
+
+/// The extraction stage rejects `tree` with the recursion limit, and so does the whole pipeline.
+fn assert_rejected(tree: &Tree, name: &str) {
+    assert_eq!(
+        extraction_stage(tree).err(),
+        Some(recursion_depth()),
+        "{name}: extraction"
+    );
+    assert_eq!(
+        pipeline(tree, Format::Txt).err(),
+        Some(recursion_depth()),
+        "{name}: pipeline"
     );
 }
 
@@ -381,6 +425,178 @@ fn lb_inline_chain_fits_512k_stack() {
     on_small_stack(|| {
         assert_extracts(&lb_tree(MAX_DEPTH + 1), "lb chain, extraction");
         assert_output_fits(&lb_tree(MAX_DEPTH - 1), "lb chain, output");
+    });
+}
+
+/// `p` over `levels` of `b` and `i`: `define_newelem` recurses once per level below the first.
+fn inline_tree(levels: usize) -> Tree {
+    let (mut tree, body) = page_tree();
+    let paragraph = nest_tags(&mut tree, body, vec!["p"]);
+    nest_tags(&mut tree, paragraph, alternate("b", "i", levels));
+    tree
+}
+
+/// `body > article > h2` over `levels` of `b` and `i`: `handle_titles` copies the heading whole, so the chain is
+/// walked by the output stage alone, `levels + 1` output steps deep.
+fn heading_tree(levels: usize) -> Tree {
+    let (mut tree, body) = page_tree();
+    let article = nest_tags(&mut tree, body, vec!["article"]);
+    let heading = nest_tags(&mut tree, article, vec!["h2"]);
+    nest_tags(&mut tree, heading, alternate("b", "i", levels));
+    // a heading that closes the body is dropped (`NOT_AT_THE_END`)
+    let paragraph = element(&mut tree, "p", Some("Closing paragraph of prose."), None);
+    tree.append(article, paragraph);
+    tree
+}
+
+// Extraction stage: a tree of MAX_DEPTH steps extracts, one more is rejected, and a tree of 3,000 is rejected
+// without overflowing. The steps of each shape are counted by the formulas above.
+
+#[test]
+fn inline_chain_depth_guard_at_extraction() {
+    on_small_stack(|| {
+        assert_extracts(&inline_tree(MAX_DEPTH + 1), "inline chain at the limit");
+        assert_rejected(&inline_tree(MAX_DEPTH + 2), "inline chain past the limit");
+        assert_rejected(&inline_tree(3_000), "inline chain, 3,000");
+    });
+}
+
+#[test]
+fn lb_chain_depth_guard_at_extraction() {
+    on_small_stack(|| {
+        assert_extracts(&lb_tree(MAX_DEPTH + 1), "lb chain at the limit");
+        assert_rejected(&lb_tree(MAX_DEPTH + 2), "lb chain past the limit");
+        assert_rejected(&lb_tree(3_000), "lb chain, 3,000");
+    });
+}
+
+#[test]
+fn list_chain_depth_guard_at_extraction() {
+    on_small_stack(|| {
+        assert_extracts(
+            &list_tree(false, MAX_DEPTH + 1, 0),
+            "list chain at the limit",
+        );
+        assert_rejected(
+            &list_tree(false, MAX_DEPTH + 2, 0),
+            "list chain past the limit",
+        );
+        assert_rejected(&list_tree(false, 3_000, 0), "list chain, 3,000");
+    });
+}
+
+#[test]
+fn cell_list_inline_depth_guard_at_extraction() {
+    on_small_stack(|| {
+        // extraction count L + n - 2: the lists and the chain below them share one count
+        assert_extracts(
+            &list_tree(true, 64, 194),
+            "cell, lists and chain at the limit",
+        );
+        assert_rejected(
+            &list_tree(true, 64, 195),
+            "cell, lists and chain past the limit",
+        );
+        assert_rejected(&list_tree(true, 1, 3_000), "cell, inline chain, 3,000");
+    });
+}
+
+// Output stage through a heading, which extraction copies whole: `MAX_DEPTH` output steps below the body is
+// the last that renders, in every format that walks the tree; the walks reject the next level in the text
+// formats. Each output walk starts its own count, so one level past the limit rejects in `process_element`.
+
+#[test]
+fn output_walks_depth_guard_through_heading_copy() {
+    on_small_stack(|| {
+        let tree = heading_tree(MAX_DEPTH - 1);
+        let document = bare(
+            Source::Tree(&tree, tree.root()),
+            &recall_options(Format::Python),
+        )
+        .unwrap();
+        assert_eq!(depth_below(&document.tree, document.body), MAX_DEPTH);
+        for format in TREE_FORMATS {
+            let text = pipeline(&heading_tree(MAX_DEPTH - 1), settings_format(format))
+                .unwrap_or_else(|error| panic!("{format:?}: {error:?}"));
+            assert!(text.is_some_and(|text| !text.is_empty()), "{format:?}");
+        }
+        for format in [crate::api::Format::Txt, crate::api::Format::Markdown] {
+            for levels in [MAX_DEPTH, 3_000] {
+                assert_eq!(
+                    pipeline(&heading_tree(levels), settings_format(format)).err(),
+                    Some(recursion_depth()),
+                    "{format:?}, {levels} levels"
+                );
+            }
+        }
+    });
+}
+
+/// `body` over a short paragraph and `levels` of `ul > li`: the balanced first pass keeps the paragraph only,
+/// and the recall retry of `bare_extraction_pass` takes the list.
+fn led_list_tree(levels: usize) -> Tree {
+    let (mut tree, body) = page_tree();
+    let lead = element(
+        &mut tree,
+        "p",
+        Some("A leading paragraph of prose that the balanced pass keeps."),
+        None,
+    );
+    tree.append(body, lead);
+    nest_tags(&mut tree, body, alternate("ul", "li", levels * 2));
+    tree
+}
+
+// Inside the recall retry a walk past MAX_DEPTH steps is caught and the retry dropped, as upstream's
+// `except Exception` does for its `RecursionError`: the first pass stays. HTML output has no output walk.
+#[test]
+fn recall_retry_is_dropped_past_max_depth() {
+    on_small_stack(|| {
+        let mut options = options(Format::Html, false);
+        options.formatting = true;
+        options.links = true;
+        options.images = true;
+        options.min_output_size = 0;
+        options.min_extracted_size = 0;
+        let kept_first_pass = |levels: usize| {
+            let text = pipeline_with(&led_list_tree(levels), &options)
+                .unwrap()
+                .unwrap();
+            assert!(text.contains("A leading paragraph"), "{levels}: {text}");
+            !text.contains("Level 1 keeps")
+        };
+        assert!(!kept_first_pass(MAX_DEPTH + 1), "retry wins at the limit");
+        assert!(kept_first_pass(MAX_DEPTH + 2), "retry dropped past it");
+        assert!(kept_first_pass(3_000), "retry dropped, 3,000");
+    });
+}
+
+#[test]
+fn deep_div_chain_under_two_list_levels_extracts() {
+    on_small_stack(|| {
+        let (mut tree, body) = page_tree();
+        let mut parent = body;
+        for _ in 0..3_000 {
+            let div = tree.new_element("div");
+            tree.append(parent, div);
+            parent = div;
+        }
+        nest_tags(&mut tree, parent, alternate("ul", "li", 4));
+        assert_extracts(&tree, "3,000 divs over two list levels");
+        assert!(pipeline(&tree, Format::Markdown).unwrap().is_some());
+    });
+}
+
+#[test]
+fn deep_td_and_blockquote_chains_extract() {
+    on_small_stack(|| {
+        let (mut cells, body) = page_tree();
+        let cell = nest_tags(&mut cells, body, vec!["table", "tr", "td"]);
+        nest_tags(&mut cells, cell, vec!["td"; 3_000]);
+        assert_extracts(&cells, "3,000 td levels");
+        let (mut quotes, body) = page_tree();
+        nest_tags(&mut quotes, body, vec!["blockquote"; 3_000]);
+        assert_extracts(&quotes, "3,000 blockquote levels");
     });
 }
 

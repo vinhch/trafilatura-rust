@@ -23,6 +23,7 @@ pub use dump::{dump, dump_from};
 // The depth test of the output walks builds trees past it.
 #[cfg(test)]
 pub use parse::MAX_DEPTH;
+pub(crate) use parse::descend;
 
 /// The value of a valueless attribute whose name `htmlBooleanAttrs` does not list. It is one allocation,
 /// told apart from `""` by identity: the HTML method writes such an attribute as its bare name.

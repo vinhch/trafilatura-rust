@@ -1,7 +1,7 @@
 //! The text and Markdown walk of upstream `xml.py`: `xml_to_text` and the element handlers behind it.
 
 use crate::cancel::Call;
-use crate::dom::{NodeId, Tree};
+use crate::dom::{NodeId, Tree, descend};
 use crate::error::ExtractError;
 use crate::html_processing::tick;
 use crate::pyhtml::unescape;
@@ -89,11 +89,12 @@ struct State {
     visited: usize,
 }
 
-/// What stays the same down the walk.
+/// What the walk inherits: what stays the same down it, and the step count of the element it is on.
 #[derive(Clone, Copy)]
 struct Walk<'c, 'a> {
     include_formatting: bool,
     call: &'c Call<'a>,
+    depth: usize,
 }
 
 /// The Markdown marker of a list item: `N. ` or `- `, indented by its nesting. Numbering is
@@ -320,6 +321,7 @@ fn open_element(
             in_cell,
             walk.call,
             visited,
+            walk.depth,
         )?;
         out.push(&escape_cell(&text, in_cell));
     } else if walk.include_formatting
@@ -439,7 +441,7 @@ fn close_element(
 
 /// Converts `element` and its children to the flattened text of the output, appended to `state`.
 ///
-/// Recursive: the depth is the tree's, bounded by `MAX_DEPTH` and proven by
+/// Recursive: the steps are bounded by `MAX_DEPTH` (`walk.depth` counts them, D-32) and proven by
 /// `output_deep_nesting_fits_512k_stack`. Ticks `state.visited` per element.
 // upstream: xml.py::process_element
 fn process_element(
@@ -469,7 +471,20 @@ fn process_element(
                 own: items_before,
                 parent: counts.own,
             };
-            process_element(tree, child, state, walk, in_cell, in_item, child_counts)?;
+            let child_walk = Walk {
+                // deviation: D-32
+                depth: descend(walk.depth)?,
+                ..walk
+            };
+            process_element(
+                tree,
+                child,
+                state,
+                child_walk,
+                in_cell,
+                in_item,
+                child_counts,
+            )?;
             if tree.tag(child) == "item" {
                 items_before = items_before.saturating_add(1);
             }
@@ -509,6 +524,7 @@ pub fn xml_to_text(
     let walk = Walk {
         include_formatting,
         call,
+        depth: 0,
     };
     let mut state = State {
         out: Output::new(),
@@ -518,9 +534,9 @@ pub fn xml_to_text(
         // the math rewrite, the escaping, the emphasis collapse and the `lb` removal mutate the
         // tree: protect the caller's
         let copy = tree.copy(root, call)?;
-        escape_and_convert_math_tree(tree, copy, call, &mut state.visited)?;
-        collapse_emphasis(tree, copy, 0, call, &mut state.visited)?;
-        merge_adjacent_hi(tree, copy, call, &mut state.visited)?;
+        escape_and_convert_math_tree(tree, copy, call, &mut state.visited, 0)?;
+        collapse_emphasis(tree, copy, 0, call, &mut state.visited, 0)?;
+        merge_adjacent_hi(tree, copy, call, &mut state.visited, 0)?;
         strip_block_whitespace(tree, copy, call, &mut state.visited)?;
         copy
     } else {

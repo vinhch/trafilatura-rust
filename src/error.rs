@@ -107,6 +107,9 @@ pub enum TreeLimit {
     },
     /// Table construction minted more cells than its budget in one tree (D-9).
     TableCells,
+    /// A caller-supplied tree needs more than `MAX_DEPTH` (256) recursive steps in one walk (D-32).
+    /// Always on, and not configurable: a parsed page never reaches it.
+    RecursionDepth,
 }
 
 impl fmt::Display for TreeLimit {
@@ -116,6 +119,7 @@ impl fmt::Display for TreeLimit {
             Self::TagAttributes => f.write_str("attributes per tag"),
             Self::MaxTreeSize { children } => write!(f, "max_tree_size ({children} children)"),
             Self::TableCells => f.write_str("table cells"),
+            Self::RecursionDepth => f.write_str("recursion deeper than MAX_DEPTH (256) steps"),
         }
     }
 }

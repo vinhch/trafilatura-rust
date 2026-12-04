@@ -16,6 +16,10 @@ fn tree_limit_display() {
         display(TreeLimit::TableCells),
         "tree is too large: table cells"
     );
+    assert_eq!(
+        display(TreeLimit::RecursionDepth),
+        "tree is too large: recursion deeper than MAX_DEPTH (256) steps"
+    );
 }
 
 #[test]

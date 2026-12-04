@@ -139,7 +139,8 @@ upstream has no equivalent.
   (`ATTRIBUTES_PER_NODE` per allowed node) are budgeted from `max_nodes` and lifted with it (D-5); the parse stops at the crossing.
   Table construction is bounded by the cells
   it mints: it fails with `Rejection::TreeTooLarge(TreeLimit::TableCells)` once it has minted `MAX_OUTPUT_NODES` of them in
-  one tree (D-9). Recursion only where `MAX_DEPTH` bounds its depth, and each recursive walk has a stack
+  one tree (D-9). Recursion only where `MAX_DEPTH` bounds its depth: every recursive walk carries its step count and fails with
+  `TreeLimit::RecursionDepth` before it passes `MAX_DEPTH` (D-32), and each has a stack
   test in the list in `scripts/test.sh`. The stack bound those tests prove is stated in the
   [README](../README.md#scope-and-limitations).
 - No hidden clock. Upstream sets `max_date` from `datetime.now()` (`settings.py`). Here a call sets it

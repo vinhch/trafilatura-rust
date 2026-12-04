@@ -442,9 +442,9 @@ pub enum Source<'a> {
     Input(HtmlInput<'a>),
     /// An element of a caller's tree. Its subtree is copied into the call's own arena, so the
     /// caller's tree stays as it is; the copy never records dropped script text, so a tree parsed
-    /// with `ParseLimits::drop_script_text` on is extracted as is, without the rerun. The subtree
-    /// must be at most `MAX_DEPTH` deep, as the parser guarantees, or the caller must provide the
-    /// stack the recursive output walks need.
+    /// with `ParseLimits::drop_script_text` on is extracted as is, without the rerun. A walk that
+    /// would recurse past `MAX_DEPTH` steps fails with `Rejection::TreeTooLarge(TreeLimit::RecursionDepth)`
+    /// (D-32), so a 512 KiB stack is enough; a parsed page never reaches it.
     #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
     Tree(&'a Tree, NodeId),
 }
