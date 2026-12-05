@@ -99,3 +99,11 @@ fn caught_maps_errors() {
         Err(ExtractError::DeadlineExceeded)
     );
 }
+
+#[test]
+fn output_limit_display() {
+    assert_eq!(
+        Rejection::OutputTooLarge.to_string(),
+        "output is too large: max_output_bytes"
+    );
+}

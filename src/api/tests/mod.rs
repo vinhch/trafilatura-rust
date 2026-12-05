@@ -8,7 +8,9 @@ use crate::baseline;
 use crate::cancel::CancelToken;
 use crate::dom::ParseLimits;
 use crate::error::{InputLimit, MissingFields, Rejection, TreeLimit};
-use crate::settings::{self, DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES, today_utc};
+use crate::settings::{
+    self, DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES, DEFAULT_MAX_OUTPUT_BYTES, today_utc,
+};
 use crate::utils::HtmlInput;
 
 const PAGE: &str = concat!(
@@ -286,6 +288,47 @@ fn max_input_bytes_option_reaches_load() {
         Options::new()
             .build()
             .extract(&Input::text(&page), &Call::default())
+    );
+}
+
+// oracle: none; D-34 limits the bytes of an output walk, which upstream does not
+#[test]
+fn max_output_bytes_option_reaches_every_text_walk() {
+    let limited = |format| {
+        Options::new()
+            .format(format)
+            .max_output_bytes(Some(10))
+            .build()
+    };
+    for format in [Format::Txt, Format::Markdown, Format::Json, Format::Csv] {
+        assert_eq!(
+            limited(format).extract(&Input::text(PAGE), &Call::default()),
+            rejected(Rejection::OutputTooLarge),
+            "{format:?}"
+        );
+    }
+    assert_eq!(
+        Options::new()
+            .max_output_bytes(Some(10))
+            .build()
+            .bare_extraction(&Input::text(PAGE), &Call::default())
+            .unwrap_err(),
+        ExtractError::Rejected(Rejection::OutputTooLarge)
+    );
+    // the XML and HTML outputs build no text walk
+    for format in [Format::Xml, Format::Html] {
+        assert!(
+            limited(format)
+                .extract(&Input::text(PAGE), &Call::default())
+                .is_ok(),
+            "{format:?}"
+        );
+    }
+    let unlimited = Options::new().max_output_bytes(None).build();
+    assert_eq!(text_of(&unlimited), text_of(&Options::new().build()));
+    assert_eq!(
+        Options::new().build().text.max_output_bytes,
+        Some(DEFAULT_MAX_OUTPUT_BYTES)
     );
 }
 

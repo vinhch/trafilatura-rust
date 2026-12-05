@@ -558,7 +558,7 @@ fn strip_double_tags_cancels() {
 /// `xml_to_text` over the whole tree, in the given mode.
 fn text_of(tree: &mut Tree, include_formatting: bool) -> String {
     let root = tree.root();
-    xml_to_text(tree, Some(root), include_formatting, &Call::default()).unwrap()
+    xml_to_text(tree, Some(root), include_formatting, None, &Call::default()).unwrap()
 }
 
 #[test]
@@ -663,23 +663,53 @@ fn xml_to_text_raises_on_long_reference() {
         let root = tree.root();
         tree.node_mut(root).text = Some(format!("&#{};", "1".repeat(5000)));
         assert_eq!(
-            xml_to_text(&mut tree, Some(root), include_formatting, &Call::default()),
+            xml_to_text(
+                &mut tree,
+                Some(root),
+                include_formatting,
+                None,
+                &Call::default()
+            ),
             Err(ExtractError::Rejected(Rejection::InvalidValue)),
             "formatting {include_formatting}"
         );
     }
 }
 
+// oracle: none; D-34 limits the bytes the walk builds, which upstream does not
+#[test]
+fn xml_to_text_output_limit_counts_the_walk_before_the_trim() {
+    // the walk builds "text\nb\n" (7 bytes) and the trim after it gives "text\nb"
+    let run = |include_formatting, limit| {
+        let mut tree = xml("<doc>text<p>b</p></doc>");
+        let root = tree.root();
+        xml_to_text(
+            &mut tree,
+            Some(root),
+            include_formatting,
+            limit,
+            &Call::default(),
+        )
+    };
+    let too_large = Err(ExtractError::Rejected(Rejection::OutputTooLarge));
+    assert_eq!(run(false, Some(7)), Ok("text\nb".to_string()));
+    assert_eq!(run(false, Some(6)), too_large);
+    assert_eq!(run(false, Some(0)), too_large);
+    assert_eq!(run(false, None), Ok("text\nb".to_string()));
+    // Markdown ends the paragraph with "\n\u{2424}\n": "text\nb\n\u{2424}\n" is 12 bytes
+    assert_eq!(run(true, Some(11)), Ok("text\nb\n".to_string()));
+    assert_eq!(run(true, Some(10)), too_large);
+}
 #[test]
 fn xml_to_text_markdown_leaves_input_untouched() {
     let source = "<body><p>formula \\(x\\) <hi rend=#b><hi rend=#i>y</hi></hi><code>a<lb/>b</code> *z*</p></body>";
     let mut tree = xml(source);
     let root = tree.root();
     let before = dump(&tree);
-    let text = xml_to_text(&mut tree, Some(root), true, &Call::default()).unwrap();
+    let text = xml_to_text(&mut tree, Some(root), true, None, &Call::default()).unwrap();
     assert!(text.contains("$x$") && text.contains("***y***") && text.contains("\\*z\\*"));
     assert_eq!(dump(&tree), before);
-    xml_to_text(&mut tree, Some(root), false, &Call::default()).unwrap();
+    xml_to_text(&mut tree, Some(root), false, None, &Call::default()).unwrap();
     assert_eq!(dump(&tree), before);
 }
 
@@ -802,8 +832,14 @@ fn output_deep_nesting_fits_512k_stack() {
                     let mut tree = chain(text_levels + 1, level);
                     let root = tree.root();
                     assert_eq!(
-                        xml_to_text(&mut tree, Some(root), include_formatting, &Call::default())
-                            .err(),
+                        xml_to_text(
+                            &mut tree,
+                            Some(root),
+                            include_formatting,
+                            None,
+                            &Call::default()
+                        )
+                        .err(),
                         Some(ExtractError::Rejected(Rejection::TreeTooLarge(
                             TreeLimit::RecursionDepth
                         ))),

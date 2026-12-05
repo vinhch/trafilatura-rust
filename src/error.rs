@@ -42,6 +42,9 @@ pub enum Rejection {
     WrongLanguage,
     /// The input exceeds a size limit; the payload names which one.
     InputTooLarge(InputLimit),
+    /// An output walk built more bytes than `Options::max_output_bytes` (D-34): a deeply nested list
+    /// indents each item by its depth, so a small page can have a text of many times its size.
+    OutputTooLarge,
     /// A value upstream raises on: either a `ValueError` or `TypeError` upstream catches (a tag name
     /// lxml refuses to create; it returns no result) or a raise that escapes `extract` (a span or
     /// character reference of more than 4300 digits, a URL `urljoin` rejects, a `hi` rend with no
@@ -153,6 +156,7 @@ impl fmt::Display for Rejection {
         match self {
             Self::TreeTooLarge(limit) => write!(f, "tree is too large: {limit}"),
             Self::InputTooLarge(limit) => write!(f, "input is too large: {limit}"),
+            Self::OutputTooLarge => f.write_str("output is too large: max_output_bytes"),
             Self::EmptyTree => f.write_str("empty tree"),
             Self::WrongHtmlLang => {
                 f.write_str("html lang attribute does not match the target language")

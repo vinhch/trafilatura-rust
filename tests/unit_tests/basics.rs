@@ -540,7 +540,7 @@ fn test_xmltocsv() {
     doc.set_body(&tree, xml).unwrap();
     doc.set_comments_body(&tree, xml).unwrap();
     assert_eq!(
-        xml_to_csv(&mut doc, false, &call).unwrap(),
+        xml_to_csv(&mut doc, false, None, &call).unwrap(),
         "null\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
     );
 
@@ -556,7 +556,7 @@ fn test_xmltocsv() {
     let (tree, p) = element("<p>Test comment</p>");
     doc.set_comments_body(&tree, p).unwrap();
     assert_eq!(
-        xml_to_csv(&mut doc, false, &call).unwrap(),
+        xml_to_csv(&mut doc, false, None, &call).unwrap(),
         "https://example.org\t1\tnull\texample.org\tTest title\thttps://example.org/image.jpg\tnull\tTest text\tTest comment\tCC BY-SA\tarticle\r\n"
     );
 

@@ -1,3 +1,4 @@
+| `max_output_bytes` | `Some(DEFAULT_MAX_OUTPUT_BYTES)` | Bytes one output walk (`xml_to_text`: the text and the comments each, for the text, Markdown, JSON, CSV and Python outputs) may build, counted before the trim; past it `Rejection::OutputTooLarge` (D-34). `None` lifts the limit. |
 # Architecture
 
 How the crate is laid out and the contracts it keeps: the module map, the runtime contract, the
@@ -138,7 +139,9 @@ upstream has no equivalent.
   `load_html` before decompression) is on by default at `DEFAULT_MAX_INPUT_BYTES`, 64 MiB (D-11), and a
   caller may lift it with `None`; `max_nodes` (`ParseLimits::max_nodes`: elements created
   while parsing) is on by default at `DEFAULT_MAX_NODES` (D-5), and a
-  caller may lift it with `None`. Attributes per tag are capped at
+  caller may lift it with `None`; `max_output_bytes` (the bytes one output walk builds) is on by default at
+  `DEFAULT_MAX_OUTPUT_BYTES`, 64 MiB (D-34), and a caller may lift it with `None`. The JSON parse is capped at
+  `MAX_JSON_VALUES` values per call, always on (D-33). Attributes per tag are capped at
   `MAX_TAG_ATTRIBUTES` (`dom/parse.rs`), always on, while the attributes a whole parse keeps
   (`ATTRIBUTES_PER_NODE` per allowed node) are budgeted from `max_nodes` and lifted with it (D-5); the parse stops at the crossing.
   Table construction is bounded by the cells

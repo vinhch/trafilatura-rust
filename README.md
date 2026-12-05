@@ -1,3 +1,5 @@
+| `OutputTooLarge` | An output walk would build more than `max_output_bytes` bytes (D-34): the text, Markdown, JSON, CSV and Python outputs, whose list items are indented by their nesting depth; the XML, XML-TEI and HTML outputs build no such walk |
+| `max_output_bytes(Option<usize>)` | The bytes one output walk may build, the text and the comments each, above which a page is rejected (64 MiB by default); `None` lifts it |
 # trafilatura-rust ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/vinhch/trafilatura-rust/ci.yml?branch=main) [![Crates.io Version](https://img.shields.io/crates/v/trafilatura-rust)](https://crates.io/crates/trafilatura-rust)
 
 A Rust port of [trafilatura](https://github.com/adbar/trafilatura), the Python library that extracts the main text, comments and metadata of web pages. The goal is the same output as upstream Python at the pinned release, with a synchronous, cancellable, bounded and panic-free API that is safe to call from other languages.
@@ -90,7 +92,7 @@ The tables name each item and what it is for; [docs.rs](https://docs.rs/trafilat
 
 ### Options
 
-`Options::new()` starts from upstream's defaults plus the crate's own limits (`max_nodes`, `max_input_bytes`: D-5, D-11); each setter takes and returns the options.
+`Options::new()` starts from upstream's defaults plus the crate's own limits (`max_nodes`, `max_input_bytes`, `max_output_bytes`: D-5, D-11, D-34); each setter takes and returns the options.
 
 | Setter | Sets |
 | --- | --- |
@@ -293,7 +295,7 @@ let call = Call::default().max_date("2026-12-31");
 ## Scope and limitations
 
 - Fast mode only. The port covers upstream's `fast=True` path; the readability and jusText fallbacks that upstream runs by default are not ported yet ([D-1](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md)). When extraction finds nothing usable it returns a `Rejection` that says why, and a caller that wants a fallback runs its own extractor on that error.
-- Bounded input. Besides upstream's limits, `max_nodes`, `max_input_bytes`, a nesting depth of 256 and 1,000 attributes per tag bound each call; the [deviations](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md) list every difference from upstream.
+- Bounded input. Besides upstream's limits, `max_nodes`, `max_input_bytes`, `max_output_bytes`, a nesting depth of 256 and 1,000 attributes per tag bound each call; the [deviations](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md) list every difference from upstream.
 - No I/O. The crate fetches nothing and writes nothing; it takes a page you already have.
 - Threads. Only `extract_batch` starts threads, and none outlives the call.
 - Stack. `extract`, `bare_extraction` and `html2txt` run within a 512 KiB stack, debug build included, so a default thread stack is enough; a tree you pass that would recurse deeper than 256 steps is rejected instead (D-32). A release that needs more is a breaking change. The workers of `extract_batch` size their own stack. `__internals` is outside this contract.

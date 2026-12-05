@@ -13,7 +13,10 @@ use crate::context::Ctx;
 use crate::dom::ParseLimits;
 use crate::error::ExtractError;
 use crate::extraction::{self, Source};
-use crate::settings::{self, Config, DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES, Document, Focus};
+use crate::settings::{
+    self, Config, DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES, DEFAULT_MAX_OUTPUT_BYTES, Document,
+    Focus,
+};
 use crate::utils::HtmlInput;
 
 mod batch;
@@ -76,6 +79,7 @@ pub struct Options {
     config: Config,
     max_nodes: Option<usize>,
     max_input_bytes: Option<usize>,
+    max_output_bytes: Option<usize>,
     with_metadata: bool,
     only_with_metadata: bool,
     author_blacklist: HashSet<String>,
@@ -94,7 +98,8 @@ impl Options {
     /// [`Format::Python`] for [`Extractor::bare_extraction`]), [`Focus::Balanced`], comments and
     /// tables on, formatting unset (on for Markdown), links and images off, no target language,
     /// `Config::default()`, `max_nodes` at `DEFAULT_MAX_NODES` (500,000) and
-    /// `max_input_bytes` at `DEFAULT_MAX_INPUT_BYTES` (64 MiB). Metadata is not extracted, both
+    /// `max_input_bytes` at `DEFAULT_MAX_INPUT_BYTES` (64 MiB) and `max_output_bytes` at
+    /// `DEFAULT_MAX_OUTPUT_BYTES` (64 MiB). Metadata is not extracted, both
     /// blacklists are empty, and the text of unread `style` and `script` elements is dropped at the
     /// parse.
     pub fn new() -> Self {
@@ -110,6 +115,7 @@ impl Options {
             config: Config::default(),
             max_nodes: Some(DEFAULT_MAX_NODES),
             max_input_bytes: Some(DEFAULT_MAX_INPUT_BYTES),
+            max_output_bytes: Some(DEFAULT_MAX_OUTPUT_BYTES),
             with_metadata: false,
             only_with_metadata: false,
             author_blacklist: HashSet::new(),
@@ -188,6 +194,15 @@ impl Options {
         self
     }
 
+    /// Sets the number of bytes one output walk may build, the text and the comments each, before the
+    /// page is rejected with `Rejection::OutputTooLarge`; `None` lifts the limit. It applies to the
+    /// formats that walk the body as text (plain text, Markdown, JSON, CSV and the Python document),
+    /// and counts the walk's text before it is trimmed and unescaped.
+    pub fn max_output_bytes(mut self, max_output_bytes: Option<usize>) -> Self {
+        self.max_output_bytes = max_output_bytes;
+        self
+    }
+
     /// Sets whether metadata is extracted: title, author, URL, hostname, date, sitename and the other
     /// fields go into the [`Document`] of [`Extractor::bare_extraction`], and into the header of the
     /// text, Markdown and HTML outputs, and into the XML, XML-TEI, JSON and CSV outputs of
@@ -256,6 +271,7 @@ impl Options {
             settings.links = self.links;
             settings.images = self.images;
             settings.tables = self.tables;
+            settings.max_output_bytes = self.max_output_bytes;
             settings.lang = self.target_language.clone();
             settings
         };

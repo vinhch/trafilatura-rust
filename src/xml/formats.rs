@@ -16,18 +16,27 @@ const NULL: &str = "null";
 const DELIM: &str = "\t";
 
 /// The CSV line of `doc`: one row of eleven fields, each empty one written as `null`. The body and
-/// the comments are converted with `include_formatting`.
+/// the comments are converted with `include_formatting`; a walk past `max_output_bytes` fails with
+/// `Rejection::OutputTooLarge` (D-34).
 // upstream: xml.py::xmltocsv
 pub fn xml_to_csv(
     doc: &mut Document,
     include_formatting: bool,
+    max_output_bytes: Option<usize>,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
-    let text = xml_to_text(&mut doc.tree, Some(doc.body), include_formatting, call)?;
+    let text = xml_to_text(
+        &mut doc.tree,
+        Some(doc.body),
+        include_formatting,
+        max_output_bytes,
+        call,
+    )?;
     let comments = xml_to_text(
         &mut doc.tree,
         Some(doc.comments_body),
         include_formatting,
+        max_output_bytes,
         call,
     )?;
     let fields = [
@@ -62,16 +71,24 @@ fn csv_field(value: &str) -> String {
 
 /// The JSON object of `doc`, as `json.dumps(..., ensure_ascii=False)` writes it. With metadata the
 /// keys follow upstream's `Document` slot order and `categories` and `tags` are joined with `;`.
-/// `text` and `comments` are the plain text of the body and of the comments, whatever the
+/// `text` and `comments` are the plain text of the body and of the comments (each walk limited by
+/// `max_output_bytes`, D-34), whatever the
 /// `text` field holds.
 // upstream: xml.py::build_json_output
 pub fn build_json_output(
     doc: &mut Document,
     with_metadata: bool,
+    max_output_bytes: Option<usize>,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
-    let text = xml_to_text(&mut doc.tree, Some(doc.body), false, call)?;
-    let comments = xml_to_text(&mut doc.tree, Some(doc.comments_body), false, call)?;
+    let text = xml_to_text(&mut doc.tree, Some(doc.body), false, max_output_bytes, call)?;
+    let comments = xml_to_text(
+        &mut doc.tree,
+        Some(doc.comments_body),
+        false,
+        max_output_bytes,
+        call,
+    )?;
     let categories = doc.categories.as_deref().unwrap_or_default().join(";");
     let tags = doc.tags.as_deref().unwrap_or_default().join(";");
     let members: Vec<(&str, Option<&str>)> = if with_metadata {

@@ -7,7 +7,7 @@ use super::cases::{JSON_CASES, NORMALIZE_AUTHORS_CASES, NORMALIZE_JSON_CASES, PA
 use super::*;
 use crate::cancel::{CancelToken, CheckTrip};
 use crate::error::InputLimit;
-use crate::pyjson::dumps_str;
+use crate::pyjson::{MAX_JSON_VALUES, dense, dumps_str};
 
 fn fields(document: &Document) -> [Option<&str>; 4] {
     [
@@ -300,4 +300,24 @@ fn list_loops_stop_on_cancel() {
     );
     assert_eq!(joined_names(&json, get("names"), &call), Err(stop.clone()));
     assert_eq!(author_name(&json, get("author"), &call), Err(stop));
+}
+
+// oracle: none; D-33 caps the values of one parse, which Python does not
+#[test]
+fn json_metadata_author_over_cap_follows_raised_arm() {
+    // the author string is parsed as JSON of its own, like a deep document or a long integer there:
+    // the object, its name string and `dense(values - 2)`, `values` in all
+    let author = |values: usize| {
+        article_text(&format!(
+            r#"{{"name": "Jane Doe", "x": {}}}"#,
+            dense(values - 2)
+        ))
+    };
+    let (document, result) = run(&author(MAX_JSON_VALUES + 1), &Call::default());
+    assert_eq!(result, Err(JsonFailure::Raised));
+    assert_eq!(document.author, None);
+
+    let (document, result) = run(&author(MAX_JSON_VALUES), &Call::default());
+    assert_eq!(result, Ok(()));
+    assert_eq!(document.author.as_deref(), Some("Jane Doe"));
 }

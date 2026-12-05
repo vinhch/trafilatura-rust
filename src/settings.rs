@@ -34,6 +34,10 @@ pub const DEFAULT_MAX_NODES: usize = 500_000;
 /// constant (deviation D-11).
 pub const DEFAULT_MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
 
+/// Bytes one output walk (`xml_to_text`: the text, or the comments) may build before it fails with
+/// `Rejection::OutputTooLarge`. Added by this crate, not an upstream constant (deviation D-34).
+pub const DEFAULT_MAX_OUTPUT_BYTES: usize = 64 * 1024 * 1024;
+
 /// The extraction keys of `settings.cfg`; its `Default` is the cfg file. Reading a cfg file is
 /// upstream API (`use_config`) that this crate does not offer, so a caller overrides fields instead.
 // upstream: settings.cfg
@@ -160,6 +164,8 @@ pub struct Extractor {
     pub max_file_size: usize,
     /// See `Config::max_tree_size`.
     pub max_tree_size: Option<usize>,
+    /// Bytes one output walk may build, or `None` for no limit (D-34).
+    pub max_output_bytes: Option<usize>,
     /// URL of the page.
     pub url: Option<String>,
     /// Whether metadata is extracted; resolved as upstream does.
@@ -215,6 +221,7 @@ impl Extractor {
             max_repetitions: config.max_repetitions,
             max_file_size: config.max_file_size,
             max_tree_size: config.max_tree_size,
+            max_output_bytes: Some(DEFAULT_MAX_OUTPUT_BYTES),
             url: None,
             with_metadata: with_metadata
                 || only_with_metadata

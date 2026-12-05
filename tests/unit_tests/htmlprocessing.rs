@@ -24,7 +24,7 @@ fn test_htmlprocessing() {
     // the dummy tree exists only because `xml_to_text` takes `&mut Tree` even for `None`
     let mut empty = xml_tree("<doc/>");
     assert_eq!(
-        xml_to_text(&mut empty, None, false, &Call::default()).unwrap(),
+        xml_to_text(&mut empty, None, false, None, &Call::default()).unwrap(),
         ""
     );
     let mut options = default_options();

@@ -7,6 +7,7 @@ use super::*;
 use crate::cancel::{CancelToken, assert_every_check_stops};
 use crate::dom::{ParseLimits, parse_document};
 use crate::error::Rejection;
+use crate::pyjson::{MAX_JSON_VALUES, dense};
 
 fn parse(html: &str) -> Tree {
     parse_document(html, &ParseLimits::default(), &Call::default()).unwrap()
@@ -272,6 +273,47 @@ fn long_integer_json_ld_stops_the_script_loop() {
     //   prints True None: ValueError escapes, the document keeps no title
     assert_eq!(result, Err(JsonFailure::Raised));
     assert_eq!(document.title, None);
+}
+
+// oracle: none; D-33 caps the values of one parse, which Python does not
+#[test]
+fn metadata_json_ld_over_cap_keeps_earlier_scripts() {
+    let article = |headline: &str, padding: &str| {
+        format!(
+            r#"{{"@context":"https://schema.org","@type":"Article","headline":"{headline}","x":{padding}}}"#
+        )
+    };
+    // the object, three strings and `dense(values - 4)`: `values` in all
+    let padded = |headline: &str, values: usize| article(headline, &dense(values - 4));
+    let (first, third) = (article("First", "[]"), article("Third", "[]"));
+    let over = padded("Over", MAX_JSON_VALUES + 1);
+    let texts = [first.as_str(), over.as_str(), third.as_str()];
+
+    // the loop ends at the script over the cap: the script before it stays, the one after is unread
+    let (document, result) = read_scripts(&texts);
+    assert_eq!(result, Err(JsonFailure::Raised));
+    assert_eq!(document.title.as_deref(), Some("First"));
+
+    // `extract_metadata` swallows the failure and keeps what the scripts set
+    let mut tree = scripts_page(&texts);
+    let root = tree.root();
+    let document = extract_metadata(
+        &mut tree,
+        root,
+        None,
+        None,
+        false,
+        &HashSet::new(),
+        &Call::default(),
+    )
+    .unwrap();
+    assert_eq!(document.title.as_deref(), Some("First"));
+
+    // exactly at the cap the script parses and its headline is read
+    let at_cap = padded("At cap", MAX_JSON_VALUES);
+    let (document, result) = read_scripts(&[&at_cap]);
+    assert_eq!(result, Ok(()));
+    assert_eq!(document.title.as_deref(), Some("At cap"));
 }
 
 #[test]

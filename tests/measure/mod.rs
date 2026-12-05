@@ -232,6 +232,7 @@ pub fn outcome<T>(result: &Result<T, ExtractError>) -> String {
             Rejection::Duplicate => "Rejected(Duplicate)".to_string(),
             Rejection::WrongLanguage => "Rejected(WrongLanguage)".to_string(),
             Rejection::InputTooLarge(_) => "Rejected(InputTooLarge)".to_string(),
+            Rejection::OutputTooLarge => "Rejected(OutputTooLarge)".to_string(),
             Rejection::InvalidValue => "Rejected(InvalidValue)".to_string(),
             _ => format!("{err:?}"),
         },
@@ -439,7 +440,11 @@ const PAGES: &[(&str, Build)] = &[
             Expect::Ok,
         )
     }),
-    ("deep_list", |name| deep_list_page(name, DEEP_LIST_ITEMS)),
+    // about 130 MB of output, past the default `max_output_bytes` (64 MiB, D-34)
+    ("deep_list", |name| Synthetic {
+        expect: Expect::Word("Rejected(OutputTooLarge)"),
+        ..deep_list_page(name, DEEP_LIST_ITEMS)
+    }),
     ("dense_json_20m", |name| {
         dense_json_named(name, 20 * MIB, false)
     }),
@@ -479,8 +484,11 @@ const PAGES: &[(&str, Build)] = &[
         byte_run_page(name, CAP_BYTES)
     }),
     ("bytepath_lt_run_cap", |name| byte_run_page(name, CAP_BYTES)),
-    ("non_utf8_detect_cap", |name| {
-        non_utf8_detect_page(name, CAP_BYTES)
+    // 64 MiB of two-byte characters decode to more than 64 MiB of text: past the default
+    // `max_output_bytes` (64 MiB, D-34)
+    ("non_utf8_detect_cap", |name| Synthetic {
+        expect: Expect::Word("Rejected(OutputTooLarge)"),
+        ..non_utf8_detect_page(name, CAP_BYTES)
     }),
     ("legacy_single_byte", legacy_single_byte_page),
 ];

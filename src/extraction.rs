@@ -108,8 +108,10 @@ pub fn determine_returnstring(
             drop_empty_body_elements(&mut doc.tree, doc.body, call)?;
             control_xml_output(doc, options, call)?
         }
-        Format::Csv => xml_to_csv(doc, options.formatting, call)?,
-        Format::Json => build_json_output(doc, options.with_metadata, call)?,
+        Format::Csv => xml_to_csv(doc, options.formatting, options.max_output_bytes, call)?,
+        Format::Json => {
+            build_json_output(doc, options.with_metadata, options.max_output_bytes, call)?
+        }
         Format::Html => {
             let items = options.with_metadata.then(|| meta_items(doc));
             let pairs: Option<Vec<(&str, &str)>> = items.as_ref().map(|items| {
@@ -127,13 +129,20 @@ pub fn determine_returnstring(
             } else {
                 String::new()
             };
-            let text = xml_to_text(&mut doc.tree, Some(doc.body), options.formatting, call)?;
+            let text = xml_to_text(
+                &mut doc.tree,
+                Some(doc.body),
+                options.formatting,
+                options.max_output_bytes,
+                call,
+            )?;
             // the comments body is never missing (`Document` always has one), so the join and the
             // strip always run
             let comments = xml_to_text(
                 &mut doc.tree,
                 Some(doc.comments_body),
                 options.formatting,
+                options.max_output_bytes,
                 call,
             )?;
             let mut joined = format!("{header}{text}\n{comments}");
@@ -621,12 +630,19 @@ fn bare_extraction_pass(
     // outside upstream's `try`: an error here escapes
     let keeps_comments_body = options.format != Format::Python || options.comments;
     if options.format == Format::Python {
-        let text = xml_to_text(&mut tree, Some(postbody), options.formatting, call)?;
+        let text = xml_to_text(
+            &mut tree,
+            Some(postbody),
+            options.formatting,
+            options.max_output_bytes,
+            call,
+        )?;
         if options.comments {
             document.comments = Some(xml_to_text(
                 &mut tree,
                 Some(comments_body),
                 options.formatting,
+                options.max_output_bytes,
                 call,
             )?);
         }

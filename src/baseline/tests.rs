@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use super::*;
 use crate::cancel::CancelToken;
-use crate::pyjson::loads;
+use crate::pyjson::{MAX_JSON_VALUES, dense, loads};
 
 /// A page whose only content is one JSON-LD script.
 fn page(payload: &str) -> String {
@@ -469,4 +469,68 @@ fn baseline_markup_without_body_keeps_raw_text() {
     .unwrap();
     assert_eq!(text, body);
     assert_eq!(len, 333);
+}
+
+const POST: &str = "Forum post kept only while its JSON parses, with enough substantive discussion text to count, comfortably past the length gate of the baseline.";
+
+/// A Discourse page with an empty body whose `data-preloaded` attribute holds `preloaded`.
+fn discourse_doc(preloaded: &str) -> String {
+    format!(
+        r#"<html><body><div id="data-preloaded" data-preloaded="{}"></div></body></html>"#,
+        escape(preloaded)
+    )
+}
+
+// oracle: none; D-33 caps the values of one parse, which Python does not
+#[test]
+fn baseline_json_over_cap_is_absent() {
+    let (first, next) = (first(), next());
+    // the object, its `articleBody` string and `dense(values - 2)`: `values` in all
+    let scripts = |values: usize| {
+        let head =
+            |payload: &str| format!(r#"<script type="application/ld+json">{payload}</script>"#);
+        let padded = format!(
+            r#"{{"articleBody": "{first}", "x": {}}}"#,
+            dense(values - 2)
+        );
+        format!(
+            "<html><head>{}{}</head><body></body></html>",
+            head(&padded),
+            head(&format!(r#"{{"articleBody": "{next}"}}"#))
+        )
+    };
+    // the script site (`collect_json_content`): over the cap its bodies are absent
+    assert_eq!(
+        texts(&text_of(&scripts(MAX_JSON_VALUES))),
+        [first.clone(), next.clone()]
+    );
+    assert_eq!(
+        texts(&text_of(&scripts(MAX_JSON_VALUES + 1))),
+        std::slice::from_ref(&next)
+    );
+
+    // the attribute site: a topic key passes the cap only with the post behind it
+    let topic = serde_json_string(&format!(
+        r#"{{"post_stream": {{"posts": [{{"cooked": "<p>{POST}</p>"}}]}}}}"#
+    ));
+    let attribute = |values: usize| {
+        // the object, the topic string and `dense(values - 2)`
+        let preloaded = format!(r#"{{"topic_1": {topic}, "pad": {}}}"#, dense(values - 2));
+        text_of(&discourse_doc(&preloaded))
+    };
+    assert_eq!(attribute(MAX_JSON_VALUES), POST);
+    assert_eq!(attribute(MAX_JSON_VALUES + 1), "");
+
+    // the topic site: the string of a topic key is parsed on its own
+    let in_topic = |values: usize| {
+        // the topic object, `post_stream`, `posts`, the post and its `cooked`: 5 values
+        let raw = format!(
+            r#"{{"post_stream": {{"posts": [{{"cooked": "<p>{POST}</p>"}}]}}, "pad": {}}}"#,
+            dense(values - 5)
+        );
+        let preloaded = format!(r#"{{"topic_1": {}}}"#, serde_json_string(&raw));
+        text_of(&discourse_doc(&preloaded))
+    };
+    assert_eq!(in_topic(MAX_JSON_VALUES), POST);
+    assert_eq!(in_topic(MAX_JSON_VALUES + 1), "");
 }

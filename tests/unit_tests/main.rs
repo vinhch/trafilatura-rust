@@ -459,7 +459,14 @@ fn py_strip(text: &str) -> &str {
 fn xmltotxt(body: &str, include_formatting: bool) -> String {
     let mut tree = xml_tree(body);
     let root = tree.root();
-    xml_to_text(&mut tree, Some(root), include_formatting, &Call::default()).unwrap()
+    xml_to_text(
+        &mut tree,
+        Some(root),
+        include_formatting,
+        None,
+        &Call::default(),
+    )
+    .unwrap()
 }
 
 /// Serialize an XML snippet to Markdown (or plain text), stripped.

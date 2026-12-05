@@ -2,7 +2,7 @@
 
 use crate::cancel::Call;
 use crate::dom::{NodeId, Tree, descend};
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
 use crate::pyhtml::unescape;
 use crate::pystr::{is_all_space, is_space, lstrip, strip};
@@ -38,18 +38,42 @@ pub(crate) const SEPARATORS: [&str; 4] = [" ", "\n", "|", ""];
 struct Output {
     text: String,
     last_start: usize,
+    /// Bytes the text may hold (D-34); `None` for no limit.
+    max_bytes: Option<usize>,
+    /// Set by the `push` that would pass `max_bytes`, which drops its piece, so the text never grows
+    /// past the limit and no buffer is doubled for it.
+    exceeded: bool,
 }
 
 impl Output {
-    fn new() -> Self {
+    fn new(max_bytes: Option<usize>) -> Self {
         Self {
             text: String::new(),
             last_start: 0,
+            max_bytes,
+            exceeded: false,
         }
     }
 
-    /// Appends one piece, which may be empty.
+    /// Fails once a piece was dropped for passing the limit.
+    // deviation: D-34
+    fn check_limit(&self) -> Result<(), ExtractError> {
+        if self.exceeded {
+            return Err(ExtractError::Rejected(Rejection::OutputTooLarge));
+        }
+        Ok(())
+    }
+
+    /// Appends one piece, which may be empty, unless it would pass the byte limit.
+    // deviation: D-34
     fn push(&mut self, piece: &str) {
+        if self
+            .max_bytes
+            .is_some_and(|max| self.text.len().saturating_add(piece.len()) > max)
+        {
+            self.exceeded = true;
+            return;
+        }
         let start = self.text.len();
         self.text.push_str(piece);
         self.last_start = piece
@@ -454,6 +478,7 @@ fn process_element(
     counts: ItemCounts,
 ) -> Result<(), ExtractError> {
     tick(&mut state.visited, walk.call)?;
+    state.out.check_limit()?;
     // in_cell and in_item are inherited down the recursion instead of re-walking the ancestors
     let in_cell = in_cell || tree.tag(element) == "cell";
     let in_item = in_item || tree.tag(element) == "item";
@@ -500,7 +525,7 @@ fn process_element(
         renders_inline,
         counts.parent,
     );
-    Ok(())
+    state.out.check_limit()
 }
 
 /// Converts the tree at `root` to plain text, or to Markdown when `include_formatting`. `None`
@@ -510,12 +535,16 @@ fn process_element(
 /// Fails with `Rejection::InvalidValue` for a decimal character reference of more than 4300 digits
 /// in the text, which `html.unescape` raises on upstream and nothing catches.
 ///
+/// Fails with `Rejection::OutputTooLarge` once the walk would build more than `max_output_bytes`
+/// bytes of text, before the trim and the unescape (D-34); `None` lifts the limit.
+///
 /// Checks `call` about every `CHECK_INTERVAL` elements.
 // upstream: xml.py::xmltotxt
 pub fn xml_to_text(
     tree: &mut Tree,
     root: Option<NodeId>,
     include_formatting: bool,
+    max_output_bytes: Option<usize>,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
     let Some(root) = root else {
@@ -527,7 +556,7 @@ pub fn xml_to_text(
         depth: 0,
     };
     let mut state = State {
-        out: Output::new(),
+        out: Output::new(max_output_bytes),
         visited: 0,
     };
     let root = if include_formatting {

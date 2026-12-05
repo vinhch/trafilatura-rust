@@ -535,6 +535,34 @@ fn try_loads_tells_raised_from_decode() {
     assert_eq!(outcome("[1]"), Ok(()));
 }
 
+// oracle: none; CPython's decoder has no value limit, so a document past it is this crate's D-33
+#[test]
+fn json_value_cap_raises() {
+    let call = Call::default();
+    assert!(matches!(
+        try_loads(&dense(MAX_JSON_VALUES + 1), true, &call),
+        Ok(Err(Invalid::Raised))
+    ));
+}
+
+#[test]
+fn json_value_cap_keeps_output_at_cap() {
+    let call = Call::default();
+    let json = try_loads(&dense(MAX_JSON_VALUES), true, &call)
+        .unwrap()
+        .unwrap();
+    assert_eq!(json.items(json.root()).count(), MAX_JSON_VALUES - 1);
+}
+
+#[test]
+fn json_value_cap_counts_containers_and_object_values() {
+    let call = Call::default();
+    let nested = |value_count: usize| format!("{{\"a\":{},\"b\":{{}}}}", dense(value_count - 2));
+    let outcome = |text: &str| try_loads(text, true, &call).unwrap().map(|_| ());
+    assert_eq!(outcome(&nested(MAX_JSON_VALUES)), Ok(()));
+    assert_eq!(outcome(&nested(MAX_JSON_VALUES + 1)), Err(Invalid::Raised));
+}
+
 // oracle: bool(json.loads(text)) over the elements of the list
 #[test]
 fn is_truthy_follows_python() {

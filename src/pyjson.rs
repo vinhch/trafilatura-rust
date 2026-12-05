@@ -18,6 +18,12 @@ use crate::pystr::MAX_STR_DIGITS;
 /// level deeper.
 const MAX_DEPTH: usize = 9998;
 
+/// Most values one [`try_loads`] call builds, containers included; the next one stops the parse as
+/// `Stop::Raised`, so the nodes, list items and object entries it builds are bounded by this count,
+/// not by the input length.
+// deviation: D-33
+pub(crate) const MAX_JSON_VALUES: usize = 8_000_000;
+
 /// An object scans its entries linearly for a repeated key up to this many entries, then keeps a
 /// hash index.
 const LINEAR_SCAN_LIMIT: usize = 16;
@@ -153,7 +159,8 @@ enum Stop {
     /// Python raises `JSONDecodeError`: the text is no document.
     Decode,
     /// Python raises another exception: `RecursionError` past `MAX_DEPTH`, `ValueError` for an
-    /// integer of more than `MAX_STR_DIGITS` digits.
+    /// integer of more than `MAX_STR_DIGITS` digits. Also a document past `MAX_JSON_VALUES`
+    /// values (D-33), which Python has no limit for.
     Raised,
     /// The call was cancelled, or a size limit of this port was reached.
     Call(ExtractError),
@@ -324,6 +331,10 @@ impl<'a> Parser<'a> {
     }
 
     fn push_node(&mut self, kind: Kind, start: usize, len: usize) -> Result<u32, Stop> {
+        // deviation: D-33
+        if self.out.nodes.len() >= MAX_JSON_VALUES {
+            return Err(Stop::Raised);
+        }
         let id = to_u32(self.out.nodes.len())?;
         self.out.nodes.push(Node {
             kind,
@@ -637,7 +648,8 @@ impl<'a> Parser<'a> {
 
 /// Parses `text` as Python's `json.loads` does: `strict` rejects code points below U+0020 inside
 /// strings, `NaN`, `Infinity` and `-Infinity` are numbers, a lone surrogate escape reads as U+FFFF,
-/// an integer of more than 4300 digits and nesting deeper than 9998 levels fail. `Ok(None)` is a
+/// an integer of more than 4300 digits and nesting deeper than 9998 levels fail, and so does a
+/// document of more than `MAX_JSON_VALUES` (8,000,000) values (D-33). `Ok(None)` is a
 /// Python parse failure; `Err` is a cancellation or deadline from `call`, which is checked once per
 /// value, or `Rejection::InputTooLarge(InputLimit::JsonSize)` when a node count or offset does not
 /// fit 32 bits (text over 4 GiB).
@@ -651,9 +663,15 @@ pub fn loads(text: &str, strict: bool, call: &Call<'_>) -> Result<Option<Json>, 
 pub enum Invalid {
     /// `json.JSONDecodeError`.
     Decode,
-    /// Any other exception of the parse: nesting past 9998 levels (`RecursionError`) or an integer
-    /// of more than 4300 digits (`ValueError`).
+    /// Any other exception of the parse: nesting past 9998 levels (`RecursionError`), an integer
+    /// of more than 4300 digits (`ValueError`), or more than `MAX_JSON_VALUES` values (D-33).
     Raised,
+}
+
+/// A list of `n` values in all, the list itself included: `[1,1,...,1]`. Needs `n >= 1`.
+#[cfg(test)]
+pub(crate) fn dense(n: usize) -> String {
+    format!("[{}]", vec!["1"; n.saturating_sub(1)].join(","))
 }
 
 /// [`loads`] that tells a `JSONDecodeError` from every other Python exception of the parse.

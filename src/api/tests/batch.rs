@@ -13,6 +13,7 @@ use crate::api::batch::{MAX_WORKERS, run_batch};
 use crate::api::{BatchEnd, BatchError, BatchOptions, Extractor, Input, Options, Skipped};
 use crate::cancel::{Call, CancelToken, CheckTrip};
 use crate::error::ExtractError;
+use crate::pyjson::{MAX_JSON_VALUES, dense};
 
 /// One of twelve distinct pages: the paragraph text carries `index`.
 fn page(index: usize) -> String {
@@ -520,4 +521,43 @@ fn iterator_panic_poisons_lock_and_reports_worker_panicked() {
 
     assert_eq!(end, Err(BatchError::WorkerPanicked));
     assert_eq!(by_index(results), vec![(0, Ok(1)), (1, Ok(2)), (2, Ok(3))]);
+}
+
+const RESCUED: &str = "Rescued article body that the baseline takes from the JSON-LD script, long enough to pass the length gate of the rescue.";
+
+/// A page that is short enough for the baseline rescue, with a JSON-LD script of `values` values:
+/// the object, its `articleBody` string and `dense(values - 2)`.
+fn json_ld_page(values: usize) -> String {
+    format!(
+        r#"<html><body><script type="application/ld+json">{{"articleBody":"{RESCUED}","x":{}}}</script><p>Short.</p></body></html>"#,
+        dense(values - 2)
+    )
+}
+
+// oracle: none; D-33 counts the values of each parse from zero, so no item sees another's count
+#[test]
+fn batch_item_under_cap_matches_lone_call() {
+    let extractor = Options::new().build();
+    let pages = [
+        json_ld_page(MAX_JSON_VALUES + 1),
+        json_ld_page(MAX_JSON_VALUES),
+    ];
+    let lone = |page: &String| extractor.extract(&Input::text(page), &Call::default());
+
+    let mut results = Vec::new();
+    let end = extractor.extract_batch(
+        pages.iter().enumerate(),
+        threads(2),
+        &Call::default(),
+        |(_, page): (usize, &String), call: &Call<'_>| extractor.extract(&Input::text(page), call),
+        |index, result| results.push((index, result)),
+    );
+
+    assert_eq!(end, Ok(BatchEnd::Completed));
+    assert_eq!(
+        by_index(results),
+        [(0, Ok(lone(&pages[0]))), (1, Ok(lone(&pages[1])))]
+    );
+    assert_eq!(lone(&pages[1]), Ok(RESCUED.to_string()));
+    assert_eq!(lone(&pages[0]), Ok("Short.".to_string()));
 }

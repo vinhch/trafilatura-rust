@@ -511,7 +511,7 @@ fn test_xmltotxt_no_mutation() {
         xml_tree(r##"<body><p>formula \(x\) <hi rend="#b"><hi rend="#i">y</hi></hi></p></body>"##);
     let root = tree.root();
     let before = tree.tostring(root, false, false);
-    let out = xml_to_text(&mut tree, Some(root), true, &Call::default()).unwrap();
+    let out = xml_to_text(&mut tree, Some(root), true, None, &Call::default()).unwrap();
     assert!(out.contains("$x$"));
     assert!(out.contains("***y***"));
     // source tree untouched
