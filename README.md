@@ -1,5 +1,3 @@
-| `OutputTooLarge` | An output walk would build more than `max_output_bytes` bytes (D-34): the text, Markdown, JSON, CSV and Python outputs, whose list items are indented by their nesting depth; the XML, XML-TEI and HTML outputs build no such walk |
-| `max_output_bytes(Option<usize>)` | The bytes one output walk may build, the text and the comments each, above which a page is rejected (64 MiB by default); `None` lifts it |
 # trafilatura-rust ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/vinhch/trafilatura-rust/ci.yml?branch=main) [![Crates.io Version](https://img.shields.io/crates/v/trafilatura-rust)](https://crates.io/crates/trafilatura-rust)
 
 A Rust port of [trafilatura](https://github.com/adbar/trafilatura), the Python library that extracts the main text, comments and metadata of web pages. The goal is the same output as upstream Python at the pinned release, with a synchronous, cancellable, bounded and panic-free API that is safe to call from other languages.
@@ -107,6 +105,7 @@ The tables name each item and what it is for; [docs.rs](https://docs.rs/trafilat
 | `config(Config)` | The values of upstream's `settings.cfg` |
 | `max_nodes(Option<usize>)` | The element count above which a page is rejected while parsing; `None` lifts it |
 | `max_input_bytes(Option<usize>)` | The raw input length above which a page is rejected before any work; `None` lifts it |
+| `max_output_bytes(Option<usize>)` | The bytes one output walk may build, the text and the comments each, above which a page is rejected (64 MiB by default); `None` lifts it |
 | `with_metadata(bool)` | Whether metadata is extracted into the `Document` and the outputs |
 | `only_with_metadata(bool)` | Whether a page without a date, a title or a URL is rejected; implies metadata |
 | `author_blacklist(authors)` | Authors dropped from the metadata; a non-empty set implies metadata |
@@ -173,6 +172,7 @@ Every field is an `Option`, and metadata fields are set only when metadata is ex
 | `Duplicate` | A shared `DedupCache` has seen the text more than `max_repetitions` times |
 | `WrongLanguage` | The detected language does not match `target_language`; not returned, since content language detection is not ported, as upstream without `py3langid` |
 | `InputTooLarge(InputLimit)` | A size limit is exceeded: `MaxInputBytes` (the raw input is over `max_input_bytes`), `MaxFileSize` (gzip or zstd input whose decompressed output is over `Config::max_file_size`; corrupt or truncated streams are not rejected), or `JsonSize` (a JSON node count or offset does not fit 32 bits) |
+| `OutputTooLarge` | An output walk would build more than `max_output_bytes` bytes (D-34): the text, Markdown, JSON, CSV and Python outputs, whose list items are indented by their nesting depth; the XML, XML-TEI and HTML outputs build no such walk |
 | `InvalidValue` | A value upstream raises on, such as `Format::Python` passed to `extract` |
 
 ## Advanced Usage

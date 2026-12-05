@@ -1,4 +1,3 @@
-| `max_output_bytes` | `Some(DEFAULT_MAX_OUTPUT_BYTES)` | Bytes one output walk (`xml_to_text`: the text and the comments each, for the text, Markdown, JSON, CSV and Python outputs) may build, counted before the trim; past it `Rejection::OutputTooLarge` (D-34). `None` lifts the limit. |
 # Architecture
 
 How the crate is laid out and the contracts it keeps: the module map, the runtime contract, the
@@ -119,9 +118,9 @@ upstream has no equivalent.
   yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget) and on the
   byte-by-byte paths alike. `load_html` checks before each `from_bytes` call (the head and tail sample, then the
   whole input when the sample matches nothing), before each decode guess and before `repair_faulty_html`; the
-  longest stretch left without a check there is one `from_bytes` call, which took 2.543 s on a 64 MiB input of
-  non-UTF-8 bytes that match six East Asian encodings (release, docker linux/x86_64), so the deadline holds at
-  that granularity.
+  longest stretch left without a check there is one opaque charset-norm call or one whole-input decode or
+  repair. The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six East Asian
+  encodings (release, docker linux/x86_64); the decode and repair stretches are not measured.
   The handle is `Call` (`cancel.rs`): an optional borrowed `CancelToken` (`Arc<AtomicBool>`, no
   dependency) and an optional deadline `Instant`. Loops check both about every 256 nodes
   (`CHECK_INTERVAL`: one atomic load and one `Instant::now()`), a constant tuned by benchmarks; cancel
@@ -203,6 +202,7 @@ root with `Call`, `CancelToken`, `ExtractError`, `Rejection`, `Config`, `Focus`,
 | `config` | `Config::default()` | |
 | `max_input_bytes` | `Some(DEFAULT_MAX_INPUT_BYTES)` | `ParseLimits::max_input_bytes` (D-11): raw input length above which `Rejection::InputTooLarge(InputLimit::MaxInputBytes)` is returned, before decompression; `None` lifts the limit. The free `html2txt` always uses the default. |
 | `max_nodes` | `Some(DEFAULT_MAX_NODES)` | `ParseLimits::max_nodes` (D-5); `None` lifts the limit. `ParseLimits::max_depth` is not exposed. |
+| `max_output_bytes` | `Some(DEFAULT_MAX_OUTPUT_BYTES)` | Bytes one output walk (`xml_to_text`: the text and the comments each, for the text, Markdown, JSON, CSV and Python outputs) may build, counted before the trim; past it `Rejection::OutputTooLarge` (D-34). `None` lifts the limit. |
 | `with_metadata` | `false` | Metadata goes into the `Document` of `bare_extraction`, into the header of the text, Markdown and HTML outputs, and into the XML, XML-TEI, JSON and CSV outputs. A URL or author blacklist, or `only_with_metadata`, turns it on; `XmlTei` forces it on (see `keep_script_text`). |
 | `only_with_metadata` | `false` | Rejects a page without a date, title or URL with `Rejected(MissingMetadata(_))`, which names the missing fields. Implies `with_metadata`. |
 | `author_blacklist` | empty | Names dropped from the author, matched without regard to case; replaces the set. A non-empty set implies `with_metadata`. |
