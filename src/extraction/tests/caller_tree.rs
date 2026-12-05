@@ -167,7 +167,7 @@ fn prepare_tree_copies_backup_only_when_asked() {
     assert_eq!(kept_dump, dropped_dump);
 }
 
-use crate::api::tests::stack::TREE_FORMATS;
+use crate::api::tests::stack::{TREE_FORMATS, on_small_stack};
 use crate::api::{Input, Options, settings_format};
 use crate::dom::MAX_DEPTH;
 use crate::error::TreeLimit;
@@ -202,20 +202,9 @@ use crate::error::TreeLimit;
 // so a figure is the top of the step that passes (a bisection to 4 KiB). Extraction stage alone: a pure list
 // chain 385, an inline chain below a cell or a list 321, an inline chain 321, the `lb` chain 321. Output stage
 // alone, through a heading, in Txt and Markdown: 385. A list step (`handle_lists` and `process_nested_elements`)
-// takes about 1.2 KiB: both keep only their loop and the recursive call, and the other branches sit in
+// takes about 1,072 bytes (frame addresses): both keep only their loop and the recursive call, and the other branches sit in
 // `inline(never)` helpers, whose locals would otherwise stay on the stack for the whole recursion. The worst
 // figure, 385, leaves 127 KiB of the 512 KiB.
-
-const STACK_BYTES: usize = 512 * 1024;
-
-fn on_small_stack(check: impl FnOnce() + Send + 'static) {
-    std::thread::Builder::new()
-        .stack_size(STACK_BYTES)
-        .spawn(check)
-        .unwrap()
-        .join()
-        .unwrap_or_else(|payload| std::panic::resume_unwind(payload));
-}
 
 /// Appends `tags` one inside the next below `parent`, each with its own sentence, and returns the innermost.
 fn nest_tags(tree: &mut Tree, mut parent: NodeId, tags: Vec<&'static str>) -> NodeId {

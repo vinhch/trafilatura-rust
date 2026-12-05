@@ -696,7 +696,7 @@ fn xml_to_text_output_limit_counts_the_walk_before_the_trim() {
     assert_eq!(run(false, Some(6)), too_large);
     assert_eq!(run(false, Some(0)), too_large);
     assert_eq!(run(false, None), Ok("text\nb".to_string()));
-    // Markdown ends the paragraph with "\n\u{2424}\n": "text\nb\n\u{2424}\n" is 12 bytes
+    // Markdown ends the paragraph with "\n\u{2424}\n": "text\nb\n\u{2424}\n" is 11 bytes
     assert_eq!(run(true, Some(11)), Ok("text\nb\n".to_string()));
     assert_eq!(run(true, Some(10)), too_large);
 }

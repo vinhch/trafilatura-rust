@@ -279,6 +279,7 @@ pub fn control_xml_output(
         build_xml_output(doc, call)?
     };
     sanitize_tree(&mut doc.tree, output, call)?;
+    // deviation: D-35. Upstream's reparse raises XMLSyntaxError past depth 256; this pass has no limit.
     remove_blank_text(&mut doc.tree, output, call)?;
     // deviation: D-27. Upstream runs validate_tei after this reparse; it is not ported.
     Ok(strip(&doc.tree.tostring(output, true, false)).to_owned())

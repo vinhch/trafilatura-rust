@@ -145,7 +145,7 @@ fn pages() -> Vec<Page> {
 }
 
 /// Runs `check` on a thread with the contract's stack, and rethrows what it panicked with.
-fn on_small_stack(check: impl FnOnce() + Send + 'static) {
+pub(crate) fn on_small_stack(check: impl FnOnce() + Send + 'static) {
     std::thread::Builder::new()
         .stack_size(STACK_BYTES)
         .spawn(check)
@@ -190,9 +190,13 @@ fn extract_deep_html_fits_512k_stack() {
 fn bare_extraction_deep_html_fits_512k_stack() {
     on_small_stack(|| {
         for page in pages() {
+            let reruns = AtomicUsize::new(0);
             let document = page
                 .extractor(Format::Python)
-                .bare_extraction(&Input::text(&page.html), &Call::default())
+                .bare_extraction(
+                    &Input::text(&page.html),
+                    &Call::default().count_reruns(&reruns),
+                )
                 .unwrap_or_else(|error| panic!("{}: {error:?}", page.name));
             assert!(
                 document
@@ -202,6 +206,10 @@ fn bare_extraction_deep_html_fits_512k_stack() {
                 "{}: empty text",
                 page.name
             );
+            if page.recall {
+                // Python output keeps the script text on no pass, so a recall page takes its one rerun.
+                assert_eq!(reruns.load(Ordering::SeqCst), 1, "{}", page.name);
+            }
         }
     });
 }

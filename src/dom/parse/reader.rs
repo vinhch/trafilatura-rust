@@ -9,8 +9,8 @@ use crate::cancel::Call;
 use crate::error::ExtractError;
 
 /// Bytes the reader hands out between two `Call::check` calls. The slowest token-less page of the
-/// phase 18 baseline is the run of `<` on the byte path, 67,108,800 bytes in 1,681 ms for the whole
-/// call (release, linux/x86_64): at most 25 ms per MiB, so 256 KiB take at most about 6.4 ms, and the
+/// phase 18 final measure is the run of `<` on the byte path, 67,108,800 bytes in 1,701 ms for the whole
+/// call (release, linux/x86_64): about 26.6 ms per MiB, so 256 KiB take about 6.6 ms, and the
 /// fast path takes about 0.8 ms. Large against one atomic load and one `Instant::now()`, small
 /// against a deadline.
 pub(crate) const READ_CHECK_BYTES: usize = 256 * 1024;
