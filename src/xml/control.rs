@@ -15,7 +15,7 @@ use super::{
 };
 use crate::cancel::Call;
 use crate::dom::{NodeId, Tree};
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::html_processing::tick;
 use crate::pystr::strip;
 use crate::settings::{Document, Extractor, Format};
@@ -259,11 +259,50 @@ fn build_xml_output(doc: &mut Document, call: &Call<'_>) -> Result<NodeId, Extra
     Ok(output)
 }
 
+/// The nesting libxml2 accepts without `XML_PARSE_HUGE`: an element at a greater depth, the root
+/// being 1, fails the parse.
+// libxml2: parser.c::xmlParserMaxDepth
+const XML_PARSER_MAX_DEPTH: usize = 256;
+
+/// Fails with `Rejection::TreeTooLarge(TreeLimit::XmlDepth)` when the subtree at `root` nests
+/// elements past `XML_PARSER_MAX_DEPTH`, as `CONTROL_PARSER` raises `XMLSyntaxError` for the
+/// serialized output. The walk is iterative and stops at the first element past the limit, so its
+/// stack holds at most `XML_PARSER_MAX_DEPTH` cursors.
+///
+/// Checks `call` about every `CHECK_INTERVAL` nodes.
+// upstream: xml.py::control_xml_output (the CONTROL_PARSER reparse)
+pub(super) fn check_parse_depth(
+    tree: &Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<(), ExtractError> {
+    let mut visited = 0;
+    // the next child to visit of each open element, the root first
+    let mut open = vec![tree.first_child(root)];
+    while let Some(next) = open.last_mut() {
+        let Some(child) = *next else {
+            open.pop();
+            continue;
+        };
+        *next = tree.node(child).next_sibling();
+        tick(&mut visited, call)?;
+        if open.len() == XML_PARSER_MAX_DEPTH {
+            return Err(ExtractError::Rejected(Rejection::TreeTooLarge(
+                TreeLimit::XmlDepth,
+            )));
+        }
+        open.push(tree.first_child(child));
+    }
+    Ok(())
+}
+
 /// The XML output of `doc`: the `doc` tree of `build_xml_output` (or the TEI tree of
 /// `build_tei_output` for the XML-TEI format), sanitized, reparsed without the blank text libxml2
 /// drops, pretty printed and stripped.
 ///
-/// Checks `call` in each step; see the functions it runs.
+/// Fails with `Rejection::TreeTooLarge(TreeLimit::XmlDepth)` when the tree nests past libxml2's
+/// parser depth limit, as upstream's reparse raises `XMLSyntaxError`. Checks `call` in each step; see
+/// the functions it runs.
 // upstream: xml.py::control_xml_output
 pub fn control_xml_output(
     doc: &mut Document,
@@ -279,7 +318,7 @@ pub fn control_xml_output(
         build_xml_output(doc, call)?
     };
     sanitize_tree(&mut doc.tree, output, call)?;
-    // deviation: D-35. Upstream's reparse raises XMLSyntaxError past depth 256; this pass has no limit.
+    check_parse_depth(&doc.tree, output, call)?;
     remove_blank_text(&mut doc.tree, output, call)?;
     // deviation: D-27. Upstream runs validate_tei after this reparse; it is not ported.
     Ok(strip(&doc.tree.tostring(output, true, false)).to_owned())

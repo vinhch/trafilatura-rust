@@ -95,7 +95,7 @@ impl MissingFields {
 }
 
 /// The limit a [`Rejection::TreeTooLarge`] hit, so the caller knows which one it was. Each has a setting
-/// to change except `TagAttributes` and `RecursionDepth`, which are fixed.
+/// to change except `TagAttributes`, `RecursionDepth` and `XmlDepth`, which are fixed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum TreeLimit {
@@ -114,6 +114,11 @@ pub enum TreeLimit {
     /// A caller-supplied tree needs more than `MAX_DEPTH` (256) recursive steps in one walk (D-32).
     /// Always on, and not configurable: a parsed page never reaches it.
     RecursionDepth,
+    /// The XML or XML-TEI output nests elements deeper than libxml2's parser accepts, 256 levels,
+    /// where upstream reparses it with `CONTROL_PARSER` and raises `XMLSyntaxError`. Always on, and
+    /// not configurable. A caller tree reaches it, and so does a parsed page whose lists nest 127
+    /// levels deep in the XML-TEI format.
+    XmlDepth,
 }
 
 impl fmt::Display for TreeLimit {
@@ -124,6 +129,7 @@ impl fmt::Display for TreeLimit {
             Self::MaxTreeSize { children } => write!(f, "max_tree_size ({children} children)"),
             Self::TableCells => f.write_str("table cells"),
             Self::RecursionDepth => f.write_str("recursion deeper than MAX_DEPTH (256) steps"),
+            Self::XmlDepth => f.write_str("XML output nested deeper than 256 elements"),
         }
     }
 }

@@ -20,6 +20,10 @@ fn tree_limit_display() {
         display(TreeLimit::RecursionDepth),
         "tree is too large: recursion deeper than MAX_DEPTH (256) steps"
     );
+    assert_eq!(
+        display(TreeLimit::XmlDepth),
+        "tree is too large: XML output nested deeper than 256 elements"
+    );
 }
 
 #[test]

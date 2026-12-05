@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::control::remove_blank_text;
+use super::control::{check_parse_depth, remove_blank_text};
 use super::tei::{check_tei, div_line_breaks, move_element_one_level_up, text_bodies, union_below};
 use super::*;
 use crate::cancel::{CHECK_INTERVAL, Call, CancelToken, assert_every_check_stops};
@@ -926,6 +926,41 @@ fn remove_blank_text_stops_when_cancelled() {
     assert_eq!(
         remove_blank_text(&mut tree, root, &Call::default().cancel(&token)),
         Err(ExtractError::Cancelled)
+    );
+}
+
+#[test]
+fn check_parse_depth_checks_every_interval() {
+    // 257 children of the root: the check at node 0 and the one at node 256.
+    let total = assert_every_check_stops(|call| {
+        let items = "<p>x</p>".repeat(CHECK_INTERVAL + 1);
+        let tree = xml(&format!("<body>{items}</body>"));
+        check_parse_depth(&tree, tree.root(), call)
+    });
+    assert_eq!(total, 2);
+}
+
+#[test]
+fn check_parse_depth_accepts_256_levels_and_rejects_257() {
+    // the root is level 1; each level also holds a leaf sibling, which adds no depth
+    let chain = |levels: usize| {
+        xml(&format!(
+            "{}<e/>{}",
+            "<d><e/>".repeat(levels - 1),
+            "</d>".repeat(levels - 1)
+        ))
+    };
+    let tree = chain(256);
+    assert_eq!(
+        check_parse_depth(&tree, tree.root(), &Call::default()),
+        Ok(())
+    );
+    let tree = chain(257);
+    assert_eq!(
+        check_parse_depth(&tree, tree.root(), &Call::default()),
+        Err(ExtractError::Rejected(Rejection::TreeTooLarge(
+            TreeLimit::XmlDepth
+        )))
     );
 }
 

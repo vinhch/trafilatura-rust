@@ -337,7 +337,8 @@ fn assert_rejected(tree: &Tree, name: &str) {
     );
 }
 
-/// Every format of `TREE_FORMATS` on `tree`: `Ok` and a text that is not empty. The output of the tree is
+/// Every format of `TREE_FORMATS` on `tree`: `Ok` and a text that is not empty, except `XmlDepth` in the two
+/// XML formats. The output of the tree is
 /// `MAX_DEPTH` deep, as the `bare_extraction` document tree shows.
 fn assert_output_fits(tree: &Tree, name: &str) {
     let document = bare(
@@ -362,8 +363,13 @@ fn assert_output_fits(tree: &Tree, name: &str) {
             None,
             &ctx,
             &ParseLimits::default(),
-        )
-        .unwrap_or_else(|error| panic!("{name}, {format:?}: {error:?}"));
+        );
+        // the output below the body is MAX_DEPTH deep, so the XML formats fail the reparse's depth limit
+        if matches!(format, crate::api::Format::Xml | crate::api::Format::XmlTei) {
+            assert_eq!(document.err(), Some(xml_depth()), "{name}, {format:?}");
+            continue;
+        }
+        let document = document.unwrap_or_else(|error| panic!("{name}, {format:?}: {error:?}"));
         assert!(
             document.text.is_some_and(|text| !text.is_empty()),
             "{name}, {format:?}: empty text"
@@ -506,8 +512,13 @@ fn output_walks_depth_guard_through_heading_copy() {
         .unwrap();
         assert_eq!(depth_below(&document.tree, document.body), MAX_DEPTH);
         for format in TREE_FORMATS {
-            let text = pipeline(&heading_tree(MAX_DEPTH - 1), settings_format(format))
-                .unwrap_or_else(|error| panic!("{format:?}: {error:?}"));
+            let result = pipeline(&heading_tree(MAX_DEPTH - 1), settings_format(format));
+            // an output MAX_DEPTH levels below the body is past the reparse's depth limit
+            if matches!(format, crate::api::Format::Xml | crate::api::Format::XmlTei) {
+                assert_eq!(result.err(), Some(xml_depth()), "{format:?}");
+                continue;
+            }
+            let text = result.unwrap_or_else(|error| panic!("{format:?}: {error:?}"));
             assert!(text.is_some_and(|text| !text.is_empty()), "{format:?}");
         }
         for format in [crate::api::Format::Txt, crate::api::Format::Markdown] {
@@ -620,7 +631,7 @@ fn parsed_mixed_shapes_fit_512k_stack() {
         for (in_cell, lists) in [(true, 40), (true, 100), (false, 40), (false, 127)] {
             let html = page(in_cell, lists);
             for format in TREE_FORMATS {
-                let text = Options::new()
+                let result = Options::new()
                     .format(format)
                     .focus(Focus::Recall)
                     .formatting(true)
@@ -628,15 +639,165 @@ fn parsed_mixed_shapes_fit_512k_stack() {
                     .images(true)
                     .tables(true)
                     .build()
-                    .extract(&Input::text(&html), &Call::default())
-                    .unwrap_or_else(|error| {
-                        panic!("cell {in_cell}, {lists} lists, {format:?}: {error:?}")
-                    });
+                    .extract(&Input::text(&html), &Call::default());
+                // a page at the parser's depth cap has an XML-TEI output past the reparse's limit
+                if format == crate::api::Format::XmlTei {
+                    assert_eq!(
+                        result.err(),
+                        Some(xml_depth()),
+                        "cell {in_cell}, {lists} lists, {format:?}"
+                    );
+                    continue;
+                }
+                let text = result.unwrap_or_else(|error| {
+                    panic!("cell {in_cell}, {lists} lists, {format:?}: {error:?}")
+                });
                 assert!(
                     !text.is_empty(),
                     "cell {in_cell}, {lists} lists, {format:?}: empty text"
                 );
             }
+        }
+    });
+}
+
+// XML and XML-TEI output past libxml2's depth limit of 256: upstream reparses the output with
+// `CONTROL_PARSER` and raises `XMLSyntaxError`. An output is `doc > main > p` (XML) or
+// `TEI > text > body > div > p` (XML-TEI) over the shape, so the limit falls at a different level per
+// format. Expected values are oracle output (FNV-1a of the whole output string and its length in
+// characters), from `scripts/oracle.sh` running `core._internal_extraction` with `Extractor(output_format=f,
+// fast=True, dedup=False, recall=True, formatting=True, links=True, images=True,
+// with_metadata=f == "xmltei")` and `min_output_size = min_extracted_size = 0`, on:
+//   inline(n): body > p over n nested b and i alternately, each with its own sentence
+//   list(L): body > L levels of ul > li, each with its own sentence
+//   parsed(L): html text of L levels of ul > li with a sentence each, under html > head > title T, body
+// The first level upstream fails at: XML inline 254, list 128; XML-TEI inline 252, list 127, parsed 127.
+
+/// FNV-1a over the bytes of `text`, 64 bits, in lowercase hex.
+fn fnv1a(text: &str) -> String {
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
+
+fn xml_depth() -> ExtractError {
+    ExtractError::Rejected(Rejection::TreeTooLarge(TreeLimit::XmlDepth))
+}
+
+/// The length in characters and the hash of the output, or the error.
+fn fingerprint(
+    result: Result<Option<String>, ExtractError>,
+) -> Result<(usize, String), ExtractError> {
+    result.map(|text| {
+        let text = text.unwrap();
+        (text.chars().count(), fnv1a(&text))
+    })
+}
+
+fn parsed_list_page(levels: usize) -> String {
+    let mut open = String::from("<html><head><title>T</title></head><body>");
+    let mut close = String::new();
+    for (level, tag) in alternate("ul", "li", levels * 2).into_iter().enumerate() {
+        open.push_str(&format!(
+            "<{tag}>Level {level} keeps this sentence of prose. "
+        ));
+        close.insert_str(0, &format!("</{tag}>"));
+    }
+    format!("{open}{close}</body></html>")
+}
+
+#[test]
+fn xml_output_depth_boundary_of_caller_trees() {
+    on_small_stack(|| {
+        type Shape = fn(usize) -> Tree;
+        let list: Shape = |levels| list_tree(false, levels, 0);
+        let cases: [(Format, &str, Shape, usize, usize, &str); 4] = [
+            (
+                Format::Xml,
+                "inline",
+                inline_tree,
+                253,
+                14943,
+                "9e153433dce7db96",
+            ),
+            (Format::Xml, "list", list, 127, 16372, "e4faaac3fceebfed"),
+            (
+                Format::XmlTei,
+                "inline",
+                inline_tree,
+                251,
+                15930,
+                "b298c54a332f520a",
+            ),
+            (Format::XmlTei, "list", list, 126, 17360, "ae986367fd434d6e"),
+        ];
+        for (format, name, shape, last_ok, len, hash) in cases {
+            let options = recall_options(format);
+            assert_eq!(
+                fingerprint(pipeline_with(&shape(last_ok), &options)),
+                Ok((len, hash.to_owned())),
+                "{format:?} {name} {last_ok}"
+            );
+            assert_eq!(
+                fingerprint(pipeline_with(&shape(last_ok + 1), &options)),
+                Err(xml_depth()),
+                "{format:?} {name} {}",
+                last_ok + 1
+            );
+        }
+    });
+}
+
+#[test]
+fn xml_output_depth_boundary_of_parsed_pages() {
+    on_small_stack(|| {
+        let render = |format: Format, levels: usize| {
+            let page = parsed_list_page(levels);
+            fingerprint(internal_page(&page, None, &recall_options(format)).map(|doc| doc.text))
+        };
+        // the parser keeps 256 levels, so 128 lists parse as 127
+        for levels in [127, 128] {
+            assert_eq!(
+                render(Format::Xml, levels),
+                Ok((16372, "e4faaac3fceebfed".to_owned())),
+                "XML parsed {levels}"
+            );
+        }
+        assert_eq!(
+            render(Format::XmlTei, 126),
+            Ok((17383, "84334092902e0743".to_owned()))
+        );
+        assert_eq!(render(Format::XmlTei, 127), Err(xml_depth()));
+    });
+}
+
+// Past the extraction guard (D-32), and for XML past this limit: the same inline chain keeps rendering in
+// HTML, which upstream does not reparse, at 257 levels (output depth 259).
+#[test]
+fn html_output_is_not_limited_by_the_xml_reparse() {
+    on_small_stack(|| {
+        assert_eq!(
+            fingerprint(pipeline_with(
+                &inline_tree(257),
+                &recall_options(Format::Html)
+            )),
+            Ok((13342, "143d9d18d96eb8d8".to_owned()))
+        );
+    });
+}
+
+// A heading is copied whole by extraction, which no guard counts in the XML formats, so a chain of 3,000
+// reaches the depth pass; the rejection comes before anything recurses.
+#[test]
+fn deep_heading_chain_is_rejected_by_xml_depth_on_small_stack() {
+    on_small_stack(|| {
+        for format in [Format::Xml, Format::XmlTei] {
+            assert_eq!(
+                pipeline(&heading_tree(3_000), format).err(),
+                Some(xml_depth()),
+                "{format:?}"
+            );
         }
     });
 }
