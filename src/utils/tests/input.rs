@@ -231,3 +231,102 @@ fn load_html_leading_text_does_not_count_as_a_child() {
     assert!(load("hello <b>x</b>").is_err());
     assert!(load("just text").is_err());
 }
+
+fn load_html_with(bytes: &[u8], trip: &crate::cancel::CheckTrip) -> Result<Tree, ExtractError> {
+    load_html(
+        HtmlInput::Bytes(bytes),
+        SIZE,
+        &ParseLimits::default(),
+        &Call::default().trip(trip),
+    )
+}
+
+fn never_fails(calls: &mut usize) -> impl FnMut() -> Result<(), Infallible> {
+    move || {
+        *calls += 1;
+        Ok(())
+    }
+}
+
+/// The guesses `decode_with` tries for `bytes`: up to and including the first strict success, or all.
+fn guesses_tried(bytes: &[u8]) -> usize {
+    let guesses = detect_encoding(bytes);
+    guesses
+        .iter()
+        .position(|name| decode(bytes, name, Errors::Strict).is_ok())
+        .map_or(guesses.len(), |at| at + 1)
+}
+
+/// The checks `load_html` makes on `bytes` before `parse_document` runs.
+fn pre_parse_checks(bytes: &[u8]) -> usize {
+    let trip = crate::cancel::CheckTrip::counting();
+    load_html_with(bytes, &trip).unwrap();
+    let text = decode_file(bytes, SIZE);
+    let beginning = pystr::lower(&text.chars().take(50).collect::<String>());
+    let html = repair_faulty_html(&text, &beginning);
+    let parse_trip = crate::cancel::CheckTrip::counting();
+    parse_document(
+        &html,
+        &ParseLimits::default(),
+        &Call::default().trip(&parse_trip),
+    )
+    .unwrap();
+    trip.checks() - parse_trip.checks()
+}
+
+#[test]
+fn non_utf8_detection_checks_between_passes() {
+    let large = encoding_case("retry_whole").input;
+    let small = encoding_case("cp1252_short").input;
+    assert!(large.len() > 10_000 && small.len() < 10_000);
+    let (head, tail) = (&large[..5000], &large[large.len() - 5000..]);
+    assert!(from_bytes(&[head, tail].concat()).is_empty()); // precondition
+    let mut calls = 0;
+    detect_encoding_with(large, &mut never_fails(&mut calls)).unwrap();
+    assert_eq!(calls, 2); // sample pass, then the whole-input pass
+    let mut calls = 0;
+    detect_encoding_with(small, &mut never_fails(&mut calls)).unwrap();
+    assert_eq!(calls, 1);
+}
+
+#[test]
+fn decode_guesses_check_between_guesses() {
+    let bytes = encoding_case("undefined_byte_outside_sample").input;
+    let guesses = detect_encoding(bytes);
+    let mut calls = 0;
+    decode_with(bytes, &guesses, &mut never_fails(&mut calls)).unwrap();
+    assert_eq!(calls, guesses_tried(bytes));
+    assert!(calls >= 2);
+    let mut calls = 0;
+    let stopped = decode_with(bytes, &guesses, &mut || {
+        calls += 1;
+        if calls == 2 {
+            Err(ExtractError::Cancelled)
+        } else {
+            Ok(())
+        }
+    });
+    assert_eq!(stopped.unwrap_err(), ExtractError::Cancelled);
+    assert_eq!(calls, 2);
+}
+
+#[test]
+fn small_non_utf8_input_checks_before_parse() {
+    let page = "<html><body><p>Le café, la crème brûlée et l'été à Zürich: ça va très bien.</p><p>Le café est prêt.</p></body></html>";
+    let small: Vec<u8> = page.chars().map(|c| c as u8).collect(); // latin-1 bytes
+    let small = small.as_slice();
+    assert!(!detect_encoding(small).is_empty());
+    let n = pre_parse_checks(small);
+    assert_eq!(n, 1 + guesses_tried(small) + 1);
+    let trip = crate::cancel::CheckTrip::at(n);
+    assert_eq!(
+        load_html_with(small, &trip).unwrap_err(),
+        ExtractError::Cancelled
+    );
+    assert_eq!(trip.checks(), n);
+}
+
+#[test]
+fn utf8_input_checks_once_before_repair() {
+    assert_eq!(pre_parse_checks(b"<html><p>a</p></html>"), 1);
+}

@@ -290,7 +290,10 @@ fn pack_bits(bits: &[bool]) -> Vec<u8> {
 fn decode_file_keeps_raw_bytes_when_oversized() {
     let compressed = gzip(&[b'0'; 2000]);
     let decoded = decode_file(&compressed, 1000);
-    assert_eq!(decoded, decode_bytes(Cow::Borrowed(&compressed)));
+    assert_eq!(
+        decoded,
+        decode_bytes(Cow::Borrowed(&compressed), &mut || Ok::<(), Infallible>(())).unwrap()
+    );
     assert!(!decoded.is_empty());
 }
 

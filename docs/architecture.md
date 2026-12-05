@@ -116,9 +116,11 @@ upstream has no equivalent.
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
   (`dom/parse/reader.rs`) checks after every `READ_CHECK_BYTES` (256 KiB) bytes it hands out, so a run that
   yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget) and on the
-  byte-by-byte paths alike. Detecting and decoding a non-UTF-8 input are two unchecked calls (`from_bytes` on the whole
-  input when the head and tail give no match, then one whole-input decode per guess); at the 64 MiB default
-  input cap they took 0.9 s at most in release, so the deadline holds at stage granularity.
+  byte-by-byte paths alike. `load_html` checks before each `from_bytes` call (the head and tail sample, then the
+  whole input when the sample matches nothing), before each decode guess and before `repair_faulty_html`; the
+  longest stretch left without a check there is one `from_bytes` call, which took 2.543 s on a 64 MiB input of
+  non-UTF-8 bytes that match six East Asian encodings (release, docker linux/x86_64), so the deadline holds at
+  that granularity.
   The handle is `Call` (`cancel.rs`): an optional borrowed `CancelToken` (`Arc<AtomicBool>`, no
   dependency) and an optional deadline `Instant`. Loops check both about every 256 nodes
   (`CHECK_INTERVAL`: one atomic load and one `Instant::now()`), a constant tuned by benchmarks; cancel

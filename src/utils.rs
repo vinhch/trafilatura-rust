@@ -1,6 +1,7 @@
 //! Input decoding, HTML loading and the text helpers, ported from upstream `utils.py`.
 
 use std::borrow::Cow;
+use std::convert::Infallible;
 use std::sync::LazyLock;
 
 use charset_norm::codecs::{Errors, decode};
@@ -181,28 +182,45 @@ const UNICODE_ALIASES: [&str; 2] = ["utf-8", "utf_8"];
 /// Inputs of 10 000 bytes or more are judged on their first and last 5000 bytes, then on the whole
 /// input when those give no match.
 // upstream: utils.py::detect_encoding
+#[cfg_attr(not(feature = "__internals"), allow(dead_code))]
 pub fn detect_encoding(content: &[u8]) -> Vec<String> {
+    match detect_encoding_with(content, &mut || Ok::<(), Infallible>(())) {
+        Ok(names) => names,
+        Err(never) => match never {},
+    }
+}
+
+/// `detect_encoding` that runs `check` before each `from_bytes` call and returns its error.
+fn detect_encoding_with<E>(
+    content: &[u8],
+    check: &mut impl FnMut() -> Result<(), E>,
+) -> Result<Vec<String>, E> {
     if std::str::from_utf8(content).is_ok() {
-        return vec!["utf-8".to_owned()];
+        return Ok(vec!["utf-8".to_owned()]);
     }
     // deviation: D-31 (upstream's cchardet branch is absent)
     let matches = match (content.len() < 10_000, content.get(..5000), tail(content)) {
         (false, Some(head), Some(tail)) => {
+            check()?;
             let sampled = from_bytes(&[head, tail].concat());
             if sampled.is_empty() {
+                check()?;
                 from_bytes(content)
             } else {
                 sampled
             }
         }
-        _ => from_bytes(content),
+        _ => {
+            check()?;
+            from_bytes(content)
+        }
     };
-    matches
+    Ok(matches
         .iter()
         .map(|found| found.encoding())
         .filter(|name| !UNICODE_ALIASES.contains(name))
         .map(str::to_owned)
-        .collect()
+        .collect())
 }
 
 /// The last 5000 bytes of `content`, if it has that many.
@@ -216,7 +234,12 @@ fn tail(content: &[u8]) -> Option<&[u8]> {
 // upstream: utils.py::decode_file
 #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
 pub fn decode_file(content: &[u8], max_size: usize) -> Cow<'_, str> {
-    decode_bytes(handle_compressed_file(content, max_size))
+    match decode_bytes(handle_compressed_file(content, max_size), &mut || {
+        Ok::<(), Infallible>(())
+    }) {
+        Ok(text) => text,
+        Err(never) => match never {},
+    }
 }
 
 /// The decompression step of `decode_file` and `load_html`. Gzip and zstd output past `max_size`
@@ -249,20 +272,25 @@ fn decompress(content: &[u8], max_size: usize) -> Result<Cow<'_, [u8]>, Oversize
     }
 }
 
-/// The decoding step of `decode_file`, after decompression.
-fn decode_bytes(content: Cow<'_, [u8]>) -> Cow<'_, str> {
+/// The decoding step of `decode_file`, after decompression. `check` runs before each detection
+/// pass and each decode guess; its error is returned.
+fn decode_bytes<'a, E>(
+    content: Cow<'a, [u8]>,
+    check: &mut impl FnMut() -> Result<(), E>,
+) -> Result<Cow<'a, str>, E> {
     // Fast path: valid UTF-8, a BOM kept as U+FEFF.
     let content = match content {
         Cow::Borrowed(bytes) => match std::str::from_utf8(bytes) {
-            Ok(text) => return Cow::Borrowed(text),
+            Ok(text) => return Ok(Cow::Borrowed(text)),
             Err(_) => Cow::Borrowed(bytes),
         },
         Cow::Owned(bytes) => match String::from_utf8(bytes) {
-            Ok(text) => return Cow::Owned(text),
+            Ok(text) => return Ok(Cow::Owned(text)),
             Err(err) => Cow::Owned(err.into_bytes()),
         },
     };
-    decode_with(&content, &detect_encoding(&content))
+    let encodings = detect_encoding_with(&content, check)?;
+    decode_with(&content, &encodings, check)
 }
 
 /// Magic numbers of the file kinds `is_binary` rejects: zip, PDF, PNG, JPEG, GIF, gzip and zstd;
@@ -295,16 +323,21 @@ fn is_binary(content: &[u8]) -> bool {
 
 /// Decodes `content` with the first of `encodings` that does it strictly, else as UTF-8 with
 /// U+FFFD for what is invalid. A name the detector crate has no codec for, and bytes the codec
-/// rejects, both move on to the next guess.
+/// rejects, both move on to the next guess. `check` runs before each guess; its error is returned.
 // upstream: utils.py::decode_file
-fn decode_with(content: &[u8], encodings: &[String]) -> Cow<'static, str> {
+fn decode_with<E>(
+    content: &[u8],
+    encodings: &[String],
+    check: &mut impl FnMut() -> Result<(), E>,
+) -> Result<Cow<'static, str>, E> {
     for encoding in encodings {
+        check()?;
         if let Ok(text) = decode(content, encoding, Errors::Strict) {
-            return Cow::Owned(text);
+            return Ok(Cow::Owned(text));
         }
     }
     // Destructive fallback if nothing else succeeded.
-    Cow::Owned(String::from_utf8_lossy(content).into_owned())
+    Ok(Cow::Owned(String::from_utf8_lossy(content).into_owned()))
 }
 
 /// Whether the start of the page, lowercased, has no `html` in it.
@@ -421,12 +454,13 @@ pub fn load_html(
             if is_binary(&bytes) {
                 return Err(ExtractError::Rejected(Rejection::EmptyTree));
             }
-            decode_bytes(bytes)
+            decode_bytes(bytes, &mut || call.check())?
         }
         HtmlInput::Str(text) => Cow::Borrowed(text),
     };
     let beginning = pystr::lower(&html.chars().take(50).collect::<String>());
     let check_flag = is_dubious_html(&beginning);
+    call.check()?;
     let html = repair_faulty_html(&html, &beginning);
     // lxml cannot parse an empty document and upstream keeps `None`.
     if html.trim().is_empty() {
