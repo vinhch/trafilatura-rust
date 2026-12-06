@@ -612,7 +612,7 @@ pub fn baseline(
     call: &Call<'_>,
 ) -> Result<(Tree, NodeId, String, usize), ExtractError> {
     let Some(mut tree) = load(input, limits, call)? else {
-        let tree = Tree::new(LocalName::from("body"), Vec::new());
+        let tree = Tree::new(LocalName::from("body"), Box::default());
         let body = tree.root();
         return Ok((tree, body, String::new(), 0));
     };

@@ -68,7 +68,7 @@ impl Builder {
     fn push(
         &mut self,
         name: &LocalName,
-        attrs: Vec<(LocalName, Arc<str>)>,
+        attrs: Box<[(LocalName, Arc<str>)]>,
     ) -> Result<(), ExtractError> {
         if self.stopped {
             return Ok(());
@@ -141,7 +141,7 @@ impl Builder {
             return Ok(());
         }
         if self.open.is_empty() {
-            self.push(&local_name!("html"), Vec::new())?;
+            self.push(&local_name!("html"), Box::default())?;
         }
         if matches!(new_tag, "body" | "head") {
             return Ok(());
@@ -155,7 +155,7 @@ impl Builder {
             if self.insert >= Insert::InHead {
                 return Ok(());
             }
-            return self.push(&local_name!("head"), Vec::new());
+            return self.push(&local_name!("head"), Box::default());
         }
         if matches!(new_tag, "noframes" | "frame" | "frameset") {
             return Ok(());
@@ -168,7 +168,7 @@ impl Builder {
         {
             return Ok(());
         }
-        self.push(&local_name!("body"), Vec::new())
+        self.push(&local_name!("body"), Box::default())
     }
 
     /// `htmlStartCharData`: the implied elements that non-blank text needs.
@@ -257,7 +257,7 @@ impl Builder {
     fn start(
         &mut self,
         name: &LocalName,
-        attrs: Vec<(LocalName, Arc<str>)>,
+        attrs: Box<[(LocalName, Arc<str>)]>,
         self_closing: bool,
         cut: bool,
     ) -> Result<(), ExtractError> {
@@ -301,12 +301,14 @@ fn is_html_space(ch: char) -> bool {
 
 /// The attributes a kept start tag carries. A valueless attribute is its own name when `htmlBooleanAttrs`
 /// lists it, else the shared valueless value (`valueless`), which the HTML method writes bare.
+/// The tokenizer's `Vec` is shrunk here to the exact-size slice the tree stores, outside the tokenizer's
+/// inlined code (a collect in the emitter changes how html5gum's states compile).
 // libxml2: HTMLtree.c::htmlIsBooleanAttr
 // libxml2: SAX2.c::xmlSAX2HtmlAttribute
 fn attributes(
     mut attrs: Vec<(LocalName, Arc<str>)>,
     valueless_names: &HashSet<LocalName>,
-) -> Vec<(LocalName, Arc<str>)> {
+) -> Box<[(LocalName, Arc<str>)]> {
     for (name, value) in &mut attrs {
         if !valueless_names.contains(name) {
             continue;
@@ -317,7 +319,7 @@ fn attributes(
             valueless()
         };
     }
-    attrs
+    attrs.into_boxed_slice()
 }
 
 /// What one build did, for the limit tests.
@@ -371,7 +373,7 @@ fn run(
                 let attrs = attributes(tag.attrs, &tag.valueless);
                 builder.start(&tag.name, attrs, tag.self_closing, false)?;
             }
-            Token::CutStart(name) => builder.start(&name, Vec::new(), false, true)?,
+            Token::CutStart(name) => builder.start(&name, Box::default(), false, true)?,
             Token::End(name) => builder.end_tag(&name),
             // libxml2: HTMLparser.c::htmlParseCharData, case '\0'
             Token::Text(text) if text.contains('\0') => {

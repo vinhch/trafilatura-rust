@@ -25,7 +25,7 @@ use trees::xml_tree;
 
 /// `etree.Element(name)` with its text and attributes, in a tree of its own.
 fn element(name: &str, text: &str, attributes: &[(&str, &str)]) -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from(name), Vec::new());
+    let mut tree = Tree::new(LocalName::from(name), Box::default());
     let root = tree.root();
     tree.node_mut(root).text = Some(text.to_owned());
     for (key, value) in attributes {
@@ -109,18 +109,18 @@ fn test_sanity() {
     handle_unwanted_tails(&mut tree, node);
     assert_eq!(tree.node(node).text.as_deref(), Some("test tail"));
 
-    let mut div_tree = Tree::new(LocalName::from("div"), Vec::new());
+    let mut div_tree = Tree::new(LocalName::from("div"), Box::default());
     let div = div_tree.root();
-    let p = div_tree.add_child(div, LocalName::from("p"), Vec::new());
+    let p = div_tree.add_child(div, LocalName::from("p"), Box::default());
     div_tree.node_mut(p).text = Some("test".to_owned());
     div_tree.node_mut(p).tail = Some("tail".to_owned());
     handle_unwanted_tails(&mut div_tree, p);
     assert_eq!(show(&div_tree, div), "<div><p>test tail</p></div>");
 
-    let mut new_tree = Tree::new(LocalName::from("div"), Vec::new());
+    let mut new_tree = Tree::new(LocalName::from("div"), Box::default());
     let new_elem = new_tree.root();
     wrap_unwanted_siblings_of_div(&mut new_tree, new_elem, &call).unwrap();
-    let p_elem = new_tree.add_child(new_elem, LocalName::from("p"), Vec::new());
+    let p_elem = new_tree.add_child(new_elem, LocalName::from("p"), Box::default());
     move_element_one_level_up(&mut new_tree, p_elem, &call).unwrap();
     assert_eq!(show(&new_tree, new_elem), "<div><p/></div>");
 
@@ -144,7 +144,7 @@ fn test_wrap_unwanted_siblings_of_div_runs() {
 
 /// The `publicationStmt` that `write_fullheader` writes for `fields`, with its tree.
 fn publication_stmt(fields: &HeaderFields<'_>) -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from("TEI"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("TEI"), Box::default());
     let teidoc = tree.root();
     tree.set(teidoc, "xmlns", "http://www.tei-c.org/ns/1.0");
     let header = write_fullheader(&mut tree, teidoc, fields);

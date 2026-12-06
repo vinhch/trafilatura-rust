@@ -36,7 +36,7 @@ fn options() -> Extractor {
     )
 }
 
-fn attrs(pairs: &[(&str, &str)]) -> Vec<(LocalName, Arc<str>)> {
+fn attrs(pairs: &[(&str, &str)]) -> Box<[(LocalName, Arc<str>)]> {
     pairs
         .iter()
         .map(|(key, value)| (LocalName::from(*key), Arc::from(*value)))

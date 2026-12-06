@@ -11,7 +11,7 @@ fn textnode_case(
     preserve_spaces: bool,
 ) -> (bool, String, Option<String>, Option<String>) {
     let name = |n: &str| LocalName::from(n);
-    let mut tree = Tree::new(name("p"), vec![]);
+    let mut tree = Tree::new(name("p"), Box::default());
     let child = tree.add_child(tree.root(), name(tag), attrs(attrs_list));
     tree.node_mut(child).text = text.map(str::to_string);
     tree.node_mut(child).tail = tail.map(str::to_string);
@@ -110,8 +110,8 @@ fn math_case(
     tail: Option<&str>,
     light: bool,
 ) -> (bool, Option<String>, Option<String>) {
-    let mut tree = Tree::new(LocalName::from("p"), vec![]);
-    let child = tree.add_child(tree.root(), LocalName::from("math"), vec![]);
+    let mut tree = Tree::new(LocalName::from("p"), Box::default());
+    let child = tree.add_child(tree.root(), LocalName::from("math"), Box::default());
     tree.node_mut(child).text = text.map(str::to_string);
     tree.node_mut(child).tail = tail.map(str::to_string);
     let options = options();

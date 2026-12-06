@@ -11,7 +11,7 @@ use crate::html_processing::build_html_output;
 mod formats;
 
 /// `name="value"` pairs without whitespace in the values.
-fn attributes(source: &str) -> Vec<(LocalName, Arc<str>)> {
+fn attributes(source: &str) -> Box<[(LocalName, Arc<str>)]> {
     source
         .split_whitespace()
         .map(|pair| {
@@ -721,7 +721,7 @@ type Level = (
 
 /// A chain of `levels` nested elements, each with the name, attributes and text `level` gives.
 fn chain(levels: usize, level: impl Fn(usize) -> Level) -> Tree {
-    let make_attrs = |attrs: &[(&str, &str)]| -> Vec<(LocalName, Arc<str>)> {
+    let make_attrs = |attrs: &[(&str, &str)]| -> Box<[(LocalName, Arc<str>)]> {
         attrs
             .iter()
             .map(|(key, value)| (LocalName::from(*key), Arc::from(*value)))

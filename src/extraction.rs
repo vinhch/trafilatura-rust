@@ -519,7 +519,7 @@ fn bare_extraction_pass(
         }
         Source::Tree(caller, element) => {
             // the cascade prunes and edits the tree it gets
-            let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+            let mut tree = Tree::new(LocalName::from("html"), Box::default());
             let root = caller.copy_into(element, &mut tree, call)?;
             (tree, root)
         }

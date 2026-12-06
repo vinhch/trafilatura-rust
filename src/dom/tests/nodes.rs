@@ -24,7 +24,7 @@ fn copy_stops_when_cancelled() {
 #[test]
 fn copy_into_stops_when_cancelled() {
     let (tree, p, token) = cancelled_copy_fixture();
-    let mut dst = Tree::new(LocalName::from("body"), vec![]);
+    let mut dst = Tree::new(LocalName::from("body"), Box::default());
     assert_eq!(
         tree.copy_into(p, &mut dst, &Call::default().cancel(&token)),
         Err(ExtractError::Cancelled)
@@ -55,7 +55,7 @@ fn copy_into_stops_mid_walk() {
     let total = assert_every_check_stops(|call| {
         let tree = mid_walk_fragment();
         let p = tree.first_child(tree.root()).unwrap();
-        let mut dst = Tree::new(LocalName::from("body"), vec![]);
+        let mut dst = Tree::new(LocalName::from("body"), Box::default());
         tree.copy_into(p, &mut dst, call)
     });
     assert_eq!(total, 6);
@@ -142,7 +142,7 @@ fn svg_elements_are_html_for_name_tests() {
 fn set_name_renames_for_name_tests() {
     let mut tree = parse("<html><body></body></html>");
     let body = find(&tree, "body");
-    let a = tree.add_child(body, "a".into(), Vec::new());
+    let a = tree.add_child(body, "a".into(), Box::default());
     tree.set_name(a, "ref");
     // oracle: x.tag = 'ref'; r.xpath('.//ref') finds it
     assert_eq!(
@@ -212,7 +212,7 @@ fn root_of_detached_and_attached() {
 fn new_element_like_keeps_only_the_name() {
     let mut tree = parse("<html><body></body></html>");
     let body = find(&tree, "body");
-    let title = tree.add_child(body, "title".into(), Vec::new());
+    let title = tree.add_child(body, "title".into(), Box::default());
     tree.set(title, "id", "x");
     tree.node_mut(title).tail = Some("tail".to_string());
     let copy = tree.new_element_like(title);
@@ -229,7 +229,7 @@ fn try_new_element_like_follows_lxml_tag_rule() {
     //   "o:p", "http:" and 'a"b' raise ValueError("Invalid tag name ...")
     let mut tree = parse("<html><body></body></html>");
     let body = find(&tree, "body");
-    let title = tree.add_child(body, "title".into(), Vec::new());
+    let title = tree.add_child(body, "title".into(), Box::default());
     let accepted = ["p", "x-y", "a.b", "_x", "\u{C0}x"];
     for name in accepted {
         let source = tree.new_element(name);
@@ -246,11 +246,11 @@ fn try_new_element_like_follows_lxml_tag_rule() {
 
 #[test]
 fn all_nodes_includes_removed_elements_and_capacity_covers_len() {
-    let mut tree = Tree::new(LocalName::from("body"), vec![]);
+    let mut tree = Tree::new(LocalName::from("body"), Box::default());
     let root = tree.root();
-    let _first = tree.add_child(root, "p".into(), Vec::new());
-    let second = tree.add_child(root, "p".into(), Vec::new());
-    let _third = tree.add_child(root, "p".into(), Vec::new());
+    let _first = tree.add_child(root, "p".into(), Box::default());
+    let second = tree.add_child(root, "p".into(), Box::default());
+    let _third = tree.add_child(root, "p".into(), Box::default());
     tree.remove(second);
     assert_eq!(tree.len(), 4);
     assert_eq!(tree.all_nodes().count(), tree.len());
@@ -259,8 +259,8 @@ fn all_nodes_includes_removed_elements_and_capacity_covers_len() {
 }
 
 #[test]
-fn node_is_104_bytes() {
-    assert_eq!(std::mem::size_of::<Node>(), 104);
+fn node_is_96_bytes() {
+    assert_eq!(std::mem::size_of::<Node>(), 96);
 }
 
 #[test]

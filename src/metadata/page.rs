@@ -195,7 +195,7 @@ pub fn extract_author(
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
     // the copy lives in a scratch tree, so it does not stay in the caller's arena
-    let mut scratch = Tree::new(LocalName::from("html"), Vec::new());
+    let mut scratch = Tree::new(LocalName::from("html"), Box::default());
     let subtree = tree.copy_into(root, &mut scratch, call)?;
     prune_unwanted_nodes(&mut scratch, subtree, AUTHOR_DISCARD_XPATHS, false, call)?;
     let Some(author) = extract_metainfo(&scratch, subtree, AUTHOR_XPATHS, 120, call)? else {

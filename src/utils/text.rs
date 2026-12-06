@@ -241,7 +241,9 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
         // shortcut: no tree declares a namespace (lxml's `Element("TEI", xmlns=...)` has an empty
         // `nsmap`, and parsed pages declare none), so every attribute with a colon goes; revisit
         // when a namespace is declared.
-        node.attrs.retain(|(name, _)| !name.contains(':'));
+        let mut kept = std::mem::take(&mut node.attrs).into_vec();
+        kept.retain(|(name, _)| !name.contains(':'));
+        node.attrs = kept.into_boxed_slice();
         let text = node
             .text
             .as_deref()

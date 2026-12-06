@@ -253,7 +253,7 @@ fn run_scoped_without_cache_runs_the_body_as_it_is() {
 
 #[test]
 fn duplicate_test_without_cache_flags_nothing() {
-    let mut tree = Tree::new(LocalName::from("p"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("p"), Box::default());
     let root = tree.root();
     tree.add_text(root, &"x".repeat(200));
     let options = Extractor::new(

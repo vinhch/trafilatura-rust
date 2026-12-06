@@ -504,7 +504,7 @@ fn tei_handle_complex_head(
     call: &Call<'_>,
 ) -> Result<NodeId, ExtractError> {
     let new_element = tree.new_element("ab");
-    let attrs: Vec<(LocalName, _)> = tree.node(element).attrs.clone();
+    let attrs = tree.node(element).attrs.clone();
     for (name, value) in &attrs {
         tree.set(new_element, name, value);
     }

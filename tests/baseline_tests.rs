@@ -395,7 +395,7 @@ fn test_baseline_dedup_keeps_cross_boundary_paragraph() {
     let p2 = "planning process that begins next week according to officials.";
     // tail of p1 + head of p2, >50 chars
     let p3 = "annual budget planning process that begins next week";
-    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
     let (body, _) = build_body(
         &mut tree,
         vec![p1.to_string(), p2.to_string(), p3.to_string()],
@@ -521,7 +521,7 @@ fn test_build_body_dedupe_cap() {
         "Opening paragraph content long enough to push the accumulated text past a tiny cap.";
     let dup = "This exact paragraph repeats and is well above the duplicate length gate for sure.";
     let texts = || vec![filler.to_string(), dup.to_string(), dup.to_string()];
-    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
 
     let (_, text) = build_body(&mut tree, texts(), true, 50, &Call::default()).unwrap();
     // past the cap: scan skipped, repeat kept

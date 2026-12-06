@@ -99,7 +99,7 @@ fn list_chain(tree: &mut Tree, outer: NodeId, levels: usize) {
 }
 
 fn new_tree(tag: &str) -> (Tree, NodeId) {
-    let tree = Tree::new(LocalName::from(tag), Vec::new());
+    let tree = Tree::new(LocalName::from(tag), Box::default());
     let root = tree.root();
     (tree, root)
 }

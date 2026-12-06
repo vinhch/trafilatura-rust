@@ -2,6 +2,7 @@
 //! on every move, `remove` leaves it on the detached node, and a move under the node itself or one
 //! of its descendants is refused. Nodes are only detached, never freed.
 
+use std::mem;
 use std::sync::Arc;
 
 use super::dump::is_valid_name;
@@ -11,13 +12,13 @@ use crate::error::{ExtractError, Rejection};
 impl Tree {
     /// A detached element without attributes.
     pub fn new_element(&mut self, name: &str) -> NodeId {
-        self.push(Node::new(LocalName::from(name), Vec::new()))
+        self.push(Node::new(LocalName::from(name), Box::default()))
     }
 
     /// A detached element with the name of `id` and no attributes, text or tail.
     pub fn new_element_like(&mut self, id: NodeId) -> NodeId {
         let source = self.node(id);
-        let node = Node::new(source.name.clone(), Vec::new());
+        let node = Node::new(source.name.clone(), Box::default());
         self.push(node)
     }
 
@@ -148,7 +149,12 @@ impl Tree {
         let attrs = &mut self.node_mut(id).attrs;
         match attrs.iter_mut().find(|(key, _)| &**key == attr) {
             Some(slot) => slot.1 = value,
-            None => attrs.push((LocalName::from(attr), value)),
+            None => {
+                let mut grown = mem::take(attrs).into_vec();
+                grown.reserve_exact(1);
+                grown.push((LocalName::from(attr), value));
+                *attrs = grown.into_boxed_slice();
+            }
         }
     }
 
@@ -156,12 +162,15 @@ impl Tree {
     pub fn remove_attr(&mut self, id: NodeId, attr: &str) -> Option<Arc<str>> {
         let attrs = &mut self.node_mut(id).attrs;
         let at = attrs.iter().position(|(key, _)| &**key == attr)?;
-        Some(attrs.remove(at).1)
+        let mut kept = mem::take(attrs).into_vec();
+        let removed = kept.remove(at).1;
+        *attrs = kept.into_boxed_slice();
+        Some(removed)
     }
 
     /// Removes every attribute like lxml's `attrib.clear()`; text, tail and children stay.
     pub fn clear_attrs(&mut self, id: NodeId) {
-        self.node_mut(id).attrs.clear();
+        self.node_mut(id).attrs = Box::default();
     }
 
     /// Removes the descendants of `id` named in `tags` at every depth and keeps their content, like

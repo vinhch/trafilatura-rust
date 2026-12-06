@@ -206,3 +206,13 @@ fn valueless_attribute_is_the_shared_sentinel() {
     assert!(!tree.is_valueless(div, "data-x"));
     assert!(!tree.is_valueless(div, "defer"));
 }
+
+#[test]
+fn valueless_attribute_keeps_sentinel_identity() {
+    let mut tree = from_string(r#"<div hidden>t</div>"#);
+    let div: NodeId = tree.root();
+    assert!(tree.is_valueless(div, "hidden"));
+    tree.set(div, "data-x", "1");
+    assert!(tree.is_valueless(div, "hidden"));
+    assert_eq!(tree.get(div, "data-x"), Some("1"));
+}

@@ -96,7 +96,7 @@ fn deep_caller_tree_on_small_stack() {
     let outcome = std::thread::Builder::new()
         .stack_size(512 * 1024)
         .spawn(|| {
-            let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+            let mut tree = Tree::new(LocalName::from("html"), Box::default());
             let root = tree.root();
             let body = tree.new_element("body");
             tree.append(root, body);
@@ -225,7 +225,7 @@ fn alternate(first: &'static str, second: &'static str, count: usize) -> Vec<&'s
 
 /// `html > body`, and the body.
 fn page_tree() -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
     let root = tree.root();
     let body = tree.new_element("body");
     tree.append(root, body);
@@ -283,7 +283,7 @@ fn extraction_stage(tree: &Tree) -> Result<(String, bool), ExtractError> {
         options: Cow::Borrowed(&options),
         call: &call,
     };
-    let mut copy = Tree::new(LocalName::from("html"), Vec::new());
+    let mut copy = Tree::new(LocalName::from("html"), Box::default());
     let copied = tree.copy_into(tree.root(), &mut copy, &call)?;
     let (cleaned, _) = prepare_tree(&mut copy, copied, &ctx, None, false)?;
     let (postbody, text) = extract_content(&mut copy, cleaned, &ctx)?;

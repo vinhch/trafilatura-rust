@@ -5,7 +5,7 @@ type Attrs<'a> = &'a [(&'a str, &'a str)];
 
 /// `<xml>` with one child per `(name, attributes, text)`.
 fn xml_with(children: &[(&str, Attrs<'_>, &str)]) -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from("xml"), vec![]);
+    let mut tree = Tree::new(LocalName::from("xml"), Box::default());
     let root = tree.root();
     for &(name, child_attrs, text) in children {
         let child = tree.add_child(root, LocalName::from(name), attrs(child_attrs));
@@ -135,7 +135,7 @@ fn convert_to_html_attributes() {
 #[test]
 fn convert_to_html_drops_attributes_of_converted_elements() {
     // oracle: the same call on <xml><list rend="ol"><item id="i">x</item></list></xml>
-    let mut tree = Tree::new(LocalName::from("xml"), vec![]);
+    let mut tree = Tree::new(LocalName::from("xml"), Box::default());
     let root = tree.root();
     let list = tree.add_child(root, LocalName::from("list"), attrs(&[("rend", "ol")]));
     let item = tree.add_child(list, LocalName::from("item"), attrs(&[("id", "i")]));
@@ -152,7 +152,7 @@ fn convert_to_html_renames_any_root_to_body() {
     // loses its attribute, then is renamed `body`
     let mut tree = Tree::new(LocalName::from("list"), attrs(&[("rend", "ol")]));
     let root = tree.root();
-    let item = tree.add_child(root, LocalName::from("item"), vec![]);
+    let item = tree.add_child(root, LocalName::from("item"), Box::default());
     tree.node_mut(item).text = Some("x".into());
     assert_eq!(
         html_of(&mut tree, root).as_deref(),
@@ -171,12 +171,12 @@ fn convert_to_html_renames_any_root_to_body() {
 #[test]
 fn build_html_output_meta() {
     let build = |meta: Option<&[(&str, &str)]>| {
-        let mut tree = Tree::new(LocalName::from("xml"), vec![]);
+        let mut tree = Tree::new(LocalName::from("xml"), Box::default());
         let root = tree.root();
-        let p = tree.add_child(root, LocalName::from("p"), vec![]);
+        let p = tree.add_child(root, LocalName::from("p"), Box::default());
         tree.node_mut(p).text = Some("a & b".into());
-        let list = tree.add_child(root, LocalName::from("list"), vec![]);
-        let item = tree.add_child(list, LocalName::from("item"), vec![]);
+        let list = tree.add_child(root, LocalName::from("list"), Box::default());
+        let item = tree.add_child(list, LocalName::from("item"), Box::default());
         tree.node_mut(item).text = Some("x".into());
         build_html_output(&mut tree, root, meta, &Call::default())
     };

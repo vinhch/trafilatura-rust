@@ -3,7 +3,7 @@ use crate::error::TreeLimit;
 
 /// `Tree` with a `td` root carrying `attr="value"`.
 fn cell_with(attr: &str, value: &str) -> (Tree, NodeId) {
-    let mut tree = Tree::new(LocalName::from("td"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("td"), Box::default());
     let cell = tree.root();
     tree.set(cell, attr, value);
     (tree, cell)
@@ -27,7 +27,7 @@ fn span_reads_nd_digits() {
         assert_eq!(colspan_of(value), Ok(1), "{value:?}");
     }
     // a missing attribute is 1
-    let tree = Tree::new(LocalName::from("td"), Vec::new());
+    let tree = Tree::new(LocalName::from("td"), Box::default());
     assert_eq!(span(&tree, tree.root(), "colspan"), Ok(1));
     // the attribute asked for, not another one
     let (tree, cell) = cell_with("rowspan", "7");

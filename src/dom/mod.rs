@@ -67,7 +67,7 @@ pub struct Node {
     /// Local name, without prefix.
     pub name: LocalName,
     /// Attributes in source order, by local name.
-    pub attrs: Vec<(LocalName, Arc<str>)>,
+    pub attrs: Box<[(LocalName, Arc<str>)]>,
     /// Text before the first child element.
     pub text: Option<String>,
     /// Text after this element's end tag, up to the next sibling element or the parent's end.
@@ -80,7 +80,7 @@ pub struct Node {
 }
 
 impl Node {
-    fn new(name: LocalName, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
+    fn new(name: LocalName, attrs: Box<[(LocalName, Arc<str>)]>) -> Self {
         Self {
             name,
             attrs,
@@ -133,7 +133,7 @@ pub struct Tree {
 
 impl Tree {
     /// A tree holding only a root element.
-    pub fn new(name: LocalName, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
+    pub fn new(name: LocalName, attrs: Box<[(LocalName, Arc<str>)]>) -> Self {
         Self {
             nodes: vec![Node::new(name, attrs)],
             root: NodeId(NonZeroU32::MIN),
@@ -208,7 +208,7 @@ impl Tree {
         &mut self,
         parent: NodeId,
         name: LocalName,
-        attrs: Vec<(LocalName, Arc<str>)>,
+        attrs: Box<[(LocalName, Arc<str>)]>,
     ) -> NodeId {
         let id = self.push(Node::new(name, attrs));
         self.link_last(parent, id);
@@ -219,7 +219,7 @@ impl Tree {
     pub(crate) fn add_document_root(
         &mut self,
         name: LocalName,
-        attrs: Vec<(LocalName, Arc<str>)>,
+        attrs: Box<[(LocalName, Arc<str>)]>,
     ) -> NodeId {
         let id = self.push(Node::new(name, attrs));
         self.document_roots.push(id);

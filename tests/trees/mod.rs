@@ -18,7 +18,7 @@ use trafilatura_rust::__internals::{
 };
 use trafilatura_rust::Call;
 
-type Attrs = Vec<(LocalName, Arc<str>)>;
+type Attrs = Box<[(LocalName, Arc<str>)]>;
 
 /// The five predefined XML entities.
 fn unescape(text: &str) -> String {
@@ -36,7 +36,7 @@ fn parse_attrs(mut rest: &str) -> Attrs {
     loop {
         rest = rest.trim_start();
         if rest.is_empty() {
-            return attrs;
+            return attrs.into_boxed_slice();
         }
         let (name, after) = rest.split_once('=').expect("attribute without `=`");
         let after = after.trim_start();

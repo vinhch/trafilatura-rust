@@ -58,7 +58,7 @@ fn xml(source: &str) -> Tree {
                 None => (tag, false),
             };
             let (name, rest) = tag.split_once(' ').unwrap_or((tag, ""));
-            let attrs: Vec<(LocalName, Arc<str>)> = rest
+            let attrs: Box<[(LocalName, Arc<str>)]> = rest
                 .split("\" ")
                 .filter(|pair| !pair.is_empty())
                 .map(|pair| {

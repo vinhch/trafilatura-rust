@@ -4,14 +4,14 @@ use super::*;
 /// shape libxml2 gives upstream; returns the tree and the `p`.
 fn math_page(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str) -> (Tree, NodeId) {
     let name = |n: &str| LocalName::from(n);
-    let mut tree = Tree::new(name("html"), vec![]);
-    let body = tree.add_child(tree.root(), name("body"), vec![]);
-    let p = tree.add_child(body, name("p"), vec![]);
+    let mut tree = Tree::new(name("html"), Box::default());
+    let body = tree.add_child(tree.root(), name("body"), Box::default());
+    let p = tree.add_child(body, name("p"), Box::default());
     tree.add_text(p, "a ");
     let math = tree.add_child(p, name("math"), attrs(math_attrs));
     match tex {
         Some(tex) => {
-            let semantics = tree.add_child(math, name("semantics"), vec![]);
+            let semantics = tree.add_child(math, name("semantics"), Box::default());
             let annotation = tree.add_child(
                 semantics,
                 name("annotation"),
@@ -20,7 +20,7 @@ fn math_page(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str) -> (Tre
             tree.add_text(annotation, tex);
         }
         None => {
-            let mi = tree.add_child(math, name("mi"), vec![]);
+            let mi = tree.add_child(math, name("mi"), Box::default());
             tree.add_text(mi, "q");
         }
     }

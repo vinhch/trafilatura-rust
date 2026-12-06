@@ -15,7 +15,7 @@ fn salvage_case(
     body: &[(Option<&str>, Option<&str>)],
     posts: &[(Option<&str>, Option<&str>)],
 ) -> (Option<String>, String) {
-    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
     let postbody = body_of(&mut tree, body);
     let forum_posts = body_of(&mut tree, posts);
     let text = salvage(&mut tree, postbody, forum_posts, &Call::default()).unwrap();
@@ -67,7 +67,7 @@ fn salvage_appends_only_missing_posts() {
     let some = Some;
     // oracle: s2, as in salvage_joins_with_empty_text_pieces: a post inside the body's text and an
     //   empty one stay out, a nested post comes whole
-    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
     let postbody = body_of(&mut tree, &[(some("Main body text"), None)]);
     let forum_posts = body_of(&mut tree, &[(some("Main body"), None), (None, None)]);
     let nested = element(&mut tree, "div", some("A"), None);
@@ -113,7 +113,7 @@ fn salvage_checks_call_per_post() {
     let token = CancelToken::new();
     token.cancel();
     let cancelled = Call::default().cancel(&token);
-    let mut tree = Tree::new(LocalName::from("html"), Vec::new());
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
     // an empty postbody in both legs: only the post loop can check
     let postbody = body_of(&mut tree, &[]);
     let one_post = body_of(&mut tree, &[(Some("Fresh post"), None)]);
