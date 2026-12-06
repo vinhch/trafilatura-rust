@@ -309,7 +309,7 @@ fn pipeline(tree: &Tree, format: Format) -> Result<Option<String>, ExtractError>
 }
 
 fn pipeline_with(tree: &Tree, options: &Extractor) -> Result<Option<String>, ExtractError> {
-    let call = Call::default();
+    let call = Call::default().max_date(FIXED_DATE);
     let ctx = Ctx {
         options: Cow::Borrowed(options),
         call: &call,

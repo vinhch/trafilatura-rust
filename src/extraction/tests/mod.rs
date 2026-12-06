@@ -83,6 +83,9 @@ fn full_page(body: &str, head: &str) -> String {
 
 // ---------------------------------------------------------------------------- bare_extraction
 
+// The date the oracle pins were taken on; XML-TEI output carries it as `filedate`.
+const FIXED_DATE: &str = "2026-12-05";
+
 const COMMENT_DIV: &str =
     "<div id=\"comments\"><p>One comment here</p><p>Second reply here</p></div>";
 const COMMENT_BODY: &str = "<body><p>One comment here</p><p>Second reply here</p></body>";
@@ -131,7 +134,7 @@ fn internal_page(
     record_id: Option<&str>,
     options: &Extractor,
 ) -> Result<Document, ExtractError> {
-    let call = Call::default();
+    let call = Call::default().max_date(FIXED_DATE);
     let ctx = Ctx {
         options: Cow::Borrowed(options),
         call: &call,
