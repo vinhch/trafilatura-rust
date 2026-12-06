@@ -257,3 +257,27 @@ fn all_nodes_includes_removed_elements_and_capacity_covers_len() {
     assert!(tree.all_nodes().any(|id| id == second));
     assert!(tree.capacity() >= tree.len());
 }
+
+#[test]
+fn node_is_104_bytes() {
+    assert_eq!(std::mem::size_of::<Node>(), 104);
+}
+
+#[test]
+fn option_node_id_is_four_bytes() {
+    assert_eq!(std::mem::size_of::<Option<NodeId>>(), 4);
+}
+
+#[test]
+fn node_id_index_round_trips() {
+    assert_eq!(NodeId::from_index(0).index(), 0);
+    assert_eq!(NodeId::from_index(7).index(), 7);
+}
+
+#[test]
+fn from_index_saturates_at_largest_id() {
+    assert_eq!(
+        NodeId::from_index(usize::MAX).index(),
+        u32::MAX as usize - 1
+    );
+}

@@ -54,6 +54,7 @@ impl Tree {
     }
 
     /// Whether `id` is one of `tags` by `tag`; an empty list matches every element.
+    #[inline]
     pub(super) fn matches(&self, id: NodeId, tags: &[&str]) -> bool {
         tags.is_empty() || tags.contains(&self.tag(id))
     }

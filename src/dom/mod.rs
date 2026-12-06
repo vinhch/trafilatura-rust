@@ -12,6 +12,7 @@ mod parse;
 mod serialize;
 mod walk;
 
+use std::num::NonZeroU32;
 use std::sync::{Arc, LazyLock};
 
 pub use parse::{ParseLimits, parse_document, parse_fragment};
@@ -39,9 +40,26 @@ pub(crate) fn is_valueless_value(value: &Arc<str>) -> bool {
     Arc::ptr_eq(value, &VALUELESS)
 }
 
-/// Index of a node in its `Tree`; only valid for the tree that produced it.
+/// Handle of a node in its `Tree`, holding its arena index plus one so that `Option<NodeId>` stays 4
+/// bytes; only valid for the tree that produced it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct NodeId(u32);
+pub struct NodeId(NonZeroU32);
+
+impl NodeId {
+    /// The id of arena slot `index`; saturates at the largest representable id.
+    pub(in crate::dom) fn from_index(index: usize) -> NodeId {
+        let id = u32::try_from(index)
+            .ok()
+            .and_then(|index| index.checked_add(1))
+            .and_then(NonZeroU32::new);
+        NodeId(id.unwrap_or(NonZeroU32::MAX))
+    }
+
+    /// The arena slot of this id.
+    pub(in crate::dom) fn index(self) -> usize {
+        usize::try_from(self.0.get().saturating_sub(1)).unwrap_or(usize::MAX)
+    }
+}
 
 /// An element with its lxml-style `text` (before the first child) and `tail` (after its end tag).
 #[derive(Clone, Debug)]
@@ -97,7 +115,7 @@ impl Node {
 #[derive(Clone, Debug)]
 pub struct Tree {
     nodes: Vec<Node>,
-    /// The element `root` returns. It is `NodeId(0)` unless `set_root` moved it.
+    /// The element `root` returns. It is the first node unless `set_root` moved it.
     root: NodeId,
     /// Cells `main_extractor` table construction has minted here; copies of the tree share it
     /// because they live in the same arena (D-9).
@@ -118,11 +136,11 @@ impl Tree {
     pub fn new(name: LocalName, attrs: Vec<(LocalName, Arc<str>)>) -> Self {
         Self {
             nodes: vec![Node::new(name, attrs)],
-            root: NodeId(0),
+            root: NodeId(NonZeroU32::MIN),
             table_cells: 0,
             dropped_script_text: false,
             needs_script_text: false,
-            document_roots: vec![NodeId(0)],
+            document_roots: vec![NodeId(NonZeroU32::MIN)],
         }
     }
 
@@ -151,14 +169,14 @@ impl Tree {
     /// The element behind `id`.
     #[allow(clippy::indexing_slicing)] // ids are minted by this tree and nodes are never removed
     pub fn node(&self, id: NodeId) -> &Node {
-        &self.nodes[id.0 as usize]
+        &self.nodes[id.index()]
     }
 
     /// The element behind `id`, for editing `text`, `tail`, `attrs` and `name`. The links between
     /// nodes change only through `append`, `insert`, `add_next`, `add_previous` and `remove`.
     #[allow(clippy::indexing_slicing)] // same invariant as `node`
     pub fn node_mut(&mut self, id: NodeId) -> &mut Node {
-        &mut self.nodes[id.0 as usize]
+        &mut self.nodes[id.index()]
     }
 
     /// Elements in the arena, root included. `remove` unlinks an element without freeing it, so a
@@ -177,7 +195,7 @@ impl Tree {
     /// Every element in the arena in arena order, removed and detached ones included.
     #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
     pub fn all_nodes(&self) -> impl Iterator<Item = NodeId> + '_ {
-        (0..self.nodes.len()).map(|index| NodeId(u32::try_from(index).unwrap_or(u32::MAX)))
+        (0..self.nodes.len()).map(NodeId::from_index)
     }
 
     /// Child elements of `id` in document order.
@@ -208,10 +226,10 @@ impl Tree {
         id
     }
 
-    /// Stores a detached node; its id saturates because the parser rejects or stops long before
-    /// u32::MAX elements.
+    /// Stores a detached node; its id saturates at the largest id because the parser rejects or stops
+    /// long before `u32::MAX` elements.
     fn push(&mut self, node: Node) -> NodeId {
-        let id = NodeId(u32::try_from(self.nodes.len()).unwrap_or(u32::MAX));
+        let id = NodeId::from_index(self.nodes.len());
         self.nodes.push(node);
         id
     }
