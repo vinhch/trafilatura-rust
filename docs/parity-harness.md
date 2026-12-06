@@ -346,7 +346,10 @@ prints their paths.
   Python side and no merge, and writes `.temp/measure/<version>-rust-arena.json` (cleared first; no time or heap
   file is touched; `--only` is refused). It holds `size_of_node` (`size_of::<Node>()`), `nodes_per_byte_median` and
   `nodes_per_byte_max` (`Tree::len` after `load_html` over the input file's bytes, every corpus page that loads),
-  `reallocations_median` and `reallocations_max`, and the same per page in `per_page`. A parse only pushes, so the
+  `reallocations_median` and `reallocations_max`, and the same per page in `per_page`, where each page also has
+  `capacity` (`Tree::capacity`), `text_count` and `text_bytes` (the `text` and `tail` strings over every arena node,
+  `Tree::all_nodes`, and their byte length) and `text_inline_count` and `text_inline_bytes` (the same for strings of
+  at most 24 bytes). A parse only pushes, so the
   reallocations are derived from `Tree::len`: the arena starts at capacity 1 and `Vec::push` doubles it, never
   below 4. They are not read from the arena; another std growth policy changes the count.
 - Copy growth experiment: `reserve_exact` in place of `reserve` where `Tree::copy` and `Tree::copy_into` size the

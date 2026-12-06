@@ -168,6 +168,18 @@ impl Tree {
         self.nodes.len()
     }
 
+    /// Elements the arena holds room for without reallocating; never below `len`.
+    #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
+    pub fn capacity(&self) -> usize {
+        self.nodes.capacity()
+    }
+
+    /// Every element in the arena in arena order, removed and detached ones included.
+    #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
+    pub fn all_nodes(&self) -> impl Iterator<Item = NodeId> + '_ {
+        (0..self.nodes.len()).map(|index| NodeId(u32::try_from(index).unwrap_or(u32::MAX)))
+    }
+
     /// Child elements of `id` in document order.
     pub fn children(&self, id: NodeId) -> impl Iterator<Item = NodeId> + '_ {
         std::iter::successors(self.node(id).first_child, |&child| self.node(child).next)

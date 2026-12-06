@@ -243,3 +243,17 @@ fn try_new_element_like_follows_lxml_tag_rule() {
         assert_eq!(tree.try_new_element_like(source), invalid, "{name}");
     }
 }
+
+#[test]
+fn all_nodes_includes_removed_elements_and_capacity_covers_len() {
+    let mut tree = Tree::new(LocalName::from("body"), vec![]);
+    let root = tree.root();
+    let _first = tree.add_child(root, "p".into(), Vec::new());
+    let second = tree.add_child(root, "p".into(), Vec::new());
+    let _third = tree.add_child(root, "p".into(), Vec::new());
+    tree.remove(second);
+    assert_eq!(tree.len(), 4);
+    assert_eq!(tree.all_nodes().count(), tree.len());
+    assert!(tree.all_nodes().any(|id| id == second));
+    assert!(tree.capacity() >= tree.len());
+}

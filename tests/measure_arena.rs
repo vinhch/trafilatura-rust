@@ -24,6 +24,9 @@ const INITIAL_CAPACITY: usize = 1;
 /// Smallest capacity `Vec::push` grows an empty-or-small vector to, for elements up to 1 KiB.
 const MIN_GROWN_CAPACITY: usize = 4;
 
+/// Longest `text` or `tail` counted as inline (short enough to live in the node), in bytes.
+const INLINE_TEXT_BYTES: usize = 24;
+
 /// Reallocations of a vector that starts at `INITIAL_CAPACITY` and pushes until it holds `len`.
 fn parse_reallocations(len: usize) -> usize {
     let mut capacity = INITIAL_CAPACITY;
@@ -62,12 +65,35 @@ fn main() {
         let nodes = tree.len();
         let ratio = nodes as f64 / bytes.len().max(1) as f64;
         ratios.push(ratio);
+        let mut text_count = 0usize;
+        let mut text_inline_count = 0usize;
+        let mut text_bytes = 0usize;
+        let mut text_inline_bytes = 0usize;
+        for id in tree.all_nodes() {
+            let node = tree.node(id);
+            for text in [&node.text, &node.tail].into_iter().flatten() {
+                text_count += 1;
+                text_bytes += text.len();
+                if text.len() <= INLINE_TEXT_BYTES {
+                    text_inline_count += 1;
+                    text_inline_bytes += text.len();
+                }
+            }
+        }
+        assert!(text_inline_count <= text_count);
+        assert!(text_inline_bytes <= text_bytes);
+        assert!(tree.capacity() >= nodes);
         rows.push(json!({
             "page": page.id,
             "input_bytes": bytes.len(),
             "nodes": nodes,
             "nodes_per_byte": ratio,
             "reallocations": parse_reallocations(nodes),
+            "capacity": tree.capacity(),
+            "text_count": text_count,
+            "text_inline_count": text_inline_count,
+            "text_bytes": text_bytes,
+            "text_inline_bytes": text_inline_bytes,
         }));
     }
     assert!(!ratios.is_empty(), "no corpus page loaded");
