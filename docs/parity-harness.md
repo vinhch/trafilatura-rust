@@ -313,6 +313,10 @@ prints their paths.
   `*-rust-heap-optin*.json` (the full file or the `-sample` one; two matches in a directory are an error naming
   both): per set the summed `alloc_count` and `peak_bytes` over the pages on both sides,
   exit 1 when any sum grows by more than 1%.
+- Full heap gate: `python -m parity.measure --compare-full DIR` compares `DIR/base` and `DIR/head`, each with
+  one `*-rust-heap.json` (the full file; `-sample` and `-optin` files are not read): the summed `alloc_count`
+  and `peak_bytes` of the extract set, `rich_md`, `rich_html` and the load over the pages on both sides, exit 1
+  when any sum grows by more than 1%, no page is common, or a file is missing or malformed.
 - Heap profile: `TRAFILATURA_MEASURE_DHAT=1` with `--only` makes `measure_heap` write one dhat profile per
   profiled call to `<dhat dir>/<page>-<run>.json` (the dhat dir is `.temp/measure/dhat`, or
   `$TRAFILATURA_MEASURE_DHAT_DIR` under the repository), `run` being `load`, `extract`, `rich-md`, `rich-html`

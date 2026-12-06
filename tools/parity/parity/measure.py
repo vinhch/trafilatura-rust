@@ -32,6 +32,13 @@ ID: the tree id the run measured, which must be clean (no `-dirty` suffix). The 
 The fifth form compares DIR/base and DIR/head, each holding one `<version>-rust-heap-optin.json` or `-optin-sample.json` (the opt-in
 sets of `TRAFILATURA_MEASURE_OPTIN=1`): per set, the summed allocation count and peak bytes over the pages on
 both sides. It returns 1 when either sum of any set grows by more than GATE_PERCENT.
+
+    python -m parity.measure --compare-full DIR
+
+The sixth form compares DIR/base and DIR/head, each holding one `<version>-rust-heap.json` (the full file, not
+the `-sample` or `-optin` ones): the summed allocation count and peak bytes of the TXT, rich Markdown and rich
+HTML extractions and of the load, over the pages on both sides. It returns 1 when any sum grows by more than
+GATE_PERCENT.
 """
 
 import argparse
@@ -653,6 +660,59 @@ def compare_optin(root: Path) -> int:
     return 1 if failed else 0
 
 
+FULL_KEYS = (
+    "extract_alloc_count",
+    "extract_peak_bytes",
+    "rich_md_alloc_count",
+    "rich_md_peak_bytes",
+    "rich_html_alloc_count",
+    "rich_html_peak_bytes",
+    "alloc_count",
+    "peak_bytes",
+)
+FULL_GLOB = "*-rust-heap.json"
+
+
+def _full_pages(directory: Path) -> dict[str, dict]:
+    "The pages by id of the one full heap file in `directory` (not the `-sample` or `-optin` ones); ValueError names a missing or malformed file."
+    found = sorted(directory.glob(FULL_GLOB))
+    if len(found) != 1:
+        raise ValueError(f"{directory} holds {len(found)} {FULL_GLOB} files, expected one")
+    try:
+        pages = {page["id"]: page for page in _read(found[0])["pages"]}
+        for page in pages.values():
+            for key in FULL_KEYS:
+                if not isinstance(page[key], int):
+                    raise ValueError(f"{key} of page {page['id']} is not an integer")
+    except (ValueError, KeyError, TypeError) as err:
+        raise ValueError(f"{found[0]} is malformed ({err!r})") from err
+    return pages
+
+
+def compare_full(root: Path) -> int:
+    "Print the summed allocation count and peak of every extract set and of the load in the full heap file, `root/base` against `root/head` over the common pages; 1 on growth over GATE_PERCENT, no common page, or a missing or malformed file."
+    try:
+        base, head = _full_pages(root / "base"), _full_pages(root / "head")
+    except (OSError, ValueError) as err:
+        print(f"measure: {err}; run scripts/measure.sh on both sides", file=sys.stderr)
+        return 1
+    common = sorted(base.keys() & head.keys())
+    if not common:
+        print("measure: no page is present on both sides", file=sys.stderr)
+        return 1
+    print(f"Full heap, summed over {len(common)} pages on both sides (gate: more than +{GATE_PERCENT:.2f}% fails):")
+    print()
+    print("| metric | base | head | change |")
+    print("| --- | ---: | ---: | ---: |")
+    failed = False
+    for key in FULL_KEYS:
+        base_sum, head_sum = sum(base[p][key] for p in common), sum(head[p][key] for p in common)
+        percent = _percent(base_sum, head_sum)
+        failed |= percent > GATE_PERCENT
+        print(f"| {key} | {base_sum} | {head_sum} | {_signed(percent)} {'FAIL' if percent > GATE_PERCENT else 'OK'} |")
+    return 1 if failed else 0
+
+
 def regression_summary(heap: dict, head_heap: dict, base_times: dict[str, float], head_times: dict[str, float], head_only: str | None) -> tuple[str, bool]:
     """Markdown of the base against head comparison, and whether the heap gate failed. `heap` is
     `heap_change`'s result, `head_heap` the head's heap file (listed alone in head-only mode)."""
@@ -710,7 +770,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check-digests", type=Path, metavar="BASE_DIR", help="compare the digests in --out with BASE_DIR and return 1 on any difference")
     parser.add_argument("--tree", default="", help="with --check-digests: the clean tree id (git rev-parse HEAD^{tree}) that --out must have been measured at")
     parser.add_argument("--compare-optin", type=Path, metavar="DIR", help="compare the opt-in heap files of DIR/base and DIR/head and return 1 on growth over the gate")
+    parser.add_argument("--compare-full", type=Path, metavar="DIR", help="compare the full heap files of DIR/base and DIR/head and return 1 on growth over the gate")
     args = parser.parse_args(argv)
+    if args.compare_full:
+        return compare_full(args.compare_full)
     if args.compare_optin:
         return compare_optin(args.compare_optin)
     if args.head_only is not None and args.compare is None:

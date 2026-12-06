@@ -575,3 +575,43 @@ def test_compare_optin_names_every_file_when_a_side_holds_two(tmp_path, capsys):
     assert measure.compare_optin(tmp_path) == 1
     err = capsys.readouterr().err
     assert "0.0-rust-heap-optin.json" in err and "0.0-rust-heap-optin-sample.json" in err
+
+
+def _full_page(page_id, scale=1.0, **scales):
+    return {"id": page_id, **{key: round(10000 * scales.get(key, scale)) for key in measure.FULL_KEYS}}
+
+
+def _full_side(root, side, pages):
+    directory = root / side
+    directory.mkdir(parents=True)
+    (directory / "0.0-rust-heap.json").write_text(json.dumps({"pages": pages}))
+
+
+def test_compare_full_fails_on_rich_peak_growth(tmp_path, capsys):
+    _full_side(tmp_path, "base", [_full_page("a")])
+    _full_side(tmp_path, "head", [_full_page("a", rich_md_peak_bytes=1.015)])
+    assert measure.compare_full(tmp_path) == 1
+    assert "rich_md_peak_bytes" in capsys.readouterr().out
+
+
+def test_compare_full_fails_on_load_peak_growth(tmp_path):
+    _full_side(tmp_path, "base", [_full_page("a")])
+    _full_side(tmp_path, "head", [_full_page("a", peak_bytes=1.015)])
+    assert measure.compare_full(tmp_path) == 1
+
+
+def test_compare_full_passes_within_tolerance(tmp_path):
+    _full_side(tmp_path, "base", [_full_page("a")])
+    _full_side(tmp_path, "head", [_full_page("a", 1.005)])
+    assert measure.compare_full(tmp_path) == 0
+
+
+def test_compare_full_fails_on_missing_file(tmp_path, capsys):
+    assert measure.compare_full(tmp_path) == 1
+    assert "rust-heap.json" in capsys.readouterr().err
+
+
+def test_compare_full_ignores_pages_on_one_side(tmp_path):
+    _full_side(tmp_path, "base", [_full_page("a")])
+    _full_side(tmp_path, "head", [_full_page("a"), _full_page("b", 5)])
+    assert measure.compare_full(tmp_path) == 0
