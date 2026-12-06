@@ -288,40 +288,39 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 ### Findings
 
 The measured costs of the tree and the parser, which the DOM memory layout design (F-25 in
-`docs/phase-plan.md`) starts from. Every figure was measured at `925cafd`, the last commit that changes
-`src/` code (the measurement run's HEAD, `a6e77a5`, differs from it only in `src/htmldate/tests.rs` and one
-comment in `src/htmldate/extractors.rs`).
+`docs/phase-plan.md`) starts from. Every figure was measured at `a69e570`, except the `reserve_exact`
+experiment, which names its own commit.
 `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
 Instruction counts (`scripts/measure.sh --callgrind`), summed over the pages of each set. `parse` is
 `build_document`, a lower bound (decode excluded). The corpus sets run the 5 sample pages, 3 non-Latin pages and
-3 short-TXT pages (`tei`: the sample only); `synthetic` runs 19 pages.
+3 short-TXT pages (`tei`: the sample only); `synthetic` runs 37 pages.
 
 | set | pages | whole Ir | parse Ir | parse share of whole |
 | --- | ---: | ---: | ---: | ---: |
-| txt | 11 | 721,400,854 | 477,859,214 | 66% |
-| rich_md | 11 | 998,597,442 | 499,571,128 | 50% |
-| rich_html | 11 | 880,408,655 | 500,825,999 | 57% |
-| meta_txt | 11 | 833,039,246 | 500,889,852 | 60% |
-| links_html | 11 | 874,040,798 | 500,928,349 | 57% |
-| tei | 5 | 464,900,529 | 297,298,618 | 64% |
-| synthetic | 19 | 111,194,289,495 | 40,727,169,911 | 37% |
+| txt | 11 | 689,551,488 | 440,935,916 | 64% |
+| rich_md | 11 | 970,258,786 | 464,615,287 | 48% |
+| rich_html | 11 | 851,895,986 | 464,941,298 | 55% |
+| meta_txt | 11 | 803,896,861 | 464,971,920 | 58% |
+| links_html | 11 | 845,461,971 | 465,045,100 | 55% |
+| tei | 5 | 434,607,293 | 265,250,190 | 61% |
+| synthetic | 37 | 442,770,318,643 | 149,342,601,698 | 34% |
 
 Peak and allocations (`scripts/measure.sh --docker --optin`), summed over the 1,044 corpus pages; the peak is the
-sum of the per-page peaks. `load` is decode plus parse. The synthetic row has 16 pages (the two ordered-list pages
+sum of the per-page peaks. `load` is decode plus parse. The synthetic row has 34 pages (the two ordered-list pages
 are skipped), and its largest single peak is 1,058,130,862 bytes (`data_table_20m`). The meta_txt and tei peaks are
 equal on every page; the cause is not investigated.
 
 | option set | peak bytes | allocations | allocated bytes |
 | --- | ---: | ---: | ---: |
 | extract (TXT) | 811,911,506 | 11,111,961 | 1,625,469,769 |
-| rich_md | 995,655,776 | 15,635,566 | 2,338,764,473 |
-| rich_html | 985,050,599 | 15,082,710 | 2,253,870,916 |
-| meta_txt | 980,125,995 | 13,602,245 | 2,228,545,784 |
-| links_html | 985,036,362 | 14,810,697 | 2,246,620,342 |
-| tei | 980,125,995 | 13,843,959 | 2,244,441,311 |
-| load | 445,434,184 | 5,616,571 | n/a |
-| synthetic (extract) | 4,527,192,756 | 31,684,664 | 10,445,134,247 |
+| rich_md | 996,786,667 | 15,612,617 | 2,341,472,810 |
+| rich_html | 986,167,655 | 15,059,761 | 2,256,579,253 |
+| meta_txt | 981,238,159 | 13,579,296 | 2,231,254,121 |
+| links_html | 986,153,258 | 14,787,670 | 2,249,322,357 |
+| tei | 981,238,159 | 13,824,151 | 2,247,259,936 |
+| load | 449,462,826 | 5,616,604 | n/a |
+| synthetic (extract) | 8,600,079,524 | 38,774,475 | 33,760,875,413 |
 
 - Node size: `size_of::<Node>()` is 120 bytes.
 - Nodes per input byte (`Tree::len` after `load_html`, over the 1,044 pages): median 0.0076, maximum 0.056.
