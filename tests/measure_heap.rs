@@ -11,8 +11,9 @@
 //! every allocation, so the timings come from `measure_time`, which also times the ordered lists (dhat
 //! would multiply their minutes). With `TRAFILATURA_MEASURE_DHAT=1` and `--only`, each profiled call
 //! writes its dhat profile (untrimmed backtraces) to the dhat folder of `measure::dhat_file` and no
-//! measurement file is written. With `TRAFILATURA_MEASURE_OPTIN=1` the sets `meta_txt`, `links_html` and
-//! `tei` are measured as well, into `<version>-rust-heap-optin.json`; the other files are unchanged.
+//! measurement file is written. With `TRAFILATURA_MEASURE_OPTIN=1` the sets `meta_txt`, `links_html`, `tei`
+//! and `xml` are measured as well, with a `<set>_digest` each, into `<version>-rust-heap-optin.json`; the
+//! other files are unchanged. Every file carries the `tree` key from `TRAFILATURA_MEASURE_TREE`.
 
 #[allow(dead_code)]
 mod measure;
@@ -107,14 +108,15 @@ fn measure_page(id: &str, bytes: &[u8]) -> Value {
 type Extract = fn(&[u8]) -> Result<String, ExtractError>;
 
 /// The opt-in sets: the name of its keys, of its dhat profile and the extraction.
-const OPTIN_SETS: [(&str, &str, Extract); 3] = [
+const OPTIN_SETS: [(&str, &str, Extract); 4] = [
     ("meta_txt", "meta-txt", measure::extract_meta_txt),
     ("links_html", "links-html", measure::extract_links_html),
     ("tei", "tei", measure::extract_tei),
+    ("xml", "xml", measure::extract_xml),
 ];
 
 /// The heap of each opt-in set on one page: `<set>_ok`, `<set>_alloc_bytes`, `<set>_alloc_count` and
-/// `<set>_peak_bytes`.
+/// `<set>_peak_bytes`, plus `<set>_digest` of one unprofiled call.
 fn measure_optin_page(id: &str, bytes: &[u8]) -> Value {
     let mut page = serde_json::Map::new();
     for (set, run, extract) in OPTIN_SETS {
@@ -123,6 +125,10 @@ fn measure_optin_page(id: &str, bytes: &[u8]) -> Value {
         page.insert(format!("{set}_alloc_bytes"), json!(heap.alloc_bytes));
         page.insert(format!("{set}_alloc_count"), json!(heap.alloc_count));
         page.insert(format!("{set}_peak_bytes"), json!(heap.peak_bytes));
+        page.insert(
+            format!("{set}_digest"),
+            json!(measure::digest_of(&extract(bytes))),
+        );
     }
     Value::Object(page)
 }

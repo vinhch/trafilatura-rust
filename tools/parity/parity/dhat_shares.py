@@ -32,7 +32,7 @@ FRAMES = {
     "trim": "trafilatura_rust::utils::text::trim",
 }
 EXPECTED_NONZERO = ("tree_copy", "text_insert", "arena")
-RUNS = ("load", "extract", "rich-md", "rich-html", "meta-txt", "links-html", "tei")
+RUNS = ("load", "extract", "rich-md", "rich-html", "meta-txt", "links-html", "tei", "xml")
 
 _FRAME = re.compile(r"^(?:0x[0-9a-fA-F]+: )?(.*) \(\S*:\d+:\d+\)$")
 _PROFILE = re.compile(rf"^(?P<page>.+)-(?P<run>{'|'.join(RUNS)})$")

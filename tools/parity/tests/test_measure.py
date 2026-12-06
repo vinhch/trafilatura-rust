@@ -417,33 +417,48 @@ def test_merge_table_has_rich_sums():
     assert "| rich peak heap, sum (KiB) | 2 | 2 |" in table
 
 
-def _time_run(directory, pages, synthetic=None):
-    "Writes the time files of a crate run for version 1.0.0: corpus pages by id, synthetic pages by name."
+TREE = "a1b2c3"
+
+
+def _time_run(directory, pages, synthetic=None, optin=None, tree=TREE, optin_tree=None):
+    "Writes the time files and the opt-in heap file of a crate run for version 1.0.0: corpus pages by id, synthetic pages by name.  writes an opt-in file without digests;  writes none."
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / "1.0.0-rust-time.json").write_text(json.dumps({"pages": pages}), encoding="utf-8")
+    (directory / "1.0.0-rust-time.json").write_text(json.dumps({"tree": tree, "pages": pages}), encoding="utf-8")
     if synthetic is not None:
         (directory / "1.0.0-rust-time-synthetic.json").write_text(json.dumps({"pages": synthetic}), encoding="utf-8")
+    if optin is not False:
+        document = {"tree": tree if optin_tree is None else optin_tree, "pages": optin or []}
+        (directory / "1.0.0-rust-heap-optin.json").write_text(json.dumps(document), encoding="utf-8")
+
+
+def _check(tmp_path, tree=TREE):
+    return measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run"), "--tree", tree])
+
+
+def test_optin_sets_include_xml():
+    assert "xml" in measure.OPTIN_SETS
 
 
 def test_check_digests_equal_returns_0(tmp_path):
     rows = [{"id": "a", "output_digest": "1f", "rich_md_digest": "2e"}]
     synthetic = [{"name": "large_page", "output_digest": "3d"}]
-    _time_run(tmp_path / "base", rows, synthetic)
-    _time_run(tmp_path / "run", rows, synthetic)
-    assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 0
+    optin = [{"id": "a", "tei_digest": "4c", "xml_digest": "5b"}]
+    _time_run(tmp_path / "base", rows, synthetic, optin, tree="older")
+    _time_run(tmp_path / "run", rows, synthetic, optin)
+    assert _check(tmp_path) == 0
 
 
 def test_check_digests_no_keys_compared_is_failure(tmp_path, capsys):
     _time_run(tmp_path / "base", [{"id": "a", "output_bytes": 3}], [{"name": "large_page", "output_bytes": 9}])
     _time_run(tmp_path / "run", [{"id": "a", "output_bytes": 3}], [{"name": "large_page", "output_bytes": 9}])
-    assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 1
+    assert _check(tmp_path) == 1
     assert "no *_digest keys compared" in capsys.readouterr().out
 
 
 def test_check_digests_reports_changed_page(tmp_path, capsys):
     _time_run(tmp_path / "base", [{"id": "page__a.html", "output_digest": "aa", "rich_md_digest": "bb"}, {"id": "page__b.html", "output_digest": "cc"}])
     _time_run(tmp_path / "run", [{"id": "page__a.html", "output_digest": "aa", "rich_md_digest": "xx"}, {"id": "page__b.html", "output_digest": "cc"}])
-    assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 1
+    assert _check(tmp_path) == 1
     out = capsys.readouterr().out
     assert "page__a.html rich_md_digest bb xx" in out
     assert "page__b.html" not in out
@@ -452,22 +467,72 @@ def test_check_digests_reports_changed_page(tmp_path, capsys):
 def test_check_digests_reports_changed_synthetic(tmp_path, capsys):
     _time_run(tmp_path / "base", [], [{"name": "large_page", "output_digest": "aa"}])
     _time_run(tmp_path / "run", [], [{"name": "large_page", "output_digest": "bb"}])
-    assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 1
+    assert _check(tmp_path) == 1
     assert "large_page output_digest aa bb" in capsys.readouterr().out
 
 
 def test_check_digests_missing_page_is_difference(tmp_path, capsys):
     _time_run(tmp_path / "base", [{"id": "a", "output_digest": "1"}, {"id": "b", "output_digest": "2"}])
     _time_run(tmp_path / "run", [{"id": "a", "output_digest": "1"}])
-    assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 1
+    assert _check(tmp_path) == 1
     assert "b - present missing" in capsys.readouterr().out
 
 
 def test_check_digests_missing_key_is_difference(tmp_path, capsys):
     _time_run(tmp_path / "base", [{"id": "a", "output_digest": "1", "rich_md_digest": "2"}])
     _time_run(tmp_path / "run", [{"id": "a", "output_digest": "1"}])
-    assert measure.main(["--check-digests", str(tmp_path / "base"), "--out", str(tmp_path / "run")]) == 1
+    assert _check(tmp_path) == 1
     assert "a rich_md_digest 2 missing" in capsys.readouterr().out
+
+
+def test_check_digests_compares_optin_digests(tmp_path, capsys):
+    rows = [{"id": "a", "output_digest": "1"}]
+    _time_run(tmp_path / "base", rows, optin=[{"id": "a", "tei_digest": "aa"}])
+    _time_run(tmp_path / "run", rows, optin=[{"id": "a", "tei_digest": "bb"}])
+    assert _check(tmp_path) == 1
+    assert "a tei_digest aa bb" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("side", ["base", "run"])
+def test_check_digests_fails_without_optin_file(tmp_path, side):
+    rows = [{"id": "a", "output_digest": "1"}]
+    _time_run(tmp_path / "base", rows, optin=False if side == "base" else None)
+    _time_run(tmp_path / "run", rows, optin=False if side == "run" else None)
+    assert _check(tmp_path) == 1
+
+
+@pytest.mark.parametrize(
+    ("time_tree", "optin_tree", "argument"),
+    [("a1b2c3", "other", "a1b2c3"), ("other", "other", "a1b2c3"), ("a1b2c3", "a1b2c3", "other")],
+)
+def test_check_digests_fails_on_tree_mismatch(tmp_path, time_tree, optin_tree, argument):
+    rows = [{"id": "a", "output_digest": "1"}]
+    _time_run(tmp_path / "base", rows)
+    _time_run(tmp_path / "run", rows, tree=time_tree, optin_tree=optin_tree)
+    assert _check(tmp_path, argument) == 1
+
+
+@pytest.mark.parametrize("where", ["time", "optin"])
+def test_check_digests_fails_on_dirty_tree(tmp_path, where):
+    rows = [{"id": "a", "output_digest": "1"}]
+    _time_run(tmp_path / "base", rows)
+    _time_run(tmp_path / "run", rows, tree="a1b2c3-dirty" if where == "time" else TREE, optin_tree="a1b2c3-dirty" if where == "optin" else None)
+    assert _check(tmp_path, "a1b2c3-dirty") == 1
+
+
+@pytest.mark.parametrize("where", ["time", "optin"])
+def test_check_digests_fails_on_empty_tree(tmp_path, where):
+    rows = [{"id": "a", "output_digest": "1"}]
+    _time_run(tmp_path / "base", rows)
+    _time_run(tmp_path / "run", rows, tree="" if where == "time" else TREE, optin_tree="" if where == "optin" else None)
+    assert _check(tmp_path) == 1
+
+
+def test_check_digests_ignores_base_tree(tmp_path):
+    rows = [{"id": "a", "output_digest": "1"}]
+    _time_run(tmp_path / "base", rows, tree="", optin_tree="x-dirty")
+    _time_run(tmp_path / "run", rows)
+    assert _check(tmp_path) == 0
 
 
 def _optin_side(root, side, counts, peak=1000, name="0.0-rust-heap-optin.json"):

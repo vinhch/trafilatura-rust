@@ -23,7 +23,7 @@ $TableRows = 15
 function Fail {
     param([Parameter(Mandatory = $true)][string]$Message)
     $Host.UI.WriteErrorLine("$ScriptName`: $Message")
-    Remove-Item Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
+    Remove-Item Env:TRAFILATURA_MEASURE_OPTIN, Env:TRAFILATURA_MEASURE_TREE -ErrorAction SilentlyContinue
     exit 1
 }
 
@@ -57,9 +57,10 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    .temp/measure/dhat/<slug>-shares.json. --only takes @sample, group:short_txt, group:non_latin,
                    or a substring of the page source.
   --optin          Run only tests/measure_heap.rs with TRAFILATURA_MEASURE_OPTIN=1: the opt-in sets meta_txt,
-                   links_html and tei go to .temp/measure/<version>-rust-heap-optin.json (cleared first); no time
-                   file is touched, and there is no Python side and no merge. Compare two such runs with
-                   python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold the file).
+                   links_html, tei and xml, with a digest each, go to .temp/measure/<version>-rust-heap-optin.json
+                   (cleared first); no time file is touched, and there is no Python side and no merge. Compare two
+                   such runs with python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold
+                   the file).
   --arena         Run only tests/measure_arena.rs, always in the container, with no Python side and no merge: the
                    size of a DOM node, nodes per input byte over the corpus and the arena reallocations of a parse go
                    to .temp/measure/<version>-rust-arena.json (cleared first). No time or heap file is touched.
@@ -118,6 +119,12 @@ $OnlyArgs = if ($Only) { @('--only', $Only) } else { @() }
 $Rows = if ($Only) { $TableRows } else { 0 }
 $ModeArgs = @(if ($Callgrind) { '--callgrind' } elseif ($Dhat) { '--dhat' } elseif ($Optin) { '--optin' } elseif ($Arena) { '--arena' })
 if ($Optin) { $env:TRAFILATURA_MEASURE_OPTIN = '1' }
+# The tree the numbers come from, for parity.measure --check-digests --tree. This script never runs inside the
+# container, so it always sets the variable; the container takes it through -e
+$TreeId = (git rev-parse 'HEAD^{tree}')
+if ($LASTEXITCODE -ne 0) { Fail 'git rev-parse HEAD^{tree} failed' }
+if (git status --porcelain --untracked-files=no) { $TreeId = "$TreeId-dirty" }
+$env:TRAFILATURA_MEASURE_TREE = $TreeId
 
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
 if ($ThreadsNative) {
@@ -146,14 +153,14 @@ if ($UseDocker -or $Callgrind -or $Dhat -or $Arena -or -not $IsLinux) {
             -v trafilatura-measure-target:/work/target `
             -v trafilatura-measure-cargo:/usr/local/cargo/registry `
             -v trafilatura-measure-uv:/root/.cache/uv `
-            -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN `
+            -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN -e TRAFILATURA_MEASURE_TREE `
             -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
             -w /work $DockerImage `
             scripts/measure.sh @ModeArgs @OnlyArgs
         $ContainerExit = $LASTEXITCODE
         exit $ContainerExit
     } finally {
-        Remove-Item Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAFILATURA_MEASURE_OPTIN, Env:TRAFILATURA_MEASURE_TREE -ErrorAction SilentlyContinue
     }
 }
 
@@ -167,7 +174,7 @@ if ($Optin) {
         cargo test --locked --release --features __internals,decompress --test measure_heap -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
         if ($LASTEXITCODE -ne 0) { Fail 'the opt-in run of measure_heap failed' }
     } finally {
-        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY, Env:TRAFILATURA_MEASURE_OPTIN -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY, Env:TRAFILATURA_MEASURE_OPTIN, Env:TRAFILATURA_MEASURE_TREE -ErrorAction SilentlyContinue
     }
     exit 0
 }
@@ -196,7 +203,7 @@ try {
     cargo test --locked --release --features __internals,decompress --test measure_time --test measure_heap -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE -ne 0) { Fail 'the Rust measurement failed' }
 } finally {
-    Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY -ErrorAction SilentlyContinue
+    Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_ONLY, Env:TRAFILATURA_MEASURE_TREE -ErrorAction SilentlyContinue
 }
 
 [Console]::Error.WriteLine('== Python: upstream load_html and extract ==')

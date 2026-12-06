@@ -135,6 +135,17 @@ pub fn extract_tei(bytes: &[u8]) -> Result<String, ExtractError> {
         )
 }
 
+/// `extract` in XML, with the options of `extract_tei`.
+pub fn extract_xml(bytes: &[u8]) -> Result<String, ExtractError> {
+    static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
+    EXTRACTOR
+        .get_or_init(|| Options::new().format(Format::Xml).build())
+        .extract(
+            &Input::bytes(bytes),
+            &Call::default().max_date(RICH_MAX_DATE),
+        )
+}
+
 /// Blake2b of `output` as 16 bytes in lowercase hex: the value `parity.measure --check-digests` compares.
 pub fn digest(output: &str) -> String {
     let bytes: [u8; 16] = Blake2b::<U16>::digest(output.as_bytes()).into();
@@ -728,6 +739,8 @@ fn write_document(path: &Path, extra: Value, pages: &[Value]) {
         "pin": common::pin(),
         "upstream_version": common::upstream_release(),
         "host": { "os": std::env::consts::OS, "arch": std::env::consts::ARCH, "runtime": runtime },
+        // The tree id `scripts/measure.sh` exports, which `parity.measure --check-digests --tree` checks
+        "tree": std::env::var("TRAFILATURA_MEASURE_TREE").unwrap_or_default(),
         "extra": extra,
         "pages": pages,
     });

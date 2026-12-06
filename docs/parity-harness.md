@@ -291,28 +291,32 @@ prints their paths.
 - Output digests: each corpus row of the time file has `output_digest` (TXT) and `rich_md_digest` and
   `rich_html_digest`; each synthetic row has `output_digest`. A digest is Blake2b over the output, 16
   bytes in lowercase hex; a failed call digests its `outcome` word. Check a run against a stored baseline
-  with `uv run --frozen --no-dev --directory tools/parity python -m parity.measure --check-digests $PWD/BASE --out $PWD/RUN`
-  (absolute paths). It compares every `*_digest` key by page id and by synthetic name, prints each
-  difference as `page key base head` and exits 1 on any; a page or key on one side only is a difference,
-  and so is a run with no digest key to compare. A partial run (`--only`) cannot be compared with a full
-  baseline: the check fails on the pages it lacks. The baseline for a change that must not alter
-  output is a full run of the same `scripts/measure` command, on the same platform, at the commit the
-  change starts from (a `git worktree` of it keeps the working tree free); its `.temp/measure/`
-  directory is `BASE`.
+  with `uv run --frozen --no-dev --directory tools/parity python -m parity.measure --check-digests $PWD/BASE --out $PWD/RUN --tree "$(git rev-parse 'HEAD^{tree}')"`
+  (absolute paths). It compares every `*_digest` key of the time files and of the one opt-in heap file
+  (see below) by page id and by synthetic name, prints each difference as `page key base head` and exits 1
+  on any; a page or key on one side only is a difference, and so is a run with no digest key to compare,
+  and a directory with no opt-in file. The `tree` key of the time file and of the opt-in file of `RUN`
+  (the run's tree id, see `TRAFILATURA_MEASURE_TREE`) must equal `--tree` and carry no `-dirty` suffix, so
+  the numbers come from the commit under the gate; the `tree` keys of `BASE` are not read. A partial run
+  (`--only`) cannot be compared with a full baseline: the check fails on the pages it lacks. The baseline
+  for a change that must not alter output is a full run of the same `scripts/measure` command and a full
+  `--optin` run, on the same platform, at the commit the change starts from (a `git worktree` of it keeps
+  the working tree free); its `.temp/measure/` directory is `BASE`.
 - Opt-in heap sets: `scripts/measure.sh --optin` (or `.ps1`) runs `measure_heap` alone with
-  `TRAFILATURA_MEASURE_OPTIN=1` (forwarded into the container with `-e`), which measures three more sets on
+  `TRAFILATURA_MEASURE_OPTIN=1` (forwarded into the container with `-e`), which measures four more sets on
   each selected corpus page after the usual ones: `meta_txt` (TXT with metadata), `links_html` (rich HTML at
-  `LINKS_BASE_URL`) and `tei` (TEI XML). Their keys `<set>_ok`, `<set>_alloc_bytes`, `<set>_alloc_count` and
-  `<set>_peak_bytes` go to `.temp/measure/<version>-rust-heap-optin.json` (`-sample` with `@sample`), cleared
-  first; the time files, the digests, the fixed measure set and every other heap file stay as without the
-  variable. `python -m parity.measure --compare-optin DIR` compares `DIR/base` and `DIR/head`, each with one
+  `LINKS_BASE_URL`), `tei` (TEI XML) and `xml` (XML with the options of `tei`). Their keys `<set>_ok`,
+  `<set>_alloc_bytes`, `<set>_alloc_count`, `<set>_peak_bytes` and `<set>_digest` (of one unprofiled call)
+  go to `.temp/measure/<version>-rust-heap-optin.json` (`-sample` with `@sample`), cleared first; the time
+  files, the fixed measure set and every other heap file stay as without the variable. `python -m
+  parity.measure --compare-optin DIR` compares `DIR/base` and `DIR/head`, each with one
   `*-rust-heap-optin*.json` (the full file or the `-sample` one; two matches in a directory are an error naming
   both): per set the summed `alloc_count` and `peak_bytes` over the pages on both sides,
   exit 1 when any sum grows by more than 1%.
 - Heap profile: `TRAFILATURA_MEASURE_DHAT=1` with `--only` makes `measure_heap` write one dhat profile per
   profiled call to `<dhat dir>/<page>-<run>.json` (the dhat dir is `.temp/measure/dhat`, or
   `$TRAFILATURA_MEASURE_DHAT_DIR` under the repository), `run` being `load`, `extract`, `rich-md`, `rich-html`
-  and, with `TRAFILATURA_MEASURE_OPTIN=1`, `meta-txt`, `links-html` and `tei`. The profile is written after the
+  and, with `TRAFILATURA_MEASURE_OPTIN=1`, `meta-txt`, `links-html`, `tei` and `xml`. The profile is written after the
   call's heap is read and keeps untrimmed backtraces (the default cuts each at 10 frames), which changes no
   count. In this mode no time or heap file is written; `pages.json` in the dhat dir lists the ids of the
   sample and of the pages profiled. Without `--only` the target skips.
@@ -406,7 +410,8 @@ prints their paths.
 | `TRAFILATURA_MEASURE_ONLY` | `measure_time`, `measure_heap`, `measure_ir` | selects the pages. `measure_time` and `measure_heap`: unset (the corpus, then the synthetic pages), `synthetic` (only the synthetic pages, the corpus file untouched), `synthetic:<name>` (only that synthetic page, likewise), `@sample` (only the sample of the corpus, into the `-sample` file), `group:short_txt` or `group:non_latin` (that group's pages; `measure_heap` takes these only with `TRAFILATURA_MEASURE_DHAT=1`, `measure_time` never), any other text (only the corpus pages whose source path contains it). `measure_ir`: unset (all sets), `synthetic:<name>` (that synthetic page) or `group:short_txt` / `group:non_latin` (the five corpus sets on that group, no `tei`, no synthetic page); any other value panics. `group:` anywhere else panics with a message naming `--dhat` and `--callgrind`, as `scripts/measure.sh` fails earlier |
 | `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call and no measurement file; forwarded into the container by `scripts/measure.sh` and `.ps1` |
 | `TRAFILATURA_MEASURE_DHAT_DIR` | `measure_heap` | folder of the dhat profiles, relative to the repository; default `.temp/measure/dhat`; `--dhat` sets it to `.temp/measure/dhat/<slug>` |
-| `TRAFILATURA_MEASURE_OPTIN` | `measure_heap` | `1` also measures the opt-in sets `meta_txt`, `links_html` and `tei` into the opt-in heap file; set by `--optin`, forwarded into the container |
+| `TRAFILATURA_MEASURE_OPTIN` | `measure_heap` | `1` also measures the opt-in sets `meta_txt`, `links_html`, `tei` and `xml` into the opt-in heap file; set by `--optin`, forwarded into the container |
+| `TRAFILATURA_MEASURE_TREE` | measure targets | the run's tree id, written as the `tree` key of every file (empty when unset): `git rev-parse HEAD^{tree}`, suffixed `-dirty` when `git status --porcelain --untracked-files=no` is not empty. `scripts/measure.sh` sets it when unset (so a value forwarded into the container stays), `.ps1` always; both forward it with `-e`. `parity.measure --check-digests --tree` checks it |
 | `TRAFILATURA_MEASURE_RUNTIME` | `parity.measure`, measure targets | labels the host of a measurement: `docker` inside the container, `native` by default, so a table says when the two sides ran on different runtimes |
 
 ## Generated test data

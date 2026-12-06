@@ -44,9 +44,10 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    .temp/measure/dhat/<slug>-shares.json. --only takes @sample, group:short_txt, group:non_latin,
                    or a substring of the page source.
   --optin          Run only tests/measure_heap.rs with TRAFILATURA_MEASURE_OPTIN=1: the opt-in sets meta_txt,
-                   links_html and tei go to .temp/measure/<version>-rust-heap-optin.json (cleared first); no time
-                   file is touched, and there is no Python side and no merge. Compare two such runs with
-                   python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold the file).
+                   links_html, tei and xml, with a digest each, go to .temp/measure/<version>-rust-heap-optin.json
+                   (cleared first); no time file is touched, and there is no Python side and no merge. Compare two
+                   such runs with python -m parity.measure --compare-optin DIR (DIR/base and DIR/head each hold
+                   the file).
   --arena         Run only tests/measure_arena.rs, always in the container, with no Python side and no merge: the
                    size of a DOM node, nodes per input byte over the corpus and the arena reallocations of a parse go
                    to .temp/measure/<version>-rust-arena.json (cleared first). No time or heap file is touched.
@@ -153,6 +154,16 @@ mode_args=()
 [ "$optin" = true ] && mode_args+=(--optin)
 [ "$arena" = true ] && mode_args+=(--arena)
 [ "$optin" = true ] && export TRAFILATURA_MEASURE_OPTIN=1
+# The tree the numbers come from, for parity.measure --check-digests --tree; set before the container branch
+# because the script runs again inside Docker, where a forwarded value stays
+tree_id() {
+  local id
+  id="$(git rev-parse 'HEAD^{tree}')" || return 1
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || id="$id-dirty"
+  echo "$id"
+}
+: "${TRAFILATURA_MEASURE_TREE:=$(tree_id)}"
+export TRAFILATURA_MEASURE_TREE
 only_args=()
 rows=""
 if [ -n "$only" ]; then
@@ -180,7 +191,7 @@ if [ "$use_docker" = true ] || { { [ "$callgrind" = true ] || [ "$dhat" = true ]
     -v trafilatura-measure-target:/work/target \
     -v trafilatura-measure-cargo:/usr/local/cargo/registry \
     -v trafilatura-measure-uv:/root/.cache/uv \
-    -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN \
+    -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN -e TRAFILATURA_MEASURE_TREE \
     -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 \
     -w /work "$docker_image" \
     scripts/measure.sh ${mode_args[@]+"${mode_args[@]}"} ${only_args[@]+"${only_args[@]}"}

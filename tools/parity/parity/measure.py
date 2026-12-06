@@ -3,7 +3,7 @@
     python -m parity.measure --upstream PATH --out DIR [--only SUBSTRING]
     python -m parity.measure --merge --out DIR [--rows N]
     python -m parity.measure --compare DIR [--head-only REASON]
-    python -m parity.measure --check-digests BASE_DIR --out DIR
+    python -m parity.measure --check-digests BASE_DIR --out DIR --tree ID
 
 The first form times `trafilatura.utils.load_html(bytes)` and `extract(bytes)` (TXT, fast mode, dedup off:
 the fixture options; 5-run medians) and measures the heap of `load_html` with tracemalloc, per page of the
@@ -22,9 +22,10 @@ prints a Markdown summary and returns 1 when the summed extraction allocation co
 pages on both sides grow by more than GATE_PERCENT. Times are reported only. `--head-only` lists the head
 numbers and never fails (no base to compare with).
 
-The fourth form compares every `*_digest` key of the crate's time files in DIR with BASE_DIR, corpus pages
-by id and synthetic pages by name. It prints each difference as `page key base head` and returns 1 on any;
-a page or key on one side only is a difference.
+The fourth form compares every `*_digest` key of the crate's time files and of its opt-in heap file in DIR with
+BASE_DIR, corpus pages by id and synthetic pages by name. It prints each difference as `page key base head` and
+returns 1 on any; a page or key on one side only is a difference. Both files in DIR must carry the `tree` key
+ID: the tree id the run measured, which must be clean (no `-dirty` suffix). The `tree` keys of BASE_DIR are not read.
 
     python -m parity.measure --compare-optin DIR
 
@@ -521,13 +522,18 @@ def _time_rows(base_times: dict[str, float], head_times: dict[str, float], head_
 TIME_SUFFIX = "-rust-time.json"
 
 
-def _digest_rows(directory: Path) -> tuple[dict, dict]:
-    "The corpus rows by id and the synthetic rows by name of a crate run. A run with no synthetic file (`--only`, `@sample`) has no synthetic rows; a partial run fails `check_digests` on the pages it lacks."
+def _time_file(directory: Path) -> Path:
     found = sorted(directory.glob(f"*{TIME_SUFFIX}"))
     if len(found) != 1:
         raise ValueError(f"{directory} holds {len(found)} crate time files, expected one")
-    version = found[0].name[: -len(TIME_SUFFIX)]
-    pages = {p["id"]: p for p in _read(found[0])["pages"]}
+    return found[0]
+
+
+def _digest_rows(directory: Path) -> tuple[dict, dict]:
+    "The corpus rows by id and the synthetic rows by name of a crate run. A run with no synthetic file (`--only`, `@sample`) has no synthetic rows; a partial run fails `check_digests` on the pages it lacks."
+    time_file = _time_file(directory)
+    version = time_file.name[: -len(TIME_SUFFIX)]
+    pages = {p["id"]: p for p in _read(time_file)["pages"]}
     synthetic_path = directory / f"{version}-rust-time-synthetic.json"
     synthetic = {p["name"]: p for p in _read(synthetic_path)["pages"]} if synthetic_path.exists() else {}
     return pages, synthetic
@@ -552,22 +558,49 @@ def digest_differences(base: dict[str, dict], head: dict[str, dict]) -> list[tup
     return diffs
 
 
-def check_digests(base: Path, out: Path) -> int:
-    "Print the digests of `base` that `out` does not reproduce; 1 on any difference, when no digest is compared, or on a missing or malformed file."
+def _optin_file(directory: Path) -> Path:
+    "The one opt-in heap file in `directory`; ValueError names a missing or doubled file."
+    found = sorted(directory.glob(OPTIN_GLOB))
+    if len(found) != 1:
+        raise ValueError(f"{directory} holds {len(found)} {OPTIN_GLOB} files, expected one: {[path.name for path in found]}")
+    return found[0]
+
+
+def _tree_problem(path: Path, tree: str) -> str | None:
+    "Why the `tree` key of `path` cannot vouch for the commit `tree`, or None."
+    found = _read(path).get("tree", "")
+    if not found or found.endswith("-dirty"):
+        return f"{path.name} tree {found!r} is empty or dirty"
+    if found != tree:
+        return f"{path.name} tree {found!r} is not {tree!r}"
+    return None
+
+
+def check_digests(base: Path, out: Path, tree: str) -> int:
+    """Print the digests of `base` that `out` does not reproduce, in the time files and in the opt-in heap file;
+    1 on any difference, when no digest is compared, on a missing or malformed file, or when the `tree` of a file
+    of `out` is empty, dirty or not `tree` (the `tree` of `base` is not read)."""
     try:
         base_pages, base_synthetic = _digest_rows(base)
         out_pages, out_synthetic = _digest_rows(out)
+        base_optin = {page["id"]: page for page in _read(_optin_file(base))["pages"]}
+        out_optin_file = _optin_file(out)
+        out_optin = {page["id"]: page for page in _read(out_optin_file)["pages"]}
+        problems = [p for p in (_tree_problem(_time_file(out), tree), _tree_problem(out_optin_file, tree)) if p]
     except (OSError, ValueError, KeyError) as err:
-        print(f"measure: {err}; run scripts/measure.sh first", file=sys.stderr)
+        print(f"measure: {err}; run scripts/measure.sh --optin and scripts/measure.sh first", file=sys.stderr)
         return 1
     diffs = digest_differences(base_pages, out_pages) + digest_differences(base_synthetic, out_synthetic)
+    diffs += digest_differences(base_optin, out_optin)
+    for problem in problems:
+        print(problem)
     if not diffs:
-        compared = sum(len(_digests(row)) for row in [*base_pages.values(), *base_synthetic.values()])
+        compared = sum(len(_digests(row)) for row in [*base_pages.values(), *base_synthetic.values(), *base_optin.values()])
         if compared == 0:
             print(f"no *_digest keys compared: {len(base_pages)} pages, {len(base_synthetic)} synthetic pages carry none")
             return 1
-        print(f"digests equal: {compared} digests on {len(base_pages)} pages, {len(base_synthetic)} synthetic pages")
-        return 0
+        print(f"digests equal: {compared} digests on {len(base_pages)} pages, {len(base_synthetic)} synthetic pages, {len(base_optin)} opt-in pages")
+        return 1 if problems else 0
     print("page key base head")
     for row in diffs:
         print(" ".join(row))
@@ -575,24 +608,22 @@ def check_digests(base: Path, out: Path) -> int:
     return 1
 
 
-OPTIN_SETS = ("meta_txt", "links_html", "tei")
+OPTIN_SETS = ("meta_txt", "links_html", "tei", "xml")
 OPTIN_GLOB = "*-rust-heap-optin*.json"
 
 
 def _optin_pages(directory: Path) -> dict[str, dict]:
     "The pages by id of the one opt-in heap file in `directory`; ValueError names a missing or malformed file."
-    found = sorted(directory.glob(OPTIN_GLOB))
-    if len(found) != 1:
-        raise ValueError(f"{directory} holds {len(found)} {OPTIN_GLOB} files, expected one: {[path.name for path in found]}")
+    found = _optin_file(directory)
     try:
-        pages = {page["id"]: page for page in _read(found[0])["pages"]}
+        pages = {page["id"]: page for page in _read(found)["pages"]}
         for page in pages.values():
             for name in OPTIN_SETS:
                 for key in (f"{name}_alloc_count", f"{name}_peak_bytes"):
                     if not isinstance(page[key], int):
                         raise ValueError(f"{key} of page {page['id']} is not an integer")
     except (ValueError, KeyError, TypeError) as err:
-        raise ValueError(f"{found[0]} is malformed ({err!r})") from err
+        raise ValueError(f"{found} is malformed ({err!r})") from err
     return pages
 
 
@@ -677,6 +708,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--compare", type=Path, metavar="DIR", help="compare DIR/base with DIR/head and apply the heap gate")
     parser.add_argument("--head-only", metavar="REASON", help="with --compare: list the head numbers only, never fail")
     parser.add_argument("--check-digests", type=Path, metavar="BASE_DIR", help="compare the digests in --out with BASE_DIR and return 1 on any difference")
+    parser.add_argument("--tree", default="", help="with --check-digests: the clean tree id (git rev-parse HEAD^{tree}) that --out must have been measured at")
     parser.add_argument("--compare-optin", type=Path, metavar="DIR", help="compare the opt-in heap files of DIR/base and DIR/head and return 1 on growth over the gate")
     args = parser.parse_args(argv)
     if args.compare_optin:
@@ -690,7 +722,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_digests is not None:
         if args.out is None:
             parser.error("--check-digests needs --out")
-        return check_digests(args.check_digests, args.out)
+        if not args.tree:
+            parser.error("--check-digests needs --tree")
+        return check_digests(args.check_digests, args.out, args.tree)
     if args.out is None:
         parser.error("--out is required unless --compare")
     if args.merge:
