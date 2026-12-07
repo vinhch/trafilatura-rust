@@ -214,13 +214,15 @@ prints their paths.
   `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `normalize_nfc`, `fix_relative_urls`,
   `examine_elements` and `html2txt_tree` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
-  to `do_reserve_and_handle` or `finish_grow` (the F-25 (e) copy reallocations, which dhat charges to the
+  to `do_reserve_and_handle` or `finish_grow` (the copy reallocations, which dhat charges to the
   block's first allocation site); the counts are in the Findings of `architecture.md`.
 - Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
   the code it measures, because the edit changes code generation (the `reserve_exact` experiment, Findings in `architecture.md`).
   An Ir comparison across commits
   is evidence only for a site or function the edit touches, or when the edit is on the measured path. The `sh` and
-  `ps1` launches of one binary differ by up to 0.07% per set in `whole_ir`.
+  `ps1` launches of one binary differ by up to 0.07% per set in `whole_ir`. html5gum's `CharValidator`
+  (`char_validator.rs`: `validate_byte`, `validate_last_4_bytes`, `validate_bytes`) is the usual case: its inlining flipped
+  under edits to the node layout and to the parse entry that never touched it, moving `parse_ir` by 0.05% to 12%.
 - One-time costs in the counts: lazily built statics and regex caches are paid by the first page and set that
   reach them, and the kit warms up one page per set, so a set's sum includes the one-time cost of every code
   path that page does not reach, in the first set that reaches it. In the full run the date search shows it:
@@ -337,7 +339,8 @@ prints their paths.
   `copy`, which no pattern matches, so `--dhat` builds with `limited`. dhat charges a realloc to the block's
   first allocation site, so a copy's arena growth is charged to `Tree::new`, and the shares of `tree_copy` and
   `detached_copy` exclude the copy's arena node storage. `FRAMES`: `tree_copy` (`Tree::copy`), `detached_copy`
-  (`Tree::detached_copy`), `html2txt_tree`, `text_insert` (`Builder::add_text`, its `to_owned`), `arena`
+  (`Tree::detached_copy`), `html2txt_tree`, `text_insert` (`Builder::add_text`, whose frame holds the shrink of a text run longer than 24 bytes, since a
+  shorter run lives inside the node), `arena`
   (`Tree::new`, the nodes vector) and `trim` (`utils::text::trim`). `tree_copy`, `text_insert` and `arena`
   must sum to a non-zero count over the sample's profiles, else `MissingFrame` (a pattern bug, not a result);
   the check runs only when every id of `sample` in `pages.json` was profiled, so `--only` runs on other pages or

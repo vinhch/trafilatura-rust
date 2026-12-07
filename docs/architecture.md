@@ -287,10 +287,10 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 
 ### Findings
 
-The measured costs of the tree and the parser, which the DOM memory layout design (F-25 in
-`docs/phase-plan.md`) starts from. Every figure was measured at `a69e570`, except the `reserve_exact`
-experiment, which names its own commit.
-`parity-harness.md` (Test and measurement) gives the command that regenerates each.
+The measured costs of the tree and the parser after the DOM memory layout of Phase 17. The open rows that start
+from them are F-25, F-63, F-101 and F-102 in `docs/phase-plan.md`. Every figure was measured at `3c7b7de`, except the
+`reserve_exact` experiment, which names its own commit, and the `a69e570` column of the change table, the last
+commit before the layout changed. `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
 Instruction counts (`scripts/measure.sh --callgrind`), summed over the pages of each set. `parse` is
 `build_document`, a lower bound (decode excluded). The corpus sets run the 5 sample pages, 3 non-Latin pages and
@@ -298,31 +298,54 @@ Instruction counts (`scripts/measure.sh --callgrind`), summed over the pages of 
 
 | set | pages | whole Ir | parse Ir | parse share of whole |
 | --- | ---: | ---: | ---: | ---: |
-| txt | 11 | 689,551,488 | 440,935,916 | 64% |
-| rich_md | 11 | 970,258,786 | 464,615,287 | 48% |
-| rich_html | 11 | 851,895,986 | 464,941,298 | 55% |
-| meta_txt | 11 | 803,896,861 | 464,971,920 | 58% |
-| links_html | 11 | 845,461,971 | 465,045,100 | 55% |
-| tei | 5 | 434,607,293 | 265,250,190 | 61% |
-| synthetic | 37 | 442,770,318,643 | 149,342,601,698 | 34% |
+| txt | 11 | 662,359,199 | 430,473,077 | 65% |
+| rich_md | 11 | 939,195,913 | 449,130,596 | 48% |
+| rich_html | 11 | 821,035,572 | 449,671,444 | 55% |
+| meta_txt | 11 | 777,452,796 | 449,340,491 | 58% |
+| links_html | 11 | 814,899,689 | 449,596,076 | 55% |
+| tei | 5 | 423,584,153 | 254,051,997 | 60% |
+| synthetic | 37 | 436,910,769,818 | 116,605,247,911 | 27% |
 
 Peak and allocations (`scripts/measure.sh --docker --optin`), summed over the 1,044 corpus pages; the peak is the
 sum of the per-page peaks. `load` is decode plus parse. The synthetic row has 34 pages (the two ordered-list pages
-are skipped), and its largest single peak is 1,058,130,862 bytes (`data_table_20m`). The meta_txt and tei peaks are
-equal on every page; the cause is not investigated.
+are skipped), and its largest single peak is 844,221,256 bytes (`data_table_20m`). The meta_txt and tei peaks are
+equal on every page but one (819,475,728 and 819,483,587 bytes in total); the cause is not investigated.
 
 | option set | peak bytes | allocations | allocated bytes |
 | --- | ---: | ---: | ---: |
-| extract (TXT) | 811,911,506 | 11,111,961 | 1,625,469,769 |
-| rich_md | 996,786,667 | 15,612,617 | 2,341,472,810 |
-| rich_html | 986,167,655 | 15,059,761 | 2,256,579,253 |
-| meta_txt | 981,238,159 | 13,579,296 | 2,231,254,121 |
-| links_html | 986,153,258 | 14,787,670 | 2,249,322,357 |
-| tei | 981,238,159 | 13,824,151 | 2,247,259,936 |
-| load | 449,462,826 | 5,616,604 | n/a |
-| synthetic (extract) | 8,600,079,524 | 38,774,475 | 33,760,875,413 |
+| extract (TXT) | 652,097,822 | 8,688,283 | 1,417,806,628 |
+| rich_md | 828,486,784 | 12,412,536 | 2,047,388,962 |
+| rich_html | 820,941,625 | 11,946,237 | 1,968,303,895 |
+| meta_txt | 819,475,728 | 10,349,831 | 1,941,751,055 |
+| links_html | 820,927,979 | 11,673,610 | 1,961,021,638 |
+| tei | 819,483,587 | 10,589,607 | 1,954,796,814 |
+| xml | 652,086,990 | 8,887,465 | 1,473,115,687 |
+| load | 358,972,211 | 5,285,469 | 691,530,037 |
+| synthetic (extract) | 7,800,580,757 | 24,039,836 | 30,592,772,100 |
 
-- Node size: `size_of::<Node>()` is 120 bytes.
+The change of the layout, `a69e570` to `3c7b7de`: `Node` 120 to 96 bytes, then the text and tail of a node
+as small strings. The heap gate is `--compare-full` and `--compare-optin` (1% tolerance); output digests are equal on
+all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir columns are `measure_ir --compare`; the
+`xml` set and `load` have no Ir row.
+
+| set | peak | allocations | whole Ir | parse Ir |
+| --- | ---: | ---: | ---: | ---: |
+| extract (TXT) / txt | -19.68% | -21.81% | -3.94% | -2.37% |
+| rich_md | -16.88% | -20.50% | -3.20% | -3.33% |
+| rich_html | -16.75% | -20.67% | -3.62% | -3.28% |
+| meta_txt | -16.49% | -23.78% | -3.29% | -3.36% |
+| links_html | -16.75% | -21.06% | -3.61% | -3.32% |
+| tei | -16.48% | -23.40% | -2.54% | -4.22% |
+| xml | -19.68% | -21.43% | n/a | n/a |
+| load | -20.13% | -5.90% | n/a | n/a |
+| synthetic | -9.30% | -38.00% | -1.32% | -21.92% |
+
+- Node size: `size_of::<Node>()` is 96 bytes. Node ids and links are `NonZeroU32` (`Option<NodeId>` is 4 bytes),
+  `attrs` is a boxed slice and `text` and `tail` are `Option<CompactString>`.
+- DOM text storage: a text or tail of at most 24 bytes lives inside the node. Over the 1,044 pages 834,769 of the 1,026,358
+  strings are inline (81.3%), 5,667,043 of their 79,006,678 bytes (7.2%). `Builder::add_text` hands the decoded `String`
+  to `Tree::add_text_owned`, which copies a run of at most 24 bytes into an empty target and frees the buffer, and keeps
+  a longer run's buffer after `shrink_to_fit`. A target that already has text appends, amortized.
 - Nodes per input byte (`Tree::len` after `load_html`, over the 1,044 pages): median 0.0076, maximum 0.056.
 - Parse reallocations per page: median 9, maximum 13. They are derived from `Tree::len`, not counted: a parse only
   pushes, the arena starts at capacity 1 and `Vec::push` doubles it, never below 4, so the length fixes the count.
@@ -341,39 +364,74 @@ equal on every page; the cause is not investigated.
   calls the two patched functions, so this is a code-generation shift of the build, not a copy-growth effect. At
   `1500002` the same patch measured +0.12% (2,798,520,696 to 2,801,817,078).
 
+Three figures of the change table passed the gates by ruling, not by the gate's own rule. Each is a fact about the layout
+as shipped, with its figure at `3c7b7de` against `a69e570` in the table above.
+
+- Allocation count above the previous commit at the boxed slice: `Builder::attributes()` converts the per-tag `Vec` with
+  `into_boxed_slice`, one shrink reallocation for each tag whose `Vec` has spare capacity. Right after the boxed slice
+  the count was 4.9% to 11.9% above the commit before (parse only +11.86%), against the 1% tolerance, and every
+  attribute is stored at its exact size; a box built in the emitter instead cost `parse_ir` +2.2% to +2.9% on every
+  real set. The small strings take more allocations out than the shrink adds: the final count is 5.90% (load) to
+  23.78% (meta_txt) below `a69e570`.
+- Synthetic `whole_ir` at the boxed slice: +0.44% against the commit before, band 0.0241%, from tree-walk inlining that
+  the commit did not touch plus `into_boxed_slice` and drop glue. The final synthetic `whole_ir` is 1.32% below `a69e570`.
+- `parse_ir` above its band at the small strings: txt +0.56%, tei +0.05% and synthetic +0.22% against the commit before, all
+  from one source line of html5gum, `char_validator.rs:80` (+6.65M Ir, code the commit does not change; the same over
+  two rebuilds that change nothing). `CharValidator`'s inlining moves with edits that never touch it
+  (`parity-harness.md`, Comparing Ir across commits). The final `parse_ir` is 2.37% (txt), 4.22% (tei) and 21.92%
+  (synthetic) below `a69e570`.
+
 Allocation shares over the five sample profiles (exotic_tags, financescout24, gothamist, edition.cnn.com-royal,
 nymag.com.polarization), summed per run. `blocks` is the share of the run's allocation blocks, `peak` the share of
 the bytes live at the profiles' peaks. The copy rows exclude the copy's arena node storage, which dhat charges to
-`Tree::new` (the arena row).
+`Tree::new` (the arena row). The text insert row is the `Builder::add_text` frame: with the small strings it holds
+the shrink reallocation of a long run, 12 blocks over the four runs (16,525 at `a69e570`).
 
 | run | text insert blocks | copy blocks | arena blocks | copy peak | text insert peak | arena peak |
 | --- | --- | --- | --- | --- | --- | --- |
-| extract (TXT) | 8.8% (4,060) | 26% (12,200) | 0.18% (84) | 13% | 4.1% | 50% |
-| rich-md | 6.7% (4,155) | 23% (14,036) | 0.15% (93) | 38% | 35% | 16% |
-| rich-html | 7.2% (4,155) | 23% (13,140) | 0.16% (93) | 38% | 35% | 16% |
-| load | 14% (4,155) | 0 | 0.17% (52) | 0 | 46% | 8.7% |
+| extract (TXT) | 0.01% (3) | 18% (7,224) | 0.21% (84) | 15% | 0.00% | 49% |
+| rich-md | 0.01% (3) | 16% (8,523) | 0.17% (93) | 40% | 0.00% | 14% |
+| rich-html | 0.01% (3) | 15% (7,840) | 0.18% (93) | 40% | 0.00% | 14% |
+| load | 0.01% (3) | 0 | 0.18% (52) | 0 | 0.00% | 8.0% |
 
-- DOM text storage: the text insert (`add_text` in `src/dom/parse/builder.rs`, through `Tree::add_text_owned`) holds
-  14% of the load run's blocks and 8.8% of the TXT run's. Each text node owns a growable `String`.
 - DOM copy: `detached_copy` in `src/dom/walk.rs` copies the name, the attributes, the text and the tail of each node
-  in `Tree::copy`. It holds 27%, 26% and 26% of the blocks of the TXT, rich-md and rich-html runs, where the copy
-  column above is `Tree::copy` as a whole.
-- Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds 50% of the TXT peak and 16% of each rich peak over the
+  in `Tree::copy`. It holds 19%, 18% and 18% of the blocks of the TXT, rich-md and rich-html runs (26,074 blocks over
+  the four runs), where the copy column above is `Tree::copy` as a whole. A text longer than 24 bytes is a heap clone.
+- Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds 49% of the TXT peak and 14% of each rich peak over the
   five profiles. The arena never frees until the tree is dropped.
 
 Per-page shares of one profile, as percent of peak bytes and of blocks (`peak / blocks`: the keys `peak_share` and
 `blocks_share` in the output of `parity.dhat_shares`). They do not carry to the summed peak (Measurement). exotic_tags has copy
-blocks (172 in `tree_copy`, 31% of the profile's blocks) and no copy bytes at its peak (0%); the cause is not
+blocks (25 in `tree_copy` in the extract run, 7% of the profile's blocks) and no copy bytes at its peak (0%); the cause is not
 investigated.
 
 | run, frame | exotic_tags | financescout24 | gothamist | cnn royal | nymag |
 | --- | --- | --- | --- | --- | --- |
-| extract, `tree_copy` | 0 / 31 | 11 / 31 | 12 / 23 | 15 / 17 | 15 / 32 |
-| extract, `detached_copy` | 0 / 32 | 14 / 33 | 13 / 23 | 16 / 18 | 18 / 33 |
-| rich-md, `tree_copy` | 0 / 24 | 12 / 22 | 44 / 18 | 39 / 17 | 40 / 29 |
-| rich-md, `detached_copy` | 0 / 33 | 15 / 35 | 44 / 18 | 40 / 17 | 40 / 30 |
-| rich-html, `tree_copy` | 0 / 25 | 12 / 23 | 44 / 18 | 39 / 17 | 40 / 30 |
-| rich-html, `detached_copy` | 0 / 35 | 15 / 37 | 44 / 18 | 40 / 17 | 40 / 30 |
+| extract, `tree_copy` | 0 / 7 | 11 / 21 | 15 / 18 | 17 / 14 | 16 / 21 |
+| extract, `detached_copy` | 0 / 5 | 15 / 23 | 16 / 18 | 18 / 15 | 19 / 21 |
+| rich-md, `tree_copy` | 0 / 7 | 13 / 16 | 45 / 15 | 41 / 14 | 41 / 18 |
+| rich-md, `detached_copy` | 0 / 5 | 17 / 24 | 45 / 14 | 42 / 14 | 42 / 19 |
+| rich-html, `tree_copy` | 0 / 6 | 12 / 15 | 45 / 14 | 41 / 14 | 41 / 18 |
+| rich-html, `detached_copy` | 0 / 5 | 16 / 25 | 45 / 14 | 42 / 14 | 42 / 19 |
+
+Text and tail clones in the ported extraction code (F-63), 19 in all. Two are moves, `tei_handle_complex_head`
+(`src/xml/tei.rs`) and `delete_element` (`src/xml.rs`), with their numbers in the F-63 row. The other 17 stay clones,
+each because a reader follows it (`src/main_extractor.rs` unless named):
+
+| clone | the reader after it |
+| --- | --- |
+| `process_node` tail, `src/html_processing.rs` | none, the value goes back to the same field; a move was tried and `handle_textnode` cost more |
+| `define_newelem` text and tail | the source element stays in the tree: its children are copied recursively, callers rename it `done`, and ancestors read its text |
+| `process_nested_elements_at` child text | `child` stays in the tree, renamed `done`, and the text of its ancestors reads it |
+| `append_block` source tail | the source stays in the tree; the main loop reads the tail of a visited `REBUILT_BLOCKS` element (`content.rs`), and the source may be `processed` itself |
+| `start_list` list text | the list element stays in the tree, read by its ancestors |
+| `carry_item_tail` item tail | the item is live, renamed `done`, and stays in the tree |
+| `handle_paragraphs_at` text and tail | `processed_child` is `child` handled in place, and stays in the tree |
+| `handle_image` tail | the image element stays in the tree, read by its ancestors and the main loop |
+| `handle_textelem` `lb` tail | `this_element` is the `lb` itself, and stays in the tree |
+| `content.rs`, `subtree` text | `subtree` stays in the tree and is walked after |
+| `content.rs`, `elem` tail | `handle_textelem` reads `elem.tail` right after (the `lb` branch) and may rename the element, so the value is held before it |
+| `fill_cell` text and tail, leaf cell and cell with children (`src/main_extractor/tables.rs`, four clones) | the source cell stays in the tree, renamed `done` when it has children |
 
 Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
-neither is implemented.
+neither is implemented. The arena reserve from the input length is F-101.
