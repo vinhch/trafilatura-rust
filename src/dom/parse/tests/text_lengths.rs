@@ -39,6 +39,11 @@ fn text_lengths_round_trip_through_parse() {
                 format!("<html>{blank}<p>x</p>"),
                 vec![blank.clone(), "x".to_owned()],
             ),
+            (format!("<head> {run}"), vec![" ".to_owned(), run.clone()]),
+            (
+                format!("<head>{blank}<p>x</p>"),
+                vec![blank.clone(), "x".to_owned()],
+            ),
         ];
         for (html, expected) in cases {
             let mut tree = fromstring(&html, &ParseLimits::default(), &Call::default()).unwrap();
