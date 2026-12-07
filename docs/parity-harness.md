@@ -212,7 +212,7 @@ prints their paths.
   as a whole normalized path (trailing hash, generic argument lists and the `<Path>::m` brackets dropped);
   no substring or suffix matches, and a recursion level (`name'2`) is its own symbol. `MissingSite` fires when
   a site's sum over a set listed in `REACHES` is zero, and per page for the named pages of `PAGE_REACHES`
-  (`html2txt_tree` on the `short_txt` group, `examine_elements` on `date_candidates`). A partial run (a
+  (`html2txt_len`, the recall-escalation page measure, on the `short_txt` group, `examine_elements` on `date_candidates`). A partial run (a
   non-empty `only` in the manifest, the `--only` value) runs the per-page checks on its rows and skips the
   per-set checks and the `copy_grow_calls` check, because a subset of a set need not reach every site of it. A site absent from a page where
   it does not run counts 0. A site with no `fn=` record in any dump of its set is inlined and measures its
@@ -220,7 +220,7 @@ prints their paths.
   the full pass: `parse` (`parse_document`, inlined) counts `build_document` (lower bound; decode excluded,
   `load_html` never); `uri_escape` (inlined) counts its caller `push_html_attribute` (upper bound);
   `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `normalize_nfc`, `fix_relative_urls`,
-  `examine_elements` and `html2txt_tree` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
+  `examine_elements` and `html2txt_len` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
   to `do_reserve_and_handle` or `finish_grow` (the copy reallocations, which dhat charges to the
   block's first allocation site); the counts are in the Findings of `architecture.md`.
@@ -347,7 +347,7 @@ prints their paths.
   `copy`, which no pattern matches, so `--dhat` builds with `limited`. dhat charges a realloc to the block's
   first allocation site, so a copy's arena growth is charged to `Tree::new`, and the shares of `tree_copy` and
   `detached_copy` exclude the copy's arena node storage. `FRAMES`: `tree_copy` (`Tree::copy`), `detached_copy`
-  (`Tree::detached_copy`), `html2txt_tree`, `text_insert` (`Builder::add_text` only: the copies of a blank-prefixed run are made in
+  (`Tree::detached_copy`), `html2txt_len`, `text_insert` (`Builder::add_text` only: the copies of a blank-prefixed run are made in
   `Builder::characters`, which no frame counts), `arena`
   (`Tree::new`, the nodes vector) and `trim` (`utils::text::trim`). `tree_copy`, `text_insert` and `arena`
   must sum to a non-zero count over the sample's profiles, else `MissingFrame` (a pattern bug, not a result);

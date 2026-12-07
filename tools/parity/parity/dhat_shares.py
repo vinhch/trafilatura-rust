@@ -26,7 +26,6 @@ from .measure_ir import normalize
 FRAMES = {
     "tree_copy": "trafilatura_rust::dom::Tree::copy",
     "detached_copy": "trafilatura_rust::dom::Tree::detached_copy",
-    "html2txt_tree": "trafilatura_rust::baseline::html2txt_tree",
     "html2txt_len": "trafilatura_rust::baseline::page_len::html2txt_len",
     "text_insert": "trafilatura_rust::dom::parse::builder::Builder::add_text",
     "arena": "trafilatura_rust::dom::Tree::new",

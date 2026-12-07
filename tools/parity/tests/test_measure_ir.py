@@ -120,18 +120,6 @@ def test_missing_site_fails_on_a_named_page(tmp_path, monkeypatch):
         _run(tmp_path, [("s", "p1"), ("s", "p2")], [_calls("c::a", 7), [(WHOLE, 9, [])]], groups={"g": ["p1", "p2"]})
 
 
-def test_page_reach_of_alternative_sites_passes_on_either(tmp_path, monkeypatch):
-    _only(monkeypatch, {"a": Site("c::a"), "b": Site("c::b")}, page_reaches={("a", "b"): ("group:g",)})
-    rows = _run(tmp_path, [("s", "p1"), ("s", "p2")], [_calls("c::a", 7), _calls("c::b", 5)], groups={"g": ["p1", "p2"]})
-    assert [row["sites"] for row in rows] == [{"a": 7, "b": 0}, {"a": 0, "b": 5}]
-
-
-def test_page_reach_of_alternative_sites_fails_on_neither(tmp_path, monkeypatch):
-    _only(monkeypatch, {"a": Site("c::a"), "b": Site("c::b")}, page_reaches={("a", "b"): ("group:g",)})
-    with pytest.raises(MissingSite, match="a/b: zero instructions on page p2"):
-        _run(tmp_path, [("s", "p1"), ("s", "p2")], [_calls("c::b", 5), [(WHOLE, 9, [])]], groups={"g": ["p1", "p2"]})
-
-
 def test_caller_scoped_arc(tmp_path, monkeypatch):
     _only(monkeypatch, {"image_urljoin": Site("c::urljoin", caller="c::handle_image")})
     rows = _run(
