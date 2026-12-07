@@ -5,6 +5,8 @@
 use std::mem;
 use std::sync::Arc;
 
+use compact_str::CompactString;
+
 use super::dump::is_valid_name;
 use super::{LocalName, Node, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
@@ -241,7 +243,7 @@ impl Tree {
 
     /// Appends `text` to the tail of the previous sibling of `node`, or to the text of its parent
     /// when it is the first child. Does nothing for a node without a parent.
-    fn join_before(&mut self, node: NodeId, text: Option<String>) {
+    fn join_before(&mut self, node: NodeId, text: Option<CompactString>) {
         let data = self.node(node);
         match (data.prev, data.parent) {
             (Some(prev), _) => join(&mut self.node_mut(prev).tail, text),
@@ -306,8 +308,9 @@ impl Tree {
 }
 
 /// Appends `text` to `slot`, which stays `None` when there is nothing to add.
-fn join(slot: &mut Option<String>, text: Option<String>) {
+pub(in crate::dom) fn join(slot: &mut Option<CompactString>, text: Option<CompactString>) {
     if let Some(text) = text {
-        slot.get_or_insert_with(String::new).push_str(&text);
+        slot.get_or_insert_with(CompactString::default)
+            .push_str(&text);
     }
 }

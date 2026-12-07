@@ -5,6 +5,8 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+use compact_str::CompactString;
+
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{LiveIter, NodeId, Tree, descend};
 use crate::error::ExtractError;
@@ -57,7 +59,9 @@ pub fn delete_element(tree: &mut Tree, element: NodeId, keep_tail: bool) {
             Some(previous) => &mut tree.node_mut(previous).tail,
             None => &mut tree.node_mut(parent).text,
         };
-        target.get_or_insert_with(String::new).push_str(&tail);
+        target
+            .get_or_insert_with(CompactString::default)
+            .push_str(&tail);
     }
     tree.remove(element);
 }
@@ -91,7 +95,7 @@ pub fn merge_with_parent(
                     tail.push(' ');
                     tail.push_str(&full_text);
                 }
-                _ => *slot = Some(full_text),
+                _ => *slot = Some(full_text.into()),
             }
         }
         None => {
@@ -101,7 +105,7 @@ pub fn merge_with_parent(
                     text.push(' ');
                     text.push_str(&full_text);
                 }
-                None => *slot = Some(full_text),
+                None => *slot = Some(full_text.into()),
             }
         }
     }
@@ -260,7 +264,7 @@ fn collect_inline_text(
     visited: &mut usize,
     depth: usize,
 ) -> Result<String, ExtractError> {
-    let mut collected = tree.node(element).text.clone().unwrap_or_default();
+    let mut collected = tree.node(element).text.as_deref().unwrap_or("").to_owned();
     let mut next = tree.first_child(element);
     while let Some(child) = next {
         next = tree.node(child).next_sibling();
@@ -338,7 +342,7 @@ fn replace_text(
     let text = if consumes_inline_children(tree, element) {
         collect_inline_text(tree, element, include_formatting, call, visited, depth)?
     } else {
-        tree.node(element).text.clone().unwrap_or_default()
+        tree.node(element).text.as_deref().unwrap_or("").to_owned()
     };
     finish_text(
         tree,
@@ -495,7 +499,7 @@ fn escape_and_convert_math_tree(
     if let Some(text) = tree.node(element).text.as_deref()
         && let Cow::Owned(converted) = escape_and_convert_math(text)
     {
-        tree.node_mut(element).text = Some(converted);
+        tree.node_mut(element).text = Some(converted.into());
     }
     let mut next = tree.first_child(element);
     while let Some(child) = next {
@@ -505,7 +509,7 @@ fn escape_and_convert_math_tree(
         if let Some(tail) = tree.node(child).tail.as_deref()
             && let Cow::Owned(converted) = escape_and_convert_math(tail)
         {
-            tree.node_mut(child).tail = Some(converted);
+            tree.node_mut(child).tail = Some(converted.into());
         }
     }
     Ok(())
@@ -525,7 +529,7 @@ fn hi_bit(rend: Option<&str>) -> Option<u8> {
 fn redundant_child(tree: &Tree, element: NodeId, active: u8) -> Option<NodeId> {
     let child = tree.first_child(element)?;
     let only_child = tree.last_child(element) == Some(child);
-    let blank = |text: &Option<String>| strip(text.as_deref().unwrap_or("")).is_empty();
+    let blank = |text: &Option<CompactString>| strip(text.as_deref().unwrap_or("")).is_empty();
     let covered = hi_bit(tree.get(child, "rend")).is_some_and(|bit| active & bit != 0);
     (blank(&tree.node(element).text)
         && only_child
@@ -561,7 +565,7 @@ fn collapse_emphasis(
                 tree.node(element).text.as_deref().unwrap_or(""),
                 tree.node(child).text.as_deref().unwrap_or("")
             );
-            tree.node_mut(element).text = Some(merged);
+            tree.node_mut(element).text = Some(merged.into());
             let grandchildren: Vec<NodeId> = tree.children(child).collect();
             for grandchild in grandchildren {
                 tree.append(element, grandchild);
@@ -644,7 +648,7 @@ fn merge_run(tree: &mut Tree, run: &[NodeId]) {
     }
     let last_tail = tree.node_mut(last).tail.take();
     let node = tree.node_mut(first);
-    node.text = Some(joined);
+    node.text = Some(joined.into());
     node.tail = last_tail;
     for &node in run.iter().skip(1) {
         tree.remove(node);
@@ -671,9 +675,9 @@ fn strip_block_whitespace(
         let node = tree.node_mut(block);
         if let Some(text) = node.text.as_mut().filter(|text| !text.is_empty()) {
             *text = if last_child.is_some() {
-                lstrip(text).to_owned()
+                lstrip(text).into()
             } else {
-                strip(text).to_owned()
+                strip(text).into()
             };
         }
         if let Some(last) = last_child
@@ -683,7 +687,7 @@ fn strip_block_whitespace(
                 .as_mut()
                 .filter(|tail| !tail.is_empty())
         {
-            *tail = rstrip(tail).to_owned();
+            *tail = rstrip(tail).into();
         }
     }
     Ok(())

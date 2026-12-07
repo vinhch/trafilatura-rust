@@ -292,7 +292,7 @@ fn carry_nested_element(
             let tail = tree.node_mut(subelem).tail.take().unwrap_or_default();
             let last_tail = tree.node(last).tail.as_deref().unwrap_or("");
             let merged = format!("{last_tail}{tail}");
-            tree.node_mut(last).tail = Some(merged);
+            tree.node_mut(last).tail = Some(merged.into());
         }
         let processed = handle_textnode(tree, subelem, ctx, false, false);
         define_newelem(tree, processed, new_child_elem, false, ctx.call, depth)?;
@@ -330,8 +330,8 @@ fn append_block(tree: &mut Tree, parent: NodeId, processed: Option<NodeId>, sour
         format!("{before}{tail}")
     };
     match last {
-        None => tree.node_mut(parent).text = Some(joined),
-        Some(last) => tree.node_mut(last).tail = Some(joined),
+        None => tree.node_mut(parent).text = Some(joined.into()),
+        Some(last) => tree.node_mut(last).tail = Some(joined.into()),
     }
 }
 
@@ -399,7 +399,7 @@ fn fill_leaf_item(tree: &mut Tree, child: NodeId, new_child_elem: NodeId, ctx: &
     if let Some(processed_child) = process_node(tree, child, ctx) {
         let node = tree.node(processed_child);
         let text = join_nonempty(node.text.as_deref(), node.tail.as_deref());
-        tree.node_mut(new_child_elem).text = Some(text);
+        tree.node_mut(new_child_elem).text = Some(text.into());
     }
 }
 
@@ -416,9 +416,9 @@ fn carry_item_tail(tree: &mut Tree, child: NodeId, new_child_elem: NodeId) {
             Some(last_tail) if text_chars_test(Some(last_tail)) => {
                 format!("{last_tail} {child_tail}")
             }
-            _ => child_tail,
+            _ => child_tail.into_string(),
         };
-        tree.node_mut(last).tail = Some(merged);
+        tree.node_mut(last).tail = Some(merged.into());
     }
 }
 
@@ -580,7 +580,7 @@ fn handle_paragraphs_at(
                     tree.node(processed_element).text.as_deref(),
                     tree.node(processed_child).text.as_deref(),
                 );
-                tree.node_mut(processed_element).text = Some(text);
+                tree.node_mut(processed_element).text = Some(text.into());
                 tree.set_name(child, "done");
                 continue;
             }
@@ -609,10 +609,10 @@ fn handle_paragraphs_at(
                             .as_deref()
                             .unwrap_or("")
                             .trim_start_matches(pystr::is_space);
-                        tree.node_mut(item).tail = Some(format!(" {tail}"));
+                        tree.node_mut(item).tail = Some(format!(" {tail}").into());
                     } else if text_chars_test(node.text.as_deref()) {
                         let text = format!(" {}", node.text.as_deref().unwrap_or(""));
-                        tree.node_mut(item).text = Some(text);
+                        tree.node_mut(item).text = Some(text.into());
                     }
                 }
                 let direct: HashSet<LocalName> = items

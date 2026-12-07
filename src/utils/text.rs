@@ -250,7 +250,7 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
             .filter(|text| !text.is_empty())
             .map(|text| sanitize(text, preserve_space, trailing_space));
         if let Some(text) = text {
-            node.text = text;
+            node.text = text.map(Into::into);
         }
         let tail = node
             .tail
@@ -258,7 +258,7 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
             .filter(|tail| !tail.is_empty())
             .map(|tail| sanitize(tail, preserve_space, trailing_space));
         if let Some(tail) = tail {
-            node.tail = tail;
+            node.tail = tail.map(Into::into);
         }
     }
     Ok(())

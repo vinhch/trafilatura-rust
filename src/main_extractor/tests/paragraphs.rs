@@ -151,7 +151,7 @@ fn code_block_needs_direct_code_child() {
 fn image(src: &str, url: Option<&str>) -> Result<Option<String>, ExtractError> {
     let mut tree = xml(&format!("<graphic src=\"{src}\" alt=\"a\" title=\"t\"/>"));
     let root = tree.root();
-    tree.node_mut(root).tail = Some("tl".to_string());
+    tree.node_mut(root).tail = Some("tl".into());
     let mut options = options();
     options.url = url.map(str::to_string);
     let processed = handle_image(&mut tree, root, Some(&options))?;

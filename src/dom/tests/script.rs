@@ -32,7 +32,7 @@ fn texts_of(tree: &Tree, name: &str) -> Vec<Option<String>> {
     preorder(tree)
         .into_iter()
         .filter(|&id| &*tree.node(id).name == name)
-        .map(|id| tree.node(id).text.clone())
+        .map(|id| tree.node(id).text.as_deref().map(str::to_owned))
         .collect()
 }
 
@@ -55,7 +55,7 @@ fn script_and_style_text_dropped_on_request() {
         .iter()
         .rfind(|&&id| &*dropped.node(id).name == "script")
         .unwrap();
-    assert_eq!(dropped.node(last_script).tail, some("tail"));
+    assert_eq!(dropped.node(last_script).tail.as_deref(), Some("tail"));
     assert!(dropped.dropped_script_text);
 
     let kept = parse(html);

@@ -152,7 +152,7 @@ fn delete_element_without_tail_changes_no_text() {
 fn delete_element_without_parent_is_noop() {
     let mut tree = xml("<a>x</a>");
     let root = tree.root();
-    tree.node_mut(root).tail = Some("t".to_owned());
+    tree.node_mut(root).tail = Some("t".into());
     delete_element(&mut tree, root, true);
     // oracle: r = etree.fromstring("<a>x</a>"); delete_element(r); etree.tostring(r, encoding="unicode")
     assert_eq!(shown(&tree), "<a>x</a>");
@@ -439,7 +439,7 @@ fn strip_double_tags_matches_python() {
 fn merge_with_parent_empty_parent_text() {
     let mut tree = xml("<p><x>z</x>t</p>");
     let root = tree.root();
-    tree.node_mut(root).text = Some(String::new());
+    tree.node_mut(root).text = Some(String::new().into());
     let child = at(&tree, &[0]);
     merge_with_parent(&mut tree, child, false, &Call::default()).unwrap();
     // oracle: e = etree.fromstring("<p><x>z</x>t</p>"); e.text = ""; merge_with_parent(e[0]); (e.text, etree.tostring(e, encoding="unicode"))
@@ -453,7 +453,7 @@ fn merge_with_parent_keeps_empty_tail_rule() {
     // (upstream xml.py::merge_with_parent, lines 144-146)
     let mut tree = xml("<doc><a/><p>c</p>t</doc>");
     let previous = at(&tree, &[0]);
-    tree.node_mut(previous).tail = Some(String::new());
+    tree.node_mut(previous).tail = Some(String::new().into());
     let element = at(&tree, &[1]);
     merge_with_parent(&mut tree, element, false, &Call::default()).unwrap();
     assert_eq!(tree.node(previous).tail.as_deref(), Some("ct"));
@@ -462,7 +462,7 @@ fn merge_with_parent_keeps_empty_tail_rule() {
     // (upstream xml.py::merge_with_parent, lines 144-146)
     let mut tree = xml("<p><x>z</x>t</p>");
     let root = tree.root();
-    tree.node_mut(root).text = Some(String::new());
+    tree.node_mut(root).text = Some(String::new().into());
     let child = at(&tree, &[0]);
     merge_with_parent(&mut tree, child, false, &Call::default()).unwrap();
     assert_eq!(tree.node(root).text.as_deref(), Some(" zt"));
@@ -517,7 +517,7 @@ fn merge_with_parent_previous_sibling_tail() {
         let mut tree = xml(source);
         let previous = at(&tree, &[0]);
         if let Some(tail) = previous_tail {
-            tree.node_mut(previous).tail = Some(tail.to_owned());
+            tree.node_mut(previous).tail = Some(tail.into());
         }
         let element = at(&tree, &[1]);
         merge_with_parent(&mut tree, element, false, &Call::default()).unwrap();
@@ -527,19 +527,19 @@ fn merge_with_parent_previous_sibling_tail() {
     // oracle: r = etree.fromstring("<doc><a/>pt<p>c</p>t</doc>"); merge_with_parent(r[1]); (r[0].tail, etree.tostring(r, encoding="unicode"))
     assert_eq!(
         merged("<doc><a/>pt<p>c</p>t</doc>", None),
-        (Some("pt ct".to_owned()), "<doc><a/>pt ct</doc>".to_owned())
+        (Some("pt ct".into()), "<doc><a/>pt ct</doc>".to_owned())
     );
     // no tail: the merged text alone
     // oracle: r = etree.fromstring("<doc><a/><p>c</p>t</doc>"); merge_with_parent(r[1]); (r[0].tail, etree.tostring(r, encoding="unicode"))
     assert_eq!(
         merged("<doc><a/><p>c</p>t</doc>", None),
-        (Some("ct".to_owned()), "<doc><a/>ct</doc>".to_owned())
+        (Some("ct".into()), "<doc><a/>ct</doc>".to_owned())
     );
     // an empty tail is as good as none, without the joining space
     // oracle: r = etree.fromstring("<doc><a/><p>c</p>t</doc>"); r[0].tail = ""; merge_with_parent(r[1]); (r[0].tail, etree.tostring(r, encoding="unicode"))
     assert_eq!(
         merged("<doc><a/><p>c</p>t</doc>", Some("")),
-        (Some("ct".to_owned()), "<doc><a/>ct</doc>".to_owned())
+        (Some("ct".into()), "<doc><a/>ct</doc>".to_owned())
     );
 }
 
@@ -599,7 +599,7 @@ fn unescape_runs_after_escaping_and_sanitize() {
         for (include_formatting, expected) in [(false, plain), (true, markdown)] {
             let mut tree = xml("<p/>");
             let root = tree.root();
-            tree.node_mut(root).text = Some(text.to_owned());
+            tree.node_mut(root).text = Some(text.into());
             assert_eq!(
                 text_of(&mut tree, include_formatting),
                 expected,
@@ -661,7 +661,7 @@ fn xml_to_text_raises_on_long_reference() {
     for include_formatting in [false, true] {
         let mut tree = xml("<p/>");
         let root = tree.root();
-        tree.node_mut(root).text = Some(format!("&#{};", "1".repeat(5000)));
+        tree.node_mut(root).text = Some(format!("&#{};", "1".repeat(5000)).into());
         assert_eq!(
             xml_to_text(
                 &mut tree,
@@ -730,11 +730,11 @@ fn chain(levels: usize, level: impl Fn(usize) -> Level) -> Tree {
     let (name, attrs, text) = level(0);
     let mut tree = Tree::new(LocalName::from(name), make_attrs(attrs));
     let mut parent = tree.root();
-    tree.node_mut(parent).text = text.map(str::to_owned);
+    tree.node_mut(parent).text = text.map(Into::into);
     for index in 1..levels {
         let (name, attrs, text) = level(index);
         parent = tree.add_child(parent, LocalName::from(name), make_attrs(attrs));
-        tree.node_mut(parent).text = text.map(str::to_owned);
+        tree.node_mut(parent).text = text.map(Into::into);
     }
     tree
 }
@@ -872,7 +872,7 @@ fn adjacent_hi_merge_is_linear() {
         let paragraph = tree.first_child(root).unwrap();
         let merged = tree.first_child(paragraph).unwrap();
         assert_eq!(tree.children(paragraph).count(), 1);
-        assert_eq!(tree.node(merged).text, Some("w".repeat(count)));
+        assert_eq!(tree.node(merged).text, Some("w".repeat(count).into()));
         elapsed
     };
     let base = time(100_000);
@@ -905,9 +905,9 @@ fn empty_piece_is_absent() {
     let mut tree = xml(r#"<p><a/><bibl type="sigle"/></p>"#);
     let root = tree.root();
     let a = tree.child_at(root, 0).unwrap();
-    tree.node_mut(a).tail = Some(String::new());
+    tree.node_mut(a).tail = Some(String::new().into());
     let bibl = tree.child_at(root, 1).unwrap();
-    tree.node_mut(bibl).text = Some(String::new());
+    tree.node_mut(bibl).text = Some(String::new().into());
     remove_blank_text(&mut tree, root, &Call::default()).unwrap();
     assert_eq!(
         tree.tostring(root, true, false).trim(),

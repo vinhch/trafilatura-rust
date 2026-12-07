@@ -158,7 +158,7 @@ pub fn write_fullheader(tree: &mut Tree, teidoc: NodeId, fields: &HeaderFields<'
     let source_bibl = sub_element(tree, sourcedesc, "bibl", &[], None);
     let sigle = join_truthy(&[fields.sitename, fields.date], ", ");
     let bibl_text = join_truthy(&[fields.title, Some(sigle.as_str())], ", ");
-    tree.node_mut(source_bibl).text = Some(bibl_text);
+    tree.node_mut(source_bibl).text = Some(bibl_text.into());
     sub_element(
         tree,
         sourcedesc,
@@ -459,11 +459,11 @@ fn handle_text_content_of_div_nodes(tree: &mut Tree, element: NodeId) {
                     "{text} {}",
                     tree.node(first).text.as_deref().unwrap_or_default()
                 );
-                tree.node_mut(first).text = Some(strip(&joined).to_owned());
+                tree.node_mut(first).text = Some(strip(&joined).into());
             }
             _ => {
                 let new_child = tree.new_element("p");
-                tree.node_mut(new_child).text = Some(text);
+                tree.node_mut(new_child).text = Some(text.into());
                 tree.insert(element, 0, new_child);
             }
         }
@@ -480,11 +480,11 @@ fn handle_text_content_of_div_nodes(tree: &mut Tree, element: NodeId) {
                     "{} {tail}",
                     tree.node(last).text.as_deref().unwrap_or_default()
                 );
-                tree.node_mut(last).text = Some(strip(&joined).to_owned());
+                tree.node_mut(last).text = Some(strip(&joined).into());
             }
             _ => {
                 let new_child = tree.new_element("p");
-                tree.node_mut(new_child).text = Some(tail);
+                tree.node_mut(new_child).text = Some(tail.into());
                 tree.append(element, new_child);
             }
         }
@@ -512,7 +512,7 @@ fn tei_handle_complex_head(
         .node(element)
         .text
         .as_deref()
-        .map(|text| strip(text).to_owned());
+        .map(|text| strip(text).into());
 
     let children: Vec<NodeId> = tree.children(element).collect();
     let mut visited = 0;
@@ -550,7 +550,7 @@ fn tei_handle_complex_head(
         .map(|tail| strip(tail).to_owned())
         .filter(|tail| !tail.is_empty());
     if let Some(tail) = tail {
-        tree.node_mut(new_element).tail = Some(tail);
+        tree.node_mut(new_element).tail = Some(tail.into());
     }
     Ok(new_element)
 }
@@ -636,11 +636,11 @@ pub fn move_element_one_level_up(
 
     if let Some(tail) = stripped_tail(tree.node(element).tail.as_deref()).filter(|t| !t.is_empty())
     {
-        tree.node_mut(new_elem).text = Some(tail);
+        tree.node_mut(new_elem).text = Some(tail.into());
         tree.node_mut(element).tail = None;
     }
     if let Some(tail) = stripped_tail(tree.node(parent).tail.as_deref()).filter(|t| !t.is_empty()) {
-        tree.node_mut(new_elem).tail = Some(tail);
+        tree.node_mut(new_elem).tail = Some(tail.into());
         tree.node_mut(parent).tail = None;
     }
 
@@ -662,19 +662,19 @@ pub fn move_element_one_level_up(
 // upstream: xml.py::_handle_unwanted_tails
 pub fn handle_unwanted_tails(tree: &mut Tree, element: NodeId) {
     let stripped = stripped_tail(tree.node(element).tail.as_deref());
-    tree.node_mut(element).tail = stripped.clone();
+    tree.node_mut(element).tail = stripped.as_deref().map(Into::into);
     let Some(tail) = stripped.filter(|tail| !tail.is_empty()) else {
         return;
     };
     if tree.tag(element) == "p" {
         let text = truthy(tree.node(element).text.as_deref()).map(str::to_owned);
         tree.node_mut(element).text = Some(match text {
-            Some(text) => format!("{text} {tail}"),
-            None => tail,
+            Some(text) => format!("{text} {tail}").into(),
+            None => tail.into(),
         });
     } else {
         let sibling = tree.new_element("p");
-        tree.node_mut(sibling).text = Some(tail);
+        tree.node_mut(sibling).text = Some(tail.into());
         tree.add_next(element, sibling);
     }
     tree.node_mut(element).tail = None;
@@ -713,7 +713,7 @@ fn sub_element(
     for (key, value) in attrs {
         tree.set(id, key, value);
     }
-    tree.node_mut(id).text = text.map(str::to_owned);
+    tree.node_mut(id).text = text.map(Into::into);
     tree.append(parent, id);
     id
 }

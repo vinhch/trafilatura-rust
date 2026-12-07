@@ -93,11 +93,11 @@ fn root_with_child() -> (Tree, NodeId, NodeId) {
 fn add_text_owned_moves_into_empty_target() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    let text = String::from("abc");
+    let text = "x".repeat(100);
     let ptr = text.as_ptr();
     tree.add_text_owned(root, text);
     let stored = tree.node(root).text.as_ref().unwrap();
-    assert_eq!(stored, "abc");
+    assert_eq!(stored.len(), 100);
     assert_eq!(stored.as_ptr(), ptr);
 }
 
@@ -122,12 +122,96 @@ fn add_text_owned_ignores_empty_text() {
 fn add_text_owned_drops_spare_capacity() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    let mut text = String::with_capacity(64);
-    text.push_str("abc");
+    let mut text = String::with_capacity(256);
+    text.push_str(&"x".repeat(100));
     tree.add_text_owned(root, text);
     let stored = tree.node(root).text.as_ref().unwrap();
-    assert_eq!(stored, "abc");
-    assert!(stored.capacity() < 64);
+    assert_eq!(stored.len(), 100);
+    assert!(stored.capacity() < 256);
+}
+
+#[test]
+fn short_run_is_stored_inline() {
+    for (len, heap) in [(24, false), (25, true)] {
+        let mut tree = Tree::new(LocalName::from("a"), Box::default());
+        let root = tree.root();
+        tree.add_text_owned(root, "x".repeat(len));
+        let stored = tree.node(root).text.as_ref().unwrap();
+        assert_eq!(stored.is_heap_allocated(), heap, "{len} bytes");
+    }
+}
+
+#[test]
+fn text_lengths_round_trip_through_copy() {
+    for len in [23, 24, 25, 32, 33] {
+        let text = "y".repeat(len);
+        let mut tree = Tree::new(LocalName::from("a"), Box::default());
+        let root = tree.root();
+        tree.add_text_owned(root, text.clone());
+        let child = tree.add_child(root, LocalName::from("b"), Box::default());
+        let copy = tree.copy(root, &Call::default()).unwrap();
+        assert_eq!(
+            tree.node(copy).text.as_deref(),
+            Some(text.as_str()),
+            "{len}"
+        );
+        tree.add_text_owned(root, text.clone());
+        assert_eq!(
+            tree.node(child).tail.as_deref(),
+            Some(text.as_str()),
+            "{len}"
+        );
+        let copy = tree.copy(child, &Call::default()).unwrap();
+        assert_eq!(
+            tree.node(copy).tail.as_deref(),
+            Some(text.as_str()),
+            "{len}"
+        );
+    }
+}
+
+/// How often the capacity of the stored text changed while 10,000 pieces of 8 bytes were appended.
+fn capacity_changes(mut append: impl FnMut(&str) -> usize) -> usize {
+    let mut changes = 0;
+    let mut last = 0;
+    for _ in 0..10_000 {
+        let capacity = append("abcdefgh");
+        if capacity != last {
+            changes += 1;
+            last = capacity;
+        }
+    }
+    changes
+}
+
+#[test]
+fn add_text_owned_appends_amortized() {
+    let mut tree = Tree::new(LocalName::from("a"), Box::default());
+    let root = tree.root();
+    let changes = capacity_changes(|piece| {
+        tree.add_text_owned(root, piece.to_owned());
+        tree.node(root)
+            .text
+            .as_ref()
+            .map_or(0, |text| text.capacity())
+    });
+    assert!(changes <= 40, "{changes}");
+    assert_eq!(
+        tree.node(root).text.as_ref().map(|text| text.len()),
+        Some(80_000)
+    );
+}
+
+#[test]
+fn join_appends_amortized() {
+    let mut slot = None;
+    let changes = capacity_changes(|piece| {
+        crate::dom::mutate::join(&mut slot, Some(compact_str::CompactString::from(piece)));
+        slot.as_ref()
+            .map_or(0, |text: &compact_str::CompactString| text.capacity())
+    });
+    assert!(changes <= 40, "{changes}");
+    assert_eq!(slot.as_ref().map(|text| text.len()), Some(80_000));
 }
 
 #[test]

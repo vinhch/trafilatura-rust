@@ -5,6 +5,8 @@
 
 use std::collections::HashSet;
 
+use compact_str::CompactString;
+
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::context::Ctx;
 use crate::deduplication::duplicate_test;
@@ -123,7 +125,7 @@ pub fn recover_math(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
         };
         let tail = tree.node(element).tail.as_deref().unwrap_or_default();
         let tail = format!("{opening}{latex}{closing}{tail}");
-        tree.node_mut(element).tail = Some(tail);
+        tree.node_mut(element).tail = Some(tail.into());
     }
     Ok(())
 }
@@ -658,7 +660,7 @@ pub fn handle_textnode(
     if !comments_fix && is_lb {
         if !preserve_spaces {
             let tail = trim_or_none(tree.node(elem).tail.as_deref());
-            tree.node_mut(elem).tail = tail;
+            tree.node_mut(elem).tail = tail.map(Into::into);
         }
         // no textfilter/dedup for lb, unlike process_node: the two probes are not interchangeable
         return Some(elem);
@@ -668,7 +670,7 @@ pub fn handle_textnode(
         // try the tail
         let node = tree.node_mut(elem);
         node.text = node.tail.take();
-        node.tail = Some(String::new());
+        node.tail = Some(CompactString::default());
         // handle differently for br/lb
         if comments_fix && is_lb {
             tree.set_name(elem, "p");
@@ -678,9 +680,9 @@ pub fn handle_textnode(
     // trim
     if !preserve_spaces {
         let node = tree.node(elem);
-        let text = trim_or_none(node.text.as_deref());
+        let text = trim_or_none(node.text.as_deref()).map(Into::into);
         let tail = if has_content(node.tail.as_deref()) {
-            trim_or_none(node.tail.as_deref())
+            trim_or_none(node.tail.as_deref()).map(Into::into)
         } else {
             node.tail.clone()
         };
@@ -712,8 +714,8 @@ pub fn process_node(tree: &mut Tree, elem: NodeId, ctx: &Ctx<'_>) -> Option<Node
 
     // trim
     let node = tree.node(elem);
-    let text = trim_or_none(node.text.as_deref());
-    let tail = trim_or_none(node.tail.as_deref());
+    let text = trim_or_none(node.text.as_deref()).map(Into::into);
+    let tail = trim_or_none(node.tail.as_deref()).map(Into::into);
     let node = tree.node_mut(elem);
     node.text = text;
     node.tail = tail;

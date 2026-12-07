@@ -427,7 +427,7 @@ pub fn build_body(
             continue;
         }
         let paragraph = tree.new_element("p");
-        tree.node_mut(paragraph).text = Some(text.to_string());
+        tree.node_mut(paragraph).text = Some((&*text).into());
         tree.append(postbody, paragraph);
         if !temp_text.is_empty() {
             temp_text.push('\n');
@@ -572,7 +572,7 @@ fn baseline_in(
         }
         let text = remove_control_characters(&pieces.join("\n")).into_owned();
         let len = text.chars().count();
-        tree.node_mut(paragraph).text = Some(text.clone());
+        tree.node_mut(paragraph).text = Some(text.clone().into());
         if teaser
             .as_ref()
             .is_none_or(|&(_, _, teaser_len)| len >= teaser_len)
@@ -708,8 +708,8 @@ fn spaced_text(tree: &mut Tree, element: NodeId, call: &Call<'_>) -> Result<Stri
         let node = tree.node(block);
         let (text, tail) = (spaced(node.text.as_deref()), spaced(node.tail.as_deref()));
         let node = tree.node_mut(block);
-        node.text = Some(text);
-        node.tail = Some(tail);
+        node.text = Some(text.into());
+        node.tail = Some(tail.into());
     }
     let text = tree.text_content(element);
     Ok(pystr::split_whitespace(&text).collect::<Vec<_>>().join(" "))

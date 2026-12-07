@@ -214,7 +214,7 @@ fn new_element_like_keeps_only_the_name() {
     let body = find(&tree, "body");
     let title = tree.add_child(body, "title".into(), Box::default());
     tree.set(title, "id", "x");
-    tree.node_mut(title).tail = Some("tail".to_string());
+    tree.node_mut(title).tail = Some("tail".into());
     let copy = tree.new_element_like(title);
     let node = tree.node(copy);
     assert_eq!(&*node.name, "title");

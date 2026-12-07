@@ -3,6 +3,8 @@
 
 use std::borrow::Cow;
 
+use compact_str::CompactString;
+
 use super::ParseLimits;
 use super::builder::build_document;
 use crate::cancel::{CHECK_INTERVAL, Call};
@@ -79,9 +81,10 @@ fn starts_with_ignore_ascii_case(text: &str, prefix: &str) -> bool {
 }
 
 /// `text += more` for an optional text, when `more` is not empty (lxml's `(x or '') + more`).
-fn append_text(slot: &mut Option<String>, more: &str) {
+pub(in crate::dom) fn append_text(slot: &mut Option<CompactString>, more: &str) {
     if !more.is_empty() {
-        slot.get_or_insert_with(String::new).push_str(more);
+        slot.get_or_insert_with(CompactString::default)
+            .push_str(more);
     }
 }
 

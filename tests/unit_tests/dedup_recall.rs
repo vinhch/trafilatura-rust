@@ -742,7 +742,7 @@ fn test_heading_level_zero_trust() {
     for (rend, expected) in cases {
         let mut el = xml_tree("<head/>");
         let root = el.root();
-        el.node_mut(root).text = Some("T".to_owned());
+        el.node_mut(root).text = Some("T".into());
         if let Some(rend) = rend {
             el.set(root, "rend", rend);
         }

@@ -108,7 +108,7 @@ fn deep_caller_tree_on_small_stack() {
                 tree.append(node, div);
                 node = div;
             }
-            tree.node_mut(node).text = Some(DEEP.to_owned());
+            tree.node_mut(node).text = Some(DEEP.into());
             let mut options = bare_options(Format::Python, true);
             options.min_output_size = 0;
             options.min_extracted_size = 0;

@@ -216,3 +216,25 @@ fn valueless_attribute_keeps_sentinel_identity() {
     assert!(tree.is_valueless(div, "hidden"));
     assert_eq!(tree.get(div, "data-x"), Some("1"));
 }
+
+#[test]
+fn append_text_appends_amortized() {
+    let mut slot: Option<compact_str::CompactString> = None;
+    let mut changes = 0;
+    let mut last = 0;
+    for _ in 0..10_000 {
+        super::super::fromstring::append_text(&mut slot, "abcdefgh");
+        let capacity = slot
+            .as_ref()
+            .map_or(0, compact_str::CompactString::capacity);
+        if capacity != last {
+            changes += 1;
+            last = capacity;
+        }
+    }
+    assert!(changes <= 40, "{changes}");
+    assert_eq!(
+        slot.as_ref().map(compact_str::CompactString::len),
+        Some(80_000)
+    );
+}

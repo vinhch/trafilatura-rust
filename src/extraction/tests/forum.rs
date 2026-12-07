@@ -10,7 +10,7 @@ fn script_tree(kind: &str, text: Option<&str>) -> (Tree, NodeId) {
     let root = tree.root();
     let script = tree.new_element("script");
     tree.set(script, "type", kind);
-    tree.node_mut(script).text = text.map(str::to_owned);
+    tree.node_mut(script).text = text.map(Into::into);
     tree.append(root, script);
     (tree, root)
 }
@@ -66,7 +66,7 @@ fn forum_regex_uses_python_whitespace() {
     // the root is not a candidate: `.//script` reads descendants
     let (mut tree, root) = script_tree(ld, Some(&format!("{t}:{d}")));
     tree.set(root, "type", ld);
-    tree.node_mut(root).text = Some(format!("{t}:{d}"));
+    tree.node_mut(root).text = Some(format!("{t}:{d}").into());
     let script = tree.first_child(root).unwrap();
     tree.remove(script);
     assert!(!forum_thread_page(&tree, root, &Call::default()).unwrap());

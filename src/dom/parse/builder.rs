@@ -113,13 +113,13 @@ impl Builder {
     }
 
     /// Appends text at the end of the current element's content.
-    fn add_text(&mut self, text: &str) {
+    fn add_text(&mut self, text: String) {
         if self.stopped || text.is_empty() {
             return;
         }
         let Some(parent) = self.top() else { return };
         if let Some(tree) = self.tree.as_mut() {
-            tree.add_text_owned(parent, text.to_owned());
+            tree.add_text_owned(parent, text);
         }
     }
 
@@ -184,7 +184,7 @@ impl Builder {
     /// text there (outside any element it is dropped); the rest opens the implied elements first.
     // libxml2: HTMLparser.c::htmlCharDataSAXCallback
     // deviation: D-30
-    fn characters(&mut self, text: &str) -> Result<(), ExtractError> {
+    fn characters(&mut self, text: String) -> Result<(), ExtractError> {
         if self.stopped {
             return Ok(());
         }
@@ -193,8 +193,11 @@ impl Builder {
             .top_name()
             .is_none_or(|name| matches!(name, "html" | "head"))
         {
-            let trimmed = text.trim_start_matches(is_html_space);
-            if let Some((blank, tail)) = text.split_at_checked(text.len() - trimmed.len()) {
+            let blank_len = rest.len() - rest.trim_start_matches(is_html_space).len();
+            if let Some((blank, tail)) = rest.split_at_checked(blank_len)
+                && !blank.is_empty()
+            {
+                let (blank, tail) = (blank.to_owned(), tail.to_owned());
                 self.add_text(blank);
                 rest = tail;
             }
@@ -377,9 +380,9 @@ fn run(
             Token::End(name) => builder.end_tag(&name),
             // libxml2: HTMLparser.c::htmlParseCharData, case '\0'
             Token::Text(text) if text.contains('\0') => {
-                builder.characters(&text.replace('\0', "\u{FFFD}"))?;
+                builder.characters(text.replace('\0', "\u{FFFD}"))?;
             }
-            Token::Text(text) => builder.characters(&text)?,
+            Token::Text(text) => builder.characters(text)?,
             Token::Skipped => {}
             Token::Abort(error) => {
                 abort = Some(error);

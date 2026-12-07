@@ -14,7 +14,7 @@ fn strings(items: &[&str]) -> Vec<String> {
 fn paragraph(doc: &mut Document, text: &str) {
     let p = doc.tree.new_element("p");
     doc.tree.append(doc.body, p);
-    doc.tree.node_mut(p).text = Some(text.to_owned());
+    doc.tree.node_mut(p).text = Some(text.into());
 }
 
 #[test]
@@ -136,10 +136,10 @@ fn cleaning_loop_keeps_space_only_text() {
     let mut doc = Document::new();
     let outer = doc.tree.new_element("p");
     doc.tree.append(doc.body, outer);
-    doc.tree.node_mut(outer).text = Some("x".to_owned());
+    doc.tree.node_mut(outer).text = Some("x".into());
     let inner = doc.tree.new_element("p");
     doc.tree.append(outer, inner);
-    doc.tree.node_mut(inner).text = Some(" ".to_owned());
+    doc.tree.node_mut(inner).text = Some(" ".into());
     assert_eq!(
         render(&mut doc, Format::Xml, false),
         "<doc>\n  <main>\n    <p>x </p>\n  </main>\n  <comments/>\n</doc>"
@@ -171,7 +171,7 @@ fn returnstring_strips_both_ends() {
     let mut only_comment = Document::new();
     let p = only_comment.tree.new_element("p");
     only_comment.tree.append(only_comment.comments_body, p);
-    only_comment.tree.node_mut(p).text = Some("c".to_owned());
+    only_comment.tree.node_mut(p).text = Some("c".into());
     assert_eq!(render(&mut only_comment, Format::Txt, false), "c");
 
     // an empty comments body leaves the join ending with `\n`

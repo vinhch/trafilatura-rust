@@ -13,8 +13,8 @@ fn filtered(text: Option<&str>, tail: Option<&str>) -> bool {
         parse_fragment("<p></p>", &ParseLimits::default(), &Call::default()).expect("parses");
     let p = tree.children(tree.root()).next().expect("p");
     let node = tree.node_mut(p);
-    node.text = text.map(String::from);
-    node.tail = tail.map(String::from);
+    node.text = text.map(Into::into);
+    node.tail = tail.map(Into::into);
     textfilter(&tree, p)
 }
 
@@ -53,8 +53,8 @@ fn sanitized(html: &str) -> Vec<Row> {
                     .iter()
                     .map(|(k, v)| (k.to_string(), v.to_string()))
                     .collect(),
-                node.text.clone(),
-                node.tail.clone(),
+                node.text.as_deref().map(str::to_owned),
+                node.tail.as_deref().map(str::to_owned),
             )
         })
         .collect()

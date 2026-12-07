@@ -248,7 +248,7 @@ fn escalate_retry_counts_in_the_same_scope() {
             100,
             |tree, _, retry_ctx, _| {
                 let element = tree.new_element("p");
-                tree.node_mut(element).text = Some(paragraph.clone());
+                tree.node_mut(element).text = Some(paragraph.clone().into());
                 // the retry counts the same element twice through its own Ctx
                 duplicate_test(tree, element, retry_ctx);
                 duplicate_test(tree, element, retry_ctx);

@@ -302,7 +302,7 @@ pub(super) fn handle_table_limited(
 
     for caption_text in captions.into_iter().filter(|caption| !caption.is_empty()) {
         let caption_cell = define_cell_type(tree, true, budget)?;
-        tree.node_mut(caption_cell).text = Some(caption_text);
+        tree.node_mut(caption_cell).text = Some(caption_text.into());
         let mut caption_row = Row::new(tree);
         caption_row.push(tree, caption_cell);
         finalize_row(

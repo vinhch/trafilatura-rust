@@ -15,6 +15,8 @@ mod walk;
 use std::num::NonZeroU32;
 use std::sync::{Arc, LazyLock};
 
+use compact_str::CompactString;
+
 pub use parse::{ParseLimits, parse_document, parse_fragment};
 pub use walk::LiveIter;
 pub use web_atoms::LocalName;
@@ -69,9 +71,9 @@ pub struct Node {
     /// Attributes in source order, by local name.
     pub attrs: Box<[(LocalName, Arc<str>)]>,
     /// Text before the first child element.
-    pub text: Option<String>,
+    pub text: Option<CompactString>,
     /// Text after this element's end tag, up to the next sibling element or the parent's end.
-    pub tail: Option<String>,
+    pub tail: Option<CompactString>,
     parent: Option<NodeId>,
     first_child: Option<NodeId>,
     last_child: Option<NodeId>,
@@ -242,12 +244,12 @@ impl Tree {
             return;
         }
         self.text_target(parent)
-            .get_or_insert_with(String::new)
+            .get_or_insert_with(CompactString::default)
             .push_str(text);
     }
 
-    /// `add_text` for a `String` the caller no longer needs: an empty target takes the allocation
-    /// itself instead of a copy of it.
+    /// `add_text` for a `String` the caller no longer needs: an empty target takes a run of at most
+    /// 24 bytes inline and frees the buffer, and keeps the allocation of a longer one.
     pub fn add_text_owned(&mut self, parent: NodeId, text: String) {
         if text.is_empty() {
             return;
@@ -261,13 +263,13 @@ impl Tree {
                 if text.capacity() > text.len() {
                     text.shrink_to_fit();
                 }
-                *target = Some(text);
+                *target = Some(CompactString::from(text));
             }
         }
     }
 
     /// Where character data at the end of `parent`'s content goes.
-    fn text_target(&mut self, parent: NodeId) -> &mut Option<String> {
+    fn text_target(&mut self, parent: NodeId) -> &mut Option<CompactString> {
         match self.node(parent).last_child {
             Some(last) => &mut self.node_mut(last).tail,
             None => &mut self.node_mut(parent).text,

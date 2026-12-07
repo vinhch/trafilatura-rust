@@ -136,7 +136,7 @@ fn ptest_empty_text_node_counts_as_a_node() {
     ] {
         let (mut tree, root) = cleaned(page, &options);
         let paragraph = tree.find(root, "p").unwrap();
-        tree.node_mut(paragraph).text = text;
+        tree.node_mut(paragraph).text = text.map(Into::into);
         let (body, _, div_added) = body_in(&mut tree, root, &options);
         assert_eq!((body.as_str(), div_added), (expected, has_div));
     }
@@ -577,7 +577,7 @@ fn recovered_after(page: &str, existing: &[&str]) -> Vec<String> {
     let body = tree.new_element("body");
     for text in existing {
         let paragraph = tree.new_element("p");
-        tree.node_mut(paragraph).text = Some(text.to_string());
+        tree.node_mut(paragraph).text = Some((*text).into());
         tree.append(body, paragraph);
     }
     let options = options();

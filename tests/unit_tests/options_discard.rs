@@ -558,7 +558,7 @@ fn test_extract_deep_caller_supplied_tree() {
             }
             tree.node_mut(node).text = Some(
                 "Deep text long enough to be kept by the extractor, appearing at the very bottom."
-                    .to_string(),
+                    .into(),
             );
             let settings = Kw::zero().settings();
             let call = Call::default();

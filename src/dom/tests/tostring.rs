@@ -7,14 +7,14 @@ use crate::dom::html_cases::{
 fn x_with(text: Option<&str>, children: &[(Option<&str>, Option<&str>)]) -> (Tree, Vec<NodeId>) {
     let mut tree = Tree::new(LocalName::from("x"), Box::default());
     let root = tree.root();
-    tree.node_mut(root).text = text.map(str::to_string);
+    tree.node_mut(root).text = text.map(Into::into);
     let ids = children
         .iter()
         .enumerate()
         .map(|(index, &(text, tail))| {
             let id = tree.add_child(root, LocalName::from(format!("c{index}")), Box::default());
-            tree.node_mut(id).text = text.map(str::to_string);
-            tree.node_mut(id).tail = tail.map(str::to_string);
+            tree.node_mut(id).text = text.map(Into::into);
+            tree.node_mut(id).tail = tail.map(Into::into);
             id
         })
         .collect();
@@ -48,7 +48,7 @@ fn itertext_lxml_matches_lxml() {
     let (mut tree, ids) = x_with(None, &[(None, Some("t")), (None, None)]);
     let node = tree.node_mut(ids[0]);
     node.text = node.tail.take();
-    node.tail = Some(String::new());
+    node.tail = Some(String::new().into());
     assert_eq!(pieces(&tree), ["t", ""]);
 
     // strip_tags: `join` of None plus Some("") stays an empty piece, the empty text node lxml
@@ -94,15 +94,15 @@ fn add(
 ) -> NodeId {
     let id = tree.new_element(name);
     tree.append(parent, id);
-    tree.node_mut(id).text = text.map(str::to_string);
-    tree.node_mut(id).tail = tail.map(str::to_string);
+    tree.node_mut(id).text = text.map(Into::into);
+    tree.node_mut(id).tail = tail.map(Into::into);
     id
 }
 
 fn root_named(name: &str, text: Option<&str>) -> Tree {
     let mut tree = Tree::new(LocalName::from(name), Box::default());
     let root = tree.root();
-    tree.node_mut(root).text = text.map(str::to_string);
+    tree.node_mut(root).text = text.map(Into::into);
     tree
 }
 
@@ -233,7 +233,7 @@ fn tostring_pretty_matches_lxml() {
         "<body><p>a</p>tail<p>b</p></body>\n"
     );
     // A tail of `""` is a text node too.
-    tree.node_mut(first).tail = Some(String::new());
+    tree.node_mut(first).tail = Some(String::new().into());
     assert_eq!(
         tree.tostring(body, true, true),
         "<body><p>a</p><p>b</p></body>\n"

@@ -9,7 +9,7 @@ fn xml_with(children: &[(&str, Attrs<'_>, &str)]) -> (Tree, NodeId) {
     let root = tree.root();
     for &(name, child_attrs, text) in children {
         let child = tree.add_child(root, LocalName::from(name), attrs(child_attrs));
-        tree.node_mut(child).text = Some(text.to_owned());
+        tree.node_mut(child).text = Some(text.into());
     }
     (tree, root)
 }

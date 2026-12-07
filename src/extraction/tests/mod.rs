@@ -61,8 +61,8 @@ fn load(html: &str) -> Tree {
 
 fn element(tree: &mut Tree, name: &str, text: Option<&str>, tail: Option<&str>) -> NodeId {
     let id = tree.new_element(name);
-    tree.node_mut(id).text = text.map(str::to_owned);
-    tree.node_mut(id).tail = tail.map(str::to_owned);
+    tree.node_mut(id).text = text.map(Into::into);
+    tree.node_mut(id).tail = tail.map(Into::into);
     id
 }
 

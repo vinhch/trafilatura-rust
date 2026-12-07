@@ -13,8 +13,8 @@ fn textnode_case(
     let name = |n: &str| LocalName::from(n);
     let mut tree = Tree::new(name("p"), Box::default());
     let child = tree.add_child(tree.root(), name(tag), attrs(attrs_list));
-    tree.node_mut(child).text = text.map(str::to_string);
-    tree.node_mut(child).tail = tail.map(str::to_string);
+    tree.node_mut(child).text = text.map(Into::into);
+    tree.node_mut(child).tail = tail.map(Into::into);
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
@@ -26,8 +26,8 @@ fn textnode_case(
     (
         kept,
         node.name.to_string(),
-        node.text.clone(),
-        node.tail.clone(),
+        node.text.as_deref().map(str::to_owned),
+        node.tail.as_deref().map(str::to_owned),
     )
 }
 
@@ -112,8 +112,8 @@ fn math_case(
 ) -> (bool, Option<String>, Option<String>) {
     let mut tree = Tree::new(LocalName::from("p"), Box::default());
     let child = tree.add_child(tree.root(), LocalName::from("math"), Box::default());
-    tree.node_mut(child).text = text.map(str::to_string);
-    tree.node_mut(child).tail = tail.map(str::to_string);
+    tree.node_mut(child).text = text.map(Into::into);
+    tree.node_mut(child).tail = tail.map(Into::into);
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
@@ -127,7 +127,11 @@ fn math_case(
     }
     .is_some();
     let node = tree.node(child);
-    (kept, node.text.clone(), node.tail.clone())
+    (
+        kept,
+        node.text.as_deref().map(str::to_owned),
+        node.tail.as_deref().map(str::to_owned),
+    )
 }
 
 #[test]

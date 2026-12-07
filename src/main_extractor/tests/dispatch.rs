@@ -88,7 +88,7 @@ fn list_chain(tree: &mut Tree, outer: NodeId, levels: usize) {
     let mut list = outer;
     for level in 0..levels {
         let item = tree.new_element("item");
-        tree.node_mut(item).text = Some("x".to_string());
+        tree.node_mut(item).text = Some("x".into());
         tree.append(list, item);
         if level + 1 < levels {
             let inner = tree.new_element("list");
@@ -124,7 +124,7 @@ fn deep_nesting_fits_512k_stack() {
             let mut parent = root;
             for _ in 0..255 {
                 let hi = tree.new_element("hi");
-                tree.node_mut(hi).text = Some("x".to_string());
+                tree.node_mut(hi).text = Some("x".into());
                 tree.append(parent, hi);
                 parent = hi;
             }

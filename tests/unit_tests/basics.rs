@@ -4,7 +4,7 @@ use super::*;
 fn element_with_text(text: &str) -> (Tree, NodeId) {
     let mut tree = parse_fragment("<p></p>", &ParseLimits::default(), &Call::default()).unwrap();
     let p = tree.children(tree.root()).next().unwrap();
-    tree.node_mut(p).text = Some(text.to_string());
+    tree.node_mut(p).text = Some(text.into());
     (tree, p)
 }
 
@@ -251,7 +251,7 @@ fn test_formatting() {
     // handle formatting tails
     let mut tree = xml_tree("<hi>Here is the text.</hi>");
     let element = tree.root();
-    tree.node_mut(element).tail = Some("And a tail.".to_string());
+    tree.node_mut(element).tail = Some("And a tail.".into());
     let converted = handle_formatting(&mut tree, element, &ctx).unwrap();
     assert_eq!(
         tree.tostring(converted, false, true),
