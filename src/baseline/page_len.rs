@@ -15,14 +15,11 @@ use crate::utils::return_printables_and_spaces;
 /// element `root`, the count `html2txt_tree(tree, root, true, call)` returns, without copying or
 /// changing the tree.
 ///
-/// `basic_cleaning` and `_spaced_text` are replayed read-only: an element `BASIC_CLEAN_XPATH`
-/// matches is skipped and its tail counted where `delete_element` moves it (the last earlier
-/// sibling that stays, else the parent), and a block element's text and tail, a moved tail included,
-/// go through the per-character filter of `remove_control_characters` after a word break. Both
-/// rest on `delete_element`'s tail rule and on that filter working per character; a change to
-/// `html2txt_tree`, `basic_cleaning`, `spaced_text`, `delete_element` or
-/// `remove_control_characters` must reach this function too (`docs/architecture.md`, Performance
-/// and memory). Checks `call` about every `CHECK_INTERVAL` nodes.
+/// `basic_cleaning` and `_spaced_text` replayed read-only; correct only while `delete_element`
+/// moves a tail to the last earlier sibling that stays (else the parent) and
+/// `remove_control_characters` filters per character. A change to `html2txt_tree`, `basic_cleaning`,
+/// `spaced_text`, `delete_element` or `remove_control_characters` must reach this function too
+/// (`docs/architecture.md`, Performance and memory). Checks `call` about every `CHECK_INTERVAL` nodes.
 pub fn html2txt_len(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<usize, ExtractError> {
     let body = tree.find(root, "body").unwrap_or(root);
     let removed: HashSet<NodeId> = BASIC_CLEAN_XPATH(tree, body, call)?.into_iter().collect();
