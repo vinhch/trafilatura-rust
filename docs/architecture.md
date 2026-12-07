@@ -288,7 +288,7 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 ### Findings
 
 The measured costs of the tree and the parser after the DOM memory layout of Phase 17. The open rows that start
-from them are F-25, F-63, F-101 and F-102 in `docs/phase-plan.md`. Every figure was measured at `3c7b7de`, except the
+from them are F-25, F-63, F-101 and F-102 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
 `reserve_exact` experiment, which names its own commit, and the `a69e570` column of the change table, the last
 commit before the layout changed. `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
@@ -323,7 +323,7 @@ equal on every page but one (819,475,728 and 819,483,587 bytes in total); the ca
 | load | 358,972,211 | 5,285,469 | 691,530,037 |
 | synthetic (extract) | 7,800,580,757 | 24,039,836 | 30,592,772,100 |
 
-The change of the layout, `a69e570` to `3c7b7de`: `Node` 120 to 96 bytes, then the text and tail of a node
+The change of the layout, `a69e570` to `58265e9`: `Node` 120 to 96 bytes, then the text and tail of a node
 as small strings. The heap gate is `--compare-full` and `--compare-optin` (1% tolerance); output digests are equal on
 all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir columns are `measure_ir --compare`; the
 `xml` set and `load` have no Ir row.
@@ -365,7 +365,7 @@ all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir colum
   `1500002` the same patch measured +0.12% (2,798,520,696 to 2,801,817,078).
 
 Three figures of the change table passed the gates by ruling, not by the gate's own rule. Each is a fact about the layout
-as shipped, with its figure at `3c7b7de` against `a69e570` in the table above.
+as shipped, with its figure at `58265e9` against `a69e570` in the table above.
 
 - Allocation count above the previous commit at the boxed slice: `Builder::attributes()` converts the per-tag `Vec` with
   `into_boxed_slice`, one shrink reallocation for each tag whose `Vec` has spare capacity. Right after the boxed slice
