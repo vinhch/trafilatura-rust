@@ -4,6 +4,7 @@ mod limits;
 mod reader;
 mod rules;
 mod tables;
+mod text_lengths;
 
 use super::*;
 use crate::error::{Rejection, TreeLimit};
