@@ -384,8 +384,10 @@ as shipped, with its figure at `3c7b7de` against `a69e570` in the table above.
 Allocation shares over the five sample profiles (exotic_tags, financescout24, gothamist, edition.cnn.com-royal,
 nymag.com.polarization), summed per run. `blocks` is the share of the run's allocation blocks, `peak` the share of
 the bytes live at the profiles' peaks. The copy rows exclude the copy's arena node storage, which dhat charges to
-`Tree::new` (the arena row). The text insert row is the `Builder::add_text` frame: with the small strings it holds
-the shrink reallocation of a long run, 12 blocks over the four runs (16,525 at `a69e570`).
+`Tree::new` (the arena row). The text insert row is the `Builder::add_text` frame only: it fell from 16,525 blocks at `a69e570` to 12
+over the four runs because the copies of a blank-prefixed run now happen in `Builder::characters`
+(`src/dom/parse/builder.rs`), a frame the harness does not count. Those copies are still allocated, so the row is
+not the number of text allocations at parse, and the harness has no figure for `Builder::characters`.
 
 | run | text insert blocks | copy blocks | arena blocks | copy peak | text insert peak | arena peak |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -339,8 +339,8 @@ prints their paths.
   `copy`, which no pattern matches, so `--dhat` builds with `limited`. dhat charges a realloc to the block's
   first allocation site, so a copy's arena growth is charged to `Tree::new`, and the shares of `tree_copy` and
   `detached_copy` exclude the copy's arena node storage. `FRAMES`: `tree_copy` (`Tree::copy`), `detached_copy`
-  (`Tree::detached_copy`), `html2txt_tree`, `text_insert` (`Builder::add_text`, whose frame holds the shrink of a text run longer than 24 bytes, since a
-  shorter run lives inside the node), `arena`
+  (`Tree::detached_copy`), `html2txt_tree`, `text_insert` (`Builder::add_text` only: the copies of a blank-prefixed run are made in
+  `Builder::characters`, which no frame counts), `arena`
   (`Tree::new`, the nodes vector) and `trim` (`utils::text::trim`). `tree_copy`, `text_insert` and `arena`
   must sum to a non-zero count over the sample's profiles, else `MissingFrame` (a pattern bug, not a result);
   the check runs only when every id of `sample` in `pages.json` was profiled, so `--only` runs on other pages or
