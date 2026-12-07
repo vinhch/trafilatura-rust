@@ -140,6 +140,20 @@ cd "$repo_root"
 upstream="$(cd "$upstream" && pwd)"
 mkdir -p .temp/measure
 
+# The tree the numbers come from, for parity.measure --check-digests --tree; set before the thread-scaling run and the container branch.
+# The script runs again inside Docker, the only place a forwarded value is trusted: on the host an inherited
+# value may come from an older tree
+tree_id() {
+  local id status
+  id="$(git rev-parse 'HEAD^{tree}')" || return 1
+  status="$(git status --porcelain --untracked-files=no)" || return 1
+  [ -z "$status" ] || id="$id-dirty"
+  echo "$id"
+}
+if [ "${TRAFILATURA_MEASURE_RUNTIME:-}" != docker ]; then
+  TRAFILATURA_MEASURE_TREE="$(tree_id)" || fail 'cannot read the git tree id'
+fi
+export TRAFILATURA_MEASURE_TREE
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
 if [ "$threads_native" = true ]; then
   echo "== Rust: thread scaling over the corpus sample (native) ==" >&2
@@ -154,20 +168,6 @@ mode_args=()
 [ "$optin" = true ] && mode_args+=(--optin)
 [ "$arena" = true ] && mode_args+=(--arena)
 [ "$optin" = true ] && export TRAFILATURA_MEASURE_OPTIN=1
-# The tree the numbers come from, for parity.measure --check-digests --tree; set before the container branch.
-# The script runs again inside Docker, the only place a forwarded value is trusted: on the host an inherited
-# value may come from an older tree
-tree_id() {
-  local id status
-  id="$(git rev-parse 'HEAD^{tree}')" || return 1
-  status="$(git status --porcelain --untracked-files=no)" || return 1
-  [ -z "$status" ] || id="$id-dirty"
-  echo "$id"
-}
-if [ "${TRAFILATURA_MEASURE_RUNTIME:-}" != docker ]; then
-  TRAFILATURA_MEASURE_TREE="$(tree_id)" || fail 'cannot read the git tree id'
-fi
-export TRAFILATURA_MEASURE_TREE
 only_args=()
 rows=""
 if [ -n "$only" ]; then
