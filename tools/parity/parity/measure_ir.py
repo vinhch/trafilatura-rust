@@ -43,6 +43,7 @@ SITES = {
     "examine_elements": Site("trafilatura_rust::htmldate::core::examiners::examine_elements"),
     "text_bodies": Site("trafilatura_rust::xml::tei::text_bodies", fallback="trafilatura_rust::xml::tei::check_tei"),
     "html2txt_tree": Site("trafilatura_rust::baseline::html2txt_tree"),
+    "html2txt_len": Site("trafilatura_rust::baseline::page_len::html2txt_len"),
 }
 
 GROW_PATHS = (
@@ -67,9 +68,10 @@ REACHES = {
     "text_bodies": ("tei",),
 }
 
-# Pages where a site must be non-zero: a page name, or `group:<name>` for a group of the manifest.
+# Pages where a site must be non-zero: a page name, or `group:<name>` for a group of the manifest. A tuple key
+# passes when any of its sites is non-zero.
 PAGE_REACHES = {
-    "html2txt_tree": (GROUP_PREFIX + "short_txt",),
+    ("html2txt_tree", "html2txt_len"): (GROUP_PREFIX + "short_txt",),
     "examine_elements": ("date_candidates",),
 }
 
@@ -200,13 +202,14 @@ def _check_sets(sums: dict[str, dict[str, int]]) -> None:
 
 
 def _check_pages(rows: list[dict], groups: dict[str, list[str]]) -> None:
-    for name, targets in PAGE_REACHES.items():
+    for names, targets in PAGE_REACHES.items():
+        alternatives = (names,) if isinstance(names, str) else names
         pages = set()
         for target in targets:
             pages.update(groups.get(target[len(GROUP_PREFIX):], []) if target.startswith(GROUP_PREFIX) else [target])
         for row in rows:
-            if row["page"] in pages and row["sites"].get(name, 0) == 0:
-                raise MissingSite(f"{name}: zero instructions on page {row['page']} (set {row['set']})")
+            if row["page"] in pages and all(row["sites"].get(name, 0) == 0 for name in alternatives):
+                raise MissingSite(f"{'/'.join(alternatives)}: zero instructions on page {row['page']} (set {row['set']})")
 
 
 def _check_row(row: dict, has_parse_site: bool) -> None:
