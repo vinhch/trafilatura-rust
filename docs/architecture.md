@@ -414,13 +414,15 @@ investigated.
 | rich-html, `tree_copy` | 0 / 6 | 12 / 15 | 45 / 14 | 41 / 14 | 41 / 18 |
 | rich-html, `detached_copy` | 0 / 5 | 16 / 25 | 45 / 14 | 42 / 14 | 42 / 19 |
 
-Text and tail clones in the ported extraction code (F-63), 19 in all. Two are moves, `tei_handle_complex_head`
-(`src/xml/tei.rs`) and `delete_element` (`src/xml.rs`), with their numbers in the F-63 row. The other 17 stay clones,
-each because a reader follows it (`src/main_extractor.rs` unless named):
+Text and tail clones in the ported extraction code (F-63): 19 `.text.clone()` and `.tail.clone()` sites. Two are
+candidates for a move, `tei_handle_complex_head` (`src/xml/tei.rs`) and `delete_element` (`src/xml.rs`); both are
+still clones, because the moves were measured and not landed (F-63 row). The other 17 stay clones: 16 because a
+reader follows the clone, and `handle_textnode` because a move of it cost more instructions (`src/main_extractor.rs`
+unless named):
 
 | clone | the reader after it |
 | --- | --- |
-| `process_node` tail, `src/html_processing.rs` | none, the value goes back to the same field; a move was tried and `handle_textnode` cost more |
+| `handle_textnode` tail in the trim, `src/html_processing.rs` | no reader: the value goes back to the same field, and a move raised the `handle_textnode` instruction count by 62M over the sample |
 | `define_newelem` text and tail | the source element stays in the tree: its children are copied recursively, callers rename it `done`, and ancestors read its text |
 | `process_nested_elements_at` child text | `child` stays in the tree, renamed `done`, and the text of its ancestors reads it |
 | `append_block` source tail | the source stays in the tree; the main loop reads the tail of a visited `REBUILT_BLOCKS` element (`content.rs`), and the source may be `processed` itself |
@@ -432,6 +434,9 @@ each because a reader follows it (`src/main_extractor.rs` unless named):
 | `content.rs`, `subtree` text | `subtree` stays in the tree and is walked after |
 | `content.rs`, `elem` tail | `handle_textelem` reads `elem.tail` right after (the `lb` branch) and may rename the element, so the value is held before it |
 | `fill_cell` text and tail, leaf cell and cell with children (`src/main_extractor/tables.rs`, four clones) | the source cell stays in the tree, renamed `done` when it has children |
+
+Two more text copies are `String` copies, not counted above: `collect_inline_text` and `replace_text` in `src/xml.rs` copy
+`element.text` into the `String` they build on, and the source element stays in the tree.
 
 Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
 neither is implemented. The arena reserve from the input length is F-101.
