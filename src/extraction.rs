@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::baseline::{baseline_tree, html2txt_tree};
+use crate::baseline::{baseline_tree, html2txt_len};
 use crate::cancel::Call;
 use crate::context::Ctx;
 use crate::deduplication::{content_fingerprint, duplicate_test, run_scoped};
@@ -187,7 +187,7 @@ static DISCUSSION_FORUM_POSTING_RE: LazyLock<Option<Regex>> = LazyLock::new(|| {
 /// Whether a `ld+json` script below `root` declares a `DiscussionForumPosting`: a thread page whose
 /// posts sit in the containers the comment prune would remove.
 // upstream: core.py::_forum_thread_page
-fn forum_thread_page(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<bool, ExtractError> {
+pub fn forum_thread_page(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<bool, ExtractError> {
     let Some(pattern) = DISCUSSION_FORUM_POSTING_RE.as_ref() else {
         return Ok(false);
     };
@@ -413,8 +413,9 @@ pub fn trafilatura_sequence(
     // 4. recall escalation: a short extraction covering little of the page is retried in recall mode
     let len_text = temp_text.chars().count();
     if options.focus == Focus::Balanced && 0 < len_text && len_text < ESCALATION_MAX_LENGTH {
-        // the page measure is only taken when the two cheaper tests hold
-        let page_len = html2txt_tree(tree, root, true, call)?.chars().count();
+        // the page measure is only taken when the two cheaper tests hold; it is upstream's
+        // len(html2txt(tree)), counted read-only (docs/architecture.md, function-boundaries exception)
+        let page_len = html2txt_len(tree, root, call)?;
         if (len_text as f64) < ESCALATION_PAGE_SHARE * page_len as f64 {
             let current = (postbody, temp_text.clone());
             if let Some(retried) = escalate(

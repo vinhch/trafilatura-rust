@@ -3,7 +3,8 @@
 use std::time::Instant;
 
 use super::*;
-use crate::cancel::CancelToken;
+use crate::cancel::{CHECK_INTERVAL, CancelToken, CheckTrip, assert_every_check_stops};
+use crate::dom::parse_document;
 use crate::pyjson::{MAX_JSON_VALUES, dense, loads};
 
 /// A page whose only content is one JSON-LD script.
@@ -533,4 +534,180 @@ fn baseline_json_over_cap_is_absent() {
     };
     assert_eq!(in_topic(MAX_JSON_VALUES), POST);
     assert_eq!(in_topic(MAX_JSON_VALUES + 1), "");
+}
+
+/// `len(html2txt(fromstring(doc)))` by `html2txt_len`, checked against `html2txt_tree` on the same tree.
+fn page_len(doc: &str) -> usize {
+    let mut tree = parse_document(doc, &ParseLimits::default(), &Call::default()).unwrap();
+    let root = tree.root();
+    measured_len(&mut tree, root)
+}
+
+fn measured_len(tree: &mut Tree, root: NodeId) -> usize {
+    let len = html2txt_len(tree, root, &Call::default()).unwrap();
+    let oracle = html2txt_tree(tree, root, true, &Call::default()).unwrap();
+    assert_eq!(len, oracle.chars().count(), "html2txt_tree gave {oracle:?}");
+    len
+}
+
+/// U+0080 and U+0081: XML-valid but not printable, so `remove_control_characters` drops them.
+fn c1(code: u8) -> String {
+    char::from(code).to_string()
+}
+
+#[test]
+fn len_tail_moves_to_block_sibling_filtered() {
+    // oracle: len(html2txt(fromstring("<body><p>a</p><script>s</script>\x80b\x85c</body>")))
+    let doc = format!(
+        "<body><p>a</p><script>s</script>{}b{}c</body>",
+        c1(0x80),
+        c1(0x85)
+    );
+    assert_eq!(page_len(&doc), 5);
+}
+
+#[test]
+fn len_tail_moves_to_inline_sibling() {
+    // oracle: len(html2txt(fromstring("<body><span>a</span><script>s</script>\x80b</body>")))
+    let doc = format!("<body><span>a</span><script>s</script>{}b</body>", c1(0x80));
+    assert_eq!(page_len(&doc), 3);
+}
+
+#[test]
+fn len_tail_moves_to_block_parent_text() {
+    // oracle: len(html2txt(fromstring("<body><div>x<aside>s</aside>\x80y</div></body>")))
+    let doc = format!("<body><div>x<aside>s</aside>{}y</div></body>", c1(0x80));
+    assert_eq!(page_len(&doc), 2);
+}
+
+#[test]
+fn len_tail_moves_to_inline_parent_text() {
+    // oracle: len(html2txt(fromstring("<body><span>x<svg></svg>\x80y</span></body>")))
+    let doc = format!("<body><span>x<svg></svg>{}y</span></body>", c1(0x80));
+    assert_eq!(page_len(&doc), 3);
+}
+
+#[test]
+fn len_tail_host_is_sibling_not_parent() {
+    // oracle: len(html2txt(fromstring("<body><div><span>a</span><script>s</script>\x80b</div></body>")))
+    let doc = format!(
+        "<body><div><span>a</span><script>s</script>{}b</div></body>",
+        c1(0x80)
+    );
+    assert_eq!(page_len(&doc), 3);
+}
+
+#[test]
+fn len_consecutive_removed_siblings() {
+    // oracle: len(html2txt(fromstring("<body><div><span>a</span><aside>1</aside>b<script>2</script>\x80c</div></body>")))
+    let doc = format!(
+        "<body><div><span>a</span><aside>1</aside>b<script>2</script>{}c</div></body>",
+        c1(0x80)
+    );
+    assert_eq!(page_len(&doc), 4);
+}
+
+#[test]
+fn len_nested_match_then_later_match() {
+    // oracle: len(html2txt(fromstring("<body><aside><script/></aside>x<style>s</style></body>")))
+    assert_eq!(
+        page_len("<body><aside><script/></aside>x<style>s</style></body>"),
+        1
+    );
+}
+
+#[test]
+fn len_space_controls_inline_vs_block() {
+    // oracle: len(html2txt(fromstring("<body><span>\x1ca\x1c\x1cb\x85\x85c\x1f</span><p>d\x85\x85e</p></body>")))
+    let nel = c1(0x85);
+    let doc = format!("<body><span>\x1ca\x1c\x1cb{nel}{nel}c\x1f</span><p>d{nel}{nel}e</p></body>");
+    assert_eq!(page_len(&doc), 9);
+}
+
+#[test]
+fn len_token_spans_inline_pieces() {
+    // oracle: len(html2txt(fromstring("<body><b>ab</b><i>cd</i> ef</body>")))
+    assert_eq!(page_len("<body><b>ab</b><i>cd</i> ef</body>"), 7);
+}
+
+#[test]
+fn len_without_body_block_root() {
+    // oracle: len(html2txt(fromstring("<div>\x80a<script/>\x81b</div>")))
+    let doc = format!("<div>{}a<script/>{}b</div>", c1(0x80), c1(0x81));
+    assert_eq!(page_len(&doc), 2);
+}
+
+#[test]
+fn len_root_with_tail() {
+    // oracle: len(html2txt(fromstring("<p>a<script/>b</p> zz")[0]))
+    let mut tree = parse_document(
+        "<p>a<script/>b</p> zz",
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let paragraph = tree.children(tree.root()).next().unwrap();
+    assert_eq!(tree.tag(paragraph), "p");
+    assert_eq!(measured_len(&mut tree, paragraph), 2);
+}
+
+#[test]
+fn len_empty_body() {
+    // oracle: len(html2txt(fromstring("<html><body></body></html>")))
+    assert_eq!(page_len("<html><body></body></html>"), 0);
+}
+
+#[test]
+fn len_body_not_first_element() {
+    // oracle: len(html2txt(fromstring("<html><head><title>t</title></head><body><p>a b</p></body></html>")))
+    assert_eq!(
+        page_len("<html><head><title>t</title></head><body><p>a b</p></body></html>"),
+        3
+    );
+}
+
+#[test]
+fn len_block_separators_between_inline() {
+    // oracle: len(html2txt(fromstring("<body><b>a</b><p>b</p><i>c</i></body>")))
+    assert_eq!(page_len("<body><b>a</b><p>b</p><i>c</i></body>"), 5);
+}
+
+#[test]
+fn len_cookie_and_footer_divs() {
+    // oracle: len(html2txt(fromstring('<body><div class="footer">f</div><div id="cookie-banner">c</div>k</body>')))
+    assert_eq!(
+        page_len(r#"<body><div class="footer">f</div><div id="cookie-banner">c</div>k</body>"#),
+        1
+    );
+}
+
+/// A page of `count` inline elements.
+fn wide_page(count: usize) -> Tree {
+    let doc = format!("<body>{}</body>", "<b>x</b>".repeat(count));
+    parse_document(&doc, &ParseLimits::default(), &Call::default()).unwrap()
+}
+
+#[test]
+fn len_walk_checks_call() {
+    let elements = 3 * CHECK_INTERVAL;
+    let tree = wide_page(elements);
+    let root = tree.root();
+    let body = tree.find(root, "body").unwrap_or(root);
+    let walk = CheckTrip::counting();
+    html2txt_len(&tree, root, &Call::default().trip(&walk)).unwrap();
+    let select = CheckTrip::counting();
+    BASIC_CLEAN_XPATH(&tree, body, &Call::default().trip(&select)).unwrap();
+    assert!(
+        walk.checks() >= select.checks() + elements / CHECK_INTERVAL,
+        "walk {} checks, selector {}",
+        walk.checks(),
+        select.checks()
+    );
+}
+
+#[test]
+fn len_every_check_stops() {
+    let tree = wide_page(3 * CHECK_INTERVAL);
+    let root = tree.root();
+    assert!(assert_every_check_stops(|call| html2txt_len(&tree, root, call)) > 0);
 }

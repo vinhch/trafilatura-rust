@@ -18,7 +18,7 @@ exists today; phases are in `phase-plan.md`.
 | `main_extractor.py` | `main_extractor.rs`, `main_extractor/tables.rs`, `main_extractor/content.rs` | exists: every constant, helper and handler, `prune_unwanted_sections`, `recover_wild_text`, `extract_content` and `extract_comments`; `extract_body` is upstream's `_extract`, private because `extract` names the public entry point | content and comment extraction, the element handlers |
 | `htmlprocessing.py` | `html_processing.rs`, `html_processing/convert.rs` | exists: tree cleaning, pruning, link density, `handle_textnode`, `process_node`, the conversions, `convert_tags` and the HTML output (`HTML_TAG_MAPPING`, `HTML_CONVERSIONS` as `html_conversion`, `convert_to_html`, `build_html_output`) | tree cleaning, pruning, link density, text-node handling, `convert_tags`, HTML output |
 | `xpaths.py` | `xpaths.rs`, `xpaths/discard.rs`, `xpaths/select.rs` | exists: the content, comment, discard and metadata selectors (`AUTHOR_XPATHS`, `AUTHOR_DISCARD_XPATHS`, `CATEGORIES_XPATHS`, `TAGS_XPATHS`, `TITLE_XPATHS`) | the content, comment, discard and metadata selectors |
-| `baseline.py` | `baseline.rs` | exists: `baseline`, `baseline_tree`, `html2txt`, `html2txt_tree`, `basic_cleaning`, `build_body`, `block_text` and the JSON-LD readers; only `html2txt` is public (`api.rs`) | `baseline`, `html2txt` |
+| `baseline.py` | `baseline.rs`, `baseline/page_len.rs` | exists: `baseline`, `baseline_tree`, `html2txt`, `html2txt_tree`, `basic_cleaning`, `build_body`, `block_text` and the JSON-LD readers; `page_len.rs` holds `html2txt_len`, the read-only page measure (Performance and memory); only `html2txt` is public (`api.rs`) | `baseline`, `html2txt` |
 | `external.py`, `readability_lxml.py` | none | not ported | the readability and jusText fallbacks run only when `fast=False` (D-1) |
 | `metadata.py` | `metadata.rs`, `metadata/page.rs` | exists: `extract_metadata` and the meta tag, JSON-LD, title, author, URL, sitename, category, tag and license readers; the date comes from `find_date` (`htmldate/core.rs`) | metadata from meta tags and the tree |
 | `json_metadata.py` | `json_metadata.rs`, `json_metadata/author.rs` | exists: `extract_json`, `process_parent`, `extract_json_parse_error`, `extract_json_author`, `normalize_json`, `normalize_authors`, `is_plausible_sitename` and the author, publisher and type patterns; an upstream exception becomes `JsonFailure::Raised`, which the caller treats as `extract_metadata`'s `except Exception` does (D-19 for a value that is no string) | metadata from JSON-LD |
@@ -235,7 +235,13 @@ would is a deviation and needs the user's approval before it lands.
   functions for speed, so an upstream diff still lands on one Rust function. One exception: a ported function on a recursion path
   may move its non-recursive branches into `#[inline(never)]` helpers in the same module, to keep its frame
   small under the `MAX_DEPTH` stack proof; each helper's doc names the ported function it belongs to and the helper
-  carries no `// upstream:` trace. `handle_lists` and `process_nested_elements` are that case. Inside a ported function,
+  carries no `// upstream:` trace. `handle_lists` and `process_nested_elements` are that case. A second exception, a
+  closed list: where a call site reads only a measure of a ported function's output, not the output itself, the measure
+  may be a read-only twin that computes it without the copies and mutations. Each twin is listed here and needs the
+  user's approval; speed alone never qualifies. The twin's doc names the ported functions it replays and it carries no
+  `// upstream:` trace; the ported functions keep their shape and point at it; a test compares the twin with the
+  ported path on unit cases and on the corpus. List: `html2txt_len` (`baseline/page_len.rs`), the recall-escalation
+  page measure `len(html2txt(tree))`. Inside a ported function,
   keep upstream's steps and their order; a reshape there carries a comment saying what it does and why
   it is equivalent.
 - Upstream deep-copies trees (`copy(tree)`, the cleaned backup). Port each copy with the same

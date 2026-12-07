@@ -75,7 +75,8 @@ pub use settings::{Config, Document, Focus};
 pub mod __internals {
     pub use crate::api::settings_format;
     pub use crate::baseline::{
-        baseline, baseline_tree, basic_cleaning, block_text, build_body, html2txt, html2txt_tree,
+        baseline, baseline_tree, basic_cleaning, block_text, build_body, html2txt, html2txt_len,
+        html2txt_tree,
     };
     pub use crate::context::Ctx;
     pub use crate::deduplication::{
@@ -86,7 +87,8 @@ pub mod __internals {
         parse_fragment,
     };
     pub use crate::extraction::{
-        Source, bare_extraction, determine_returnstring, internal_extraction, yaml_scalar,
+        Source, bare_extraction, determine_returnstring, forum_thread_page, internal_extraction,
+        yaml_scalar,
     };
     pub use crate::html_processing::{
         CODE_INDICATORS, HTML_TAG_MAPPING, REND_TAG_MAPPING, build_html_output, char_len,
@@ -130,6 +132,7 @@ pub mod __internals {
         wrap_unwanted_siblings_of_div, write_fullheader, xml_to_csv, xml_to_text,
     };
     pub use crate::xpaths::{
-        BODY_XPATH, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, Selector, alt,
+        BODY_XPATH, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, RAW_TREE_PRUNE_XPATH,
+        REMOVE_COMMENTS_AND_LISTS_XPATH, Selector, alt,
     };
 }

@@ -81,6 +81,7 @@ pub fn return_printables_and_spaces(c: char) -> Option<char> {
 }
 
 /// Drops non-printable and XML-invalid characters; borrows when there is none.
+// A change to what this drops also goes to `baseline::html2txt_len`, which filters per character.
 // upstream: utils.py::remove_control_characters
 pub fn remove_control_characters(string: &str) -> Cow<'_, str> {
     // in case most strings are already clean

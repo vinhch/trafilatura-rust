@@ -124,6 +124,14 @@ included), `decompress` (compressed input without the feature, D-4), else per fi
 on a `METADATA_KNOWN` entry whose field matches the fixture or whose page is not in the corpus. Entries of a page that was not compared are not
 checked.
 
+## Page measure check
+
+`page_measure_matches_html2txt_tree` in `tests/parity/page_measure.rs` compares `html2txt_len` with the
+character count of `html2txt_tree` on every corpus page at the tree states the recall-escalation gate can
+see: the raw parse, after `extract_metadata`, after the raw prune and, on a page that is not a forum
+thread, after the comment prune. It fails on any difference, and when the corpus loaded but no page was
+compared. The page measure has no upstream fixture; `html2txt_tree` is the ported path it must equal.
+
 `METADATA_KNOWN` holds (page id, field, deviation id); each entry carries its reason in a comment. The
 report is `.temp/parity/metadata-report.md`: the classes, the known differences by deviation id, the
 `port-bug` pages with expected and actual values, and the stale entries.

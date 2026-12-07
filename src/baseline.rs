@@ -127,6 +127,7 @@ fn has_markup(raw: &str) -> bool {
 }
 
 /// Removes a few section types from the document.
+// A change here also goes to `html2txt_len`, which replays it read-only.
 // upstream: baseline.py::basic_cleaning
 pub fn basic_cleaning(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
     let mut visited = 0;
@@ -656,7 +657,9 @@ pub fn html2txt(
 
 /// `html2txt` on an element of `tree`: the element is copied first, the caller's tree is left as
 /// it is. An element without a `body` is itself the content.
+// A change here also goes to `html2txt_len`, which counts the same text read-only.
 // upstream: baseline.py::html2txt
+#[cfg_attr(not(feature = "__internals"), allow(dead_code))]
 pub fn html2txt_tree(
     tree: &mut Tree,
     root: NodeId,
@@ -701,6 +704,7 @@ fn spaced(text: Option<&str>) -> String {
 
 /// Collects the text, spacing block boundaries in place so adjacent runs don't stick (minified
 /// pages).
+// A change here also goes to `html2txt_len`, which replays it read-only.
 // upstream: baseline.py::_spaced_text
 fn spaced_text(tree: &mut Tree, element: NodeId, call: &Call<'_>) -> Result<String, ExtractError> {
     let blocks = collect_tagged(tree, call, tree.iter(element, &[]), &BLOCK_ELEMS)?;
@@ -714,6 +718,10 @@ fn spaced_text(tree: &mut Tree, element: NodeId, call: &Call<'_>) -> Result<Stri
     let text = tree.text_content(element);
     Ok(pystr::split_whitespace(&text).collect::<Vec<_>>().join(" "))
 }
+
+mod page_len;
+
+pub use page_len::html2txt_len;
 
 #[cfg(test)]
 mod tests;

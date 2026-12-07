@@ -43,6 +43,7 @@ pub(crate) const NESTING_WHITELIST: [&str; 5] = ["cell", "figure", "item", "note
 
 /// Removes the element with its children and text; with `keep_tail`, its tail is joined to the
 /// previous sibling's tail or to the parent's text. Does nothing without a parent.
+// A change to where the tail goes also goes to `baseline::html2txt_len`, which counts it there.
 // upstream: xml.py::delete_element
 pub fn delete_element(tree: &mut Tree, element: NodeId, keep_tail: bool) {
     let Some(parent) = tree.node(element).parent() else {

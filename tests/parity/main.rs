@@ -30,6 +30,7 @@ use hunks::Hunk;
 mod encoding_cases;
 mod metadata;
 mod output;
+mod page_measure;
 mod self_tests;
 mod tree;
 
