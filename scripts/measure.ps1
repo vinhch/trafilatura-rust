@@ -123,7 +123,9 @@ if ($Optin) { $env:TRAFILATURA_MEASURE_OPTIN = '1' }
 # container, so it always sets the variable; the container takes it through -e
 $TreeId = (git rev-parse 'HEAD^{tree}')
 if ($LASTEXITCODE -ne 0) { Fail 'git rev-parse HEAD^{tree} failed' }
-if (git status --porcelain --untracked-files=no) { $TreeId = "$TreeId-dirty" }
+$TreeStatus = git status --porcelain --untracked-files=no
+if ($LASTEXITCODE -ne 0) { Fail 'git status failed' }
+if ($TreeStatus) { $TreeId = "$TreeId-dirty" }
 $env:TRAFILATURA_MEASURE_TREE = $TreeId
 
 # Thread scaling runs here, before the container branch: it is never re-run in Docker
@@ -135,7 +137,7 @@ if ($ThreadsNative) {
         cargo test --locked --release --features __internals,decompress --test measure_threads -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
         if ($LASTEXITCODE -ne 0) { Fail 'the thread-scaling measurement failed' }
     } finally {
-        Remove-Item Env:TRAFILATURA_MEASURE -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_TREE -ErrorAction SilentlyContinue
     }
     exit 0
 }
@@ -188,7 +190,7 @@ if ($Arena) {
         cargo test --locked --release --features __internals,decompress --test measure_arena -- --nocapture 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
         if ($LASTEXITCODE -ne 0) { Fail 'the run of measure_arena failed' }
     } finally {
-        Remove-Item Env:TRAFILATURA_MEASURE -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAFILATURA_MEASURE, Env:TRAFILATURA_MEASURE_TREE -ErrorAction SilentlyContinue
     }
     exit 0
 }

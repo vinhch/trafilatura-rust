@@ -154,15 +154,19 @@ mode_args=()
 [ "$optin" = true ] && mode_args+=(--optin)
 [ "$arena" = true ] && mode_args+=(--arena)
 [ "$optin" = true ] && export TRAFILATURA_MEASURE_OPTIN=1
-# The tree the numbers come from, for parity.measure --check-digests --tree; set before the container branch
-# because the script runs again inside Docker, where a forwarded value stays
+# The tree the numbers come from, for parity.measure --check-digests --tree; set before the container branch.
+# The script runs again inside Docker, the only place a forwarded value is trusted: on the host an inherited
+# value may come from an older tree
 tree_id() {
-  local id
+  local id status
   id="$(git rev-parse 'HEAD^{tree}')" || return 1
-  [ -z "$(git status --porcelain --untracked-files=no)" ] || id="$id-dirty"
+  status="$(git status --porcelain --untracked-files=no)" || return 1
+  [ -z "$status" ] || id="$id-dirty"
   echo "$id"
 }
-: "${TRAFILATURA_MEASURE_TREE:=$(tree_id)}"
+if [ "${TRAFILATURA_MEASURE_RUNTIME:-}" != docker ]; then
+  TRAFILATURA_MEASURE_TREE="$(tree_id)" || fail 'cannot read the git tree id'
+fi
 export TRAFILATURA_MEASURE_TREE
 only_args=()
 rows=""
