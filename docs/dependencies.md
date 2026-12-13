@@ -23,8 +23,8 @@ adding, changing or removing one. A row is added with the dependency and removed
 - Each requirement in `Cargo.toml` (normal, optional and dev) is a real minimum: the `minimal-versions` job
   in `_ci.yml` resolves each to its lowest allowed version and runs the tests with the parity fixtures.
   Raise the requirement when a newer version is needed.
-- A gated exception admits a crate that fails the maintenance or process-state rules above when a
-  parity test proves it returns what upstream's counterpart returns. Its row names the gate, the
+- A gated exception admits a crate that fails the maintenance rule above or the process-state rule of
+  `architecture.md` (Runtime contract) when a parity test proves it returns what upstream's counterpart returns. Its row names the gate, the
   version requirement is a tilde so a minor release cannot change behavior unseen, every bump reruns
   the gate, and the costs the exception carries (a `deny.toml` skip, process-wide state) are recorded
   in the row. `charset-norm` is the one today.
