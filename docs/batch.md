@@ -18,7 +18,8 @@ deadline and token cover all of them.
 
 ## Shared duplicate cache
 
-A `DedupCache` is the only state that calls share. Pass one cache to each call through `Call::dedup`
+A `DedupCache` is the only state that calls share through the API; some dependencies keep shared
+state of their own that never changes output (`architecture.md`, Runtime contract). Pass one cache to each call through `Call::dedup`
 when the calls should see each other's texts. Each cache method holds its own lock for the duration
 of the call, and a poisoned lock is recovered, so no method panics.
 
@@ -55,8 +56,9 @@ memory grows with the threads and not with the batch.
 
 Upstream's command line runs CPU-bound extraction in a process pool, because CPython's global
 interpreter lock blocks threads from running Python code in parallel. This crate has no such lock.
-Each extraction works on its own tree and reads the shared `Extractor` only, so threads give the
-same isolation as processes without the cost of starting them.
+Each extraction works on its own tree and reads the shared `Extractor` only, so threads replace
+processes without their start-up cost, and without a shared `DedupCache` a call's output never
+depends on another thread.
 
 ## Deadlines and cancel
 
