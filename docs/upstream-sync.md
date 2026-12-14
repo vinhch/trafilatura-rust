@@ -24,9 +24,12 @@ tab that it is enabled.
 3. Regenerate the oracle data. Regenerate the parity fixtures from upstream Python at the new tag: run
    `scripts/fixtures.sh --generate --pack` (details in `parity-harness.md`). The new `version` names
    the new archive and directory (`fixtures-<version>.tar.zst`, `.temp/fixtures/<version>`); `git rm`
-   the old version's archive in the same change, add the new one, and run `scripts/test.sh`. A
-   fixture that changed without a matching upstream change is a parser or port difference: fix it,
-   or record it in `deviations.md`. After moving the pin, regenerate every generated table:
+   the old version's archive in the same change, add the new one, and run `scripts/test.sh`. It
+   stops at its first failing step, the nextest run, which is red until the port lands: take the work
+   list from that run and run the later steps (doc tests, batch example, stack tests, package dry
+   run, `cargo deny`) by hand. A fixture that changed without a matching upstream change is a parser
+   or port difference: fix it, or record it in `deviations.md`. After moving the pin, regenerate every
+   generated table:
    `gen_xpath_cases`, `gen_html_processing_cases`, `gen_main_extractor_cases`,
    `gen_xml_output_cases`, `gen_output_format_cases`, `gen_extraction_cases`, `gen_metadata_cases`,
    `gen_dedup_cases`, `gen_repeated_output_cases`, `gen_tree_cases`, `gen_encoding_cases` and both
