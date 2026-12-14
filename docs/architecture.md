@@ -94,8 +94,9 @@ Upstream's own dependencies carry extraction logic, so the parts trafilatura cal
 
 ## Runtime contract
 
-These hold for the whole crate. They change no output of a completed run, so they are not deviations;
-upstream has no equivalent.
+These hold for the whole crate; upstream has no equivalent. Cancellation points take no row in
+`deviations.md` (`AGENTS.md`, Porting rules); a limit, memory bound, error kind or concurrency
+difference below cites its D-n.
 
 - Synchronous and CPU-bound. The pipeline never uses `async`: there is nothing to await, and async
   would change every signature on the way down. The optional `tokio` feature (planned) adds
@@ -250,8 +251,9 @@ would is a deviation and needs the maintainer's approval before it lands.
   proof; each helper's doc names the function it belongs to and the helper carries no `// upstream:`
   trace. `handle_lists` and `process_nested_elements` are that case. Where a call site reads only a
   measure of a function's output, not the output itself, the measure may be a read-only twin that
-  computes it without the copies and mutations. Adding or removing a helper or a twin needs the
-  maintainer's approval, and speed alone never qualifies. The twin's doc names the functions it replays
+  computes it without the copies and mutations. Adding or removing a recursion-path helper or a twin
+  needs the maintainer's approval, and speed alone never qualifies. Each twin is listed in this
+  bullet (the `Twin:` entry at its end is the whole list). The twin's doc names the functions it replays
   and it carries no `// upstream:` trace; the replayed functions point at it; a test compares the twin
   with the original path on unit cases and on the corpus. Twin: `html2txt_len` (`baseline/page_len.rs`),
   the recall-escalation page measure `len(html2txt(tree))`.
@@ -274,7 +276,7 @@ would is a deviation and needs the maintainer's approval before it lands.
 
 ### Protected structures
 
-Places where a measured win lives. A change to a place listed here lands with before and after numbers from `scripts/measure.sh` in the commit message, output digests equal on the pages it touches, and for a twin its comparison test green. While a sync port changes the output of a behavior row on purpose, the digests must stay equal on the pages that row does not change, and no test outside the work list of `docs/upstream-sync.md` step 3 may fail.
+Places where a measured win lives. A change to a place listed here lands with before and after numbers from `scripts/measure.sh` in the commit message, which also names the row, output digests equal on the pages it touches, and for a twin its comparison test green. While a sync port changes the output of a behavior row on purpose, the digests must stay equal on the pages that row does not change, and no test outside the work list of `docs/upstream-sync.md` step 3 may fail.
 
 | Place | Win | Numbers | Guard | Phase |
 | --- | --- | --- | --- | --- |
@@ -283,11 +285,11 @@ Places where a measured win lives. A change to a place listed here lands with be
 | `html_processing.rs`: `char_len` | counts characters without building the text | TXT peak -0.19%, allocations -0.21% over 1,044 pages | `char_len_matches_text_content` and `tests/resource_guards.rs` | 13, `44239cf` |
 | `html_processing.rs`: `link_density_test`, `link_density_test_tables`, `delete_by_link_density`, `handle_forms` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
 | `html_processing.rs`: `tree_cleaning_with` | one walk for the cleaning tags the page has | no corpus gain (time -1.94% inside the band); walks scale with page size | `cleaning_deletes_a_root_that_is_the_only_match`; measure set: `scripts/measure.sh --docker` digests | 8, `339e8f5` |
-| `main_extractor.rs`: `append_block` | moves the parent text or last tail instead of cloning | rich_md and rich_html allocations -60 each | measure set: `scripts/measure.sh --docker --optin` allocations and digests | 16, `1500002` |
+| `main_extractor.rs`: `append_block` | moves the parent text or last tail instead of cloning | rich_md and rich_html allocations -60 each | measure set: `scripts/measure.sh --docker` heap (`rich_md` and `rich_html` alloc_count) and digests | 16, `1500002` |
 | `utils/text.rs`: `trim` | borrows trimmed text (`Cow`), builds the result in one string | allocations extract -2.87% (Phase 8), then -0.85% (Phase 16), rich_md -0.42%, tei -1.10% | `trim_borrows_clean_input`, `trim_collapses_every_whitespace_run` | 16, `db7336f`; 8, `e3fbfbd` |
 | `htmldate/extractors.rs`: `idiosyncrasies_search` | no rescan after the 1,000-core cap is exhausted | `inline_script_20m_meta` whole Ir 4,283,693,412 to 3,526,510,878 (-17.7%) | measure set: `scripts/measure.sh --callgrind --only synthetic:inline_script_20m_meta` | 16, `925cafd` |
 | `htmldate/core/search.rs`: `examine_text_pieces` | reads the first 52 code points of a candidate's text | `examine_elements` 9,409,575,910 to 2,502,117 Ir on `date_candidates` | `examine_text_pieces_reads_no_more_pieces_than_the_segment_needs` | 16, `f587ca3` |
-| `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `scripts/measure.sh --callgrind` (arc `copy_grow_calls` of `tools/parity/parity/measure_ir.py`); measure set: peak of `--docker --optin` | 16 |
+| `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `scripts/measure.sh --callgrind` (arc `copy_grow_calls` of `tools/parity/parity/measure_ir.py`); measure set: peak of `scripts/measure.sh --docker --only '@sample'` | 16 |
 | `dom/mod.rs`: `Node` layout | `NonZeroU32` ids, boxed attributes, `CompactString` text | `Node` 120 to 96 bytes; peak -16.5% to -20.1%, allocations -5.9% to -23.8%, whole Ir -1.3% to -3.9% (cumulative, from the Phase 17 row) | `size_of::<Node>()` test in `src/dom/tests/nodes.rs`; measure set: `--compare-full`, `--callgrind` | 17, `f5de5da`, `7cab22f`, `58265e9` |
 | `dom/mod.rs`: `Tree::add_text_owned` | parsed text moves into the tree | `data_table_20m` peak 2104.2 to 1871.6 MiB, `cell_budget` 505.1 to 405.3 MiB | `add_text_owned_moves_into_empty_target` | 8, `ae598a9` |
 | `extraction.rs`: `prepare_tree` | the backup copy is made only where it is read | `large_page` peak 1394.6 to 849.0 MiB, `data_table_20m` 1871.6 to 959.3 MiB | `prepare_tree_copies_backup_only_when_asked` | 8, `0400519` |

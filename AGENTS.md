@@ -135,8 +135,8 @@ These hold for the whole crate; `docs/architecture.md` (Runtime contract) has th
 - Performance: never change output; the protected structures of `docs/architecture.md` (Performance
   and memory) stay unless a measurement and a reason say otherwise.
 - No text built only to test or count: a char count walks the text pieces, never a joined String.
-- Borrow before clone: a value that is only read is borrowed. A copy stays only where upstream
-  mutates after it.
+- Borrow before clone: a value that is only read is borrowed. A copy stays only where this crate's
+  code mutates after it.
 - No per-element rebuild of a set over the whole tree: build it once per pass.
 - Allocations stay bounded by the input limits; a call frees everything it allocated when it returns.
 - No thread outlives a call. `Extractor::extract_batch`'s scoped workers are the one place the library
