@@ -2,7 +2,7 @@
 
 trafilatura-rust is a Rust port of the Python library [trafilatura](https://github.com/adbar/trafilatura):
 main-text, comment and metadata extraction from web pages. Behavior parity with upstream Python is the
-bar. A Rust function is correct when it returns what the upstream function returns for the same input,
+bar. This crate is correct when its output equals what upstream returns for the same input,
 not when it looks similar or scores well on a benchmark.
 
 ## Documents
@@ -32,12 +32,15 @@ not when it looks similar or scores well on a benchmark.
 
 ## Porting rules
 
-- Port behavior function by function. Keep upstream's order of steps: the extraction pipeline mutates
-  one tree, so the order of operations is behavior.
+- Port behavior, not code. A change is done when this crate's output equals upstream's for the same
+  input, shown by an oracle item: a ported upstream test, a generated case or the corpus. Keep
+  upstream's order of steps where the output depends on it (the extraction pipeline mutates one tree);
+  elsewhere the code takes the shape that fits this crate.
 - Put each port in the Rust module `docs/architecture.md` maps to the upstream file: one Rust module
   per upstream file, a file or a directory (`name.rs` plus `name/`) whose files the module map lists,
-  so a diff of one Python file points at one Rust module. A split moves whole functions and never
-  splits a ported function.
+  so a diff of one Python file points at one Rust module. A split of a file moves whole functions; a
+  function is split, merged or inlined only as `docs/architecture.md` (Performance and memory) allows,
+  and one that a ported test or generated table calls keeps its entry point.
 - File size guide: production files 800 lines, test files 1,000. Past the guide, split by concern, or
   keep the file with a `//! size: <reason>` line in its module doc (`// size: <reason>` in a file with
   no module doc). A file never exceeds 1.5 times the guide, reason or not. Generated files are exempt
@@ -47,19 +50,27 @@ not when it looks similar or scores well on a benchmark.
   `xml_to_text`), drop the leading `_` of private helpers (visibility says private), `HtmlParser`
   not `HTMLParser`, a suffix for a Rust keyword (`ref_`). The trace comment below is the link to
   upstream, so a rename never loses it.
-- Give each ported function one trace comment naming its source:
-  `// upstream: main_extractor.py::handle_paragraphs`. No line numbers; they drift every release.
-  A libxml2 rule takes `// libxml2: HTMLparser.c::htmlAutoClose` (the file and function of the libxml2
-  release `src/dom/parse/tables.rs` is generated from); an lxml port keeps `// upstream: lxml/html/__init__.py::fn`.
-- Record a departure from upstream, deliberate or forced, as a row in `docs/deviations.md` with an id,
-  and put `// deviation: D-n` at the spot in the code. An unrecorded difference is a bug.
+- Give each function that carries upstream behavior one trace comment naming the upstream function
+  whose output it matches: `// upstream: main_extractor.py::handle_paragraphs`. No line numbers; they
+  drift every release. A function that matches no single upstream function (a helper split off for
+  the stack proof, a read-only twin, a merged step) carries no trace, and its doc names what it serves
+  and why the output is equal. A libxml2 rule takes `// libxml2: HTMLparser.c::htmlAutoClose` (the
+  file and function of the libxml2 release `src/dom/parse/tables.rs` is generated from); an lxml port
+  keeps `// upstream: lxml/html/__init__.py::fn`.
+- Record a difference from upstream, deliberate or forced, as a row in `docs/deviations.md` with an
+  id, and put `// deviation: D-n` at the spot in the code, when it is in what the public API returns,
+  in what a ported test or a generated table observes, or in a limit or memory bound, an error kind,
+  the API surface or the concurrency semantics. Cancellation points are the crate's own contract and
+  take no row. An unrecorded difference of these kinds is a bug; a difference of internal logic with
+  equal output takes no row. A row stays while the difference it records exists, whatever its kind.
 - Port upstream bugs as they are, unless a row in `docs/deviations.md` says otherwise. Parity comes
   first; a fix belongs upstream.
 - A named upstream constant keeps its upstream name and lives in the Rust module of the upstream file
   that defines it (`ESCALATION_MAX_LENGTH` in `extraction.rs`); `settings.cfg` values go in
   `settings.rs`. Never inline one at its use.
-- A call into a module a later phase ports stays in place: it calls a stub with the upstream
-  signature that returns the neutral value (no duplicate, no metadata), marked
+- A call into a module a later phase ports stays in place: it calls a stub that
+  takes the inputs the later phase will need and returns the neutral value (no duplicate, no
+  metadata), marked
   `// todo(phase N): <module>`. Tests that depend on it are `#[ignore = "phase N"]`. Never delete the
   call site to make a test pass.
 - Exceptions. An upstream `raise` that upstream itself catches becomes an `Err` that reaches the same
@@ -89,7 +100,8 @@ maintained; most translate the Go port rather than the Python library.
 - Implement from upstream Python. An idea from another port is a starting point; the code that lands
   is written for this crate, from the upstream function, in this crate's style and structure.
 - Verify before relying on an idea: compare it with the upstream function at the pinned commit (same
-  branches, constants and order). A difference is fixed, or recorded in `docs/deviations.md`.
+  branches, constants and order). A difference in output, or of a kind the departures rule lists, is
+  fixed or recorded in `docs/deviations.md`.
 - Cite upstream only. Trace comments, docs, tests and commit messages point at the upstream function
   (`// upstream: file.py::fn`), the one place a reader checks behavior; other ports are not cited as
   a source, so the reference never splits.
@@ -101,7 +113,7 @@ These hold for the whole crate; `docs/architecture.md` (Runtime contract) has th
 
 - Synchronous and CPU-bound: no `async` in the pipeline.
 - Cancellable: every extraction entry point takes a `Call`. Check it at stage boundaries and inside
-  every loop over nodes, about every `CHECK_INTERVAL` nodes; a ported function that checks it returns
+  every loop over nodes, about every `CHECK_INTERVAL` nodes; a function that checks it returns
   `Result`; a check never changes a branch.
 - Bounded: `MAX_FILE_SIZE` and `MAX_TREE_SIZE` as upstream applies them, except that gzip and zstd
   output past `MAX_FILE_SIZE` is rejected (D-29), nesting depth 256, and the added `max_nodes` and
@@ -120,8 +132,8 @@ These hold for the whole crate; `docs/architecture.md` (Runtime contract) has th
 - Every `pub` item has a doc comment (`missing_docs`, denied by CI).
 - No process-global mutable state: caller-owned values instead. `unsafe` is forbidden.
 - Dependencies: follow the policy in `docs/dependencies.md`.
-- Performance: never change output; keep upstream's function boundaries (`docs/architecture.md`,
-  Performance and memory).
+- Performance: never change output; the protected structures of `docs/architecture.md` (Performance
+  and memory) stay unless a measurement and a reason say otherwise.
 - No text built only to test or count: a char count walks the text pieces, never a joined String.
 - Borrow before clone: a value that is only read is borrowed. A copy stays only where upstream
   mutates after it.
