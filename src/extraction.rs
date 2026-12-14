@@ -414,7 +414,7 @@ pub fn trafilatura_sequence(
     let len_text = temp_text.chars().count();
     if options.focus == Focus::Balanced && 0 < len_text && len_text < ESCALATION_MAX_LENGTH {
         // the page measure is only taken when the two cheaper tests hold; it is upstream's
-        // len(html2txt(tree)), counted read-only (docs/architecture.md, function-boundaries exception)
+        // len(html2txt(tree)), counted read-only (docs/architecture.md, Performance and memory, twin of html2txt_tree)
         let page_len = html2txt_len(tree, root, call)?;
         if (len_text as f64) < ESCALATION_PAGE_SHARE * page_len as f64 {
             let current = (postbody, temp_text.clone());
