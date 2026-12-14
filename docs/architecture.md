@@ -182,7 +182,7 @@ upstream has no equivalent.
 ## Public API
 
 The public API is this crate's own and mirrors upstream's `extract` and `bare_extraction`; the pipeline
-under it follows upstream function by function. It lives in `api.rs` and is re-exported at the crate
+under it matches upstream's output. It lives in `api.rs` and is re-exported at the crate
 root with `Call`, `CancelToken`, `ExtractError`, `Rejection`, `Config`, `Focus`, `Document`, `DedupCache`,
 `DedupError`, `BatchOptions`, `BatchEnd`, `BatchError` and `Skipped`.
 
@@ -232,7 +232,7 @@ These API types never leak into ported functions beyond the context they pass do
 ## Performance and memory
 
 CPU time and peak memory per page matter: the crate runs many pages at once inside services that
-budget both. Order of priority: parity, then code that maps onto upstream, then speed and memory.
+budget both. Order of priority: parity, then speed and memory.
 An optimization is worth doing when a measurement shows it, and it never changes output; one that
 would is a deviation and needs the user's approval before it lands.
 
@@ -240,19 +240,21 @@ would is a deviation and needs the user's approval before it lands.
   (`scripts/measure.sh`, see `parity-harness.md`). An optimization lands with its numbers in the
   commit message.
 - Optimize in the shared layers first (tree, text buffers, selectors, decoding), where it costs the
-  ported functions nothing. Keep upstream's function boundaries: do not merge, split or inline ported
-  functions for speed, so an upstream diff still lands on one Rust function. One exception: a ported function on a recursion path
-  may move its non-recursive branches into `#[inline(never)]` helpers in the same module, to keep its frame
-  small under the `MAX_DEPTH` stack proof; each helper's doc names the ported function it belongs to and the helper
-  carries no `// upstream:` trace. `handle_lists` and `process_nested_elements` are that case. A second exception, a
-  closed list: where a call site reads only a measure of a ported function's output, not the output itself, the measure
-  may be a read-only twin that computes it without the copies and mutations. Each twin is listed here and needs the
-  user's approval; speed alone never qualifies. The twin's doc names the ported functions it replays and it carries no
-  `// upstream:` trace; the ported functions keep their shape and point at it; a test compares the twin with the
-  ported path on unit cases and on the corpus. List: `html2txt_len` (`baseline/page_len.rs`), the recall-escalation
-  page measure `len(html2txt(tree))`. Inside a ported function,
-  keep upstream's steps and their order; a reshape there carries a comment saying what it does and why
-  it is equivalent.
+  ported functions nothing. A function that a ported upstream test or a generated table calls
+  keeps an entry point with the upstream function's inputs and outputs. Any other function may be
+  merged, split or inlined when the full test suite and the output digests stay equal (the Protected structures
+  subsection says how that is read during a sync). Keep upstream's order of steps where the output
+  depends on it (the pipeline mutates one tree); a reshape there carries a comment saying what it does
+  and why it is equivalent. A function on a recursion path may move its non-recursive branches into
+  `#[inline(never)]` helpers in the same module, to keep its frame small under the `MAX_DEPTH` stack
+  proof; each helper's doc names the function it belongs to and the helper carries no `// upstream:`
+  trace. `handle_lists` and `process_nested_elements` are that case. Where a call site reads only a
+  measure of a function's output, not the output itself, the measure may be a read-only twin that
+  computes it without the copies and mutations. Adding or removing a helper or a twin needs the
+  maintainer's approval, and speed alone never qualifies. The twin's doc names the functions it replays
+  and it carries no `// upstream:` trace; the replayed functions point at it; a test compares the twin
+  with the original path on unit cases and on the corpus. Twin: `html2txt_len` (`baseline/page_len.rs`),
+  the recall-escalation page measure `len(html2txt(tree))`.
 - Upstream deep-copies trees (`copy(tree)`, the cleaned backup). Port each copy with the same
   semantics, but a copy that is only read afterwards may be a borrow. A real copy is `Tree::copy`:
   one iterative walk of the subtree that appends its nodes to the arena as one contiguous block in
@@ -269,6 +271,36 @@ would is a deviation and needs the user's approval before it lands.
   `settings+json` scripts and the cases D-14 keeps (`ParseLimits::drop_script_text`); the parity tree
   dump, `html2txt` and fragment parses keep that text.
   When such an element survives `tree_cleaning`, `bare_extraction` runs again on a full parse.
+
+### Protected structures
+
+Places where a measured win lives. A change to a place listed here lands with before and after numbers from `scripts/measure.sh` in the commit message, output digests equal on the pages it touches, and for a twin its comparison test green. While a sync port changes the output of a behavior row on purpose, the digests must stay equal on the pages that row does not change, and no test outside the work list of `docs/upstream-sync.md` step 3 may fail.
+
+| Place | Win | Numbers | Guard | Phase |
+| --- | --- | --- | --- | --- |
+| `baseline/page_len.rs`: `html2txt_len` | the escalation gate counts the page without copying the tree | page-measure site Ir -44.5% and -43.8%, whole Ir -1.4% to -4.5%, dhat blocks -17% to -26%, peak -14% to -24% (short_txt and the 11-page sets) | the `len_*` unit cases of `src/baseline/tests.rs` and the corpus cross-check against `html2txt_tree` | 19, `7bf5ef0` |
+| `main_extractor.rs`: `handle_lists`, `process_nested_elements` and their `#[inline(never)]` helpers | a list step keeps a small stack frame | 2,320 to 1,072 bytes per list step (dev build); a 256-step chain overflows at 579 KiB before, 260 KiB after | the `stack_tests` of `scripts/test.sh` (`list_chain_fits_512k_stack` and its siblings) | 18, `75b9b2d` |
+| `html_processing.rs`: `char_len` | counts characters without building the text | TXT peak -0.19%, allocations -0.21% over 1,044 pages | `char_len_matches_text_content` and `tests/resource_guards.rs` | 13, `44239cf` |
+| `html_processing.rs`: `link_density_test`, `link_density_test_tables`, `delete_by_link_density`, `handle_forms` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
+| `html_processing.rs`: `tree_cleaning_with` | one walk for the cleaning tags the page has | no corpus gain (time -1.94% inside the band); walks scale with page size | `cleaning_deletes_a_root_that_is_the_only_match`; measure set: `scripts/measure.sh --docker` digests | 8, `339e8f5` |
+| `main_extractor.rs`: `append_block` | moves the parent text or last tail instead of cloning | rich_md and rich_html allocations -60 each | measure set: `scripts/measure.sh --docker --optin` allocations and digests | 16, `1500002` |
+| `utils/text.rs`: `trim` | borrows trimmed text (`Cow`), builds the result in one string | allocations extract -0.85% then -2.87%, rich_md -0.42%, tei -1.10% | `trim_borrows_clean_input`, `trim_collapses_every_whitespace_run` | 16, `db7336f`; 8, `e3fbfbd` |
+| `htmldate/extractors.rs`: `idiosyncrasies_search` | no rescan after the 1,000-core cap is exhausted | `inline_script_20m_meta` whole Ir 4,283,693,412 to 3,526,510,878 (-17.7%) | measure set: `scripts/measure.sh --callgrind --only synthetic:inline_script_20m_meta` | 16, `925cafd` |
+| `htmldate/core/search.rs`: `examine_text_pieces` | reads the first 52 code points of a candidate's text | `examine_elements` 9,409,575,910 to 2,502,117 Ir on `date_candidates` | `examine_text_pieces_reads_no_more_pieces_than_the_segment_needs` | 16, `f587ca3` |
+| `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `tests/measure_arena.rs` (`copy_grow_calls`); measure set: peak of `--docker --optin` | 16 |
+| `dom/mod.rs`: `Node` layout | `NonZeroU32` ids, boxed attributes, `CompactString` text | `Node` 120 to 96 bytes; peak -16.5% to -20.1%, allocations -5.9% to -23.8%, whole Ir -1.3% to -3.9% | `size_of::<Node>()` test in `src/dom/tests/nodes.rs`; measure set: `--compare-full`, `--callgrind` | 17, `f5de5da`, `7cab22f`, `58265e9` |
+| `dom/mod.rs`: `Tree::add_text_owned` | parsed text moves into the tree | `data_table_20m` peak 2104.2 to 1871.6 MiB, `cell_budget` 505.1 to 405.3 MiB | `add_text_owned_moves_into_empty_target` | 8, `ae598a9` |
+| `extraction.rs`: `prepare_tree` | the backup copy is made only where it is read | `large_page` peak 1394.6 to 849.0 MiB, `data_table_20m` 1871.6 to 959.3 MiB | `prepare_tree_copies_backup_only_when_asked` | 8, `0400519` |
+| `api.rs`: `drop_script_text` | the parse drops unread script and style text | `inline_script_20m` peak 60.4 to 0.4 MiB, `inline_script_50m` 150.0 to 0.0 MiB | `build_drops_script_text`, `recall_revert_reruns_with_script_text` | 8, `5cdcc3e` |
+| `xml/to_text.rs`: `list_marker` | running item count, no sibling recount | `ordered_list_200k` 100.8 s to 0.78 s | `ordered_list_numbering_is_linear` | 8, `a4364b7` |
+| `xml.rs`: `merge_adjacent_hi` | one pass per run of adjacent `hi` | 400k elements 50.79 s to 23.9 ms (release) | `adjacent_hi_merge_is_linear` | 8, `0666a78` |
+| `xml.rs`: `is_padding_cell`, `merge_with_parent` | one row read per pass, in-place append | 10,000 cells with text 288-507 ms to 0.35-0.53 ms | `is_padding_cell_wide_row`, `merge_with_parent_keeps_empty_tail_rule` | 8, `151bff3` |
+| `xml/markdown.rs`: `escape_and_convert_math` | skips the scan on text without a math delimiter | `ordered_list_200k` 0.778 s to 0.724 s (near noise) | `escape_and_convert_math_borrows_math_free_text` | 8, `36ed344` |
+| `pystr.rs`: `is_space`, `is_printable` | ASCII range match before the Python tables | extract time -5.44% (band 1.07%) | `ascii_fast_paths_match_tables` | 8, `19e6aee` |
+| `pyhtml.rs`: `push_named` | tries at most `LEGACY_NAME_MAX_CHARS` prefix characters | extract time -1.47% (inside the band) | `legacy_name_bound_matches_the_table` | 8, `0f4b4a0` |
+| `utils/text.rs`: `sanitize`, `line_processing` | one output string, entities replaced only on lines with `&` | extract allocations -0.84% | the sanitize oracle cases of `src/utils/tests/text.rs` | 8, `d3cd716` |
+| `utils.rs`: `repair_faulty_html` | regex and doctype rebuild only when needed | load time -2.89% (band 1.10%) | `has_invalid_xml_char_matches_the_regex` | 8, `8753d2c` |
+| `extraction.rs`: `determine_returnstring` | strips the output string in place | about two allocations per page | `returnstring_strips_both_ends` | 8, `0e90e4d` |
 
 ### Threads
 
