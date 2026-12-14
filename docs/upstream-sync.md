@@ -18,18 +18,15 @@ tab that it is enabled.
    live there. A merged upstream switch away from `lxml.html`, or an lxml pin on a libxml2 2.15
    wheel (2.15 makes `source` and `track` void, `docs/gotchas.md`), changes the libxml2 rules this crate follows and
    the fixtures: regenerate the fixtures and rerun the gate. Port `tools/parity` to the new upstream
-   API where upstream removed or renamed a name the generators import, and run
-   `pytest tools/parity/tests`. The oracle comes first because `scripts/oracle.sh` and every
-   generator refuse a commit other than the pin.
+   API where upstream removed or renamed a name the generators import, and check that
+   `scripts/oracle.sh` runs at the new pin before step 3. The oracle comes first because
+   `scripts/oracle.sh` and every generator refuse a commit other than the pin.
 3. Regenerate the oracle data. Regenerate the parity fixtures from upstream Python at the new tag: run
    `scripts/fixtures.sh --generate --pack` (details in `parity-harness.md`). The new `version` names
    the new archive and directory (`fixtures-<version>.tar.zst`, `.temp/fixtures/<version>`); `git rm`
-   the old version's archive in the same change, add the new one, and run `scripts/test.sh`. It
-   stops at its first failing step, the nextest run, which is red until the port lands: take the work
-   list from that run and run the later steps (doc tests, batch example, stack tests, package dry
-   run, `cargo deny`) by hand. A fixture that changed without a matching upstream change is a parser
-   or port difference: fix it, or record it in `deviations.md`. After moving the pin, regenerate every
-   generated table:
+   the old version's archive in the same change and add the new one. A fixture that changed without a
+   matching upstream change is a parser or port difference: fix it, or record it in `deviations.md`.
+   After moving the pin, regenerate every generated table that follows the pin or the oracle:
    `gen_xpath_cases`, `gen_html_processing_cases`, `gen_main_extractor_cases`,
    `gen_xml_output_cases`, `gen_output_format_cases`, `gen_extraction_cases`, `gen_metadata_cases`,
    `gen_dedup_cases`, `gen_repeated_output_cases`, `gen_tree_cases`, `gen_encoding_cases` and both
@@ -42,8 +39,13 @@ tab that it is enabled.
    or its Unicode data changes. The size and digest of `html.entities.html5` recorded in
    `entity_table_matches_python` (`src/pyhtml.rs`) come from that Python too: rerun the snippet in its
    comment when it changes, and when a `web_atoms` bump fails that test, diff the table before
-   updating the values. The tests that observe a behavior not yet ported are red now; record them as
-   the work list.
+   updating the values. `gen_nfc` and `gen_printable` hold Unicode data of the same Python and follow
+   the same trigger; `gen_libxml2_tables` follows the libxml2 version only, so rerun it with the
+   libxml2 change of step 2. When every table is regenerated, run `pytest tools/parity/tests`, then
+   `scripts/test.sh`. It stops at its first failing step, the nextest run, which is red until the port
+   lands: take the work list from that run and run the later steps (doc tests, batch example, stack
+   tests, package dry run, `cargo deny`) by hand. The tests that observe a behavior not yet ported
+   are red now; record them as the work list.
 4. For each commit of the range, find the behavior it changes in the output. Read the upstream diff
    (`scripts/upstream.sh --patch` covers `trafilatura/` and `tests/`) and port the behavior to the
    Rust code that carries it; a `// upstream:` trace comment is a hint to the carrier, not a mapping.
