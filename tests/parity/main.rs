@@ -28,12 +28,14 @@ use encoding_cases::CORPUS_ENCODING_CASES;
 use hunks::Hunk;
 
 mod encoding_cases;
+mod hunk_listing;
 mod metadata;
 mod output;
 mod page_measure;
 mod self_tests;
 mod tree;
 
+use hunk_listing::*;
 use metadata::*;
 use output::*;
 use tree::*;
