@@ -1,6 +1,7 @@
 """Fast-mode oracle for the ported tests: upstream's test code run with extract forced to fast mode, and the fast-mode values the ported cases assert."""
 
 import ast
+import copy
 import functools
 import importlib.util
 import os
@@ -60,9 +61,34 @@ def _pytest_stub() -> types.ModuleType:
     return stub
 
 
+def _force_fast(module: types.ModuleType, names: tuple[str, ...]) -> None:
+    """Replaces each of `names` the module defines by a wrapper that runs it in fast mode."""
+    for name in names:
+        orig = getattr(module, name, None)
+        if orig is None:
+            continue
+
+        def fast_entry(*args, _orig=orig, **kwargs):
+            # With an Extractor passed, upstream ignores the `fast` keyword, so the Extractor itself is
+            # copied with fast set; the caller's object is never mutated.
+            if kwargs.get("options") is not None:
+                options = copy.copy(kwargs["options"])
+                options.fast = True
+                kwargs["options"] = options
+            else:
+                kwargs["fast"] = True
+            return _orig(*args, **kwargs)
+
+        setattr(module, name, fast_entry)
+
+
 @functools.cache
-def _load(file_name: str) -> tuple[types.ModuleType, str]:
-    """Upstream's tests/<file_name> as a module with `extract` forced to fast mode, and its path."""
+def _load(file_name: str, forced: tuple[str, ...] = ("extract",)) -> tuple[types.ModuleType, str]:
+    """Upstream's tests/<file_name> as a module with the `forced` entry points in fast mode, and its path.
+
+    unit_tests.py and realworld_tests.py take the default, `extract` alone: forcing the other entry points
+    there would move the generated cases.
+    """
     sys.modules["pytest"] = _pytest_stub()
     path = os.path.join(os.environ["TRAFILATURA_UPSTREAM"], "tests", file_name)
     spec = importlib.util.spec_from_file_location(
@@ -70,13 +96,7 @@ def _load(file_name: str) -> tuple[types.ModuleType, str]:
     )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    orig = mod.extract
-
-    def fast_extract(*args, **kwargs):
-        kwargs["fast"] = True
-        return orig(*args, **kwargs)
-
-    mod.extract = fast_extract
+    _force_fast(mod, forced)
     return mod, path
 
 
@@ -101,8 +121,10 @@ def _parameter_sets(f) -> list[dict]:
     return cases
 
 
-def _run_unit_test(name: str) -> str:
-    mod, path = _load("unit_tests.py")
+def _run_unit_test(
+    name: str, file_name: str = "unit_tests.py", forced: tuple[str, ...] = ("extract",)
+) -> str:
+    mod, path = _load(file_name, forced)
     f = getattr(mod, name)
     lines = []
     for kw in _parameter_sets(f):
@@ -217,6 +239,44 @@ def run_realworld(case: str) -> str:
     return _run_realworld_test(case)
 
 
+# Test names of the other upstream test files, run in fast mode by `run_file`: tests of owner sub-phases
+# whose extraction call takes the default `fast=False`.
+FILE_CASES = {
+    "deduplication_tests.py": ["test_dedup_counted_once_per_extraction"],
+}
+
+
+_EXTRACTION_ENTRY_POINTS = ("extract", "bare_extraction", "extract_with_metadata")
+
+
+def run_file(file_name: str, case: str) -> str:
+    """One PASS or FAIL line per parameter set of a test of another upstream file, run with every extraction entry point in fast mode."""
+    return _run_unit_test(case, file_name, _EXTRACTION_ENTRY_POINTS)
+
+
+def render_file_cases(rows: list[tuple[str, str, str]]) -> str:
+    """The Rust text of `FileCase` and `FILE_CASES` for `(file, name, output)` rows."""
+    from parity.gen_xpath_cases import rust_str
+
+    body = "\n".join(
+        f"    FileCase {{ file: {rust_str(file)}, name: {rust_str(name)}, output: {rust_str(output)} }},"
+        for file, name, output in rows
+    )
+    return (
+        "/// One test of another upstream test file and its output.\n"
+        "pub(crate) struct FileCase {\n"
+        "    pub(crate) file: &'static str,\n"
+        "    pub(crate) name: &'static str,\n"
+        "    pub(crate) output: &'static str,\n"
+        "}\n"
+        "\n"
+        "#[rustfmt::skip]\n"
+        "pub(crate) const FILE_CASES: &[FileCase] = &[\n"
+        f"{body}\n"
+        "];"
+    )
+
+
 # The unit-test cases whose fast-mode output the ported tests cite, in the order of `xml_output.rs`.
 RUN_CASES = [
     "test_yoast_faq_block",
@@ -240,7 +300,7 @@ REALWORLD_CASES = ["test_extract"]
 
 
 def main() -> None:
-    """Prints `tests/unit_tests/oracle_fast_cases.rs`: the output of every case of `RUN_CASES` and `REALWORLD_CASES`."""
+    """Prints `tests/unit_tests/oracle_fast_cases.rs`: the output of every case of `RUN_CASES`, `REALWORLD_CASES` and `FILE_CASES`."""
     from importlib.metadata import version as package_version
 
     from parity.gen_xpath_cases import rust_str
@@ -250,6 +310,11 @@ def main() -> None:
     with quiet_upstream():
         run_rows = [(name, run(name)) for name in RUN_CASES]
         realworld_rows = [(name, run_realworld(name)) for name in REALWORLD_CASES]
+        file_rows = [
+            (file, name, run_file(file, name))
+            for file, names in FILE_CASES.items()
+            for name in names
+        ]
 
     def rows(cases: list[tuple[str, str]]) -> str:
         return "\n".join(
@@ -266,7 +331,8 @@ def main() -> None:
         "//   scripts/oracle.sh 'from parity.oracle_fast_unit import main; main()' > tests/unit_tests/oracle_fast_cases.rs"
     )
     print("// Each output is what upstream's test code returns with `extract` forced to fast mode: `run` for the unit")
-    print("// tests, `run_realworld` for the realworld tests.")
+    print("// tests, `run_realworld` for the realworld tests. `run_file` covers the other upstream test files with every")
+    print("// extraction entry point forced.")
     print()
     print("/// One oracle case and its output.")
     print("pub(crate) struct OracleCase {")
@@ -283,3 +349,5 @@ def main() -> None:
     print("pub(crate) const REALWORLD_CASES: &[OracleCase] = &[")
     print(rows(realworld_rows))
     print("];")
+    print()
+    print(render_file_cases(file_rows))
