@@ -151,7 +151,7 @@ prints their paths.
   `N` counts valid-UTF-8 pages with a `port-bug` class, `M` counts every page with one; `M` is the
   gate, `N` shows how many of them decode as UTF-8. The output report has one such line per format. `known-metadata`,
   `known`, `upstream-error` and `decompress` pages are reported apart.
-- The gate: zero `port-bug` pages among all 1,044, the non-UTF-8 ones included, each of which
+- The gate: zero `port-bug` pages among all 1,047, the non-UTF-8 ones included, each of which
   `corpus_encoding_matches_charset_normalizer` first proves decodes as upstream's does.
   `LXML_ACCEPTED` (page id, format or `tree`/`metadata`, deviation id) lists the pages whose difference is accepted; a listed page with a `port-bug` is classed
   `accepted`. More than `LXML_CAP` (10) accepted pages in one format fails, and so does an entry whose page
