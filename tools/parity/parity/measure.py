@@ -39,6 +39,8 @@ The sixth form compares DIR/base and DIR/head, each holding one `<version>-rust-
 the `-sample` or `-optin` ones): the summed allocation count and peak bytes of the TXT, rich Markdown and rich
 HTML extractions and of the load, over the pages on both sides. It returns 1 when any sum grows by more than
 GATE_PERCENT.
+
+`--matching-digests` makes `--compare-full` and `--compare-optin` sum only the pages whose digests agree in the two runs.
 """
 
 import argparse
@@ -52,6 +54,8 @@ import sys
 import time
 import tracemalloc
 from pathlib import Path
+
+from parity.measure_match import _digests, digest_differences, matching_pages, summed_line
 
 RUNS = 5
 HEAP_NOTE = "not comparable: tracemalloc excludes libxml2 C allocations (the lxml tree)"
@@ -546,25 +550,6 @@ def _digest_rows(directory: Path) -> tuple[dict, dict]:
     return pages, synthetic
 
 
-def _digests(row: dict) -> dict[str, str]:
-    return {key: value for key, value in row.items() if key.endswith("_digest")}
-
-
-def digest_differences(base: dict[str, dict], head: dict[str, dict]) -> list[tuple[str, str, str, str]]:
-    "(page, key, base, head) for each digest that differs; a page or key on one side only reads `missing` on that side."
-    diffs = []
-    for page in sorted(base.keys() | head.keys()):
-        if page not in base or page not in head:
-            diffs.append((page, "-", "present" if page in base else "missing", "present" if page in head else "missing"))
-            continue
-        base_digests, head_digests = _digests(base[page]), _digests(head[page])
-        for key in sorted(base_digests.keys() | head_digests.keys()):
-            base_value, head_value = base_digests.get(key, "missing"), head_digests.get(key, "missing")
-            if base_value != head_value:
-                diffs.append((page, key, base_value, head_value))
-    return diffs
-
-
 def _optin_file(directory: Path) -> Path:
     "The one opt-in heap file in `directory`; ValueError names a missing or doubled file."
     found = sorted(directory.glob(OPTIN_GLOB))
@@ -634,8 +619,8 @@ def _optin_pages(directory: Path) -> dict[str, dict]:
     return pages
 
 
-def compare_optin(root: Path) -> int:
-    "Print the summed allocation count and peak of each opt-in set, `root/base` against `root/head` over the common pages; 1 on growth over GATE_PERCENT, no common page, or a missing or malformed file."
+def compare_optin(root: Path, matching_digests: bool = False) -> int:
+    "Print the summed allocation count and peak of each opt-in set, `root/base` against `root/head` over the common pages; 1 on growth over GATE_PERCENT, no common page, or a missing or malformed file. `matching_digests`: each set sums the pages whose `<set>_digest` agrees; 1 also when no set has such a page."
     try:
         base, head = _optin_pages(root / "base"), _optin_pages(root / "head")
     except (OSError, ValueError) as err:
@@ -650,13 +635,20 @@ def compare_optin(root: Path) -> int:
     print("| set | metric | base | head | change |")
     print("| --- | --- | ---: | ---: | ---: |")
     failed = False
+    summaries, matched = [], 0
     for name in OPTIN_SETS:
+        pages = sorted(matching_pages(base, head, f"{name}_digest") & set(common)) if matching_digests else common
+        summaries.append(summed_line(name, len(pages), len(common)))
+        matched += len(pages)
         for metric in ("alloc_count", "peak_bytes"):
             key = f"{name}_{metric}"
-            base_sum, head_sum = sum(base[p][key] for p in common), sum(head[p][key] for p in common)
+            base_sum, head_sum = sum(base[p][key] for p in pages), sum(head[p][key] for p in pages)
             percent = _percent(base_sum, head_sum)
             failed |= percent > GATE_PERCENT
             print(f"| {name} | {metric} | {base_sum} | {head_sum} | {_signed(percent)} {'FAIL' if percent > GATE_PERCENT else 'OK'} |")
+    if matching_digests:
+        print("\n".join(["", *summaries]))
+        failed |= matched == 0
     return 1 if failed else 0
 
 
@@ -689,27 +681,32 @@ def _full_pages(directory: Path) -> dict[str, dict]:
     return pages
 
 
-def compare_full(root: Path) -> int:
-    "Print the summed allocation count and peak of every extract set and of the load in the full heap file, `root/base` against `root/head` over the common pages; 1 on growth over GATE_PERCENT, no common page, or a missing or malformed file."
+def compare_full(root: Path, matching_digests: bool = False) -> int:
+    "Print the summed allocation count and peak of every extract set and of the load in the full heap file, `root/base` against `root/head` over the common pages; 1 on growth over GATE_PERCENT, no common page, or a missing or malformed file. `matching_digests`: sum only the pages whose time-file digests agree; 1 also when none does."
     try:
         base, head = _full_pages(root / "base"), _full_pages(root / "head")
-    except (OSError, ValueError) as err:
+        matching = matching_pages(_digest_rows(root / "base")[0], _digest_rows(root / "head")[0]) if matching_digests else None
+    except (OSError, ValueError, KeyError) as err:
         print(f"measure: {err}; run scripts/measure.sh on both sides", file=sys.stderr)
         return 1
     common = sorted(base.keys() & head.keys())
     if not common:
         print("measure: no page is present on both sides", file=sys.stderr)
         return 1
+    summed = common if matching is None else [p for p in common if p in matching]
     print(f"Full heap, summed over {len(common)} pages on both sides (gate: more than +{GATE_PERCENT:.2f}% fails):")
     print()
     print("| metric | base | head | change |")
     print("| --- | ---: | ---: | ---: |")
     failed = False
     for key in FULL_KEYS:
-        base_sum, head_sum = sum(base[p][key] for p in common), sum(head[p][key] for p in common)
+        base_sum, head_sum = sum(base[p][key] for p in summed), sum(head[p][key] for p in summed)
         percent = _percent(base_sum, head_sum)
         failed |= percent > GATE_PERCENT
         print(f"| {key} | {base_sum} | {head_sum} | {_signed(percent)} {'FAIL' if percent > GATE_PERCENT else 'OK'} |")
+    if matching is not None:
+        print(f"\n{summed_line('full', len(summed), len(common))}")
+        failed |= not summed
     return 1 if failed else 0
 
 
@@ -771,11 +768,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tree", default="", help="with --check-digests: the clean tree id (git rev-parse HEAD^{tree}) that --out must have been measured at")
     parser.add_argument("--compare-optin", type=Path, metavar="DIR", help="compare the opt-in heap files of DIR/base and DIR/head and return 1 on growth over the gate")
     parser.add_argument("--compare-full", type=Path, metavar="DIR", help="compare the full heap files of DIR/base and DIR/head and return 1 on growth over the gate")
+    parser.add_argument("--matching-digests", action="store_true", help="with --compare-full or --compare-optin: sum only the pages whose digests agree")
     args = parser.parse_args(argv)
+    if args.matching_digests and not (args.compare_full or args.compare_optin):
+        parser.error("--matching-digests needs --compare-full or --compare-optin")
     if args.compare_full:
-        return compare_full(args.compare_full)
+        return compare_full(args.compare_full, args.matching_digests)
     if args.compare_optin:
-        return compare_optin(args.compare_optin)
+        return compare_optin(args.compare_optin, args.matching_digests)
     if args.head_only is not None and args.compare is None:
         parser.error("--head-only needs --compare")
     if args.head_only == "":

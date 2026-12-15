@@ -1,5 +1,8 @@
 import json
 import math
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -615,3 +618,85 @@ def test_compare_full_ignores_pages_on_one_side(tmp_path):
     _full_side(tmp_path, "base", [_full_page("a")])
     _full_side(tmp_path, "head", [_full_page("a"), _full_page("b", 5)])
     assert measure.compare_full(tmp_path) == 0
+
+
+def _matching_dirs(tmp_path, head_digests=("d1", "d2", "d1"), changed_scale=3):
+    "Three pages a, b, c: every digest equal on both sides except the head digest of b; b's head peak is `changed_scale` times the base."
+    scales = {"a": 1, "b": changed_scale, "c": 1}
+    digests = dict(zip("abc", head_digests))
+    _full_side(tmp_path, "base", [_full_page(p) for p in "abc"])
+    _full_side(tmp_path, "head", [_full_page(p, scales[p]) for p in "abc"])
+    _time_run(tmp_path / "base", [{"id": p, "output_digest": "d1"} for p in "abc"], optin=False)
+    _time_run(tmp_path / "head", [{"id": p, "output_digest": digests[p]} for p in "abc"], optin=False)
+
+
+def test_compare_full_matching_digests_skips_changed_pages(tmp_path, capsys):
+    _matching_dirs(tmp_path)
+    assert measure.compare_full(tmp_path) == 1
+    assert measure.compare_full(tmp_path, matching_digests=True) == 0
+    assert "full: summed 2 of 3 common pages; 1 excluded, digest differs" in capsys.readouterr().out
+
+
+def test_compare_full_matching_digests_fails_when_no_page_matches(tmp_path, capsys):
+    _matching_dirs(tmp_path, head_digests=("x", "y", "z"))
+    assert measure.compare_full(tmp_path, matching_digests=True) == 1
+    assert "full: summed 0 of 3 common pages; 3 excluded, digest differs" in capsys.readouterr().out
+
+
+def test_compare_full_without_flag_sums_all_common_pages(tmp_path, capsys):
+    _matching_dirs(tmp_path, changed_scale=1.005)
+    assert measure.compare_full(tmp_path) == 0
+    assert "Full heap, summed over 3 pages on both sides" in capsys.readouterr().out
+
+
+def _optin_rows(root, side, rows):
+    "Opt-in file with one page per row: every set at 1000 allocations and 1000 peak bytes with digest `x`, then the row's overrides."
+    directory = root / side
+    directory.mkdir(parents=True)
+    base = {f"{s}_{k}": v for s in measure.OPTIN_SETS for k, v in (("alloc_count", 1000), ("peak_bytes", 1000), ("digest", "x"))}
+    pages = [{"id": f"p{n}", **base, **row} for n, row in enumerate(rows)]
+    (directory / "0.0-rust-heap-optin.json").write_text(json.dumps({"pages": pages}))
+
+
+def test_compare_optin_matching_digests_per_set(tmp_path, capsys):
+    _optin_rows(tmp_path, "base", [{}, {}])
+    _optin_rows(tmp_path, "head", [{"tei_digest": "y", "tei_alloc_count": 9000}, {}])
+    assert measure.compare_optin(tmp_path) == 1
+    capsys.readouterr()
+    assert measure.compare_optin(tmp_path, matching_digests=True) == 0
+    out = capsys.readouterr().out
+    assert "tei: summed 1 of 2 common pages; 1 excluded, digest differs" in out
+    assert "xml: summed 2 of 2 common pages; 0 excluded, digest differs" in out
+
+
+def test_compare_optin_matching_digests_empty_set_does_not_fail_the_run(tmp_path, capsys):
+    _optin_rows(tmp_path, "base", [{}, {}])
+    _optin_rows(tmp_path, "head", [{"tei_digest": "y", "tei_alloc_count": 9000}] * 2)
+    assert measure.compare_optin(tmp_path, matching_digests=True) == 0
+    assert "tei: summed 0 of 2 common pages; 2 excluded, digest differs" in capsys.readouterr().out
+
+
+def test_compare_optin_matching_digests_fails_when_every_set_is_empty(tmp_path):
+    changed = {f"{s}_digest": "y" for s in measure.OPTIN_SETS}
+    _optin_rows(tmp_path, "base", [{}, {}])
+    _optin_rows(tmp_path, "head", [changed, changed])
+    assert measure.compare_optin(tmp_path, matching_digests=True) == 1
+
+
+@pytest.mark.parametrize("mode", [["--compare", "d"], ["--merge", "--out", "d"], ["--check-digests", "d", "--out", "d", "--tree", "t"]])
+def test_matching_digests_flag_requires_a_compare_mode(mode):
+    with pytest.raises(SystemExit) as raised:
+        measure.main([*mode, "--matching-digests"])
+    assert raised.value.code == 2
+
+
+def test_measure_module_runs_with_the_matching_digests_flag(tmp_path):
+    "`-m` loads measure.py as `__main__`: a sibling module importing `parity.measure` would load it a second time."
+    _matching_dirs(tmp_path)
+    run = subprocess.run(
+        [sys.executable, "-m", "parity.measure", "--compare-full", str(tmp_path), "--matching-digests"],
+        cwd=Path(__file__).parents[1],
+        capture_output=True,
+        text=True,
+    )
+    assert (run.returncode, run.stderr) == (0, "")
