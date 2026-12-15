@@ -4,7 +4,7 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
 
     scripts/oracle.sh 'from parity.gen_xpath_cases import main; main()' > src/xpaths/cases.rs
 
-Each snippet is parsed with `lxml.html.fromstring(html, parser=HTML_PARSER)`; every `XPath` of the content, comment,
+Each snippet is parsed with `lxml.html.fromstring(html, parser=get_html_parser())`; every `XPath` of the content, comment,
 discard and metadata lists and `BASIC_CLEAN_XPATH` runs on the context element, and the matches are written as
 positions in `root.iter()` order. A snippet carries the `treedump.dump_tree` of its tree, so the Rust
 test can tell a parser difference from a selector difference.
@@ -572,15 +572,17 @@ def snippets() -> list[Snippet]:
     out += plain(a0, "itemprop", ["name author", "author", "Author name", "author  name"], hit=False)
     out += plain(a0, "data-testid", ["AuthorCard", "AuthorURL"])
     out += plain(a0, "data-testid", ["authorcard", "AuthorCard2", "AuthorUrl"], hit=False)
-    out += plain(a0, "class", ["author-name", "authorname", "AuthorName", "authorName", "x-author-name-y", "my-AuthorName"])
-    out += plain(a0, "class", ["author--name", "authorNam", "author name", "Authorname", "author_name"], hit=False)
+    # 9b94ff7: AUTHOR_CLASS_SPECIFIC is `author[- ]?name|AuthorName|authorName`, so "author name" now hits
+    out += plain(a0, "class", ["author-name", "authorname", "AuthorName", "authorName", "x-author-name-y", "my-AuthorName",
+                               "author name"])
+    out += plain(a0, "class", ["author--name", "authorNam", "Authorname", "author_name"], hit=False)
     out += [
-        # `rel='me'` is a child element named rel whose string value is 'me', not an attribute
-        Snippet(page("<a><rel>me</rel></a>"), hit=(a0,)),
-        Snippet(page("<div><rel>me</rel><rel>no</rel></div>"), hit=(a0,)),
-        Snippet(page("<div><rel>no</rel><rel>me</rel></div>"), hit=(a0,)),
-        Snippet(page("<span><rel>m<b>e</b></rel></span>"), hit=(a0,)),
-        Snippet(page("<p><rel>me</rel>x</p>"), hit=(a0,)),
+        # 9b94ff7: `_author_specific` no longer tests the child element `rel` whose string value is 'me'
+        Snippet(page("<a><rel>me</rel></a>"), miss=(a0,)),
+        Snippet(page("<div><rel>me</rel><rel>no</rel></div>"), miss=(a0,)),
+        Snippet(page("<div><rel>no</rel><rel>me</rel></div>"), miss=(a0,)),
+        Snippet(page("<span><rel>m<b>e</b></rel></span>"), miss=(a0,)),
+        Snippet(page("<p><rel>me</rel>x</p>"), miss=(a0,)),
         Snippet(page("<a><rel>Me</rel></a>"), miss=(a0,)),
         Snippet(page("<a><rel> me</rel></a>"), miss=(a0,)),
         Snippet(page("<a><rel>me </rel></a>"), miss=(a0,)),
@@ -905,7 +907,7 @@ def main() -> None:
     from lxml.html import fromstring
 
     from parity import treedump
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
     sels = selectors()
     out = [
@@ -943,7 +945,7 @@ def main() -> None:
             known.miss += snippet.miss
     problems: list[str] = []
     for snippet in unique.values():
-        root = fromstring(snippet.html, parser=HTML_PARSER)
+        root = fromstring(snippet.html, parser=get_html_parser())
         nodes = list(root.iter())
         position = {node: i for i, node in enumerate(nodes)}
         contexts = [node for node in nodes if "data-context" in node.attrib]

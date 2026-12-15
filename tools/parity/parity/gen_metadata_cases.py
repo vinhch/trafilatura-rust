@@ -834,9 +834,9 @@ def metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
 def run_metadata(html: str, default_url: str | None, blacklist: tuple[str, ...]):
     from lxml.html import fromstring
     from trafilatura.metadata import extract_metadata
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
-    tree = fromstring(html, parser=HTML_PARSER)
+    tree = fromstring(html, parser=get_html_parser())
     date_config = {"original_date": True, "extensive_search": False, "max_date": MAX_DATE}
     return extract_metadata(tree, default_url, date_config, author_blacklist=set(blacklist))
 

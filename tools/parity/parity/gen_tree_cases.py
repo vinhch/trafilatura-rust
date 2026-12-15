@@ -1,5 +1,5 @@
 """Generates src/dom/parse/tree_cases.rs: the trees lxml builds on fixed snippets, as libxml2 2.14.6 parses them
-with trafilatura's HTML_PARSER, read by the libxml2 tree builder's rule tests.
+with trafilatura's get_html_parser(), read by the libxml2 tree builder's rule tests.
 
 Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows and macOS):
 
@@ -168,15 +168,15 @@ def dump_fragment(html: str, parser) -> str:
 
 
 def main() -> None:
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
     from importlib.metadata import version as package_version
 
     check_libxml2()
     rows = []
     for name, html in PARSER_CASES + RULE_CASES:
-        document, others = dump_case(html, HTML_PARSER)
-        fromstring_dump = dump_fromstring(html, HTML_PARSER)
-        fragment_dump = dump_fragment(html, HTML_PARSER)
+        document, others = dump_case(html, get_html_parser())
+        fromstring_dump = dump_fromstring(html, get_html_parser())
+        fragment_dump = dump_fragment(html, get_html_parser())
         rows.append(
             f"    TreeCase {{ name: {rust_str(name)}, html: {rust_str(html)}, "
             f"document: {rust_str(document)}, fromstring: {rust_str(fromstring_dump)}, "
@@ -188,9 +188,9 @@ def main() -> None:
     )
     print("// Do not edit. Regenerate from the repository root with:")
     print("//   scripts/oracle.sh 'from parity.gen_tree_cases import main; main()' > src/dom/parse/tree_cases.rs")
-    print("// Each document is the treedump of lxml.html.document_fromstring(html, parser=HTML_PARSER), each")
-    print("// fromstring the treedump of lxml.html.fromstring(html, parser=HTML_PARSER), each fragment the treedump")
-    print("// of lxml.html.fragment_fromstring(html, create_parent=\"div\", parser=HTML_PARSER).")
+    print("// Each document is the treedump of lxml.html.document_fromstring(html, parser=get_html_parser()), each")
+    print("// fromstring the treedump of lxml.html.fromstring(html, parser=get_html_parser()), each fragment the treedump")
+    print("// of lxml.html.fragment_fromstring(html, create_parent=\"div\", parser=get_html_parser()).")
     print()
     print("/// One snippet and the trees lxml builds from it.")
     print("pub(super) struct TreeCase {")

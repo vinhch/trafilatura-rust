@@ -798,7 +798,7 @@ def urlparse_cases() -> list[str]:
 
 FULLWIDTH_SOLIDUS_HOST = "http://ex" + FULLWIDTH_SOLIDUS + "com/"
 
-# (baseurl, url) handed to the upstream `safe_base_url(url)` and `safe_relative_url(baseurl, url)`.
+# (baseurl, url) handed to the upstream `safe_relative_url(baseurl, url)`.
 COURLAN_INPUTS = [
     ("https://ex.com", "https://ex.com:8080/a/b?x=1&amp;y"),
     ("https://ex.com", "../c/./d"),
@@ -851,14 +851,14 @@ COURLAN_INPUTS = [
 
 
 def courlan_cases() -> list[str]:
-    from trafilatura.utils import safe_base_url, safe_relative_url
+    from trafilatura.utils import safe_relative_url
 
     return [
-        "/// Base URL, URL, upstream `safe_base_url(url)` and `safe_relative_url(base, url)`.",
+        "/// Base URL, URL and upstream `safe_relative_url(base, url)`.",
         "#[rustfmt::skip]",
-        "pub(crate) const COURLAN_CASES: &[(&str, &str, &str, &str)] = &[",
+        "pub(crate) const COURLAN_CASES: &[(&str, &str, &str)] = &[",
         *[
-            f"    ({rust_str(b)}, {rust_str(u)}, {rust_str(safe_base_url(u))}, {rust_str(safe_relative_url(b, u))}),"
+            f"    ({rust_str(b)}, {rust_str(u)}, {rust_str(safe_relative_url(b, u))}),"
             for b, u in COURLAN_INPUTS
         ],
         "];",

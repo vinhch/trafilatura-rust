@@ -59,7 +59,7 @@ function.
   outside `potential_tags` and `done`, and builds copies with `new_element_like`. The port's tree has no
   namespace at all: every element is one of these plain elements.
 - The parser is libxml2's. Upstream parses with `lxml.html.HTMLParser` (libxml2), configured in `utils.py`
-  (`HTML_PARSER`: comments and processing instructions removed). The crate tokenizes with html5gum and applies
+  (`get_html_parser()`: comments and processing instructions removed). The crate tokenizes with html5gum and applies
   libxml2 2.14.6's rules (`dom/parse/`): no implied `tbody`, no adoption agency, misnested and stray tags handled
   as libxml2 handles them. Its tree matches lxml 6.1.3's on every valid-UTF-8 page of the pinned corpus
   (`docs/parity-harness.md`).

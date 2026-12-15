@@ -1148,9 +1148,9 @@ def run_html(item: HtmlCase):
     from lxml.html import fromstring
     from parity import treedump
     from trafilatura import htmlprocessing, main_extractor
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
-    document = fromstring(item.html, parser=HTML_PARSER)
+    document = fromstring(item.html, parser=get_html_parser())
     dump_in = treedump.dump_tree(document)
     options = make_options(item.options)
     tree = htmlprocessing.convert_tags(htmlprocessing.tree_cleaning(document, options), options)
