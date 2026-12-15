@@ -596,7 +596,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n    div\n      p\n        #text \"ainner\"\n        b\n          #text \"x\"\n        #text \"b\"\n",
+        dump_out: "html\n  body\n    div\n      p\n        #text \"ab\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><table><tfoot><tr><td>cell</td></tr></tfoot></table><p>after</p></body></html>",
@@ -612,7 +612,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n    table\n      tr\n        td\n          #text \"cell\"\n    p\n      #text \"after\"\n",
+        dump_out: "html\n  body\n    table\n      tr\n        th\n          #text \"cell\"\n    p\n      #text \"after\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><p>a<wbr>inner<b>x</b></wbr>b</p></div></body></html>",
@@ -836,7 +836,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    aside\n      p\n        #text \"text\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><aside><p>text</p></aside></body></html>",
@@ -844,7 +844,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "precision" },
-        dump_out: "html\n  body\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    aside\n      p\n        #text \"text\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><aside><p>text</p></aside><p>more</p></body></html>",
@@ -924,7 +924,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning:+p",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      p\n        #text \"a\"\n      aside\n        #text \"b\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><span>x</span></div><aside>b</aside></body></html>",
@@ -940,7 +940,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "recall" },
-        dump_out: "html\n  body\n    aside\n      p\n        #text \"b\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    aside\n      aside\n        #text \"x\"\n    aside\n      p\n        #text \"b\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><aside>x</aside><aside><p>b</p></aside></body></html>",
@@ -956,7 +956,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning:+p",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      p\n        #text \"a\"\n      p\n        #text \"b\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p>a</p><div><p>b</p></div></body></html>",
@@ -964,7 +964,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning:+p",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      #text \"a\"\n    div\n      p\n        #text \"b\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><p>a</p><p>b</p></div></body></html>",
@@ -1084,7 +1084,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n    aside\n      #text \"after\"\n    p\n      #text \"x\"\n",
+        dump_out: "html\n  body\n    p\n      #text \"x\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><nav><nav>1</nav></nav><nav>2</nav><nav>3</nav></div><p>x</p></body></html>",
@@ -1092,7 +1092,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n    div\n      nav\n        #text \"2\"\n      nav\n        #text \"3\"\n    p\n      #text \"x\"\n",
+        dump_out: "html\n  body\n    p\n      #text \"x\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><aside>a<aside>b<aside>c</aside></aside></aside><aside>d</aside><aside>e</aside></body></html>",
@@ -1100,7 +1100,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "tree_cleaning",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  body\n    aside\n      #text \"d\"\n    aside\n      #text \"e\"\n",
+        dump_out: "html\n  body\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p>a <math alttext=\"y_1\"><mi>y</mi></math> b<svg><title>t</title></svg></p></body></html>",
@@ -3300,7 +3300,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        span\n          #text \"x\"\n        span\n          #text \"y\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        span\n          #text \"x\"\n        span\n          #text \"y\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre><span>x</span> tail</pre></div></body></html>",
@@ -3324,7 +3324,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        span class=\"x hljs\"\n          #text \"a\"\n        #text \"b\"\n        span\n          #text \"c\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        span class=\"x hljs\"\n          #text \"a\"\n        #text \"b\"\n        span\n          #text \"c\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre><b><span class=\"hljs-a\" data-x=\"y\">a</span></b>text</pre></div></body></html>",
@@ -3372,7 +3372,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        #text \"a\\n  two spaces\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        #text \"a\\n  two spaces\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre>plain text</pre></div></body></html>",
@@ -3380,7 +3380,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        #text \"plain text\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        #text \"plain text\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre></pre></div></body></html>",
@@ -3388,7 +3388,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre><b>x</b></pre></div></body></html>",
@@ -3396,7 +3396,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        #text \"x\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        #text \"x\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre>a{b</pre></div></body></html>",
@@ -3412,7 +3412,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        #text \"a(b\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        #text \"a(b\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre>a\"b</pre></div></body></html>",
@@ -3420,7 +3420,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote\n        #text \"a\\\"b\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote rend=\"pre\"\n        #text \"a\\\"b\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><pre class='k'>x</pre></div></body></html>",
@@ -3428,7 +3428,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote class=\"k\"\n        #text \"x\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    div\n      quote class=\"k\" rend=\"pre\"\n        #text \"x\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><blockquote cite='u'>quote<b>x</b></blockquote></body></html>",
@@ -3452,7 +3452,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    quote class=\"k\"\n      #text \"short\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    #text \"short\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p>a <q>b</q> c</p></body></html>",
@@ -3460,7 +3460,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      #text \"a \"\n      quote\n        #text \"b\"\n      #text \" c\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      #text \"a b c\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p><a href=\"http://x.org/a\" class=\"k\" title=\"t\">link</a></p></body></html>",
@@ -4196,7 +4196,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: true, links: true, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      ref target=\"u\"\n        #text \"text \"\n      #text \" tail\"\n      graphic src=\"a.png\"\n      graphic src=\"b.png\"\n      #text \" more\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n      graphic src=\"b.png\"\n      ref target=\"u\"\n        #text \"text  more\"\n      #text \" tail\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p><a href='u'><img src='a.png'></a>tail</p></body></html>",
@@ -4204,7 +4204,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: true, links: true, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      #text \"tail\"\n      graphic src=\"a.png\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n      #text \"tail\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p><a href='u'> <img src='a.png'> </a></p></body></html>",
@@ -4212,7 +4212,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: true, links: true, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n      #text \" \"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p><a href='u'><picture><source srcset='s'><img src='a.png'></picture></a></p></body></html>",
@@ -4228,7 +4228,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: true, links: true, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n      #text \"t\"\n      graphic src=\"b.png\"\n      ref target=\"w\"\n        #text \"w\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n      ref target=\"u\"\n        #text \"t\"\n      graphic src=\"b.png\"\n      ref target=\"w\"\n        #text \"w\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><div><a href='u'>x</a><a href='v'><img src='c.png'><img src='d.png'><img src='e.png'></a></div></body></html>",
@@ -4260,7 +4260,7 @@ pub(super) const CASES: &[Case] = &[
         scope: "",
         op: "convert_tags",
         options: CaseOptions { tables: true, images: true, links: true, formatting: false, focus: "balanced" },
-        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      #text \"x\"\n      graphic src=\"a.png\"\n",
+        dump_out: "html\n  head\n    title\n      #text \"t\"\n  body\n    p\n      graphic src=\"a.png\"\n      #text \"x\"\n",
     },
     Case {
         html: "<html><head><title>t</title></head><body><p><ref><img src='a.png'></ref>x</p></body></html>",

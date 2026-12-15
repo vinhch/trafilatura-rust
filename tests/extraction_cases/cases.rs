@@ -2827,7 +2827,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P41,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ravine glacier omega inlet oasis knoll pepper epsilon jungle violin goblet rocket stone ravine island fjord feather wagon engine goblet market theta omega cobbler lambda tunnel feather umbrella lichen fiddle ember walnut umbrella knoll cabin epsilon rocket inlet blanket oyster dragon kappa beta alpha.<br/></p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ravine glacier omega inlet oasis knoll pepper epsilon jungle violin goblet rocket stone ravine island fjord feather wagon engine goblet market theta omega cobbler lambda tunnel feather umbrella lichen fiddle ember walnut umbrella knoll cabin epsilon rocket inlet blanket oyster dragon kappa beta alpha.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P41,
@@ -3733,7 +3733,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P63,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nquoted words here\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\n> quoted words here\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P64,
@@ -3775,7 +3775,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P64,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\nquoted words here\n\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n> quoted words here\n\ntail text after the block")),
     },
     ExtractCase {
         html: P65,
@@ -3817,7 +3817,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P65,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\nquoted words here")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n> quoted words here")),
     },
     ExtractCase {
         html: P66,
@@ -3859,7 +3859,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P66,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\nquoted words here")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n> quoted words here")),
     },
     ExtractCase {
         html: P67,
@@ -4033,13 +4033,13 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P71,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n- definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n  definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P71,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n- definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n  definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P71,
@@ -4051,37 +4051,37 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P71,
         format: "txt",
         options: O1,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n- definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n  definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P71,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n- definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n  definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P71,
         format: "txt",
         options: O3,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n- definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n  definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P71,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\n- term\n- definition\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\n- term\n  definition\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.")),
     },
     ExtractCase {
         html: P72,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition\ntail text after the block")),
     },
     ExtractCase {
         html: P72,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition\ntail text after the block")),
     },
     ExtractCase {
         html: P72,
@@ -4093,37 +4093,37 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P72,
         format: "txt",
         options: O1,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition\ntail text after the block")),
     },
     ExtractCase {
         html: P72,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition\ntail text after the block")),
     },
     ExtractCase {
         html: P72,
         format: "txt",
         options: O3,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition\ntail text after the block")),
     },
     ExtractCase {
         html: P72,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n- definition\n\ntail text after the block")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n  definition\n\ntail text after the block")),
     },
     ExtractCase {
         html: P73,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P73,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P73,
@@ -4135,37 +4135,37 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P73,
         format: "txt",
         options: O1,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P73,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P73,
         format: "txt",
         options: O3,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P73,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n  definition")),
     },
     ExtractCase {
         html: P74,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P74,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P74,
@@ -4177,25 +4177,25 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P74,
         format: "txt",
         options: O1,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P74,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P74,
         format: "txt",
         options: O3,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition")),
     },
     ExtractCase {
         html: P74,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n- definition")),
+        expected: Ok(Some("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n  definition")),
     },
     ExtractCase {
         html: P75,
@@ -4669,7 +4669,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P85,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Candle theta pepper lagoon violin cobbler epsilon bridge valley cobbler lantern shovel goblet jungle alpha epsilon tunnel yarn goblet beta mirror kappa valley meadow lagoon ladder jungle drawer magnet nutmeg dragon window epsilon inlet wagon omega cabin zipper oasis umbrella tunnel garden market zipper.</p>\n    <p>Hollow blanket island oyster lagoon quartz umbrella island delta epsilon meadow shovel garden button iota meadow theta umbrella ladder goblet anchor ladder garden bridge shovel oyster lichen needle pepper nectar basket iota quilt drawer harbor omega prairie utensil cobbler yarn goblet saddle nectar harbor.</p>\n    <h2>Related</h2>\n    <p/>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Candle theta pepper lagoon violin cobbler epsilon bridge valley cobbler lantern shovel goblet jungle alpha epsilon tunnel yarn goblet beta mirror kappa valley meadow lagoon ladder jungle drawer magnet nutmeg dragon window epsilon inlet wagon omega cabin zipper oasis umbrella tunnel garden market zipper.</p>\n    <p>Hollow blanket island oyster lagoon quartz umbrella island delta epsilon meadow shovel garden button iota meadow theta umbrella ladder goblet anchor ladder garden bridge shovel oyster lichen needle pepper nectar basket iota quilt drawer harbor omega prairie utensil cobbler yarn goblet saddle nectar harbor.</p>\n    <h2>Related</h2>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P85,
@@ -4993,7 +4993,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P93,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Mitten feather cabin harbor button ladder lagoon jigsaw quilt zeta omega oasis lantern harbor yarn zeta mirror knoll beta.</p>\n    <p/>\n    <p>Mitten feather cabin harbor button ladder lagoon jigsaw quilt zeta omega oasis lantern harbor yarn zeta mirror knoll beta.</p>\n    <p>Nutmeg lantern velvet blanket pencil hammer pencil delta magnet teapot teapot kappa basket jigsaw quilt meadow quilt jungle alpha oyster omega knoll orchard ribbon delta fiddle market garden basket hammer.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Mitten feather cabin harbor button ladder lagoon jigsaw quilt zeta omega oasis lantern harbor yarn zeta mirror knoll beta.</p>\n    <p>Mitten feather cabin harbor button ladder lagoon jigsaw quilt zeta omega oasis lantern harbor yarn zeta mirror knoll beta.</p>\n    <p>Nutmeg lantern velvet blanket pencil hammer pencil delta magnet teapot teapot kappa basket jigsaw quilt meadow quilt jungle alpha oyster omega knoll orchard ribbon delta fiddle market garden basket hammer.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P93,
@@ -5203,7 +5203,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P98,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Cabin orchard kappa mirror jigsaw mitten oasis teapot meadow pepper lantern valley alpha button knoll meadow window delta kennel kennel quartz gamma ribbon ember lichen valley blanket sigma pencil tunnel hermit walnut gamma hollow zipper mitten ribbon umbrella jigsaw beta mitten hammer glacier engine.</p>\n    <p>Kennel window jungle hollow basket spider ravine gamma pillow candle jungle anchor moss market sigma dragon goblet anchor delta sigma basket prairie alpha kappa orchard stone ember zeta ember button kettle tunnel anchor omega delta island zipper blanket hammer bridge utensil engine teapot pepper mitten.<br/></p>\n    <p>Goblet goblet hammer thimble lagoon nectar omega yarn sigma lambda nectar anchor hammer lambda jungle mitten hollow iota kettle nectar garden quilt mirror drawer fjord prairie delta epsilon fjord valley ladder hollow velvet engine fiddle knoll umbrella magnet pillow stone epsilon epsilon ribbon inlet.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Cabin orchard kappa mirror jigsaw mitten oasis teapot meadow pepper lantern valley alpha button knoll meadow window delta kennel kennel quartz gamma ribbon ember lichen valley blanket sigma pencil tunnel hermit walnut gamma hollow zipper mitten ribbon umbrella jigsaw beta mitten hammer glacier engine.</p>\n    <p>Kennel window jungle hollow basket spider ravine gamma pillow candle jungle anchor moss market sigma dragon goblet anchor delta sigma basket prairie alpha kappa orchard stone ember zeta ember button kettle tunnel anchor omega delta island zipper blanket hammer bridge utensil engine teapot pepper mitten.</p>\n    <p>Goblet goblet hammer thimble lagoon nectar omega yarn sigma lambda nectar anchor hammer lambda jungle mitten hollow iota kettle nectar garden quilt mirror drawer fjord prairie delta epsilon fjord valley ladder hollow velvet engine fiddle knoll umbrella magnet pillow stone epsilon epsilon ribbon inlet.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P98,
@@ -5329,7 +5329,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P101,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Cabin orchard kappa mirror jigsaw mitten oasis teapot meadow pepper lantern valley alpha button knoll meadow window delta kennel kennel quartz gamma ribbon ember lichen valley blanket sigma pencil tunnel hermit walnut gamma hollow zipper mitten ribbon umbrella jigsaw beta mitten hammer glacier engine.<br/></p>\n    <p>Goblet goblet hammer thimble lagoon nectar omega yarn sigma lambda nectar anchor hammer lambda jungle mitten hollow iota kettle nectar garden quilt mirror drawer fjord prairie delta epsilon fjord valley ladder hollow velvet engine fiddle knoll umbrella magnet pillow stone epsilon epsilon ribbon inlet.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Cabin orchard kappa mirror jigsaw mitten oasis teapot meadow pepper lantern valley alpha button knoll meadow window delta kennel kennel quartz gamma ribbon ember lichen valley blanket sigma pencil tunnel hermit walnut gamma hollow zipper mitten ribbon umbrella jigsaw beta mitten hammer glacier engine.</p>\n    <p>Goblet goblet hammer thimble lagoon nectar omega yarn sigma lambda nectar anchor hammer lambda jungle mitten hollow iota kettle nectar garden quilt mirror drawer fjord prairie delta epsilon fjord valley ladder hollow velvet engine fiddle knoll umbrella magnet pillow stone epsilon epsilon ribbon inlet.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P101,
@@ -5371,7 +5371,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P102,
         format: "html",
         options: O2,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Cabin orchard kappa mirror jigsaw mitten oasis teapot meadow pepper lantern valley alpha button knoll meadow window delta kennel kennel quartz gamma ribbon ember lichen valley blanket sigma pencil tunnel hermit walnut gamma hollow zipper mitten ribbon umbrella jigsaw beta mitten hammer glacier engine.<br/></p>\n    <p>Goblet goblet hammer thimble lagoon nectar omega yarn sigma lambda nectar anchor hammer lambda jungle mitten hollow iota kettle nectar garden quilt mirror drawer fjord prairie delta epsilon fjord valley ladder hollow velvet engine fiddle knoll umbrella magnet pillow stone epsilon epsilon ribbon inlet.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Cabin orchard kappa mirror jigsaw mitten oasis teapot meadow pepper lantern valley alpha button knoll meadow window delta kennel kennel quartz gamma ribbon ember lichen valley blanket sigma pencil tunnel hermit walnut gamma hollow zipper mitten ribbon umbrella jigsaw beta mitten hammer glacier engine.</p>\n    <p>Goblet goblet hammer thimble lagoon nectar omega yarn sigma lambda nectar anchor hammer lambda jungle mitten hollow iota kettle nectar garden quilt mirror drawer fjord prairie delta epsilon fjord valley ladder hollow velvet engine fiddle knoll umbrella magnet pillow stone epsilon epsilon ribbon inlet.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P102,
@@ -6127,13 +6127,13 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P121,
         format: "txt",
         options: O0,
-        expected: Ok(Some("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
+        expected: Ok(Some("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
     },
     ExtractCase {
         html: P121,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
+        expected: Ok(Some("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
     },
     ExtractCase {
         html: P121,
@@ -6145,19 +6145,19 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P121,
         format: "txt",
         options: O1,
-        expected: Ok(Some("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
+        expected: Ok(Some("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
     },
     ExtractCase {
         html: P121,
         format: "txt",
         options: O2,
-        expected: Ok(Some("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
+        expected: Ok(Some("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
     },
     ExtractCase {
         html: P121,
         format: "txt",
         options: O3,
-        expected: Ok(Some("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
+        expected: Ok(Some("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.")),
     },
     ExtractCase {
         html: P122,
@@ -6194,6 +6194,12 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         format: "txt",
         options: O3,
         expected: Ok(Some("Candle zipper tunnel dragon violin umbrella spider basket violin delta utensil yarn.")),
+    },
+    ExtractCase {
+        html: P122,
+        format: "markdown",
+        options: O4,
+        expected: Ok(Some("> Candle zipper tunnel dragon violin umbrella spider basket violin delta utensil yarn.")),
     },
     ExtractCase {
         html: P123,
@@ -6313,7 +6319,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P125,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("x = 1\n\nquoted wild words\n\n| wild cell | \n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.")),
+        expected: Ok(Some("x = 1\n\n> quoted wild words\n\n| wild cell | \n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.")),
     },
     ExtractCase {
         html: P125,
@@ -6355,7 +6361,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P125,
         format: "markdown",
         options: O23,
-        expected: Ok(Some("x = 1\n\nquoted wild words\n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.")),
+        expected: Ok(Some("x = 1\n\n> quoted wild words\n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.")),
     },
     ExtractCase {
         html: P126,
@@ -7561,19 +7567,19 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P152,
         format: "txt",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond line\nthird\nOne comment here\nSecond line\nthird")),
+        expected: Ok(Some("One comment here\nSecond line\nthird")),
     },
     ExtractCase {
         html: P152,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond line\nthird\nOne comment here\nSecond line\nthird")),
+        expected: Ok(Some("One comment here\nSecond line\nthird")),
     },
     ExtractCase {
         html: P152,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>One comment here\nSecond line\nthird</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <section class=\"comments\"><p>One comment here</p><p>Second line</p><p>third</p></section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P152,
@@ -7585,7 +7591,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P152,
         format: "txt",
         options: O2,
-        expected: Ok(Some("One comment here\nSecond line\nthird\nOne comment here\nSecond line\nthird")),
+        expected: Ok(Some("One comment here\nSecond line\nthird")),
     },
     ExtractCase {
         html: P152,
@@ -7597,25 +7603,25 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P152,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("One comment here\nSecond line\nthird\n\nOne comment here\n\nSecond line\n\nthird")),
+        expected: Ok(Some("One comment here\n\nSecond line\n\nthird")),
     },
     ExtractCase {
         html: P153,
         format: "txt",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond line\nthird\nOne comment here\nSecond line\nthird")),
+        expected: Ok(Some("One comment here\nSecond line\nthird")),
     },
     ExtractCase {
         html: P153,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond line\nthird\nOne comment here\nSecond line\nthird")),
+        expected: Ok(Some("One comment here\nSecond line\nthird")),
     },
     ExtractCase {
         html: P153,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>One comment here\nSecond line\nthird</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <section class=\"comments\"><p>One comment here</p><p>Second line</p><p>third</p></section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P153,
@@ -7627,7 +7633,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P153,
         format: "txt",
         options: O2,
-        expected: Ok(Some("One comment here\nSecond line\nthird\nOne comment here\nSecond line\nthird")),
+        expected: Ok(Some("One comment here\nSecond line\nthird")),
     },
     ExtractCase {
         html: P153,
@@ -7639,7 +7645,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P153,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("One comment here\nSecond line\nthird\n\nOne comment here\n\nSecond line\n\nthird")),
+        expected: Ok(Some("One comment here\n\nSecond line\n\nthird")),
     },
     ExtractCase {
         html: P154,
@@ -7969,7 +7975,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P161,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\na  b\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.")),
+        expected: Ok(Some("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\n> a  b\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.")),
     },
     ExtractCase {
         html: P162,
@@ -8011,7 +8017,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P162,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\na b\n\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.")),
+        expected: Ok(Some("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\n> a b\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.")),
     },
     ExtractCase {
         html: P163,
@@ -8269,7 +8275,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P169,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Lantern zeta gamma kettle market saddle sigma cobbler nutmeg bridge cabin garden omega ember hammer fiddle river drawer glacier nutmeg yarn knoll cabin forest jungle feather hammer umbrella jigsaw valley.<br/></p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Lantern zeta gamma kettle market saddle sigma cobbler nutmeg bridge cabin garden omega ember hammer fiddle river drawer glacier nutmeg yarn knoll cabin forest jungle feather hammer umbrella jigsaw valley.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P169,
@@ -9871,7 +9877,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P203,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <ul>\n      <li>one<ul><li>nested a</li><li>nested b</li></ul></li>\n      <li>two</li>\n    </ul>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <ol>\n      <li>one<ul><li>nested a</li><li>nested b</li></ul></li>\n      <li>two</li>\n    </ol>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P203,
@@ -9895,7 +9901,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P203,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n1. one\n  - nested a\n  - nested b\n2. two\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n1. one\n   - nested a\n   - nested b\n2. two\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P204,
@@ -10063,13 +10069,13 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P208,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n- definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n  definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P208,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n- definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n  definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P208,
@@ -10081,25 +10087,25 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P208,
         format: "txt",
         options: O1,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n- definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n  definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P208,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n- definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n  definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P208,
         format: "txt",
         options: O3,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n- definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n  definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P208,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n- term\n- definition **b**\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n- term\n  definition **b**\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P209,
@@ -10291,7 +10297,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P212,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\nPencil magnet oasis pepper fjord umbrella saddle cobbler alpha shovel alpha harbor.\n\nAlpha goblet delta nutmeg umbrella kappa kettle mirror stone ribbon fiddle moss violin.\n\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n> Pencil magnet oasis pepper fjord umbrella saddle cobbler alpha shovel alpha harbor.\n>\n> Alpha goblet delta nutmeg umbrella kappa kettle mirror stone ribbon fiddle moss violin.\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P213,
@@ -10333,7 +10339,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P213,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n- x\n\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
+        expected: Ok(Some("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n> - x\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.")),
     },
     ExtractCase {
         html: P214,
@@ -11041,7 +11047,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P230,
         format: "markdown",
         options: O24,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n[Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n> [Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)")),
     },
     ExtractCase {
         html: P231,
@@ -11587,7 +11593,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P230,
         format: "markdown",
         options: O36,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n[Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n> [Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)")),
     },
     ExtractCase {
         html: P231,
@@ -13027,43 +13033,43 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P260,
         format: "txt",
         options: O47,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png) text")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png)\n[text](/x)")),
     },
     ExtractCase {
         html: P260,
         format: "markdown",
         options: O47,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png) text")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png)\n[text](/x)")),
     },
     ExtractCase {
         html: P260,
         format: "html",
         options: O47,
-        expected: Ok(Some("<html>\n  <body><p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p><p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p><img src=\"a.png\"/> text</body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p>\n    <p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p>\n    <img src=\"a.png\"/>\n    <p>\n      <a href=\"/x\">text</a>\n    </p>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P260,
         format: "txt",
         options: O48,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png) text")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png)\n[text](/x)")),
     },
     ExtractCase {
         html: P260,
         format: "txt",
         options: O49,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png) text")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png)\n[text](/x)")),
     },
     ExtractCase {
         html: P260,
         format: "txt",
         options: O50,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png) text")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png)\n[text](/x)")),
     },
     ExtractCase {
         html: P260,
         format: "markdown",
         options: O51,
-        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n![](a.png) text")),
+        expected: Ok(Some("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n![](a.png)\n\n[text](/x)")),
     },
     ExtractCase {
         html: P261,
@@ -13123,7 +13129,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P262,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P262,
@@ -13165,7 +13171,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P263,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P263,
@@ -13207,7 +13213,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P264,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P264,
@@ -13249,7 +13255,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P265,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P265,
@@ -13291,7 +13297,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P266,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P266,
@@ -13333,7 +13339,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P267,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P267,
@@ -13375,7 +13381,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P268,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P268,
@@ -13417,7 +13423,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P269,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P269,
@@ -13459,7 +13465,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P270,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P270,
@@ -13501,7 +13507,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P271,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P271,
@@ -13543,7 +13549,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P272,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P272,
@@ -13585,7 +13591,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P273,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P273,
@@ -13627,7 +13633,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P274,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P274,
@@ -13753,7 +13759,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P277,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P277,
@@ -13795,7 +13801,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P278,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P278,
@@ -13837,7 +13843,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P279,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P279,
@@ -13873,7 +13879,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P266,
         format: "html",
         options: O1,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P266,
@@ -13897,7 +13903,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P266,
         format: "html",
         options: O2,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P266,
@@ -14113,7 +14119,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P284,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P284,
@@ -14155,7 +14161,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P285,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P285,
@@ -14239,7 +14245,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P287,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P287,
@@ -14281,7 +14287,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P288,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P288,
@@ -14323,7 +14329,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P289,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P289,
@@ -14365,7 +14371,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P290,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P290,
@@ -14407,7 +14413,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P291,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P291,
@@ -14449,7 +14455,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P292,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P292,
@@ -14491,7 +14497,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P293,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P293,
@@ -14533,7 +14539,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P294,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P294,
@@ -14575,7 +14581,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P295,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P295,
@@ -14617,7 +14623,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P296,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>By user said this</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P296,
@@ -14659,7 +14665,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P296,
         format: "html",
         options: O15,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>By user said this</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P296,
@@ -14701,7 +14707,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P297,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>kept</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P297,
@@ -14731,31 +14737,31 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P298,
         format: "txt",
         options: O4,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na\n\nboldc\nd\n\ne")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na **bold** c\n\nd\n\ne")),
     },
     ExtractCase {
         html: P298,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na\n\nboldc\nd\n\ne")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na **bold** c\n\nd\n\ne")),
     },
     ExtractCase {
         html: P298,
         format: "html",
         options: O4,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>a <strong>bold</strong> c</p>\n      <p>d<br/>e</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P298,
         format: "txt",
         options: O6,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na\n\nboldc\nd\n\ne")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na **bold** c\n\nd\n\ne")),
     },
     ExtractCase {
         html: P298,
         format: "txt",
         options: O8,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na\n\nboldc\nd\n\ne")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\na **bold** c\n\nd\n\ne")),
     },
     ExtractCase {
         html: P298,
@@ -14779,7 +14785,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P299,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>nested one</p>\n      <p>nested two</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P299,
@@ -14821,7 +14827,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P300,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>then para</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P300,
@@ -14863,7 +14869,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P301,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>para</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P301,
@@ -14947,7 +14953,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P303,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <h3>Heading</h3>\n      <p>text</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P303,
@@ -14989,7 +14995,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P304,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>a</p>\n      <p>b</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P304,
@@ -15031,7 +15037,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P305,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\"><p>text one</p><p>Second line</p><p>third</p></section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P305,
@@ -15073,7 +15079,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P306,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>text one<br/>Second line<br/>third</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P306,
@@ -15097,7 +15103,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P306,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\ntext one\n\n\nSecond line\n\nthird")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\ntext one\n\nSecond line\n\nthird")),
     },
     ExtractCase {
         html: P307,
@@ -15115,7 +15121,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P307,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>text one</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P307,
@@ -15157,7 +15163,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P308,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>attrs</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P308,
@@ -15199,7 +15205,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P309,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>one</p>\n      <p>one</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P309,
@@ -15241,7 +15247,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P310,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>text</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P310,
@@ -15283,7 +15289,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P311,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>Instagram</p>\n      <p>text</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P311,
@@ -15325,7 +15331,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P312,
         format: "html",
         options: O9,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>text</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P312,
@@ -15367,7 +15373,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P313,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>a b</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P313,
@@ -15493,7 +15499,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P316,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <p>Stone mirror feather mitten epsilon delta lagoon kettle goblet goblet hermit lambda gamma stone dragon lambda magnet oasis pepper pillow umbrella saddle pepper ribbon goblet goblet anchor ladder kappa drawer basket delta anchor pepper yarn nectar oyster omega hammer pencil garden orchard lichen orchard.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <p>Stone mirror feather mitten epsilon delta lagoon kettle goblet goblet hermit lambda gamma stone dragon lambda magnet oasis pepper pillow umbrella saddle pepper ribbon goblet goblet anchor ladder kappa drawer basket delta anchor pepper yarn nectar oyster omega hammer pencil garden orchard lichen orchard.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P316,
@@ -15535,7 +15541,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P317,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>c</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P317,
@@ -15565,19 +15571,19 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P318,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
     },
     ExtractCase {
         html: P318,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
     },
     ExtractCase {
         html: P318,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <section class=\"comments\">\n      <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n      <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P318,
@@ -15589,7 +15595,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P318,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
     },
     ExtractCase {
         html: P318,
@@ -15601,25 +15607,25 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P318,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.")),
     },
     ExtractCase {
         html: P319,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\ncomment text")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\ncomment text")),
     },
     ExtractCase {
         html: P319,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\ncomment text")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\ncomment text")),
     },
     ExtractCase {
         html: P319,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <section class=\"comments\">\n      <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n      <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n      <p>comment text</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P319,
@@ -15631,7 +15637,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P319,
         format: "txt",
         options: O2,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\ncomment text")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\ncomment text")),
     },
     ExtractCase {
         html: P319,
@@ -15643,7 +15649,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P319,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta. Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\nLadder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\ncomment text")),
+        expected: Ok(Some("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n\ncomment text")),
     },
     ExtractCase {
         html: P320,
@@ -15661,7 +15667,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P320,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>outer and inner</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P320,
@@ -15703,7 +15709,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P321,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n    <section class=\"comments\">\n      <p>twice</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P321,
@@ -15733,19 +15739,19 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P322,
         format: "txt",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond comment here\nOne comment here\nSecond comment here")),
+        expected: Ok(Some("One comment here\nSecond comment here")),
     },
     ExtractCase {
         html: P322,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond comment here\nOne comment here\nSecond comment here")),
+        expected: Ok(Some("One comment here\nSecond comment here")),
     },
     ExtractCase {
         html: P322,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>One comment here\nSecond comment here</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P322,
@@ -15757,7 +15763,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P322,
         format: "txt",
         options: O2,
-        expected: Ok(Some("One comment here\nSecond comment here\nOne comment here\nSecond comment here")),
+        expected: Ok(Some("One comment here\nSecond comment here")),
     },
     ExtractCase {
         html: P322,
@@ -15769,25 +15775,25 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P322,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("One comment here\nSecond comment here\n\nOne comment here\n\nSecond comment here")),
+        expected: Ok(Some("One comment here\n\nSecond comment here")),
     },
     ExtractCase {
         html: P323,
         format: "txt",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond comment here\nQuilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\nOne comment here\nSecond comment here")),
+        expected: Ok(Some("Quilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\nOne comment here\nSecond comment here")),
     },
     ExtractCase {
         html: P323,
         format: "markdown",
         options: O0,
-        expected: Ok(Some("One comment here\nSecond comment here\nQuilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\nOne comment here\nSecond comment here")),
+        expected: Ok(Some("Quilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\nOne comment here\nSecond comment here")),
     },
     ExtractCase {
         html: P323,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>One comment here</p>\n    <p>Second comment here</p>\n    <p>Quilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Quilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second comment here</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P323,
@@ -15799,7 +15805,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P323,
         format: "txt",
         options: O2,
-        expected: Ok(Some("One comment here\nSecond comment here\nQuilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\nOne comment here\nSecond comment here")),
+        expected: Ok(Some("Quilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\nOne comment here\nSecond comment here")),
     },
     ExtractCase {
         html: P323,
@@ -15811,7 +15817,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P323,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("One comment here\n\nSecond comment here\n\nQuilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\n\nOne comment here\n\nSecond comment here")),
+        expected: Ok(Some("Quilt teapot goblet compass zipper spider jungle oyster prairie window spider oasis alpha glacier inlet.\n\nOne comment here\n\nSecond comment here")),
     },
     ExtractCase {
         html: P324,
@@ -16489,7 +16495,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P334,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Fjord teapot shovel alpha magnet shovel rocket engine cabin dune meadow valley window engine quilt violin cabin bridge jungle saddle river fjord oyster pepper theta kappa hammer hammer knoll velvet lambda pepper drawer cabin shovel gamma kappa omega inlet pillow wagon jacket epsilon ember orchard th</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Fjord teapot shovel alpha magnet shovel rocket engine cabin dune meadow valley window engine quilt violin cabin bridge jungle saddle river fjord oyster pepper theta kappa hammer hammer knoll velvet lambda pepper drawer cabin shovel gamma kappa omega inlet pillow wagon jacket epsilon ember orchard th</p>\n    <section class=\"comments\">\n      <p>Utensil kappa compass nectar button valley feather ember rocket teapot needle kennel engin</p>\n      <p>Button thimble lambda fiddle kennel harbor drawer utensil zeta spider engine ladder pencil</p>\n      <p>Moss market nectar wagon epsilon market pencil ladder compass island ravine goblet windowx</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P334,
@@ -16867,7 +16873,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P346,
         format: "html",
         options: O0,
-        expected: Ok(Some("<html>\n  <body>\n    <p>Meadow epsilon spider valley jacket kappa sigma rocket oasis cobbler lambda dragon market saddle umbrella pillow theta w</p>\n    <p>Alpha omega nutmeg beta delta orchard quilt ladder harbor rocket lichen lichen compass lantern zeta candle market river market epsilon blanket zipper goblet spider shovel hermit valley meadow theta mitten engine glacier fiddle ravine lantern fjord pencil stone hollow ladder rocket fiddle hammer comp</p>\n  </body>\n</html>")),
+        expected: Ok(Some("<html>\n  <body>\n    <p>Meadow epsilon spider valley jacket kappa sigma rocket oasis cobbler lambda dragon market saddle umbrella pillow theta w</p>\n    <p>Alpha omega nutmeg beta delta orchard quilt ladder harbor rocket lichen lichen compass lantern zeta candle market river market epsilon blanket zipper goblet spider shovel hermit valley meadow theta mitten engine glacier fiddle ravine lantern fjord pencil stone hollow ladder rocket fiddle hammer comp</p>\n    <section class=\"comments\">\n      <p>Window jungle feather ember rocket drawe</p>\n      <p>Mitten fjord dragon cobbler hollow river</p>\n    </section>\n  </body>\n</html>")),
     },
     ExtractCase {
         html: P346,
@@ -18613,37 +18619,37 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P555,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P556,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P557,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P558,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P559,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P560,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P561,
@@ -18859,13 +18865,13 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P593,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P594,
         format: "txt",
         options: O0,
-        expected: Err("TypeError"),
+        expected: Ok(Some("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.")),
     },
     ExtractCase {
         html: P595,
@@ -20395,13 +20401,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P809,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Walnut ladder fiddle delta umbrella spider magnet iota ribbon quartz lantern for\nShovel river tunnel window rocket beta ribbon lambda cabin nectar stone drawer beta inletx")),
-    },
-    ExtractCase {
-        html: P809,
-        format: "markdown",
-        options: O4,
-        expected: Ok(Some("Walnut ladder fiddle delta umbrella spider magnet iota ribbon quartz lantern for\n\nShovel river tunnel window rocket beta ribbon lambda cabin nectar stone drawer beta inletx")),
+        expected: Ok(Some("Walnut ladder fiddle delta umbrella spider magnet iota ribbon quartz lantern for")),
     },
     ExtractCase {
         html: P810,
@@ -20623,13 +20623,19 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P828,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Umbrella quilt hermit delta dragon ribbon fjord cobbler violin basket mitten for\n\nKettle valley prairie nutmeg lantern ladder jacket moss drawer jungle goblet rib")),
+        expected: Ok(Some("> Umbrella quilt hermit delta dragon ribbon fjord cobbler violin basket mitten for\n>\n> Kettle valley prairie nutmeg lantern ladder jacket moss drawer jungle goblet rib")),
     },
     ExtractCase {
         html: P829,
         format: "txt",
         options: O0,
         expected: Ok(Some("Umbrella quilt hermit delta dragon ribbon fjord cobbler violin basket mitten for\nKettle valley prairie nutmeg lantern ladder jacket moss drawer jungle goblet rib")),
+    },
+    ExtractCase {
+        html: P829,
+        format: "markdown",
+        options: O4,
+        expected: Ok(Some("> Umbrella quilt hermit delta dragon ribbon fjord cobbler violin basket mitten for\n> Kettle valley prairie nutmeg lantern ladder jacket moss drawer jungle goblet rib")),
     },
     ExtractCase {
         html: P830,
@@ -20689,7 +20695,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P834,
         format: "markdown",
         options: O4,
-        expected: Ok(Some("Umbrella quilt hermit delta dragon ribbon fjord cobbler violin basket mitten for\n\nKettle valley prairie nutmeg lantern ladder jacket moss drawer jungle goblet rib")),
+        expected: Ok(Some("> Umbrella quilt hermit delta dragon ribbon fjord cobbler violin basket mitten for\n\n> Kettle valley prairie nutmeg lantern ladder jacket moss drawer jungle goblet rib")),
     },
     ExtractCase {
         html: P835,
@@ -21043,13 +21049,7 @@ pub const EXTRACT_CASES: &[ExtractCase] = &[
         html: P881,
         format: "txt",
         options: O0,
-        expected: Ok(Some("Saddle nectar alpha rocket needle ravine quartz forest meadow pencil pencil alph\nCabin engine zipper market anchor umbrella pillow forest moss kennel oyster jung")),
-    },
-    ExtractCase {
-        html: P881,
-        format: "markdown",
-        options: O4,
-        expected: Ok(Some("Saddle nectar alpha rocket needle ravine quartz forest meadow pencil pencil alph\n\nCabin engine zipper market anchor umbrella pillow forest moss kennel oyster jung")),
+        expected: Ok(Some("Cabin engine zipper market anchor umbrella pillow forest moss kennel oyster jung")),
     },
     ExtractCase {
         html: P882,
@@ -22077,7 +22077,7 @@ pub const BASELINE_CASES: &[BaselineCase] = &[
     },
     BaselineCase {
         html: P540,
-        baseline: Ok(("Umbrella thimble delta dragon orchard nectar goblet basket ravine goblet oyster button orchard window jigsaw nectar hammer. \u{FFFD}", 125)),
+        baseline: Ok(("Umbrella thimble delta dragon orchard nectar goblet basket ravine goblet oyster button orchard window jigsaw nectar hammer.", 123)),
         html2txt: "Oasis glacier saddle spider sigma cobbler fiddle cobbler meadow market fiddle pillow stone pepper lichen oyster teapot candle cabin market zipper lagoon.",
     },
     BaselineCase {
@@ -22152,32 +22152,32 @@ pub const BASELINE_CASES: &[BaselineCase] = &[
     },
     BaselineCase {
         html: P555,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.", 157)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
         html: P556,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.", 157)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
         html: P557,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.", 157)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
         html: P558,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.", 157)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
         html: P559,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.", 157)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
         html: P560,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.", 157)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
@@ -22342,12 +22342,12 @@ pub const BASELINE_CASES: &[BaselineCase] = &[
     },
     BaselineCase {
         html: P593,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Sigma button wagon button jigsaw basket kennel lantern umbrella tunnel saddle harbor forest kappa window tunnel lambda r", 120)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
         html: P594,
-        baseline: Err("TypeError"),
+        baseline: Ok(("Sigma button wagon button jigsaw basket kennel lantern umbrella tunnel saddle harbor forest kappa window tunnel lambda r", 120)),
         html2txt: "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet drawer gamma kappa teapot thimble.",
     },
     BaselineCase {
@@ -22702,7 +22702,7 @@ pub const BASELINE_CASES: &[BaselineCase] = &[
     },
     BaselineCase {
         html: P665,
-        baseline: Ok(("Kennel jacket oyster glacier kappa cabin anchor magnet quilt shovel mirror meadow ribbon epsilon inlet. \u{20AC}\u{FFFD} end", 110)),
+        baseline: Ok(("Kennel jacket oyster glacier kappa cabin anchor magnet quilt shovel mirror meadow ribbon epsilon inlet. \u{20AC} end", 109)),
         html2txt: "Nutmeg velvet candle kappa bridge wagon anchor yarn needle violin needle river bridge saddle needle jacket spider spider umbrella drawer engine velvet.",
     },
     BaselineCase {

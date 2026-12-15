@@ -67,6 +67,7 @@ use trees::{ctx_for, lxml_fromstring, xml_tree};
 mod basics;
 mod config_html;
 mod dedup_recall;
+mod file_cases;
 mod htmlprocessing;
 mod markdown_math;
 mod metadata_links_tei;

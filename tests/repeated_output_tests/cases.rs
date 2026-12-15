@@ -140,8 +140,4 @@ pub const KNOWN_DUPLICATES: &[(Key, &str)] = &[
 /// (tag, class, config) of `test_short_article_comment_list_not_repeated` that repeat a word.
 #[rustfmt::skip]
 pub const COMMENT_LIST_REPEATED: &[(&str, &str, &str)] = &[
-    ("ol", "commentlist", "default"),
-    ("ol", "commentlist", "recall"),
-    ("ul", "comment-list", "default"),
-    ("ul", "comment-list", "recall"),
 ];

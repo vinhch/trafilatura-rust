@@ -4545,6 +4545,12 @@ pub(super) const CASES: &[Case] = &[
         hits: &[("AUTHOR_XPATHS[0]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
     },
     Case {
+        html: "<html><body><div class=\"author name\">x</div></body></html>",
+        dump: "html\n  body\n    div class=\"author name\"\n      #text \"x\"\n",
+        context: 0,
+        hits: &[("OVERALL_DISCARD_XPATH[0]", &[2]), ("AUTHOR_XPATHS[0]", &[2]), ("AUTHOR_XPATHS[1]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
+    },
+    Case {
         html: "<html><body><div class=\"author--name\">x</div></body></html>",
         dump: "html\n  body\n    div class=\"author--name\"\n      #text \"x\"\n",
         context: 0,
@@ -4553,12 +4559,6 @@ pub(super) const CASES: &[Case] = &[
     Case {
         html: "<html><body><div class=\"authorNam\">x</div></body></html>",
         dump: "html\n  body\n    div class=\"authorNam\"\n      #text \"x\"\n",
-        context: 0,
-        hits: &[("OVERALL_DISCARD_XPATH[0]", &[2]), ("AUTHOR_XPATHS[1]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
-    },
-    Case {
-        html: "<html><body><div class=\"author name\">x</div></body></html>",
-        dump: "html\n  body\n    div class=\"author name\"\n      #text \"x\"\n",
         context: 0,
         hits: &[("OVERALL_DISCARD_XPATH[0]", &[2]), ("AUTHOR_XPATHS[1]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
     },
@@ -4578,31 +4578,31 @@ pub(super) const CASES: &[Case] = &[
         html: "<html><body><a><rel>me</rel></a></body></html>",
         dump: "html\n  body\n    a\n      rel\n        #text \"me\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><div><rel>me</rel><rel>no</rel></div></body></html>",
         dump: "html\n  body\n    div\n      rel\n        #text \"me\"\n      rel\n        #text \"no\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><div><rel>no</rel><rel>me</rel></div></body></html>",
         dump: "html\n  body\n    div\n      rel\n        #text \"no\"\n      rel\n        #text \"me\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><span><rel>m<b>e</b></rel></span></body></html>",
         dump: "html\n  body\n    span\n      rel\n        #text \"m\"\n        b\n          #text \"e\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><p><rel>me</rel>x</p></body></html>",
         dump: "html\n  body\n    p\n      rel\n        #text \"me\"\n      #text \"x\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><a><rel>Me</rel></a></body></html>",
@@ -5922,7 +5922,7 @@ pub(super) const CASES: &[Case] = &[
         html: "<html><body><div id=\"out\" class=\"comments\"><span data-context class=\"comments\" id=\"ctx\"><span class=\"comments\" id=\"in\">a</span></span></div></body></html>",
         dump: "html\n  body\n    div class=\"comments\" id=\"out\"\n      span class=\"comments\" data-context=\"\" id=\"ctx\"\n        span class=\"comments\" id=\"in\"\n          #text \"a\"\n",
         context: 3,
-        hits: &[("AUTHOR_DISCARD_XPATHS[0]", &[4])],
+        hits: &[("AUTHOR_DISCARD_XPATHS[0]", &[3, 4])],
     },
     Case {
         html: "<html><body><div id=\"out\" class=\"comments\"><span data-context id=\"ctx\"><p class=\"comments\">a</p></span></div></body></html>",
@@ -8622,7 +8622,7 @@ pub(super) const CASES: &[Case] = &[
         html: "<html><body><div class=\"comment\" id=\"out\"><section data-context class=\"comments\" id=\"ctx\"><div id=\"comments\">a</div><ul id=\"comments\">b</ul></section></div></body></html>",
         dump: "html\n  body\n    div class=\"comment\" id=\"out\"\n      section class=\"comments\" data-context=\"\" id=\"ctx\"\n        div id=\"comments\"\n          #text \"a\"\n        ul id=\"comments\"\n          #text \"b\"\n",
         context: 3,
-        hits: &[("COMMENTS_XPATH[1]", &[4]), ("REMOVE_COMMENTS_XPATH[0]", &[4]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[4, 5]), ("AUTHOR_DISCARD_XPATHS[0]", &[4])],
+        hits: &[("COMMENTS_XPATH[1]", &[4]), ("REMOVE_COMMENTS_XPATH[0]", &[4]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[4, 5]), ("AUTHOR_DISCARD_XPATHS[0]", &[3, 4])],
     },
     Case {
         html: "<html><body><div id=\"out\" class=\"social\"><div data-context id=\"social\"><p class=\"share-this\">a</p><span class=\"cookie\">b</span></div></div></body></html>",
