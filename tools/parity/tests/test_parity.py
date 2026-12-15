@@ -273,6 +273,31 @@ def test_import_path_supplies_version_metadata_for_a_clean_clone(tmp_path):
     assert result.stdout.strip() == "9.8.7"
 
 
+def test_import_path_overrides_stale_egg_info_in_the_checkout(tmp_path):
+    import subprocess
+    import sys
+    import textwrap
+
+    clone = tmp_path / "clone"
+    package = clone / "trafilatura"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text('__version__ = "9.8.7"\n', encoding="utf-8")
+    egg_info = clone / "trafilatura.egg-info"
+    egg_info.mkdir()
+    (egg_info / "PKG-INFO").write_text("Metadata-Version: 2.4\nName: trafilatura\nVersion: 1.2.3\n", encoding="utf-8")
+    script = textwrap.dedent(
+        f"""
+        from importlib.metadata import version
+        from parity import import_path
+        import_path({str(clone)!r})
+        print(version("trafilatura"))
+        """
+    )
+    result = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(Path(__file__).parents[1])!r}); exec({script!r})"], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "9.8.7"
+
+
 def _process_state() -> tuple:
     return logging.root.manager.disable, list(warnings.filters)
 
