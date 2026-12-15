@@ -75,7 +75,7 @@ const OUTPUT_FORMATS: [(&str, Format); 6] = [
 /// today: every page matches lxml in every format.
 const LXML_ACCEPTED: &[(&str, &str, &str)] = &[];
 
-/// Most accepted pages one format may carry: 1% of the 1,044 pages (stop rule a).
+/// Most accepted pages one format may carry: 1% of the 1,047 pages (stop rule a).
 const LXML_CAP: usize = 10;
 
 /// Relabels the `port-bug` class of page `id` in `format` as `accepted` when `accepted` lists the page
