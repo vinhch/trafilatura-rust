@@ -69,8 +69,13 @@ fn test_input_detect_encoding() {
     }
 }
 
+/// Inputs whose result differs from charset_normalizer 3.5.3, with the deviation that records them.
+// deviation: D-35
+const ENCODING_ACCEPTED: &[(&str, &str)] = &[("retry_whole", "D-35")];
+
 #[test]
 fn detect_encoding_matches_charset_normalizer() {
+    let accepted_names: Vec<&str> = ENCODING_ACCEPTED.iter().map(|(name, _)| *name).collect();
     let failures: Vec<String> = ENCODING_CASES
         .iter()
         .filter_map(|case| {
@@ -83,7 +88,11 @@ fn detect_encoding_matches_charset_normalizer() {
             if decoded != case.decoded {
                 problems.push("decoded text differs".to_owned());
             }
-            (!problems.is_empty()).then(|| format!("{}: {}", case.name, problems.join("; ")))
+            match (problems.is_empty(), accepted_names.contains(&case.name)) {
+                (false, false) => Some(format!("{}: {}", case.name, problems.join("; "))),
+                (true, true) => Some(format!("{}: stale accepted entry", case.name)),
+                _ => None,
+            }
         })
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
