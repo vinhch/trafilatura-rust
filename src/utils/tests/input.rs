@@ -76,6 +76,12 @@ const ENCODING_ACCEPTED: &[(&str, &str)] = &[("retry_whole", "D-35")];
 #[test]
 fn detect_encoding_matches_charset_normalizer() {
     let accepted_names: Vec<&str> = ENCODING_ACCEPTED.iter().map(|(name, _)| *name).collect();
+    for name in &accepted_names {
+        assert!(
+            ENCODING_CASES.iter().any(|case| case.name == *name),
+            "accepted name {name} matches no case"
+        );
+    }
     let failures: Vec<String> = ENCODING_CASES
         .iter()
         .filter_map(|case| {

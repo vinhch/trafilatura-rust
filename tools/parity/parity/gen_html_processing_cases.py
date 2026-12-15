@@ -124,7 +124,7 @@ def cleaning_cases() -> None:
         case(page(empty), clean, focus=focus, changes=True)
         case(page("<div><p>keep</p><span></span>tail</div>"), clean, focus=focus, changes=True)
 
-    # recall: the copy is made when no paragraph can survive, and restored when none did
+    # any focus: the copy is made when no paragraph can survive, and restored when focus is recall or under UNDO_MAX_WORDS words remain
     case(page("<aside><p>text</p></aside>"), clean, focus="recall", changes=None)
     # bf01e14: the copy comes back under any focus when fewer than UNDO_MAX_WORDS words are left
     case(page("<aside><p>text</p></aside>"), clean, focus="balanced", changes=False)
