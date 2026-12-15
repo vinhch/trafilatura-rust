@@ -502,6 +502,8 @@ writes it byte for byte.
 | `gen_encoding_cases.py` (`corpus`) | `tests/parity/encoding_cases.rs` | `detect_encoding` and a length and blake2b digest of `decode_file` for each of the 27 corpus pages that are not valid UTF-8 (digests, not text: the pages are third-party content) |
 | `gen_tree_cases.py` | `src/dom/parse/tree_cases.rs` | the tree `lxml.html.document_fromstring` builds with `get_html_parser()` on one snippet per libxml2 parser behavior (`PARSER_CASES`) and the tree-rule and `fromstring` shape cases (`RULE_CASES`), with the other elements on the document node (`others`), and the element `lxml.html.fromstring` returns (`fromstring`) and the `div` `fragment_fromstring(create_parent="div")` returns (`fragment`) |
 
+`gen_xml_output_cases.py` and `gen_extraction_cases.py` also run the cases of `gen_main_extractor_cases.py`: a change to those cases regenerates all three tables.
+
 Regenerate one with `scripts/oracle.sh 'from parity.<generator> import main; main()' > <file>`;
 `gen_metadata_cases` takes `json_cases` or `cases` in place of `main`, `gen_url` and `gen_nfc` take `tables` or `cases` in place of `main` (`gen_url` also `tld_tables`), `gen_printable` `alpha` for `alpha.rs`, `lower` for `lower.rs`, `title` for `title.rs` and `alnum` for `alnum.rs`, `gen_dedup_cases` takes `cases` in place of `main`, and `gen_encoding_cases` takes `synthetic` or `corpus`. The files that hold HTML snippets carry the `treedump` of the libxml2 tree (`lxml.html.fromstring` with
 `get_html_parser()`) next to each snippet, and their tests first check that the crate's parse dumps the same: a

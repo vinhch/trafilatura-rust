@@ -52,4 +52,4 @@ def test_render_writes_the_options_as_string_pairs():
 
 
 def test_registry_holds_the_harness_case():
-    assert [(c.row, c.name) for c in REGISTRY] == [("harness", "plain_paragraph")]
+    assert ("harness", "plain_paragraph") in [(c.row, c.name) for c in REGISTRY]

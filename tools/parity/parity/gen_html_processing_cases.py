@@ -138,7 +138,7 @@ def cleaning_cases() -> None:
     case(page("<aside><p>text</p></aside>"), "tree_cleaning:+p", focus="recall")
     case(page("<aside><p>text</p></aside><p>other</p>"), "tree_cleaning:+p", focus="recall")
     case(page("<div><p>a</p><aside>b</aside></div>"), "tree_cleaning:+p", focus="recall")
-    # bf01e14: restored under balanced too, as above
+    # bf01e14: the undo does not depend on the focus, so a copy with no surviving paragraph is restored under balanced too
     case(page("<div><p>a</p><aside>b</aside></div>"), "tree_cleaning:+p", focus="balanced", changes=False)
     case(page("<div><span>x</span></div><aside>b</aside>"), "tree_cleaning:+p", focus="recall", changes=True)
     # a skipped deletion can leave a paragraph in a tree whose copy was made: no restore then
