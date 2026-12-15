@@ -654,7 +654,7 @@ def snippets() -> list[Snippet]:
     out += plain(ad0, "data-component", ["figure", "FIGURE", "Fig ure"], hit=False)
     out += by_tag(ad0, "class", "comments", ("a", "div", "section", "span"), ("p", "li", "article", "h3", "svg"))
     out += [
-        # `.//`: the context node is never a match, its descendants are
+        # the callable walks `tree.iter(...)`: the context node is a candidate as well as its descendants
         Snippet(page('<div id="out" class="comments"><span data-context class="comments" id="ctx"><span class="comments" id="in">a</span></span></div>'), hit=(ad0,)),
         Snippet(page('<div id="out" class="comments"><span data-context id="ctx"><p class="comments">a</p></span></div>'), miss=(ad0,)),
         Snippet(page('<div class="comments"><div class="title"><span id="comments">a</span></div></div><a class="date">b</a>'), hit=(ad0,)),
