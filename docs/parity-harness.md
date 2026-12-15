@@ -327,6 +327,18 @@ prints their paths.
   one `*-rust-heap.json` (the full file; `-sample` and `-optin` files are not read): the summed `alloc_count`
   and `peak_bytes` of the extract set, `rich_md`, `rich_html` and the load over the pages on both sides, exit 1
   when any sum grows by more than 1%, no page is common, or a file is missing or malformed.
+- Matching digests: `--matching-digests` with `--compare-full` or `--compare-optin` (an error with any other
+  mode) sums only the pages whose output did not change, so a change that alters some outputs on purpose is
+  still gated on the rest. `--compare-full` reads the `*-rust-time.json` file beside the heap file in each
+  directory and keeps the pages present in both whose `*_digest` keys all agree (the definition
+  `--check-digests` uses); `--compare-optin` keeps, per set, the pages whose `<set>_digest` agrees in the two
+  opt-in files, so a page excluded from one set stays in another. Each sum prints
+  `<set>: summed N of M common pages; K excluded, digest differs` (`full` for `--compare-full`). A set with
+  N 0 is printed and does not fail by itself: after a pin move the `tei` set matches only the pages rejected
+  on both sides, because an `Ok` TEI output carries the upstream version and a rejection's digest does not.
+  The run exits 1 when no set has a page (for `--compare-full`, when the sum has none), since a comparison
+  over no pages proves nothing. The checkpoint of a sub-phase that moves outputs uses the flag (Performance
+  guard); the tolerance of the gate is unchanged.
 - Heap profile: `TRAFILATURA_MEASURE_DHAT=1` with `--only` makes `measure_heap` write one dhat profile per
   profiled call to `<dhat dir>/<page>-<run>.json` (the dhat dir is `.temp/measure/dhat`, or
   `$TRAFILATURA_MEASURE_DHAT_DIR` under the repository), `run` being `load`, `extract`, `rich-md`, `rich-html`
