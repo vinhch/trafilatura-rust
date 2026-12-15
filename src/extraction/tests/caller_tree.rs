@@ -686,14 +686,14 @@ fn xml_depth() -> ExtractError {
 }
 
 /// The length in characters and the hash of the output, or the error. The TEI header carries the pinned
-/// upstream version, so the hash is taken with it replaced and a pin move leaves the expected values alone.
+/// upstream version, so both are taken with it replaced and a pin move leaves the expected values alone.
 fn fingerprint(
     result: Result<Option<String>, ExtractError>,
 ) -> Result<(usize, String), ExtractError> {
     result.map(|text| {
         let text = text.unwrap();
-        let neutral = text.replace(crate::xml::PKG_VERSION, "@@UPSTREAM_VERSION@@");
-        (text.chars().count(), fnv1a(&neutral))
+        let neutral = text.replace(env!("TRAFILATURA_UPSTREAM_VERSION"), "@@UPSTREAM_VERSION@@");
+        (neutral.chars().count(), fnv1a(&neutral))
     })
 }
 
@@ -729,10 +729,10 @@ fn xml_output_depth_boundary_of_caller_trees() {
                 "inline",
                 inline_tree,
                 251,
-                15930,
+                15945,
                 "e6ad65bdf4506766",
             ),
-            (Format::XmlTei, "list", list, 126, 17360, "c1c0c97d27c5a2a2"),
+            (Format::XmlTei, "list", list, 126, 17375, "c1c0c97d27c5a2a2"),
         ];
         for (format, name, shape, last_ok, len, hash) in cases {
             let options = recall_options(format);
@@ -768,7 +768,7 @@ fn xml_output_depth_boundary_of_parsed_pages() {
         }
         assert_eq!(
             render(Format::XmlTei, 126),
-            Ok((17383, "ded9e2b35967b2b1".to_owned()))
+            Ok((17398, "ded9e2b35967b2b1".to_owned()))
         );
         assert_eq!(render(Format::XmlTei, 127), Err(xml_depth()));
     });
