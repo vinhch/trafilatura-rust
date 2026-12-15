@@ -149,9 +149,9 @@ pub(crate) struct OutputResult {
     pub(crate) format: &'static str,
     pub(crate) classes: Vec<&'static str>,
     pub(crate) valid_utf8: bool,
-    hunks: Vec<(Hunk, &'static str)>,
-    expected: Option<String>,
-    actual: Option<String>,
+    pub(crate) hunks: Vec<(Hunk, &'static str)>,
+    pub(crate) expected: Option<String>,
+    pub(crate) actual: Option<String>,
 }
 
 /// The expected text of format `name` in the lxml fixture of a page. libxml2 writes no `nsN:` prefix
@@ -274,6 +274,7 @@ pub(crate) fn write_output_report(results: &[OutputResult], pages: usize) -> Pat
     }
     let dir = common::report_dir();
     std::fs::create_dir_all(&dir).unwrap();
+    write_hunk_listing("output", output_entries(results), &dir).unwrap();
     let path = dir.join("output-report.md");
     std::fs::write(&path, out).unwrap();
     path

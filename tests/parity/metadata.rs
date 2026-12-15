@@ -372,6 +372,7 @@ pub(crate) fn write_metadata_report(pages: &[MetaPage], stale: &[String]) -> Pat
     }
     let dir = common::report_dir();
     std::fs::create_dir_all(&dir).unwrap();
+    write_hunk_listing("metadata", metadata_entries(pages), &dir).unwrap();
     let path = dir.join("metadata-report.md");
     std::fs::write(&path, out).unwrap();
     path

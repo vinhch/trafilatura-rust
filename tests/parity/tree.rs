@@ -4,9 +4,9 @@ pub(crate) struct Page {
     pub(crate) id: String,
     pub(crate) classes: Vec<&'static str>,
     pub(crate) valid_utf8: bool,
-    hunks: Vec<(Hunk, &'static str)>,
-    expected: Option<String>,
-    actual: Option<String>,
+    pub(crate) hunks: Vec<(Hunk, &'static str)>,
+    pub(crate) expected: Option<String>,
+    pub(crate) actual: Option<String>,
 }
 
 pub(crate) fn read_json(path: &Path) -> Value {
@@ -233,6 +233,7 @@ pub(crate) fn write_report(pages: &[Page]) -> PathBuf {
     }
     let dir = common::report_dir();
     std::fs::create_dir_all(&dir).unwrap();
+    write_hunk_listing("tree", tree_entries(pages), &dir).unwrap();
     let path = dir.join("report.md");
     std::fs::write(&path, out).unwrap();
     path

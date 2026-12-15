@@ -156,6 +156,19 @@ prints their paths.
   `LXML_ACCEPTED` (page id, format or `tree`/`metadata`, deviation id) lists the pages whose difference is accepted; a listed page with a `port-bug` is classed
   `accepted`. More than `LXML_CAP` (10) accepted pages in one format fails, and so does an entry whose page
   is not `accepted` in that format any more (stale).
+- The reports print the first 20 pages and 10 hunks. Each also writes `hunks-tree.tsv`, `hunks-output.tsv`
+  or `hunks-metadata.tsv` beside it, collected before those caps: one line per difference, tab separated,
+  sorted, no header, columns `format page class hunk`. The tree report uses format `html`, the metadata
+  report `metadata`.
+  - `hunk` of a tree or output difference is `-a,b#xxxxxxxx`: the fixture-side range of the `@@` header and
+    8 hex digits of FNV-1a over the removed and inserted lines joined with newlines. The crate-side range
+    is left out, so fixing one hunk moves no other entry of the page. For metadata it is the field name.
+  - A page or output that differs without a hunk list (a side missing, a final newline only, a rejection,
+    the metadata `whole` pair) has one `whole` entry per class, so a whole-page `port-bug` shows in a
+    set comparison.
+  - A checkpoint joins the three files, and a corpus change compares two checkpoints as sets:
+    `for r in tree output metadata; do sed "s/^/$r\t/" hunks-$r.tsv; done | sort > hunks.tsv`, then
+    `comm -3 old/hunks.tsv new/hunks.tsv`.
 
 ## Test and measurement
 
