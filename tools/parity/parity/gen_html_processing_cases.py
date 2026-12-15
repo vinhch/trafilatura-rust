@@ -4,7 +4,7 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
 
     scripts/oracle.sh 'from parity.gen_html_processing_cases import main; main()' > src/html_processing/cases.rs
 
-Each snippet is parsed with `lxml.html.fromstring(html, parser=HTML_PARSER)`; `op` runs on the document root (or on the
+Each snippet is parsed with `lxml.html.fromstring(html, parser=get_html_parser())`; `op` runs on the document root (or on the
 first element named `scope`) with the options of the case, and the result is written as a
 `treedump.dump_tree`, next to the dump of the input so the Rust test can tell a parser difference from a
 function difference. The result is the document root, except for `tree_cleaning`, which returns the root to
@@ -126,8 +126,9 @@ def cleaning_cases() -> None:
 
     # recall: the copy is made when no paragraph can survive, and restored when none did
     case(page("<aside><p>text</p></aside>"), clean, focus="recall", changes=None)
-    case(page("<aside><p>text</p></aside>"), clean, focus="balanced", changes=True)
-    case(page("<aside><p>text</p></aside>"), clean, focus="precision", changes=True)
+    # bf01e14: the copy comes back under any focus when fewer than UNDO_MAX_WORDS words are left
+    case(page("<aside><p>text</p></aside>"), clean, focus="balanced", changes=False)
+    case(page("<aside><p>text</p></aside>"), clean, focus="precision", changes=False)
     case(page("<aside><p>text</p></aside><p>more</p>"), clean, focus="recall", changes=True)
     case(page("<aside>text</aside>"), clean, focus="recall", changes=True)
     case(page("<div><nav><p>a</p></nav><footer><p>b</p></footer></div>"), clean, focus="recall")
@@ -137,7 +138,8 @@ def cleaning_cases() -> None:
     case(page("<aside><p>text</p></aside>"), "tree_cleaning:+p", focus="recall")
     case(page("<aside><p>text</p></aside><p>other</p>"), "tree_cleaning:+p", focus="recall")
     case(page("<div><p>a</p><aside>b</aside></div>"), "tree_cleaning:+p", focus="recall")
-    case(page("<div><p>a</p><aside>b</aside></div>"), "tree_cleaning:+p", focus="balanced", changes=True)
+    # bf01e14: restored under balanced too, as above
+    case(page("<div><p>a</p><aside>b</aside></div>"), "tree_cleaning:+p", focus="balanced", changes=False)
     case(page("<div><span>x</span></div><aside>b</aside>"), "tree_cleaning:+p", focus="recall", changes=True)
     # a skipped deletion can leave a paragraph in a tree whose copy was made: no restore then
     case(page("<aside><aside>x</aside></aside><aside><p>b</p></aside>"), clean, focus="recall")
@@ -543,9 +545,9 @@ def run(item: Case):
     from trafilatura import htmlprocessing as hp
     from trafilatura import settings, xpaths
     from trafilatura.settings import Extractor
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
-    document = fromstring(item.html, parser=HTML_PARSER)
+    document = fromstring(item.html, parser=get_html_parser())
     dump_in = treedump.dump_tree(document)
     target = document
     if item.scope:

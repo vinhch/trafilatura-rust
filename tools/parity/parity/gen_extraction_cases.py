@@ -4,15 +4,15 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
 
     scripts/oracle.sh 'from parity.gen_extraction_cases import main; main()' > tests/extraction_cases/cases.rs
 
-Everything runs on upstream's own parse (lxml's `HTML_PARSER`), so the expected values come from the same
+Everything runs on upstream's own parse (lxml's `get_html_parser()`), so the expected values come from the same
 tree as the Rust side. Every `Extractor` is built with `fast=True` (D-1) and `dedup=False`. Every page is a
 full `<html>` document, except the empty load `""`: a fragment such as `"123"` is rejected by the length
 check of `load_html` and is a unit test with the plain-lxml value.
 
 `ExtractCase`: a page, an output format (`txt`, `markdown`, `html`), the options and what `extract` returns:
 `Ok(Some(text))`, `Ok(None)` for a `None` from one of `bare_extraction`'s own checks, `Err(name)` for the class of
-an exception raised below them, whether `bare_extraction` catches it (a Discourse preload whose `posts` is `null`)
-or it escapes `extract`. Pages:
+an exception raised below them, whether `bare_extraction` catches it (a raise in `baseline`, which upstream
+logs as `discarding data`) or it escapes `extract`. Pages:
 
     snippets   every html snippet of `gen_main_extractor_cases.HTML_CASES` after `build()` (imported, not
                copied), once per distinct (page, options); the format and options sets are `format_sets`
@@ -21,11 +21,10 @@ or it escapes `extract`. Pages:
     baseline   the pages of `BaselineCase`, through `txt` and `markdown`, so the baseline rescue reads them
     raising    the pages of `RAISING_PAGES`, in every format; each must raise in its listed format
 
-`BaselineCase`: a page, `baseline(page)` as `Ok((text, length))` or `Err(name)` (a Discourse preload whose
-`posts` is `null`, a number or a boolean raises `TypeError` out of `baseline`), and `html2txt(page)` with
-cleaning. The pages are JSON-LD and Discourse scripts that pin each divergence of Python's `json.loads` from
-a stock JSON parser, the lone-surrogate rules for values and keys, the markup test of embedded values, the
-`@type` needle search, the article cutoff, the paragraph and JSON dedupe, the teaser against the body dump,
+`BaselineCase`: a page, `baseline(page)` as `Ok((text, length))` or `Err(name)` (a raise out of `baseline`), and
+`html2txt(page)` with cleaning. The pages are JSON-LD and Discourse scripts that pin each divergence of Python's
+`json.loads` from a stock JSON parser, the lone-surrogate rules for values and keys, the markup test of embedded
+values, the `@type` needle search, the article cutoff, the paragraph and JSON dedupe, the teaser against the body dump,
 and the empty load. Pages of thousands of nesting levels are unit tests, not cases.
 
 The generator prints the count of every kind of case to stderr.
@@ -566,7 +565,7 @@ def discourse_pages() -> None:
     baseline_page(discourse([("other", cooked), ("topic_2", [f"<p>{exact(1046, 90)}</p>"]), ("topic_1", cooked[:1])]))
     baseline_page(discourse([("topic_1", cooked)]).replace('id="data-preloaded"', 'id="data-preloaded2"'))
     baseline_page(doc(f'<div id="data-preloaded"></div>{fall}'))
-    # a null topic first and a good one after: the first raises out of baseline, whatever follows
+    # a null topic first and a good one after: the null `posts` is skipped (upstream a623d6b), the good topic is read
     first = json.dumps('{"post_stream": {"posts": null}}')
     second = json.dumps(json.dumps({"post_stream": {"posts": [{"cooked": exact(1047, 120)}]}}))
     baseline_page(preload("{" + f'"topic_1": {first}, "topic_2": {second}' + "}", fall))

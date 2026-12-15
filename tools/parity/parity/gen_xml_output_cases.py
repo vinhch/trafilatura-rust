@@ -935,9 +935,9 @@ def run_html(item: main_cases.HtmlCase):
     "Outputs of the comments body (None for `extract_content`) and of the content body."
     from lxml.html import fromstring
     from trafilatura import htmlprocessing, main_extractor
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
-    document = fromstring(item.html, parser=HTML_PARSER)
+    document = fromstring(item.html, parser=get_html_parser())
     options = main_cases.make_options(item.options)
     tree = htmlprocessing.convert_tags(htmlprocessing.tree_cleaning(document, options), options)
     comments = None
