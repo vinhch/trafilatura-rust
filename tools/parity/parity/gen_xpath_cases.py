@@ -572,12 +572,12 @@ def snippets() -> list[Snippet]:
     out += plain(a0, "itemprop", ["name author", "author", "Author name", "author  name"], hit=False)
     out += plain(a0, "data-testid", ["AuthorCard", "AuthorURL"])
     out += plain(a0, "data-testid", ["authorcard", "AuthorCard2", "AuthorUrl"], hit=False)
-    # 9b94ff7: AUTHOR_CLASS_SPECIFIC is `author[- ]?name|AuthorName|authorName`, so "author name" now hits
+    # 9b94ff7: AUTHOR_CLASS_SPECIFIC is `author[- ]?name|AuthorName|authorName`, so "author name" hits
     out += plain(a0, "class", ["author-name", "authorname", "AuthorName", "authorName", "x-author-name-y", "my-AuthorName",
                                "author name"])
     out += plain(a0, "class", ["author--name", "authorNam", "Authorname", "author_name"], hit=False)
     out += [
-        # 9b94ff7: `_author_specific` no longer tests the child element `rel` whose string value is 'me'
+        # 9b94ff7: `_author_specific` does not test the child element `rel` whose string value is 'me'
         Snippet(page("<a><rel>me</rel></a>"), miss=(a0,)),
         Snippet(page("<div><rel>me</rel><rel>no</rel></div>"), miss=(a0,)),
         Snippet(page("<div><rel>no</rel><rel>me</rel></div>"), miss=(a0,)),
