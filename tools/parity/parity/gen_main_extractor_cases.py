@@ -788,6 +788,13 @@ def recovery_cases() -> None:
     # other option sets on the same recovery
     html(page(f"<article><p>short one</p></article><p>{wild}</p>"), focus="precision")
     html(page(f"<article><p>short one</p></article><p>{wild}</p>"), tables=False, formatting=True)
+    # 9ae0120: a list after a paragraph ending in a colon is recovered and deferred; the rescue length leaves it
+    # out when the rest is long enough on its own (kept as the text), else the mark is dropped
+    colon = f"<div><p>{prose(225, 300)}:</p><ul><li>{prose(226, 40)}</li><li>{prose(227, 40)}</li></ul></div>"
+    short_colon = f"<div><p>{prose(228, 100)}:</p><ul><li>{prose(229, 150)}</li><li>{prose(230, 150)}</li></ul></div>"
+    for focus in ("balanced", "precision", "recall"):
+        html(page(colon), focus=focus)
+        html(page(short_colon), focus=focus)
 
 
 def document_text_cases() -> None:
@@ -1068,6 +1075,10 @@ def comment_cases() -> None:
     html(page(f'{post}<div id="comments"><p>a <svg><title>t</title></svg> b</p></div>'), op=comments)
     html(page(f'{post}<div id="comments"><div id="comment-1">a one</div><div id="comment-2">b two</div></div>'),
          op=comments)
+    # 77c715b: a div without a div, p or list inside and 80 characters of text is a comment paragraph
+    html(page(f'{post}<div id="comments"><div class="comment-text">{prose(224, 120)}</div></div>'), op=comments)
+    html(page(f'{post}<div id="comments"><div class="comment-text">{prose(224, 120)}</div>'
+              f'<div class="comment-text">short comment</div></div>'), op=comments)
     html(page(f'{post}<div id="comments"><table><tr><td>cell</td></tr></table></div>'), op=comments)
     # the comments section sits inside the frame, and the deleted subtree takes its content out of the body
     html(page(f'<article>{body}<div id="comments">{one}</div>{para(222)}</article>'), op=comments)

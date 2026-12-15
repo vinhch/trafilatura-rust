@@ -652,7 +652,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nquoted words here\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone."),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nquoted words here\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\n> quoted words here\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <blockquote>quoted words here</blockquote>\n    <p>tail text after the block</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -661,7 +661,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\nquoted words here\ntail text after the block"),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\nquoted words here\n\ntail text after the block\n"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n> quoted words here\n\ntail text after the block\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n    <blockquote>quoted words here</blockquote>\n    <p>tail text after the block</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -670,7 +670,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\nquoted words here"),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\nquoted words here\n"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n> quoted words here\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n    <blockquote>quoted words here</blockquote>\n  </body>\n</html>"),
         comments: None,
     },
@@ -679,7 +679,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\nquoted words here"),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\nquoted words here\n"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n> quoted words here\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n    <blockquote>quoted words here</blockquote>\n  </body>\n</html>"),
         comments: None,
     },
@@ -723,8 +723,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p><dl><dt>term</dt><dd>definition</dd></dl>tail text after the block<p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p></article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n- definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone."),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\n- term\n- definition\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n"),
+        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n- term\n  definition\ntail text after the block\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone."),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\n- term\n  definition\n\ntail text after the block\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <ul>\n      <li>term</li>\n      <li>definition</li>\n    </ul>\n    <p>tail text after the block</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -732,8 +732,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p><p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p><dl><dt>term</dt><dd>definition</dd></dl>tail text after the block</article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition\ntail text after the block"),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n- definition\n\ntail text after the block\n"),
+        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition\ntail text after the block"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n  definition\n\ntail text after the block\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n    <ul>\n      <li>term</li>\n      <li>definition</li>\n    </ul>\n    <p>tail text after the block</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -741,8 +741,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p><p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p><dl><dt>term</dt><dd>definition</dd></dl> </article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition"),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n- definition\n"),
+        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n  definition\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n    <ul>\n      <li>term</li>\n      <li>definition</li>\n    </ul>\n  </body>\n</html>"),
         comments: None,
     },
@@ -750,8 +750,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p><p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p><dl><dt>term</dt><dd>definition</dd></dl>Instagram</article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n- definition"),
-        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n- definition\n"),
+        body_txt: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n- term\n  definition"),
+        body_md: Ok("Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.\n\nSaddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.\n\n- term\n  definition\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Nutmeg candle umbrella knoll saddle kennel quilt sigma spider needle kettle prairie velvet sigma harbor shovel river shovel needle kettle compass kappa quilt glacier glacier engine knoll omega kappa glacier quilt lichen fiddle alpha ladder ribbon candle fiddle stone anchor goblet candle dune island garden.</p>\n    <p>Saddle oyster utensil valley saddle ladder utensil thimble zipper utensil jigsaw utensil rocket jungle ribbon ember nectar umbrella yarn drawer basket alpha forest delta spider button epsilon lagoon prairie orchard shovel hollow jacket violin hermit moss compass delta goblet meadow kennel beta iota stone.</p>\n    <ul>\n      <li>term</li>\n      <li>definition</li>\n    </ul>\n  </body>\n</html>"),
         comments: None,
     },
@@ -1182,8 +1182,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><dl><dt>Term</dt><dd><p>Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.</p></dd></dl></article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta."),
-        body_md: Ok("- Term\n- Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.\n"),
+        body_txt: Ok("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta."),
+        body_md: Ok("- Term\n  Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.\n"),
         body_html: Ok("<html>\n  <body>\n    <ul>\n      <li>Term</li>\n      <li>\n        <p>Market goblet shovel fjord valley mirror saddle nutmeg harbor kappa shovel delta.</p>\n      </li>\n    </ul>\n  </body>\n</html>"),
         comments: None,
     },
@@ -1192,7 +1192,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Candle zipper tunnel dragon violin umbrella spider basket violin delta utensil yarn."),
-        body_md: Ok("Candle zipper tunnel dragon violin umbrella spider basket violin delta utensil yarn.\n\n"),
+        body_md: Ok("> Candle zipper tunnel dragon violin umbrella spider basket violin delta utensil yarn.\n"),
         body_html: Ok("<html>\n  <body>\n    <blockquote>\n      <p>Candle zipper tunnel dragon violin umbrella spider basket violin delta utensil yarn.</p>\n    </blockquote>\n  </body>\n</html>"),
         comments: None,
     },
@@ -1219,7 +1219,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("x = 1\nquoted wild words\n| wild cell | \nw3 code\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer."),
-        body_md: Ok("x = 1\n\nquoted wild words\n\n| wild cell | \n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.\n"),
+        body_md: Ok("x = 1\n\n> quoted wild words\n\n| wild cell | \n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.\n"),
         body_html: Ok("<html>\n  <body>\n    <blockquote>x = 1</blockquote>\n    <blockquote>quoted wild words</blockquote>\n    <table>\n      <tr>\n        <td>wild cell</td>\n      </tr>\n    </table>\n    <pre>w3 code</pre>\n    <p>Window hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -1228,7 +1228,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: false, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("x = 1\nquoted wild words\nw3 code\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer."),
-        body_md: Ok("x = 1\n\nquoted wild words\n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.\n"),
+        body_md: Ok("x = 1\n\n> quoted wild words\n\n`w3 code`\nWindow hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.\n"),
         body_html: Ok("<html>\n  <body>\n    <blockquote>x = 1</blockquote>\n    <blockquote>quoted wild words</blockquote>\n    <pre>w3 code</pre>\n    <p>Window hammer island hermit bridge pencil stone harbor prairie prairie fjord blanket oasis cobbler wagon mirror basket moss lambda oyster needle drawer.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -1633,7 +1633,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\na  b\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel."),
-        body_md: Ok("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\na  b\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.\n"),
+        body_md: Ok("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\n> a  b\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.</p>\n    <blockquote>a  b</blockquote>\n    <p>Dune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -1642,7 +1642,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\na b\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel."),
-        body_md: Ok("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\na b\n\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.\n"),
+        body_md: Ok("River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.\n\n> a b\n\nDune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>River delta candle gamma spider theta prairie kettle beta pepper compass wagon knoll yarn mitten theta orchard ladder glacier compass oasis cobbler goblet hammer iota tunnel utensil engine zipper anchor magnet theta goblet nectar velvet market bridge meadow nectar basket ember stone nectar tunnel prairie.</p>\n    <blockquote>\n      <p>a b</p>\n    </blockquote>\n    <p>Dune ravine knoll magnet meadow magnet feather shovel teapot button epsilon river hammer meadow cabin velvet pillow glacier spider epsilon kennel saddle river needle quartz quilt omega kappa lagoon lichen window candle bridge alpha goblet wagon mirror pencil basket forest hammer nectar candle shovel.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -2065,8 +2065,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- one\n  - nested a\n  - nested b\n- two\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine."),
-        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n1. one\n  - nested a\n  - nested b\n2. two\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
-        body_html: Ok("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <ul>\n      <li>one<ul><li>nested a</li><li>nested b</li></ul></li>\n      <li>two</li>\n    </ul>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>"),
+        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n1. one\n   - nested a\n   - nested b\n2. two\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
+        body_html: Ok("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <ol>\n      <li>one<ul><li>nested a</li><li>nested b</li></ul></li>\n      <li>two</li>\n    </ol>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>"),
         comments: None,
     },
     HtmlOutCase {
@@ -2109,8 +2109,8 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p><dl><dt>term</dt><dd>definition <b>b</b></dd></dl><p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p></article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n- definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine."),
-        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n- term\n- definition b\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
+        body_txt: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- term\n  definition b\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine."),
+        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n- term\n  definition b\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <ul>\n      <li>term</li>\n      <li>definition b</li>\n    </ul>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -2155,7 +2155,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\nPencil magnet oasis pepper fjord umbrella saddle cobbler alpha shovel alpha harbor.\nAlpha goblet delta nutmeg umbrella kappa kettle mirror stone ribbon fiddle moss violin.\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine."),
-        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\nPencil magnet oasis pepper fjord umbrella saddle cobbler alpha shovel alpha harbor.\n\nAlpha goblet delta nutmeg umbrella kappa kettle mirror stone ribbon fiddle moss violin.\n\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
+        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n> Pencil magnet oasis pepper fjord umbrella saddle cobbler alpha shovel alpha harbor.\n>\n> Alpha goblet delta nutmeg umbrella kappa kettle mirror stone ribbon fiddle moss violin.\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <blockquote>\n      <p>Pencil magnet oasis pepper fjord umbrella saddle cobbler alpha shovel alpha harbor.</p>\n      <p>Alpha goblet delta nutmeg umbrella kappa kettle mirror stone ribbon fiddle moss violin.</p>\n    </blockquote>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -2164,7 +2164,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n- x\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine."),
-        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n- x\n\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
+        body_md: Ok("Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.\n\n> - x\n\nVelvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Shovel ember needle needle omega saddle pencil button dune window blanket beta yarn oyster jacket cabin nutmeg window quartz shovel cabin saddle alpha lantern island needle orchard jigsaw walnut orchard oasis orchard pencil alpha goblet tunnel beta island tunnel cabin forest teapot dune epsilon mirror.</p>\n    <blockquote>\n      <ul>\n        <li>x</li>\n      </ul>\n    </blockquote>\n    <p>Velvet yarn cobbler window ember jigsaw prairie orchard wagon mitten pencil lantern orchard orchard bridge ladder market velvet inlet saddle compass stone lantern iota velvet glacier lichen needle sigma dune quilt zipper window lagoon garden lichen garden quartz lagoon ember fiddle walnut delta engine.</p>\n  </body>\n</html>"),
         comments: None,
     },
@@ -2317,7 +2317,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: true, formatting: false, focus: "balanced", comments: true, url: None },
         body_txt: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n[Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)"),
-        body_md: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n[Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)\n"),
+        body_md: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n> [Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p>\n    <p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p>\n    <blockquote>\n      <a href=\"/x\">Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.</a>\n    </blockquote>\n  </body>\n</html>"),
         comments: None,
     },
@@ -2515,7 +2515,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         op: "extract_content",
         options: CaseOptions { tables: true, images: false, links: true, formatting: false, focus: "recall", comments: true, url: None },
         body_txt: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n[Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)"),
-        body_md: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n[Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)\n"),
+        body_md: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n> [Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.](/x)\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p>\n    <p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p>\n    <blockquote>\n      <a href=\"/x\">Tunnel beta garden valley gamma compass dune window zeta dune magnet island river.</a>\n    </blockquote>\n  </body>\n</html>"),
         comments: None,
     },
@@ -2838,9 +2838,9 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         html: "<html><head><title>t</title></head><body><article><p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p><p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p><a href=\"/x\"><img src=\"a.png\"> text</a></article></body></html>",
         op: "extract_content",
         options: CaseOptions { tables: true, images: true, links: true, formatting: false, focus: "balanced", comments: true, url: None },
-        body_txt: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png) text"),
-        body_md: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n![](a.png) text\n"),
-        body_html: Ok("<html>\n  <body><p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p><p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p><img src=\"a.png\"/> text</body>\n</html>"),
+        body_txt: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n![](a.png)\n[text](/x)"),
+        body_md: Ok("Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.\n\nRocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.\n\n![](a.png)\n\n[text](/x)\n"),
+        body_html: Ok("<html>\n  <body>\n    <p>Lambda meadow quilt violin pillow kettle kennel zipper lambda harbor sigma rocket iota ember spider kappa quartz teapot mitten zipper theta lichen ribbon pillow yarn kappa hermit lagoon cabin feather walnut utensil window rocket bridge quilt pillow moss alpha wagon dune anchor zipper tunnel magnet wagon.</p>\n    <p>Rocket utensil pepper oyster market basket knoll lagoon iota hollow forest theta basket lagoon umbrella engine violin theta sigma jungle kettle hammer delta pepper velvet umbrella beta hammer candle umbrella ladder delta umbrella prairie ravine inlet kettle valley jungle pepper pencil lagoon hollow saddle.</p>\n    <img src=\"a.png\"/>\n    <p>\n      <a href=\"/x\">text</a>\n    </p>\n  </body>\n</html>"),
         comments: None,
     },
     HtmlOutCase {
@@ -3219,7 +3219,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         body_txt: Ok("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle."),
         body_md: Ok("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>"),
-        comments: Some((Ok("a\nboldc\nd\ne"), Ok("a\n\nboldc\nd\n\ne\n"), Ok("<html>\n  <body><p>a</p><i>bold</i>c<p>d</p><p>e</p></body>\n</html>"))),
+        comments: Some((Ok("a bold c\nd\ne"), Ok("a **bold** c\n\nd\n\ne\n"), Ok("<html>\n  <body>\n    <p>a <strong>bold</strong> c</p>\n    <p>d<br/>e</p>\n  </body>\n</html>"))),
     },
     HtmlOutCase {
         html: "<html><head><title>t</title></head><body><article><p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p><p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p></article><div id=\"comments\"><div><p>nested one</p><div><p>nested two</p></div></div></div></body></html>",
@@ -3291,7 +3291,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         body_txt: Ok("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle."),
         body_md: Ok("Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.\n\nSaddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p>\n    <p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p>\n  </body>\n</html>"),
-        comments: Some((Ok("text one\nSecond line\nthird"), Ok("text one\n\n\nSecond line\n\nthird\n"), Ok("<html>\n  <body><p>text one<br/></p><p>Second line</p><p>third</p></body>\n</html>"))),
+        comments: Some((Ok("text one\nSecond line\nthird"), Ok("text one\n\nSecond line\n\nthird\n"), Ok("<html>\n  <body>\n    <p>text one<br/>Second line<br/>third</p>\n  </body>\n</html>"))),
     },
     HtmlOutCase {
         html: "<html><head><title>t</title></head><body><article><p>Ladder saddle island drawer basket dragon magnet blanket pencil mirror lagoon valley zipper umbrella yarn ember compass delta dune oasis lambda pillow iota ravine rocket mitten jacket alpha needle lambda sigma lantern gamma ladder pencil jungle pencil sigma dune moss rocket rocket meadow lantern delta.</p><p>Saddle engine omega magnet drawer velvet ladder teapot utensil hermit knoll fjord kappa epsilon candle jungle sigma thimble jungle orchard dragon nutmeg prairie saddle omega shovel stone candle dune zeta hollow meadow rocket nectar cobbler stone dragon moss button quartz zipper omega hammer delta candle.</p></article><div id=\"comments\"><br><p>text one</p><br></div></body></html>",
@@ -3624,7 +3624,7 @@ pub const HTML_CASES: &[HtmlOutCase] = &[
         body_txt: Ok("Walnut valley oasis engine lagoon gamma compass bridge theta shovel quilt gamma market hermit basket kennel dune zipper garden shovel kettle sigma oyster alpha jungle oyster anchor quartz dragon kettle ribbon compass zeta feather nutmeg wagon alpha inlet sigma feather magnet ladder orchard pepper ladder."),
         body_md: Ok("Walnut valley oasis engine lagoon gamma compass bridge theta shovel quilt gamma market hermit basket kennel dune zipper garden shovel kettle sigma oyster alpha jungle oyster anchor quartz dragon kettle ribbon compass zeta feather nutmeg wagon alpha inlet sigma feather magnet ladder orchard pepper ladder.\n"),
         body_html: Ok("<html>\n  <body>\n    <p>Walnut valley oasis engine lagoon gamma compass bridge theta shovel quilt gamma market hermit basket kennel dune zipper garden shovel kettle sigma oyster alpha jungle oyster anchor quartz dragon kettle ribbon compass zeta feather nutmeg wagon alpha inlet sigma feather magnet ladder orchard pepper ladder.</p>\n  </body>\n</html>"),
-        comments: Some((Ok("a\nyb\nsecond comment"), Ok("a\n\nyb\nsecond comment\n"), Ok("<html>\n  <body><p>a</p><i>y</i>b<p>second comment</p></body>\n</html>"))),
+        comments: Some((Ok("a y b\nsecond comment"), Ok("a y b\n\nsecond comment\n"), Err("KeyError"))),
     },
     HtmlOutCase {
         html: "<html><head><title>t</title></head><body><p>Walnut valley oasis engine lagoon gamma compass bridge theta shovel quilt gamma market hermit basket kennel dune zipper garden shovel kettle sigma oyster alpha jungle oyster anchor quartz dragon kettle ribbon compass zeta feather nutmeg wagon alpha inlet sigma feather magnet ladder orchard pepper ladder.</p><div id=\"comments\"><details><summary rend=\"hx\">t</summary><p>second comment</p></details></div></body></html>",
@@ -4596,7 +4596,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote># h</quote></doc>",
         txt: Ok("# h"),
-        md: Ok("\\# h\n"),
+        md: Ok("> \\# h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote># h</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4626,7 +4626,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>#</quote></doc>",
         txt: Ok("#"),
-        md: Ok("\\#\n"),
+        md: Ok("> \\#\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>#</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4656,7 +4656,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>#\n</quote></doc>",
         txt: Ok("#"),
-        md: Ok("\\#\n"),
+        md: Ok("> \\#\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>#\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4686,7 +4686,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>#\nx</quote></doc>",
         txt: Ok("#\nx"),
-        md: Ok("#\nx\n"),
+        md: Ok("> #\n> x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>#\nx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4716,7 +4716,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>###### h</quote></doc>",
         txt: Ok("###### h"),
-        md: Ok("\\###### h\n"),
+        md: Ok("> \\###### h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>###### h</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4746,7 +4746,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>####### h</quote></doc>",
         txt: Ok("####### h"),
-        md: Ok("####### h\n"),
+        md: Ok("> ####### h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>####### h</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4776,7 +4776,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>   # h</quote></doc>",
         txt: Ok("   # h"),
-        md: Ok("\\# h\n"),
+        md: Ok("> \\# h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>   # h</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4806,7 +4806,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>    # h</quote></doc>",
         txt: Ok("    # h"),
-        md: Ok("\\# h\n"),
+        md: Ok("> \\# h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>    # h</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4836,7 +4836,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>#h</quote></doc>",
         txt: Ok("#h"),
-        md: Ok("#h\n"),
+        md: Ok("> #h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>#h</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4866,7 +4866,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>#\tx</quote></doc>",
         txt: Ok("#\tx"),
-        md: Ok("\\#\tx\n"),
+        md: Ok("> \\#\tx\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>#\tx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4896,7 +4896,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>## h\n</quote></doc>",
         txt: Ok("## h"),
-        md: Ok("\\## h\n"),
+        md: Ok("> \\## h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>## h\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4926,7 +4926,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote> #</quote></doc>",
         txt: Ok(" #"),
-        md: Ok("\\#\n"),
+        md: Ok("> \\#\n"),
         html: Ok("<html>\n  <body>\n    <blockquote> #</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4956,7 +4956,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>&gt; q</quote></doc>",
         txt: Ok("> q"),
-        md: Ok("\\> q\n"),
+        md: Ok("> \\> q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>&gt; q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -4986,7 +4986,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>&gt;</quote></doc>",
         txt: Ok(">"),
-        md: Ok("\\>\n"),
+        md: Ok("> \\>\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>&gt;</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5016,7 +5016,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>&gt;\n</quote></doc>",
         txt: Ok(">"),
-        md: Ok("\\>\n"),
+        md: Ok("> \\>\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>&gt;\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5046,7 +5046,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>&gt;\nx</quote></doc>",
         txt: Ok(">\nx"),
-        md: Ok("\\>\nx\n"),
+        md: Ok("> \\>\n> x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>&gt;\nx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5076,7 +5076,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>   &gt; q</quote></doc>",
         txt: Ok("   > q"),
-        md: Ok("\\> q\n"),
+        md: Ok("> \\> q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>   &gt; q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5106,7 +5106,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>    &gt; q</quote></doc>",
         txt: Ok("    > q"),
-        md: Ok("\\> q\n"),
+        md: Ok("> \\> q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>    &gt; q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5136,7 +5136,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote> &gt;q</quote></doc>",
         txt: Ok(" >q"),
-        md: Ok("\\>q\n"),
+        md: Ok("> \\>q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote> &gt;q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5166,7 +5166,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>a &gt; q</quote></doc>",
         txt: Ok("a > q"),
-        md: Ok("a > q\n"),
+        md: Ok("> a > q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>a &gt; q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5196,7 +5196,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>- x</quote></doc>",
         txt: Ok("- x"),
-        md: Ok("\\- x\n"),
+        md: Ok("> \\- x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>- x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5226,7 +5226,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>-</quote></doc>",
         txt: Ok("-"),
-        md: Ok("\\-\n"),
+        md: Ok("> \\-\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>-</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5256,7 +5256,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>-\n</quote></doc>",
         txt: Ok("-"),
-        md: Ok("\\-\n"),
+        md: Ok("> \\-\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>-\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5286,7 +5286,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>-\nx</quote></doc>",
         txt: Ok("-\nx"),
-        md: Ok("-\nx\n"),
+        md: Ok("> -\n> x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>-\nx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5316,7 +5316,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>+ x</quote></doc>",
         txt: Ok("+ x"),
-        md: Ok("\\+ x\n"),
+        md: Ok("> \\+ x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>+ x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5346,7 +5346,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>+</quote></doc>",
         txt: Ok("+"),
-        md: Ok("\\+\n"),
+        md: Ok("> \\+\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>+</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5376,7 +5376,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>+\n</quote></doc>",
         txt: Ok("+"),
-        md: Ok("\\+\n"),
+        md: Ok("> \\+\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>+\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5406,7 +5406,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>-x</quote></doc>",
         txt: Ok("-x"),
-        md: Ok("-x\n"),
+        md: Ok("> -x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>-x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5436,7 +5436,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>   - x</quote></doc>",
         txt: Ok("   - x"),
-        md: Ok("\\- x\n"),
+        md: Ok("> \\- x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>   - x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5466,7 +5466,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>    - x</quote></doc>",
         txt: Ok("    - x"),
-        md: Ok("\\- x\n"),
+        md: Ok("> \\- x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>    - x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5496,7 +5496,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>--</quote></doc>",
         txt: Ok("--"),
-        md: Ok("--\n"),
+        md: Ok("> --\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>--</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5526,7 +5526,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>- </quote></doc>",
         txt: Ok("- "),
-        md: Ok("\\-\n"),
+        md: Ok("> \\-\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>- </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5556,7 +5556,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>-\tx</quote></doc>",
         txt: Ok("-\tx"),
-        md: Ok("\\-\tx\n"),
+        md: Ok("> \\-\tx\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>-\tx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5586,7 +5586,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>* x</quote></doc>",
         txt: Ok("* x"),
-        md: Ok("\\* x\n"),
+        md: Ok("> \\* x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>* x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5616,7 +5616,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1. x</quote></doc>",
         txt: Ok("1. x"),
-        md: Ok("1\\. x\n"),
+        md: Ok("> 1\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5646,7 +5646,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1) x</quote></doc>",
         txt: Ok("1) x"),
-        md: Ok("1\\) x\n"),
+        md: Ok("> 1\\) x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1) x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5676,7 +5676,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1.</quote></doc>",
         txt: Ok("1."),
-        md: Ok("1\\.\n"),
+        md: Ok("> 1\\.\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1.</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5706,7 +5706,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1.\n</quote></doc>",
         txt: Ok("1."),
-        md: Ok("1\\.\n"),
+        md: Ok("> 1\\.\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1.\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5736,7 +5736,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1)\n</quote></doc>",
         txt: Ok("1)"),
-        md: Ok("1\\)\n"),
+        md: Ok("> 1\\)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1)\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5766,7 +5766,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1.\nx</quote></doc>",
         txt: Ok("1.\nx"),
-        md: Ok("1.\nx\n"),
+        md: Ok("> 1.\n> x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1.\nx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5796,7 +5796,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>12. x</quote></doc>",
         txt: Ok("12. x"),
-        md: Ok("12\\. x\n"),
+        md: Ok("> 12\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>12. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5826,7 +5826,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>123456789. x</quote></doc>",
         txt: Ok("123456789. x"),
-        md: Ok("123456789\\. x\n"),
+        md: Ok("> 123456789\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>123456789. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5856,7 +5856,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1234567890. x</quote></doc>",
         txt: Ok("1234567890. x"),
-        md: Ok("1234567890. x\n"),
+        md: Ok("> 1234567890. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1234567890. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5886,7 +5886,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>0. x</quote></doc>",
         txt: Ok("0. x"),
-        md: Ok("0\\. x\n"),
+        md: Ok("> 0\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>0. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5916,7 +5916,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1.x</quote></doc>",
         txt: Ok("1.x"),
-        md: Ok("1.x\n"),
+        md: Ok("> 1.x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1.x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5946,7 +5946,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1 . x</quote></doc>",
         txt: Ok("1 . x"),
-        md: Ok("1 . x\n"),
+        md: Ok("> 1 . x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1 . x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -5976,7 +5976,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>a. x</quote></doc>",
         txt: Ok("a. x"),
-        md: Ok("a. x\n"),
+        md: Ok("> a. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>a. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6006,7 +6006,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1.\tx</quote></doc>",
         txt: Ok("1.\tx"),
-        md: Ok("1\\.\tx\n"),
+        md: Ok("> 1\\.\tx\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1.\tx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6036,7 +6036,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>   1. x</quote></doc>",
         txt: Ok("   1. x"),
-        md: Ok("1\\. x\n"),
+        md: Ok("> 1\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>   1. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6066,7 +6066,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>    1. x</quote></doc>",
         txt: Ok("    1. x"),
-        md: Ok("1\\. x\n"),
+        md: Ok("> 1\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>    1. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6096,7 +6096,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>1.2 x</quote></doc>",
         txt: Ok("1.2 x"),
-        md: Ok("1.2 x\n"),
+        md: Ok("> 1.2 x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>1.2 x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6126,7 +6126,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{661}. x</quote></doc>",
         txt: Ok("\u{661}. x"),
-        md: Ok("\u{661}\\. x\n"),
+        md: Ok("> \u{661}\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{661}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6156,7 +6156,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{662}\u{663}. x</quote></doc>",
         txt: Ok("\u{662}\u{663}. x"),
-        md: Ok("\u{662}\u{663}\\. x\n"),
+        md: Ok("> \u{662}\u{663}\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{662}\u{663}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6186,7 +6186,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}. x</quote></doc>",
         txt: Ok("\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}. x"),
-        md: Ok("\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\\. x\n"),
+        md: Ok("> \u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6216,7 +6216,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\u{660}. x</quote></doc>",
         txt: Ok("\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\u{660}. x"),
-        md: Ok("\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\u{660}. x\n"),
+        md: Ok("> \u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\u{660}. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{661}\u{662}\u{663}\u{664}\u{665}\u{666}\u{667}\u{668}\u{669}\u{660}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6246,7 +6246,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{FF11}. x</quote></doc>",
         txt: Ok("\u{FF11}. x"),
-        md: Ok("\u{FF11}\\. x\n"),
+        md: Ok("> \u{FF11}\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{FF11}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6276,7 +6276,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{1D7CF}. x</quote></doc>",
         txt: Ok("\u{1D7CF}. x"),
-        md: Ok("\u{1D7CF}\\. x\n"),
+        md: Ok("> \u{1D7CF}\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{1D7CF}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6306,7 +6306,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{967}. x</quote></doc>",
         txt: Ok("\u{967}. x"),
-        md: Ok("\u{967}\\. x\n"),
+        md: Ok("> \u{967}\\. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{967}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6336,7 +6336,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{E51}) x</quote></doc>",
         txt: Ok("\u{E51}) x"),
-        md: Ok("\u{E51}\\) x\n"),
+        md: Ok("> \u{E51}\\) x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{E51}) x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6366,7 +6366,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{661}.\n</quote></doc>",
         txt: Ok("\u{661}."),
-        md: Ok("\u{661}\\.\n"),
+        md: Ok("> \u{661}\\.\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{661}.\n</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6396,7 +6396,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{661}.\nx</quote></doc>",
         txt: Ok("\u{661}.\nx"),
-        md: Ok("\u{661}.\nx\n"),
+        md: Ok("> \u{661}.\n> x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{661}.\nx</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6426,7 +6426,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{B2}. x</quote></doc>",
         txt: Ok("\u{B2}. x"),
-        md: Ok("\u{B2}. x\n"),
+        md: Ok("> \u{B2}. x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{B2}. x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -6487,7 +6487,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item># x</item></list></doc>",
         txt: Ok("- # x"),
         md: Ok("1. \\# x\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li># x</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li># x</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head rend=\"h2\"># x</head></doc>",
@@ -6529,7 +6529,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>1. x</item></list></doc>",
         txt: Ok("- 1. x"),
         md: Ok("1. 1\\. x\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>1. x</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>1. x</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head rend=\"h2\">1. x</head></doc>",
@@ -6571,7 +6571,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>- x</item></list></doc>",
         txt: Ok("- - x"),
         md: Ok("1. \\- x\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>- x</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>- x</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head rend=\"h2\">- x</head></doc>",
@@ -6625,7 +6625,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>&gt; x</item></list></doc>",
         txt: Ok("- > x"),
         md: Ok("1. \\> x\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>&gt; x</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>&gt; x</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head rend=\"h2\">&gt; x</head></doc>",
@@ -6679,7 +6679,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>#\n</item></list></doc>",
         txt: Ok("- #"),
         md: Ok("1. \\#\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>#\n</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>#\n</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head rend=\"h2\">#\n</head></doc>",
@@ -7787,8 +7787,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><code><lb/><lb/></code>x</doc>",
-        txt: Ok(""),
-        md: Ok("\n"),
+        txt: Ok("x"),
+        md: Ok("\n\nx"),
         html: Ok("<html>\n  <body><pre><br/><br/></pre>x</body>\n</html>"),
     },
     XmlOutCase {
@@ -7811,8 +7811,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>x<hi rend=\"#t\"></hi>y</p></doc>",
-        txt: Ok("x"),
-        md: Ok("x\n"),
+        txt: Ok("xy"),
+        md: Ok("xy\n"),
         html: Ok("<html>\n  <body>\n    <p>x<var/>y</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8616,7 +8616,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[a\\]</quote></doc>",
         txt: Ok("\\[a\\]"),
-        md: Ok("$$\na\n$$\n"),
+        md: Ok("> $$\n> a\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[a\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8664,7 +8664,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[a\\]x</quote></doc>",
         txt: Ok("\\[a\\]x"),
-        md: Ok("$$\na\n$$\nx\n"),
+        md: Ok("> $$\n> a\n> $$\n> x\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[a\\]x</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8712,7 +8712,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>a\\]</quote></doc>",
         txt: Ok("a\\]"),
-        md: Ok("a\\\\\\]\n"),
+        md: Ok("> a\\\\\\]\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>a\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8760,7 +8760,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[\n a_1 \n\\]</quote></doc>",
         txt: Ok("\\[\n a_1 \n\\]"),
-        md: Ok("$$\na_1\n$$\n"),
+        md: Ok("> $$\n> a_1\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[\n a_1 \n\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8808,7 +8808,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\(a\\)</quote></doc>",
         txt: Ok("\\(a\\)"),
-        md: Ok("$a$\n"),
+        md: Ok("> $a$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\(a\\)</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8856,7 +8856,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\(a</quote></doc>",
         txt: Ok("\\(a"),
-        md: Ok("\\(a\n"),
+        md: Ok("> \\(a\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\(a</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8904,7 +8904,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[a_1*b[x]&lt;c`d~e\\]</quote></doc>",
         txt: Ok("\\[a_1*b[x]<c`d~e\\]"),
-        md: Ok("$$\na_1*b[x]<c`d~e\n$$\n"),
+        md: Ok("> $$\n> a_1*b[x]<c`d~e\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[a_1*b[x]&lt;c`d~e\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -8952,7 +8952,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\(a\\) \\[b\\]</quote></doc>",
         txt: Ok("\\(a\\) \\[b\\]"),
-        md: Ok("$a$ \n$$\nb\n$$\n"),
+        md: Ok("> $a$ \n> $$\n> b\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\(a\\) \\[b\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9000,7 +9000,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[a \\[b\\] c\\]</quote></doc>",
         txt: Ok("\\[a \\[b\\] c\\]"),
-        md: Ok("$$\na \\[b\n$$\n c\\\\\\]\n"),
+        md: Ok("> $$\n> a \\[b\n> $$\n>  c\\\\\\]\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[a \\[b\\] c\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9048,7 +9048,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\(a\\) and \\(b\\)</quote></doc>",
         txt: Ok("\\(a\\) and \\(b\\)"),
-        md: Ok("$a$ and $b$\n"),
+        md: Ok("> $a$ and $b$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\(a\\) and \\(b\\)</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9096,7 +9096,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\\\(a\\\\)</quote></doc>",
         txt: Ok("\\\\(a\\\\)"),
-        md: Ok("\\$a\\$\n"),
+        md: Ok("> \\$a\\$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\\\(a\\\\)</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9144,7 +9144,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\t\\[a\\]</quote></doc>",
         txt: Ok("\t\\[a\\]"),
-        md: Ok("$$\na\n$$\n"),
+        md: Ok("> $$\n> a\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\t\\[a\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9192,7 +9192,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\u{85}\\[a\\]</quote></doc>",
         txt: Ok("\\[a\\]"),
-        md: Ok("$$\na\n$$\n"),
+        md: Ok("> $$\n> a\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\u{85}\\[a\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9240,7 +9240,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>.\\[a\\]</quote></doc>",
         txt: Ok(".\\[a\\]"),
-        md: Ok(".\\\\\\[a\\\\\\]\n"),
+        md: Ok("> .\\\\\\[a\\\\\\]\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>.\\[a\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9288,7 +9288,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[x_1\\] a_b</quote></doc>",
         txt: Ok("\\[x_1\\] a_b"),
-        md: Ok("$$\nx_1\n$$\n a\\_b\n"),
+        md: Ok("> $$\n> x_1\n> $$\n>  a\\_b\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[x_1\\] a_b</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9336,7 +9336,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[a\\]\\[b\\]</quote></doc>",
         txt: Ok("\\[a\\]\\[b\\]"),
-        md: Ok("$$\na\n$$\n\\\\\\[b\\\\\\]\n"),
+        md: Ok("> $$\n> a\n> $$\n> \\\\\\[b\\\\\\]\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[a\\]\\[b\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9384,7 +9384,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\\\[a\\]</quote></doc>",
         txt: Ok("\\\\[a\\]"),
-        md: Ok("\\\\\\\\\\[a\\\\\\]\n"),
+        md: Ok("> \\\\\\\\\\[a\\\\\\]\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\\\[a\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9432,7 +9432,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[ \\[a\\] \\]</quote></doc>",
         txt: Ok("\\[ \\[a\\] \\]"),
-        md: Ok("$$\n\\[a\n$$\n \\\\\\]\n"),
+        md: Ok("> $$\n> \\[a\n> $$\n>  \\\\\\]\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[ \\[a\\] \\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9480,7 +9480,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\(a \\[\nb\n\\] c\\)</quote></doc>",
         txt: Ok("\\(a \\[\nb\n\\] c\\)"),
-        md: Ok("\\(a \n$$\nb\n$$\n c\\)\n"),
+        md: Ok("> \\(a \n> $$\n> b\n> $$\n>  c\\)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\(a \\[\nb\n\\] c\\)</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9528,7 +9528,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>\\[a\\ b\\]</quote></doc>",
         txt: Ok("\\[a\\ b\\]"),
-        md: Ok("$$\na\\ b\n$$\n"),
+        md: Ok("> $$\n> a\\ b\n> $$\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\\[a\\ b\\]</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9576,7 +9576,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>a\\)b *c*</quote></doc>",
         txt: Ok("a\\)b *c*"),
-        md: Ok("a\\)b \\*c\\*\n"),
+        md: Ok("> a\\)b \\*c\\*\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>a\\)b *c*</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -9624,7 +9624,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>plain words</quote></doc>",
         txt: Ok("plain words"),
-        md: Ok("plain words\n"),
+        md: Ok("> plain words\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>plain words</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -10457,8 +10457,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <ref target=\"u\"></ref> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <a href=\"u\"/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -10469,14 +10469,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <ref target=\"u\"/> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <a href=\"u\"/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <ref/> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <a href=\"\"/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -10548,7 +10548,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote><ref target=\"u\">link</ref></quote></doc>",
         txt: Ok("[link](u)"),
-        md: Ok("[link](u)\n"),
+        md: Ok("> [link](u)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\n      <a href=\"u\">link</a>\n    </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -11832,7 +11832,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote><graphic src=\"a.png\" alt=\"x\"/> q</quote></doc>",
         txt: Ok("![x](a.png) q"),
-        md: Ok("![x](a.png) q\n\n"),
+        md: Ok("> ![x](a.png) q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><img src=\"a.png\" alt=\"x\"/> q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -11869,7 +11869,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>a</item><item>b</item><item>c</item></list></doc>",
         txt: Ok("- a\n- b\n- c"),
         md: Ok("1. a\n2. b\n3. c\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n      <li>b</li>\n      <li>c</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n      <li>b</li>\n      <li>c</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ul\"><item>a</item></list></doc>",
@@ -11886,20 +11886,20 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a<list><item>b</item><item>c</item></list></item><item>d</item></list></doc>",
         txt: Ok("- a\n  - b\n  - c\n- d"),
-        md: Ok("1. a\n  - b\n  - c\n2. d\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a<ul><li>b</li><li>c</li></ul></li>\n      <li>d</li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. a\n   - b\n   - c\n2. d\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a<ul><li>b</li><li>c</li></ul></li>\n      <li>d</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>a<list rend=\"ol\"><item>b</item><item>c</item></list></item><item>d</item></list></doc>",
         txt: Ok("- a\n  - b\n  - c\n- d"),
         md: Ok("- a\n  1. b\n  2. c\n- d\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a<ul><li>b</li><li>c</li></ul></li>\n      <li>d</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a<ol><li>b</li><li>c</li></ol></li>\n      <li>d</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a<list rend=\"ol\"><item>b<list rend=\"ol\"><item>c</item></list></item></list></item></list></doc>",
         txt: Ok("- a\n  - b\n    - c"),
-        md: Ok("1. a\n  1. b\n    1. c\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a<ul><li>b<ul><li>c</li></ul></li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. a\n   1. b\n      1. c\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a<ol><li>b<ol><li>c</li></ol></li></ol></li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>a<list><item>b<list><item>c<list><item>d</item></list></item></list></item></list></item></list></doc>",
@@ -11910,8 +11910,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>x</item><item>a<p>b<list><item>c</item></list> tail</p></item></list></doc>",
         txt: Ok("- x\n- a b\n  - c\ntail"),
-        md: Ok("1. x\n2. a b\n  - c\n\n  tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x</li>\n      <li>a<p>b<ul><li>c</li></ul> tail</p></li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. x\n2. a b\n   - c\n\n     tail\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>x</li>\n      <li>a<p>b<ul><li>c</li></ul> tail</p></li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><item>a</item><item>b</item></doc>",
@@ -11970,14 +11970,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a<list><item>b</item></list>tail</item></list></doc>",
         txt: Ok("- a\n  - b\ntail"),
-        md: Ok("1. a\n  - b\n\n   tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a<ul><li>b</li></ul>tail</li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. a\n   - b\n\n   tail\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a<ul><li>b</li></ul>tail</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a</item><item><list><item>b</item></list></item><item>c</item></list></doc>",
         txt: Ok("- a\n  - b\n- c"),
-        md: Ok("1. a\n  - b\n3. c\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n      <li>\n        <ul>\n          <li>b</li>\n        </ul>\n      </li>\n      <li>c</li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. a\n   - b\n3. c\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n      <li>\n        <ul>\n          <li>b</li>\n        </ul>\n      </li>\n      <li>c</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list><item>only nested</item></list></item></list></doc>",
@@ -12001,7 +12001,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item></item><item>b</item></list></doc>",
         txt: Ok("- b"),
         md: Ok("2. b\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li/>\n      <li>b</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li/>\n      <li>b</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item/></list></doc>",
@@ -12121,7 +12121,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>a</item></list><list rend=\"ol\"><item>b</item></list></doc>",
         txt: Ok("- a\n- b"),
         md: Ok("1. a\n\n1. b\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n    </ul>\n    <ul>\n      <li>b</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n    </ol>\n    <ol>\n      <li>b</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a</p><list><item>b</item></list><p>c</p></doc>",
@@ -12139,12 +12139,12 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><p>a<list rend=\"ol\"><item>b</item></list>c</p></doc>",
         txt: Ok("a\n- b\nc"),
         md: Ok("a\n1. b\n\nc\n"),
-        html: Ok("<html>\n  <body>\n    <p>a<ul><li>b</li></ul>c</p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p>a<ol><li>b</li></ol>c</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><list><item>a</item></list></quote></doc>",
         txt: Ok("- a"),
-        md: Ok("- a\n\n"),
+        md: Ok("> - a\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\n      <ul>\n        <li>a</li>\n      </ul>\n    </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -12155,8 +12155,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><list><item><item>nested item</item></item></list></doc>",
-        txt: Ok("- - nested item"),
-        md: Ok("- - nested item\n"),
+        txt: Ok("-   - nested item"),
+        md: Ok("-   - nested item\n"),
         html: Ok("<html>\n  <body>\n    <ul>\n      <li>\n        <li>nested item</li>\n      </li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -12175,25 +12175,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>a</item><foo/><item>b</item></list></doc>",
         txt: Ok("- a\n- b"),
         md: Ok("1. a\n2. b\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n      <foo/>\n      <li>b</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n      <foo/>\n      <li>b</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a</item><hi/><item>b</item></list></doc>",
         txt: Ok("- a\n- b"),
         md: Ok("1. a\n2. b\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n      <i/>\n      <li>b</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n      <i/>\n      <li>b</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a</item>t<item>b</item><lb/><item>c</item></list></doc>",
         txt: Ok("- a t\n- b\n- c"),
         md: Ok("1. a t\n2. b\n\n3. c\n"),
-        html: Ok("<html>\n  <body>\n    <ul><li>a</li>t<li>b</li><br/><li>c</li></ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol><li>a</li>t<li>b</li><br/><li>c</li></ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a</item></list><item>b</item></doc>",
         txt: Ok("- a\n- b"),
         md: Ok("1. a\n\n- b"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n    </ul>\n    <li>b</li>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n    </ol>\n    <li>b</li>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>a<list><item>b</item></list>\n</item></list></doc>",
@@ -12210,26 +12210,26 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item><item>i3</item><item>i4</item><item>i5</item><item>i6</item><item>i7</item><item>i8</item><item>i9</item><item>a<list><item>s</item></list> tail</item><item>z</item></list></doc>",
         txt: Ok("- i0\n- i1\n- i2\n- i3\n- i4\n- i5\n- i6\n- i7\n- i8\n- i9\n- a\n  - s\ntail\n- z"),
-        md: Ok("1. i0\n2. i1\n3. i2\n4. i3\n5. i4\n6. i5\n7. i6\n8. i7\n9. i8\n10. i9\n11. a\n  - s\n\n    tail\n12. z\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i0</li>\n      <li>i1</li>\n      <li>i2</li>\n      <li>i3</li>\n      <li>i4</li>\n      <li>i5</li>\n      <li>i6</li>\n      <li>i7</li>\n      <li>i8</li>\n      <li>i9</li>\n      <li>a<ul><li>s</li></ul> tail</li>\n      <li>z</li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. i0\n2. i1\n3. i2\n4. i3\n5. i4\n6. i5\n7. i6\n8. i7\n9. i8\n10. i9\n11. a\n    - s\n\n    tail\n12. z\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i0</li>\n      <li>i1</li>\n      <li>i2</li>\n      <li>i3</li>\n      <li>i4</li>\n      <li>i5</li>\n      <li>i6</li>\n      <li>i7</li>\n      <li>i8</li>\n      <li>i9</li>\n      <li>a<ul><li>s</li></ul> tail</li>\n      <li>z</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a</item><item><code>x<lb/>y</code></item><item>b</item></list></doc>",
         txt: Ok("- a\n- x\ny\n- b"),
         md: Ok("1. a\n2. ```\nx\ny\n```\n3. b\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n      <li>\n        <pre>x<br/>y</pre>\n      </li>\n      <li>b</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n      <li>\n        <pre>x<br/>y</pre>\n      </li>\n      <li>b</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item><item>i3</item><item>i4</item><item>i5</item><item>i6</item><item>i7</item><item>i8</item><item>j<list rend=\"ol\"><item>k</item><item>l</item></list></item></list></doc>",
         txt: Ok("- i0\n- i1\n- i2\n- i3\n- i4\n- i5\n- i6\n- i7\n- i8\n- j\n  - k\n  - l"),
-        md: Ok("1. i0\n2. i1\n3. i2\n4. i3\n5. i4\n6. i5\n7. i6\n8. i7\n9. i8\n10. j\n  1. k\n  2. l\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i0</li>\n      <li>i1</li>\n      <li>i2</li>\n      <li>i3</li>\n      <li>i4</li>\n      <li>i5</li>\n      <li>i6</li>\n      <li>i7</li>\n      <li>i8</li>\n      <li>j<ul><li>k</li><li>l</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        md: Ok("1. i0\n2. i1\n3. i2\n4. i3\n5. i4\n6. i5\n7. i6\n8. i7\n9. i8\n10. j\n    1. k\n    2. l\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i0</li>\n      <li>i1</li>\n      <li>i2</li>\n      <li>i3</li>\n      <li>i4</li>\n      <li>i5</li>\n      <li>i6</li>\n      <li>i7</li>\n      <li>i8</li>\n      <li>j<ol><li>k</li><li>l</li></ol></li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>a</item>t<foo/><item>b</item><item>c<p>d<list><item>e</item></list> tail</p></item></list></doc>",
         txt: Ok("- a t\n- b\n- c d\n  - e\ntail"),
-        md: Ok("1. a t\n2. b\n3. c d\n  - e\n\n  tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul><li>a</li>t<foo/><li>b</li><li>c<p>d<ul><li>e</li></ul> tail</p></li></ul>\n  </body>\n</html>"),
+        md: Ok("1. a t\n2. b\n3. c d\n   - e\n\n     tail\n"),
+        html: Ok("<html>\n  <body>\n    <ol><li>a</li>t<foo/><li>b</li><li>c<p>d<ul><li>e</li></ul> tail</p></li></ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>i0</item></list></doc>",
@@ -12265,31 +12265,31 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>i0</item></list></doc>",
         txt: Ok("- i0"),
         md: Ok("1. i0\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i0</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i0</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i0</item></list>tail</doc>",
         txt: Ok("- i0\ntail"),
         md: Ok("1. i0\n\ntail"),
-        html: Ok("<html>\n  <body><ul><li>i0</li></ul>tail</body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i0</li></ol>tail</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item></list></item></list></doc>",
         txt: Ok("- x\n  - i0"),
         md: Ok("- x\n  1. i0\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item></list>tail</item></list></doc>",
         txt: Ok("- x\n  - i0\ntail"),
         md: Ok("- x\n  1. i0\n\n  tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li></ul>tail</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li></ol>tail</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item></list> tail</item><item>y</item></list></doc>",
         txt: Ok("- x\n  - i0\ntail\n- y"),
         md: Ok("- x\n  1. i0\n\n  tail\n- y\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li></ul> tail</li>\n      <li>y</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li></ol> tail</li>\n      <li>y</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>i0</item><item>i1</item></list></doc>",
@@ -12325,31 +12325,31 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>i0</item><item>i1</item></list></doc>",
         txt: Ok("- i0\n- i1"),
         md: Ok("1. i0\n2. i1\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i0</li>\n      <li>i1</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i0</li>\n      <li>i1</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i0</item><item>i1</item></list>tail</doc>",
         txt: Ok("- i0\n- i1\ntail"),
         md: Ok("1. i0\n2. i1\n\ntail"),
-        html: Ok("<html>\n  <body><ul><li>i0</li><li>i1</li></ul>tail</body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i0</li><li>i1</li></ol>tail</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item><item>i1</item></list></item></list></doc>",
         txt: Ok("- x\n  - i0\n  - i1"),
         md: Ok("- x\n  1. i0\n  2. i1\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li><li>i1</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li><li>i1</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item><item>i1</item></list>tail</item></list></doc>",
         txt: Ok("- x\n  - i0\n  - i1\ntail"),
         md: Ok("- x\n  1. i0\n  2. i1\n\n  tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li><li>i1</li></ul>tail</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li><li>i1</li></ol>tail</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item><item>i1</item></list> tail</item><item>y</item></list></doc>",
         txt: Ok("- x\n  - i0\n  - i1\ntail\n- y"),
         md: Ok("- x\n  1. i0\n  2. i1\n\n  tail\n- y\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li><li>i1</li></ul> tail</li>\n      <li>y</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li><li>i1</li></ol> tail</li>\n      <li>y</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>i0</item><item>i1</item><item>i2</item></list></doc>",
@@ -12385,31 +12385,31 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item></list></doc>",
         txt: Ok("- i0\n- i1\n- i2"),
         md: Ok("1. i0\n2. i1\n3. i2\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i0</li>\n      <li>i1</li>\n      <li>i2</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i0</li>\n      <li>i1</li>\n      <li>i2</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item></list>tail</doc>",
         txt: Ok("- i0\n- i1\n- i2\ntail"),
         md: Ok("1. i0\n2. i1\n3. i2\n\ntail"),
-        html: Ok("<html>\n  <body><ul><li>i0</li><li>i1</li><li>i2</li></ul>tail</body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i0</li><li>i1</li><li>i2</li></ol>tail</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item></list></item></list></doc>",
         txt: Ok("- x\n  - i0\n  - i1\n  - i2"),
         md: Ok("- x\n  1. i0\n  2. i1\n  3. i2\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li><li>i1</li><li>i2</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li><li>i1</li><li>i2</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item></list>tail</item></list></doc>",
         txt: Ok("- x\n  - i0\n  - i1\n  - i2\ntail"),
         md: Ok("- x\n  1. i0\n  2. i1\n  3. i2\n\n  tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li><li>i1</li><li>i2</li></ul>tail</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li><li>i1</li><li>i2</li></ol>tail</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>x<list rend=\"ol\"><item>i0</item><item>i1</item><item>i2</item></list> tail</item><item>y</item></list></doc>",
         txt: Ok("- x\n  - i0\n  - i1\n  - i2\ntail\n- y"),
         md: Ok("- x\n  1. i0\n  2. i1\n  3. i2\n\n  tail\n- y\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ul><li>i0</li><li>i1</li><li>i2</li></ul> tail</li>\n      <li>y</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>x<ol><li>i0</li><li>i1</li><li>i2</li></ol> tail</li>\n      <li>y</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>a|b</cell></row></table></doc>",
@@ -12607,25 +12607,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item><item>j</item></list></cell></row></table></doc>",
         txt: Ok("| i j | "),
         md: Ok("| i j | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ul>\n            <li>i</li>\n            <li>j</li>\n          </ul>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ol>\n            <li>i</li>\n            <li>j</li>\n          </ol>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item><item>j</item></list></cell><cell>z</cell></row></table></doc>",
         txt: Ok("| i j | z | "),
         md: Ok("| i j | z | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ul>\n            <li>i</li>\n            <li>j</li>\n          </ul>\n        </td>\n        <td>z</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ol>\n            <li>i</li>\n            <li>j</li>\n          </ol>\n        </td>\n        <td>z</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>a</cell><cell><list rend=\"ol\"><item>i</item><item>j</item></list></cell></row></table></doc>",
         txt: Ok("| a | i j | "),
         md: Ok("| a | i j | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>a</td>\n        <td>\n          <ul>\n            <li>i</li>\n            <li>j</li>\n          </ul>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>a</td>\n        <td>\n          <ol>\n            <li>i</li>\n            <li>j</li>\n          </ol>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item><item>j</item></list></cell>tail<cell>z</cell></row>tail2</table></doc>",
         txt: Ok("| i j | tailz | \ntail2"),
         md: Ok("| i j | tailz | \ntail2\n"),
-        html: Ok("<html>\n  <body>\n    <table><tr><td><ul><li>i</li><li>j</li></ul></td>tail<td>z</td></tr>tail2</table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table><tr><td><ol><li>i</li><li>j</li></ol></td>tail<td>z</td></tr>tail2</table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><p>a</p><p>b</p></cell></row></table></doc>",
@@ -13620,7 +13620,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc>text<hi><foo/></hi><quote>b</quote></doc>",
         txt: Ok("textb"),
-        md: Ok("textb\n"),
+        md: Ok("text> b\n"),
         html: Ok("<html>\n  <body>text<i><foo/></i><blockquote>b</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -13709,8 +13709,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a</p><foo/>t<p>b</p></doc>",
-        txt: Ok("a\nb"),
-        md: Ok("a\n\nb\n"),
+        txt: Ok("a\nt\nb"),
+        md: Ok("a\n\nt\nb\n"),
         html: Ok("<html>\n  <body><p>a</p><foo/>t<p>b</p></body>\n</html>"),
     },
     XmlOutCase {
@@ -14172,7 +14172,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\"><hi rend=\"#b\"></hi></hi> b</p></doc>",
         txt: Ok("a  b"),
-        md: Ok("a \n"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong><strong/></strong> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -14202,7 +14202,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\"><hi rend=\"#b\"/></hi> b</p></doc>",
         txt: Ok("a  b"),
-        md: Ok("a \n"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong><strong/></strong> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -14981,7 +14981,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">x</hi><hi rend=\"#b\"></hi> b</p></doc>",
-        txt: Ok("a x"),
+        txt: Ok("a x b"),
         md: Ok("a **x** b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong>x</strong><strong/> b</p>\n  </body>\n</html>"),
     },
@@ -15221,8 +15221,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\"/><hi rend=\"#b\"/><hi rend=\"#b\"/> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong/><strong/><strong/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15389,8 +15389,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15467,8 +15467,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#i\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <i/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15545,8 +15545,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#t\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <var/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15623,8 +15623,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#u\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <u/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15701,8 +15701,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#sup\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <sup/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15779,8 +15779,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#sub\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <sub/> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -15857,8 +15857,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Err("KeyError"),
     },
     XmlOutCase {
@@ -15935,8 +15935,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"zz\"></hi> b</p></doc>",
-        txt: Ok("a "),
-        md: Ok("a \n"),
+        txt: Ok("a  b"),
+        md: Ok("a  b\n"),
         html: Err("KeyError"),
     },
     XmlOutCase {
@@ -16080,7 +16080,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>a</p> <quote>q</quote></doc>",
         txt: Ok("a\nq"),
-        md: Ok("a\n\nq\n"),
+        md: Ok("a\n\n> q\n"),
         html: Ok("<html>\n  <body><p>a</p> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -16098,7 +16098,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><p>a</p> <quote>q</quote></p></doc>",
         txt: Ok("a\nq"),
-        md: Ok("a\n\nq\n\n"),
+        md: Ok("a\n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><p>a</p> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -16129,25 +16129,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><p>a</p>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("a\nx\n- i"),
         md: Ok("a\n\nx\n1. i\n"),
-        html: Ok("<html>\n  <body><p>a</p>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><p>a</p>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><p>a</p>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- a x\n  - i"),
         md: Ok("- a x\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><p>a</p>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><p>a</p>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><p>a</p>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| a xi | "),
         md: Ok("| a xi | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><p>a</p>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><p>a</p>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><p>a</p>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("a\nx\n- i"),
         md: Ok("a\n\nx\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><p>a</p>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><p>a</p>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a</p><table><row><cell>c</cell></row></table></doc>",
@@ -16416,7 +16416,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">b</hi> c</p><quote>q</quote></doc>",
         txt: Ok("a b c\nq"),
-        md: Ok("a **b** c\n\nq\n"),
+        md: Ok("a **b** c\n\n> q\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong>b</strong> c</p>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -16434,7 +16434,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><p>a <hi rend=\"#b\">b</hi> c</p><quote>q</quote></p></doc>",
         txt: Ok("a b c\nq"),
-        md: Ok("a **b** c\n\nq\n\n"),
+        md: Ok("a **b** c\n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <p>a <strong>b</strong> c</p>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -16465,25 +16465,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><p>a <hi rend=\"#b\">b</hi> c</p> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("a b c\ntail - i"),
         md: Ok("a **b** c\n\ntail 1. i\n"),
-        html: Ok("<html>\n  <body><p>a <strong>b</strong> c</p> tail <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><p>a <strong>b</strong> c</p> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><p>a <hi rend=\"#b\">b</hi> c</p> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- a b c\ntail\n  - i"),
         md: Ok("- a **b** c\ntail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><p>a <strong>b</strong> c</p> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><p>a <strong>b</strong> c</p> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><p>a <hi rend=\"#b\">b</hi> c</p> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| a b c taili | "),
         md: Ok("| a **b** c taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><p>a <strong>b</strong> c</p> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><p>a <strong>b</strong> c</p> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><p>a <hi rend=\"#b\">b</hi> c</p> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("a b c\ntail - i"),
         md: Ok("a **b** c\n\ntail 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><p>a <strong>b</strong> c</p> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><p>a <strong>b</strong> c</p> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">b</hi> c</p> <table><row><cell>c</cell></row></table></doc>",
@@ -16752,7 +16752,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><head rend=\"h2\">h</head> <quote>q</quote></doc>",
         txt: Ok("h\nq"),
-        md: Ok("## h\n\nq\n"),
+        md: Ok("## h\n\n> q\n"),
         html: Ok("<html>\n  <body><h2>h</h2> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -16770,7 +16770,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><head rend=\"h2\">h</head> <quote>q</quote></p></doc>",
         txt: Ok("h\nq"),
-        md: Ok("## h\n\nq\n\n"),
+        md: Ok("## h\n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><h2>h</h2> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -16801,25 +16801,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><head rend=\"h2\">h</head>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("h\nx\n- i"),
         md: Ok("## h\n\nx\n1. i\n"),
-        html: Ok("<html>\n  <body><h2>h</h2>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><h2>h</h2>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><head rend=\"h2\">h</head>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- h x\n  - i"),
         md: Ok("- ## h x\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><h2>h</h2>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><h2>h</h2>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><head rend=\"h2\">h</head>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| h xi | "),
         md: Ok("| h xi | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><h2>h</h2>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><h2>h</h2>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><head rend=\"h2\">h</head>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("h\nx\n- i"),
         md: Ok("## h\n\nx\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><h2>h</h2>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><h2>h</h2>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head rend=\"h2\">h</head><table><row><cell>c</cell></row></table></doc>",
@@ -17016,7 +17016,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>q</quote> <p>a</p></doc>",
         txt: Ok("q\na"),
-        md: Ok("q\n\na\n"),
+        md: Ok("> q\n\na\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote> <p>a</p></body>\n</html>"),
     },
     XmlOutCase {
@@ -17034,13 +17034,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote> <p>a</p></p></doc>",
         txt: Ok("q\na"),
-        md: Ok("q\n\na\n\n"),
+        md: Ok("> q\n\na\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> <p>a</p></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>\n<p>a <hi rend=\"#b\">b</hi> c</p></doc>",
         txt: Ok("q\na b c"),
-        md: Ok("q\n\na **b** c\n"),
+        md: Ok("> q\n\na **b** c\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>\n<p>a <strong>b</strong> c</p></body>\n</html>"),
     },
     XmlOutCase {
@@ -17058,13 +17058,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>\n<p>a <hi rend=\"#b\">b</hi> c</p></p></doc>",
         txt: Ok("q\na b c"),
-        md: Ok("q\n\na **b** c\n\n"),
+        md: Ok("> q\n\na **b** c\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>\n<p>a <strong>b</strong> c</p></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>  \n  x<head rend=\"h2\">h</head></doc>",
         txt: Ok("q\nx\nh"),
-        md: Ok("q\n\nx\n## h\n"),
+        md: Ok("> q\n\nx\n## h\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>  \n  x<h2>h</h2></body>\n</html>"),
     },
     XmlOutCase {
@@ -17082,13 +17082,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>  \n  x<head rend=\"h2\">h</head></p></doc>",
         txt: Ok("q\nx\nh"),
-        md: Ok("q\n\nx\n## h\n\n"),
+        md: Ok("> q\n\nx\n## h\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>  \n  x<h2>h</h2></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote><quote>q</quote></doc>",
         txt: Ok("q\nq"),
-        md: Ok("q\n\nq\n"),
+        md: Ok("> q\n\n> q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>q</blockquote>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -17106,13 +17106,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote><quote>q</quote></p></doc>",
         txt: Ok("q\nq"),
-        md: Ok("q\n\nq\n\n"),
+        md: Ok("> q\n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <blockquote>q</blockquote>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>tail<list><item>i</item><item>j</item></list></doc>",
         txt: Ok("q\ntail\n- i\n- j"),
-        md: Ok("q\n\ntail\n- i\n- j\n"),
+        md: Ok("> q\n\ntail\n- i\n- j\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>tail<ul><li>i</li><li>j</li></ul></body>\n</html>"),
     },
     XmlOutCase {
@@ -17130,37 +17130,37 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>tail<list><item>i</item><item>j</item></list></p></doc>",
         txt: Ok("q\ntail\n- i\n- j"),
-        md: Ok("q\n\ntail\n- i\n- j\n\n"),
+        md: Ok("> q\n\ntail\n- i\n- j\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>tail<ul><li>i</li><li>j</li></ul></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("q\ntail - i"),
-        md: Ok("q\n\ntail 1. i\n"),
-        html: Ok("<html>\n  <body><blockquote>q</blockquote> tail <ul><li>i</li></ul></body>\n</html>"),
+        md: Ok("> q\n\ntail 1. i\n"),
+        html: Ok("<html>\n  <body><blockquote>q</blockquote> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><quote>q</quote> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- q tail\n  - i"),
         md: Ok("- q tail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><blockquote>q</blockquote> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><blockquote>q</blockquote> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><quote>q</quote> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| q taili | "),
         md: Ok("| q taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><blockquote>q</blockquote> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><blockquote>q</blockquote> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><quote>q</quote> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("q\ntail - i"),
-        md: Ok("q\n\ntail 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        md: Ok("> q\n\ntail 1. i\n\n"),
+        html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote> <table><row><cell>c</cell></row></table></doc>",
         txt: Ok("q\n| c | "),
-        md: Ok("q\n\n| c | \n"),
+        md: Ok("> q\n\n| c | \n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote> <table><tr><td>c</td></tr></table></body>\n</html>"),
     },
     XmlOutCase {
@@ -17178,13 +17178,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote> <table><row><cell>c</cell></row></table></p></doc>",
         txt: Ok("q\n| c | "),
-        md: Ok("q\n\n| c | \n\n"),
+        md: Ok("> q\n\n| c | \n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> <table><tr><td>c</td></tr></table></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>\n<lb/></doc>",
         txt: Ok("q"),
-        md: Ok("q\n\n"),
+        md: Ok("> q\n\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>\n<br/></body>\n</html>"),
     },
     XmlOutCase {
@@ -17202,13 +17202,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>\n<lb/></p></doc>",
         txt: Ok("q"),
-        md: Ok("q\n\n\n"),
+        md: Ok("> q\n\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>\n<br/></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>  \n  x<hi rend=\"#b\">b</hi></doc>",
         txt: Ok("q\nxb"),
-        md: Ok("q\n\nx**b**"),
+        md: Ok("> q\n\nx**b**"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>  \n  x<strong>b</strong></body>\n</html>"),
     },
     XmlOutCase {
@@ -17226,13 +17226,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>  \n  x<hi rend=\"#b\">b</hi></p></doc>",
         txt: Ok("q\nxb"),
-        md: Ok("q\n\nx**b**\n"),
+        md: Ok("> q\n\nx**b**\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>  \n  x<strong>b</strong></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote><ref target=\"u\">r</ref></doc>",
         txt: Ok("q\n[r](u)"),
-        md: Ok("q\n\n[r](u)"),
+        md: Ok("> q\n\n[r](u)"),
         html: Ok("<html>\n  <body>\n    <blockquote>q</blockquote>\n    <a href=\"u\">r</a>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -17250,13 +17250,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote><ref target=\"u\">r</ref></p></doc>",
         txt: Ok("q\n[r](u)"),
-        md: Ok("q\n\n[r](u)\n"),
+        md: Ok("> q\n\n[r](u)\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <blockquote>q</blockquote>\n      <a href=\"u\">r</a>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>tail<graphic src=\"a.png\"/></doc>",
         txt: Ok("q\ntail\n![](a.png)"),
-        md: Ok("q\n\ntail\n![](a.png)\n"),
+        md: Ok("> q\n\ntail\n![](a.png)\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>tail<img src=\"a.png\"/></body>\n</html>"),
     },
     XmlOutCase {
@@ -17274,13 +17274,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>tail<graphic src=\"a.png\"/></p></doc>",
         txt: Ok("q\ntail\n![](a.png)"),
-        md: Ok("q\n\ntail\n![](a.png)\n\n"),
+        md: Ok("> q\n\ntail\n![](a.png)\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>tail<img src=\"a.png\"/></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote> tail <code>c</code></doc>",
         txt: Ok("q\ntail c"),
-        md: Ok("q\n\ntail `c`"),
+        md: Ok("> q\n\ntail `c`"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote> tail <pre>c</pre></body>\n</html>"),
     },
     XmlOutCase {
@@ -17298,13 +17298,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote> tail <code>c</code></p></doc>",
         txt: Ok("q\ntail c"),
-        md: Ok("q\n\ntail `c`\n"),
+        md: Ok("> q\n\ntail `c`\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> tail <pre>c</pre></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote> <del>d</del></doc>",
         txt: Ok("q\nd"),
-        md: Ok("q\n\n~~d~~"),
+        md: Ok("> q\n\n~~d~~"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote> <del>d</del></body>\n</html>"),
     },
     XmlOutCase {
@@ -17322,13 +17322,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote> <del>d</del></p></doc>",
         txt: Ok("q\nd"),
-        md: Ok("q\n\n~~d~~\n"),
+        md: Ok("> q\n\n~~d~~\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> <del>d</del></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>\n<foo>f</foo></doc>",
         txt: Ok("q\nf "),
-        md: Ok("q\n\nf "),
+        md: Ok("> q\n\nf "),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>\n<foo>f</foo></body>\n</html>"),
     },
     XmlOutCase {
@@ -17346,7 +17346,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>\n<foo>f</foo></p></doc>",
         txt: Ok("q\nf "),
-        md: Ok("q\n\nf \n"),
+        md: Ok("> q\n\nf \n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>\n<foo>f</foo></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -17424,7 +17424,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><list><item>i</item><item>j</item></list> <quote>q</quote></doc>",
         txt: Ok("- i\n- j\nq"),
-        md: Ok("- i\n- j\n\nq\n"),
+        md: Ok("- i\n- j\n\n> q\n"),
         html: Ok("<html>\n  <body><ul><li>i</li><li>j</li></ul> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -17442,7 +17442,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><list><item>i</item><item>j</item></list> <quote>q</quote></p></doc>",
         txt: Ok("- i\n- j\nq"),
-        md: Ok("- i\n- j\n\nq\n\n"),
+        md: Ok("- i\n- j\n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><ul><li>i</li><li>j</li></ul> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -17473,25 +17473,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list><item>i</item><item>j</item></list>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("- i\n- j\nx\n- i"),
         md: Ok("- i\n- j\n\nx\n1. i\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li><li>j</li></ul>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><ul><li>i</li><li>j</li></ul>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list><item>i</item><item>j</item></list>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("  - i\n  - j\nx\n  - i"),
         md: Ok("  - i\n  - j\n\n  x\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li><li>j</li></ul>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li><li>j</li></ul>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list><item>i</item><item>j</item></list>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| i j xi | "),
         md: Ok("| i j xi | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li><li>j</li></ul>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li><li>j</li></ul>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list><item>i</item><item>j</item></list>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("- i\n- j\nx\n- i"),
         md: Ok("- i\n- j\n\nx\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li><li>j</li></ul>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li><li>j</li></ul>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>i</item><item>j</item></list><table><row><cell>c</cell></row></table></doc>",
@@ -17689,337 +17689,337 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\"><item>i</item></list> <p>a</p></doc>",
         txt: Ok("- i\na"),
         md: Ok("1. i\n\na\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul> <p>a</p></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol> <p>a</p></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list> <p>a</p></item></list></doc>",
         txt: Ok("  - i\na"),
         md: Ok("  1. i\na\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul> <p>a</p></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol> <p>a</p></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list> <p>a</p></cell></row></table></doc>",
         txt: Ok("| i a | "),
         md: Ok("| i a | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul> <p>a</p></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol> <p>a</p></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list> <p>a</p></p></doc>",
         txt: Ok("- i\na"),
         md: Ok("1. i\n\na\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul> <p>a</p></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol> <p>a</p></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>\n<p>a <hi rend=\"#b\">b</hi> c</p></doc>",
         txt: Ok("- i\na b c"),
         md: Ok("1. i\n\na **b** c\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>\n<p>a <strong>b</strong> c</p></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>\n<p>a <strong>b</strong> c</p></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>\n<p>a <hi rend=\"#b\">b</hi> c</p></item></list></doc>",
         txt: Ok("  - i\na b c"),
         md: Ok("  1. i\na **b** c\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>\n<p>a <strong>b</strong> c</p></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>\n<p>a <strong>b</strong> c</p></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>\n<p>a <hi rend=\"#b\">b</hi> c</p></cell></row></table></doc>",
         txt: Ok("| i a b c | "),
         md: Ok("| i a **b** c | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>\n<p>a <strong>b</strong> c</p></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>\n<p>a <strong>b</strong> c</p></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>\n<p>a <hi rend=\"#b\">b</hi> c</p></p></doc>",
         txt: Ok("- i\na b c"),
         md: Ok("1. i\n\na **b** c\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>\n<p>a <strong>b</strong> c</p></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>\n<p>a <strong>b</strong> c</p></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>  \n  x<head rend=\"h2\">h</head></doc>",
         txt: Ok("- i\nx\nh"),
         md: Ok("1. i\n\nx\n## h\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>  \n  x<h2>h</h2></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>  \n  x<h2>h</h2></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>  \n  x<head rend=\"h2\">h</head></item></list></doc>",
         txt: Ok("  - i\nx h"),
         md: Ok("  1. i\n\n  x ## h\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>  \n  x<h2>h</h2></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>  \n  x<h2>h</h2></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>  \n  x<head rend=\"h2\">h</head></cell></row></table></doc>",
         txt: Ok("| i x h | "),
         md: Ok("| i x h | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>  \n  x<h2>h</h2></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>  \n  x<h2>h</h2></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>  \n  x<head rend=\"h2\">h</head></p></doc>",
         txt: Ok("- i\nx\nh"),
         md: Ok("1. i\n\nx\n## h\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>  \n  x<h2>h</h2></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>  \n  x<h2>h</h2></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list><quote>q</quote></doc>",
         txt: Ok("- i\nq"),
-        md: Ok("1. i\n\nq\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i</li>\n    </ul>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
+        md: Ok("1. i\n\n> q\n"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i</li>\n    </ol>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list><quote>q</quote></item></list></doc>",
         txt: Ok("  - i\nq"),
         md: Ok("  1. i\nq\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>\n        <ul>\n          <li>i</li>\n        </ul>\n        <blockquote>q</blockquote>\n      </li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>\n        <ol>\n          <li>i</li>\n        </ol>\n        <blockquote>q</blockquote>\n      </li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list><quote>q</quote></cell></row></table></doc>",
         txt: Ok("| i q | "),
         md: Ok("| i q | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ul>\n            <li>i</li>\n          </ul>\n          <blockquote>q</blockquote>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ol>\n            <li>i</li>\n          </ol>\n          <blockquote>q</blockquote>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list><quote>q</quote></p></doc>",
         txt: Ok("- i\nq"),
-        md: Ok("1. i\n\nq\n\n"),
-        html: Ok("<html>\n  <body>\n    <p>\n      <ul>\n        <li>i</li>\n      </ul>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
+        md: Ok("1. i\n\n> q\n\n"),
+        html: Ok("<html>\n  <body>\n    <p>\n      <ol>\n        <li>i</li>\n      </ol>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>tail<list><item>i</item><item>j</item></list></doc>",
         txt: Ok("- i\ntail\n- i\n- j"),
         md: Ok("1. i\n\ntail\n- i\n- j\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>tail<ul><li>i</li><li>j</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>tail<ul><li>i</li><li>j</li></ul></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>tail<list><item>i</item><item>j</item></list></item></list></doc>",
         txt: Ok("  - i\ntail\n  - i\n  - j"),
         md: Ok("  1. i\n\n  tail\n  - i\n  - j\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>tail<ul><li>i</li><li>j</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>tail<ul><li>i</li><li>j</li></ul></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>tail<list><item>i</item><item>j</item></list></cell></row></table></doc>",
         txt: Ok("| i taili j | "),
         md: Ok("| i taili j | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>tail<ul><li>i</li><li>j</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>tail<ul><li>i</li><li>j</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>tail<list><item>i</item><item>j</item></list></p></doc>",
         txt: Ok("- i\ntail\n- i\n- j"),
         md: Ok("1. i\n\ntail\n- i\n- j\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>tail<ul><li>i</li><li>j</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>tail<ul><li>i</li><li>j</li></ul></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("- i\ntail\n- i"),
         md: Ok("1. i\n\ntail\n1. i\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul> tail <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("  - i\ntail\n  - i"),
         md: Ok("  1. i\n\n  tail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| i taili | "),
         md: Ok("| i taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("- i\ntail\n- i"),
         md: Ok("1. i\n\ntail\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list> <table><row><cell>c</cell></row></table></doc>",
         txt: Ok("- i\n| c | "),
         md: Ok("1. i\n\n| c | \n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul> <table><tr><td>c</td></tr></table></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol> <table><tr><td>c</td></tr></table></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list> <table><row><cell>c</cell></row></table></item></list></doc>",
         txt: Ok("  - i\n| c | "),
         md: Ok("  1. i\n| c | \n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul> <table><tr><td>c</td></tr></table></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol> <table><tr><td>c</td></tr></table></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list> <table><row><cell>c</cell></row></table></cell></row></table></doc>",
         txt: Ok("| i | c |  | "),
         md: Ok("| i | c |  | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul> <table><tr><td>c</td></tr></table></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol> <table><tr><td>c</td></tr></table></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list> <table><row><cell>c</cell></row></table></p></doc>",
         txt: Ok("- i\n| c | "),
         md: Ok("1. i\n\n| c | \n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul> <table><tr><td>c</td></tr></table></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol> <table><tr><td>c</td></tr></table></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>\n<lb/></doc>",
         txt: Ok("- i"),
         md: Ok("1. i\n\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>\n<br/></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>\n<br/></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>\n<lb/></item></list></doc>",
         txt: Ok("  - i"),
         md: Ok("  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>\n<br/></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>\n<br/></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>\n<lb/></cell></row></table></doc>",
         txt: Ok("| i  | "),
         md: Ok("| i  | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>\n<br/></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>\n<br/></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>\n<lb/></p></doc>",
         txt: Ok("- i"),
         md: Ok("1. i\n\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>\n<br/></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>\n<br/></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>  \n  x<hi rend=\"#b\">b</hi></doc>",
         txt: Ok("- i\nxb"),
         md: Ok("1. i\n\nx**b**"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>  \n  x<strong>b</strong></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>  \n  x<strong>b</strong></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>  \n  x<hi rend=\"#b\">b</hi></item></list></doc>",
         txt: Ok("  - i\nxb"),
         md: Ok("  1. i\n\n  x**b**\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>  \n  x<strong>b</strong></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>  \n  x<strong>b</strong></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>  \n  x<hi rend=\"#b\">b</hi></cell></row></table></doc>",
         txt: Ok("| i xb | "),
         md: Ok("| i x**b** | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>  \n  x<strong>b</strong></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>  \n  x<strong>b</strong></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>  \n  x<hi rend=\"#b\">b</hi></p></doc>",
         txt: Ok("- i\nxb"),
         md: Ok("1. i\n\nx**b**\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>  \n  x<strong>b</strong></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>  \n  x<strong>b</strong></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list><ref target=\"u\">r</ref></doc>",
         txt: Ok("- i\n[r](u)"),
         md: Ok("1. i\n\n[r](u)"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>i</li>\n    </ul>\n    <a href=\"u\">r</a>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>i</li>\n    </ol>\n    <a href=\"u\">r</a>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list><ref target=\"u\">r</ref></item></list></doc>",
         txt: Ok("  - i\n[r](u)"),
         md: Ok("  1. i\n[r](u)\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>\n        <ul>\n          <li>i</li>\n        </ul>\n        <a href=\"u\">r</a>\n      </li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>\n        <ol>\n          <li>i</li>\n        </ol>\n        <a href=\"u\">r</a>\n      </li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list><ref target=\"u\">r</ref></cell></row></table></doc>",
         txt: Ok("| i [r](u) | "),
         md: Ok("| i [r](u) | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ul>\n            <li>i</li>\n          </ul>\n          <a href=\"u\">r</a>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>\n          <ol>\n            <li>i</li>\n          </ol>\n          <a href=\"u\">r</a>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list><ref target=\"u\">r</ref></p></doc>",
         txt: Ok("- i\n[r](u)"),
         md: Ok("1. i\n\n[r](u)\n"),
-        html: Ok("<html>\n  <body>\n    <p>\n      <ul>\n        <li>i</li>\n      </ul>\n      <a href=\"u\">r</a>\n    </p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p>\n      <ol>\n        <li>i</li>\n      </ol>\n      <a href=\"u\">r</a>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>tail<graphic src=\"a.png\"/></doc>",
         txt: Ok("- i\ntail\n![](a.png)"),
         md: Ok("1. i\n\ntail\n![](a.png)\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>tail<img src=\"a.png\"/></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>tail<img src=\"a.png\"/></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>tail<graphic src=\"a.png\"/></item></list></doc>",
         txt: Ok("  - i\ntail![](a.png)"),
         md: Ok("  1. i\n\n  tail![](a.png)\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>tail<img src=\"a.png\"/></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>tail<img src=\"a.png\"/></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>tail<graphic src=\"a.png\"/></cell></row></table></doc>",
         txt: Ok("| i tail![](a.png) | "),
         md: Ok("| i tail![](a.png) | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>tail<img src=\"a.png\"/></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>tail<img src=\"a.png\"/></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>tail<graphic src=\"a.png\"/></p></doc>",
         txt: Ok("- i\ntail\n![](a.png)"),
         md: Ok("1. i\n\ntail\n![](a.png)\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>tail<img src=\"a.png\"/></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>tail<img src=\"a.png\"/></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list> tail <code>c</code></doc>",
         txt: Ok("- i\ntail c"),
         md: Ok("1. i\n\ntail `c`"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul> tail <pre>c</pre></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol> tail <pre>c</pre></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list> tail <code>c</code></item></list></doc>",
         txt: Ok("  - i\ntail c"),
         md: Ok("  1. i\n\n  tail`c`\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul> tail <pre>c</pre></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol> tail <pre>c</pre></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list> tail <code>c</code></cell></row></table></doc>",
         txt: Ok("| i tail c | "),
         md: Ok("| i tail `c` | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul> tail <pre>c</pre></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol> tail <pre>c</pre></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list> tail <code>c</code></p></doc>",
         txt: Ok("- i\ntail c"),
         md: Ok("1. i\n\ntail `c`\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul> tail <pre>c</pre></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol> tail <pre>c</pre></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list> <del>d</del></doc>",
         txt: Ok("- i\nd"),
         md: Ok("1. i\n\n~~d~~"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul> <del>d</del></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol> <del>d</del></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list> <del>d</del></item></list></doc>",
         txt: Ok("  - i\nd"),
         md: Ok("  1. i\n~~d~~\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul> <del>d</del></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol> <del>d</del></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list> <del>d</del></cell></row></table></doc>",
         txt: Ok("| i d | "),
         md: Ok("| i ~~d~~ | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul> <del>d</del></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol> <del>d</del></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list> <del>d</del></p></doc>",
         txt: Ok("- i\nd"),
         md: Ok("1. i\n\n~~d~~\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul> <del>d</del></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol> <del>d</del></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>\n<foo>f</foo></doc>",
         txt: Ok("- i\nf "),
         md: Ok("1. i\n\nf "),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>\n<foo>f</foo></body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>\n<foo>f</foo></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>\n<foo>f</foo></item></list></doc>",
         txt: Ok("  - i\nf"),
         md: Ok("  1. i\nf\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>\n<foo>f</foo></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>\n<foo>f</foo></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>\n<foo>f</foo></cell></row></table></doc>",
         txt: Ok("| i f | "),
         md: Ok("| i f | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>\n<foo>f</foo></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>\n<foo>f</foo></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>\n<foo>f</foo></p></doc>",
         txt: Ok("- i\nf "),
         md: Ok("1. i\n\nf \n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>\n<foo>f</foo></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>\n<foo>f</foo></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>c</cell></row></table><p>a</p></doc>",
@@ -18096,7 +18096,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><table><row><cell>c</cell></row></table> <quote>q</quote></doc>",
         txt: Ok("| c | \nq"),
-        md: Ok("| c | \n\nq\n"),
+        md: Ok("| c | \n\n> q\n"),
         html: Ok("<html>\n  <body><table><tr><td>c</td></tr></table> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -18114,7 +18114,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><table><row><cell>c</cell></row></table> <quote>q</quote></p></doc>",
         txt: Ok("| c | \nq"),
-        md: Ok("| c | \n\nq\n\n"),
+        md: Ok("| c | \n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><table><tr><td>c</td></tr></table> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -18145,25 +18145,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><table><row><cell>c</cell></row></table>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("| c | \nx\n- i"),
         md: Ok("| c | \n\nx\n1. i\n"),
-        html: Ok("<html>\n  <body><table><tr><td>c</td></tr></table>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><table><tr><td>c</td></tr></table>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><table><row><cell>c</cell></row></table>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- | c | \nx\n  - i"),
         md: Ok("- | c | \nx\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><table><tr><td>c</td></tr></table>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><table><tr><td>c</td></tr></table>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><table><row><cell>c</cell></row></table>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| | c | xi | "),
         md: Ok("| | c | xi | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><table><tr><td>c</td></tr></table>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><table><tr><td>c</td></tr></table>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><table><row><cell>c</cell></row></table>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("| c | \nx\n- i"),
         md: Ok("| c | \n\nx\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><table><tr><td>c</td></tr></table>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><table><tr><td>c</td></tr></table>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>c</cell></row></table><table><row><cell>c</cell></row></table></doc>",
@@ -18432,7 +18432,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><lb/><quote>q</quote></doc>",
         txt: Ok("q"),
-        md: Ok("\nq\n"),
+        md: Ok("\n> q\n"),
         html: Ok("<html>\n  <body>\n    <br/>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -18450,7 +18450,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><lb/><quote>q</quote></p></doc>",
         txt: Ok("q"),
-        md: Ok("\nq\n\n"),
+        md: Ok("\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <br/>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -18481,25 +18481,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><lb/> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("tail - i"),
         md: Ok("\ntail 1. i\n"),
-        html: Ok("<html>\n  <body><br/> tail <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><br/> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><lb/> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- tail\n  - i"),
         md: Ok("- tail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><br/> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><br/> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><lb/> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| taili | "),
         md: Ok("| taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><br/> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><br/> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><lb/> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("tail - i"),
         md: Ok("\ntail 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><br/> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><br/> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><lb/> <table><row><cell>c</cell></row></table></doc>",
@@ -18768,7 +18768,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><hi rend=\"#b\">b</hi> <quote>q</quote></doc>",
         txt: Ok("b q"),
-        md: Ok("**b** q\n"),
+        md: Ok("**b** \n> q\n"),
         html: Ok("<html>\n  <body><strong>b</strong> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -18786,7 +18786,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><hi rend=\"#b\">b</hi> <quote>q</quote></p></doc>",
         txt: Ok("b q"),
-        md: Ok("**b** q\n\n"),
+        md: Ok("**b** \n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><strong>b</strong> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -18817,25 +18817,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><hi rend=\"#b\">b</hi>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("b  \n  x\n- i"),
         md: Ok("**b**  \n  x\n1. i\n"),
-        html: Ok("<html>\n  <body><strong>b</strong>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><strong>b</strong>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><hi rend=\"#b\">b</hi>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- b x\n  - i"),
         md: Ok("- **b** x\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><strong>b</strong>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><strong>b</strong>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><hi rend=\"#b\">b</hi>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| b xi | "),
         md: Ok("| **b** xi | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><strong>b</strong>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><strong>b</strong>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><hi rend=\"#b\">b</hi>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("b  \n  x\n- i"),
         md: Ok("**b**  \n  x\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><strong>b</strong>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><strong>b</strong>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><hi rend=\"#b\">b</hi><table><row><cell>c</cell></row></table></doc>",
@@ -19104,7 +19104,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><ref target=\"u\">r</ref><quote>q</quote></doc>",
         txt: Ok("[r](u)\nq"),
-        md: Ok("[r](u)\nq\n"),
+        md: Ok("[r](u)\n> q\n"),
         html: Ok("<html>\n  <body>\n    <a href=\"u\">r</a>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -19122,7 +19122,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><ref target=\"u\">r</ref><quote>q</quote></p></doc>",
         txt: Ok("[r](u)\nq"),
-        md: Ok("[r](u)\nq\n\n"),
+        md: Ok("[r](u)\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <a href=\"u\">r</a>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -19153,25 +19153,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><ref target=\"u\">r</ref> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("[r](u) tail - i"),
         md: Ok("[r](u) tail 1. i\n"),
-        html: Ok("<html>\n  <body><a href=\"u\">r</a> tail <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><a href=\"u\">r</a> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><ref target=\"u\">r</ref> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- [r](u) tail\n  - i"),
         md: Ok("- [r](u) tail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><a href=\"u\">r</a> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><a href=\"u\">r</a> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><ref target=\"u\">r</ref> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| [r](u) taili | "),
         md: Ok("| [r](u) taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><a href=\"u\">r</a> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><a href=\"u\">r</a> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><ref target=\"u\">r</ref> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("[r](u) tail - i"),
         md: Ok("[r](u) tail 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><a href=\"u\">r</a> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><a href=\"u\">r</a> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><ref target=\"u\">r</ref> <table><row><cell>c</cell></row></table></doc>",
@@ -19440,7 +19440,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><graphic src=\"a.png\"/> <quote>q</quote></doc>",
         txt: Ok("![](a.png) \nq"),
-        md: Ok("![](a.png) \n\nq\n"),
+        md: Ok("![](a.png) \n\n> q\n"),
         html: Ok("<html>\n  <body><img src=\"a.png\"/> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -19458,7 +19458,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><graphic src=\"a.png\"/> <quote>q</quote></p></doc>",
         txt: Ok("![](a.png) \nq"),
-        md: Ok("![](a.png) \n\nq\n\n"),
+        md: Ok("![](a.png) \n\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><img src=\"a.png\"/> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -19489,25 +19489,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><graphic src=\"a.png\"/>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("![](a.png) x\n- i"),
         md: Ok("![](a.png) x\n\n1. i\n"),
-        html: Ok("<html>\n  <body><img src=\"a.png\"/>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><img src=\"a.png\"/>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><graphic src=\"a.png\"/>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- ![](a.png) x \n  - i"),
         md: Ok("- ![](a.png) x \n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><img src=\"a.png\"/>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><img src=\"a.png\"/>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><graphic src=\"a.png\"/>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| ![](a.png) x i | "),
         md: Ok("| ![](a.png) x i | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><img src=\"a.png\"/>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><img src=\"a.png\"/>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><graphic src=\"a.png\"/>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("![](a.png) x\n- i"),
         md: Ok("![](a.png) x\n\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><img src=\"a.png\"/>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><img src=\"a.png\"/>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><graphic src=\"a.png\"/><table><row><cell>c</cell></row></table></doc>",
@@ -19776,7 +19776,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><code>c</code><quote>q</quote></doc>",
         txt: Ok("c\nq"),
-        md: Ok("`c`\nq\n"),
+        md: Ok("`c`\n> q\n"),
         html: Ok("<html>\n  <body>\n    <pre>c</pre>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -19794,7 +19794,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><code>c</code><quote>q</quote></p></doc>",
         txt: Ok("c\nq"),
-        md: Ok("`c`\nq\n\n"),
+        md: Ok("`c`\n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <pre>c</pre>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -19825,25 +19825,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><code>c</code> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("c tail - i"),
         md: Ok("`c` tail 1. i\n"),
-        html: Ok("<html>\n  <body><pre>c</pre> tail <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><pre>c</pre> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><code>c</code> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- c tail\n  - i"),
         md: Ok("- `c` tail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><pre>c</pre> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><pre>c</pre> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><code>c</code> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| c taili | "),
         md: Ok("| `c` taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><pre>c</pre> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><pre>c</pre> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><code>c</code> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("c tail - i"),
         md: Ok("`c` tail 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><pre>c</pre> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><pre>c</pre> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><code>c</code> <table><row><cell>c</cell></row></table></doc>",
@@ -20112,7 +20112,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><del>d</del> <quote>q</quote></doc>",
         txt: Ok("d q"),
-        md: Ok("~~d~~ q\n"),
+        md: Ok("~~d~~ \n> q\n"),
         html: Ok("<html>\n  <body><del>d</del> <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
@@ -20130,7 +20130,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><del>d</del> <quote>q</quote></p></doc>",
         txt: Ok("d q"),
-        md: Ok("~~d~~ q\n\n"),
+        md: Ok("~~d~~ \n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><del>d</del> <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -20161,25 +20161,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><del>d</del>  \n  x<list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("d  \n  x\n- i"),
         md: Ok("~~d~~  \n  x\n1. i\n"),
-        html: Ok("<html>\n  <body><del>d</del>  \n  x<ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><del>d</del>  \n  x<ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><del>d</del>  \n  x<list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- d x\n  - i"),
         md: Ok("- ~~d~~ x\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><del>d</del>  \n  x<ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><del>d</del>  \n  x<ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><del>d</del>  \n  x<list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| d xi | "),
         md: Ok("| ~~d~~ xi | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><del>d</del>  \n  x<ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><del>d</del>  \n  x<ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><del>d</del>  \n  x<list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("d  \n  x\n- i"),
         md: Ok("~~d~~  \n  x\n1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><del>d</del>  \n  x<ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><del>d</del>  \n  x<ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><del>d</del><table><row><cell>c</cell></row></table></doc>",
@@ -20448,7 +20448,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><foo>f</foo><quote>q</quote></doc>",
         txt: Ok("f q"),
-        md: Ok("f q\n"),
+        md: Ok("f \n> q\n"),
         html: Ok("<html>\n  <body>\n    <foo>f</foo>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -20466,7 +20466,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p><foo>f</foo><quote>q</quote></p></doc>",
         txt: Ok("f q"),
-        md: Ok("f q\n\n"),
+        md: Ok("f \n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>\n      <foo>f</foo>\n      <blockquote>q</blockquote>\n    </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -20497,25 +20497,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><foo>f</foo> tail <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("f  tail - i"),
         md: Ok("f  tail 1. i\n"),
-        html: Ok("<html>\n  <body><foo>f</foo> tail <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body><foo>f</foo> tail <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><foo>f</foo> tail <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- f tail\n  - i"),
         md: Ok("- f tail\n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><foo>f</foo> tail <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><foo>f</foo> tail <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><foo>f</foo> tail <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| f taili | "),
         md: Ok("| f taili | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><foo>f</foo> tail <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><foo>f</foo> tail <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><foo>f</foo> tail <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("f  tail - i"),
         md: Ok("f  tail 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><foo>f</foo> tail <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><foo>f</foo> tail <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><foo>f</foo> <table><row><cell>c</cell></row></table></doc>",
@@ -20784,19 +20784,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <p>a</p></quote></doc>",
         txt: Ok("lead a"),
-        md: Ok("lead a\n\n"),
+        md: Ok("> lead a\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <p>a</p></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><p>a</p>tail</quote></doc>",
         txt: Ok("a\ntail"),
-        md: Ok("a\n\ntail\n"),
+        md: Ok("> a\n>\n> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><p>a</p>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><p>a</p> </quote></doc>",
         txt: Ok("a"),
-        md: Ok("a\n\n"),
+        md: Ok("> a\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><p>a</p> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -20892,19 +20892,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <p>a <hi rend=\"#b\">b</hi> c</p></quote></doc>",
         txt: Ok("lead a b c"),
-        md: Ok("lead a **b** c\n\n"),
+        md: Ok("> lead a **b** c\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <p>a <strong>b</strong> c</p></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><p>a <hi rend=\"#b\">b</hi> c</p>tail</quote></doc>",
         txt: Ok("a b c\ntail"),
-        md: Ok("a **b** c\n\ntail\n"),
+        md: Ok("> a **b** c\n>\n> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><p>a <strong>b</strong> c</p>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><p>a <hi rend=\"#b\">b</hi> c</p> </quote></doc>",
         txt: Ok("a b c"),
-        md: Ok("a **b** c\n\n"),
+        md: Ok("> a **b** c\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><p>a <strong>b</strong> c</p> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21000,19 +21000,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <head rend=\"h2\">h</head></quote></doc>",
         txt: Ok("lead h"),
-        md: Ok("lead ## h\n\n"),
+        md: Ok("> lead ## h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <h2>h</h2></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><head rend=\"h2\">h</head>tail</quote></doc>",
         txt: Ok("h\ntail"),
-        md: Ok("## h\n\ntail\n"),
+        md: Ok("> ## h\n>\n> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><h2>h</h2>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><head rend=\"h2\">h</head> </quote></doc>",
         txt: Ok("h"),
-        md: Ok("## h\n\n"),
+        md: Ok("> ## h\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><h2>h</h2> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21036,19 +21036,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc>lead <quote>q</quote></doc>",
         txt: Ok("lead q"),
-        md: Ok("lead q\n"),
+        md: Ok("lead \n> q\n"),
         html: Ok("<html>\n  <body>lead <blockquote>q</blockquote></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote>tail</doc>",
         txt: Ok("q\ntail"),
-        md: Ok("q\n\ntail"),
+        md: Ok("> q\n\ntail"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote>tail</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>q</quote> </doc>",
         txt: Ok("q"),
-        md: Ok("q\n"),
+        md: Ok("> q\n"),
         html: Ok("<html>\n  <body><blockquote>q</blockquote> </body>\n</html>"),
     },
     XmlOutCase {
@@ -21090,55 +21090,55 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>lead <quote>q</quote></p></doc>",
         txt: Ok("lead q"),
-        md: Ok("lead q\n\n"),
+        md: Ok("lead \n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p>lead <blockquote>q</blockquote></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><quote>q</quote>tail</p></doc>",
         txt: Ok("q\ntail"),
-        md: Ok("q\n\ntail\n"),
+        md: Ok("> q\n\ntail\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote>tail</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><quote>q</quote> </p></doc>",
         txt: Ok("q"),
-        md: Ok("q\n\n"),
+        md: Ok("> q\n\n"),
         html: Ok("<html>\n  <body>\n    <p><blockquote>q</blockquote> </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>lead <quote>q</quote></quote></doc>",
         txt: Ok("lead q"),
-        md: Ok("lead q\n\n"),
+        md: Ok("> lead \n> > q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <blockquote>q</blockquote></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><quote>q</quote>tail</quote></doc>",
         txt: Ok("q\ntail"),
-        md: Ok("q\n\ntail\n"),
+        md: Ok("> > q\n>\n> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><blockquote>q</blockquote>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><quote>q</quote> </quote></doc>",
         txt: Ok("q"),
-        md: Ok("q\n\n"),
+        md: Ok("> > q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><blockquote>q</blockquote> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head>lead <quote>q</quote></head></doc>",
         txt: Ok("lead q"),
-        md: Ok("## lead q\n\n"),
+        md: Ok("## lead \n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <h3>lead <blockquote>q</blockquote></h3>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head><quote>q</quote>tail</head></doc>",
         txt: Ok("q\ntail"),
-        md: Ok("## q\n\ntail\n"),
+        md: Ok("## \n> q\n\ntail\n"),
         html: Ok("<html>\n  <body>\n    <h3><blockquote>q</blockquote>tail</h3>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head><quote>q</quote> </head></doc>",
         txt: Ok("q"),
-        md: Ok("## q\n\n"),
+        md: Ok("## \n> q\n\n"),
         html: Ok("<html>\n  <body>\n    <h3><blockquote>q</blockquote> </h3>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21216,19 +21216,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <list><item>i</item><item>j</item></list></quote></doc>",
         txt: Ok("lead - i\n- j"),
-        md: Ok("lead - i\n- j\n\n"),
+        md: Ok("> lead - i\n> - j\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <ul><li>i</li><li>j</li></ul></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><list><item>i</item><item>j</item></list>tail</quote></doc>",
         txt: Ok("- i\n- j\ntail"),
-        md: Ok("- i\n- j\n\ntail\n"),
+        md: Ok("> - i\n> - j\n>\n> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><ul><li>i</li><li>j</li></ul>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><list><item>i</item><item>j</item></list> </quote></doc>",
         txt: Ok("- i\n- j"),
-        md: Ok("- i\n- j\n\n"),
+        md: Ok("> - i\n> - j\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><ul><li>i</li><li>j</li></ul> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21253,109 +21253,109 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc>lead <list rend=\"ol\"><item>i</item></list></doc>",
         txt: Ok("lead - i"),
         md: Ok("lead 1. i\n"),
-        html: Ok("<html>\n  <body>lead <ul><li>i</li></ul></body>\n</html>"),
+        html: Ok("<html>\n  <body>lead <ol><li>i</li></ol></body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list>tail</doc>",
         txt: Ok("- i\ntail"),
         md: Ok("1. i\n\ntail"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul>tail</body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol>tail</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list rend=\"ol\"><item>i</item></list> </doc>",
         txt: Ok("- i"),
         md: Ok("1. i\n"),
-        html: Ok("<html>\n  <body><ul><li>i</li></ul> </body>\n</html>"),
+        html: Ok("<html>\n  <body><ol><li>i</li></ol> </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>lead <list rend=\"ol\"><item>i</item></list></item></list></doc>",
         txt: Ok("- lead \n  - i"),
         md: Ok("- lead \n  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>lead <ul><li>i</li></ul></li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li>lead <ol><li>i</li></ol></li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list>tail</item></list></doc>",
         txt: Ok("  - i\ntail"),
         md: Ok("  1. i\n\n  tail\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul>tail</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol>tail</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item><list rend=\"ol\"><item>i</item></list> </item></list></doc>",
         txt: Ok("  - i"),
         md: Ok("  1. i\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ul><li>i</li></ul> </li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ul>\n      <li><ol><li>i</li></ol> </li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>lead <list rend=\"ol\"><item>i</item></list></cell></row></table></doc>",
         txt: Ok("| lead i | "),
         md: Ok("| lead i | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>lead <ul><li>i</li></ul></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>lead <ol><li>i</li></ol></td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list>tail</cell></row></table></doc>",
         txt: Ok("| i tail | "),
         md: Ok("| i tail | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul>tail</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol>tail</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell><list rend=\"ol\"><item>i</item></list> </cell></row></table></doc>",
         txt: Ok("| i | "),
         md: Ok("| i | \n"),
-        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ul><li>i</li></ul> </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td><ol><li>i</li></ol> </td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>lead <list rend=\"ol\"><item>i</item></list></p></doc>",
         txt: Ok("lead - i"),
         md: Ok("lead 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p>lead <ul><li>i</li></ul></p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p>lead <ol><li>i</li></ol></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list>tail</p></doc>",
         txt: Ok("- i\ntail"),
         md: Ok("1. i\n\ntail\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul>tail</p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol>tail</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p><list rend=\"ol\"><item>i</item></list> </p></doc>",
         txt: Ok("- i"),
         md: Ok("1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <p><ul><li>i</li></ul> </p>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <p><ol><li>i</li></ol> </p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote>lead <list rend=\"ol\"><item>i</item></list></quote></doc>",
         txt: Ok("lead - i"),
-        md: Ok("lead 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <blockquote>lead <ul><li>i</li></ul></blockquote>\n  </body>\n</html>"),
+        md: Ok("> lead 1. i\n"),
+        html: Ok("<html>\n  <body>\n    <blockquote>lead <ol><li>i</li></ol></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><list rend=\"ol\"><item>i</item></list>tail</quote></doc>",
         txt: Ok("- i\ntail"),
-        md: Ok("1. i\n\ntail\n"),
-        html: Ok("<html>\n  <body>\n    <blockquote><ul><li>i</li></ul>tail</blockquote>\n  </body>\n</html>"),
+        md: Ok("> 1. i\n>\n> tail\n"),
+        html: Ok("<html>\n  <body>\n    <blockquote><ol><li>i</li></ol>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><list rend=\"ol\"><item>i</item></list> </quote></doc>",
         txt: Ok("- i"),
-        md: Ok("1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <blockquote><ul><li>i</li></ul> </blockquote>\n  </body>\n</html>"),
+        md: Ok("> 1. i\n"),
+        html: Ok("<html>\n  <body>\n    <blockquote><ol><li>i</li></ol> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head>lead <list rend=\"ol\"><item>i</item></list></head></doc>",
         txt: Ok("lead - i"),
         md: Ok("## lead 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <h3>lead <ul><li>i</li></ul></h3>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <h3>lead <ol><li>i</li></ol></h3>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head><list rend=\"ol\"><item>i</item></list>tail</head></doc>",
         txt: Ok("- i\ntail"),
         md: Ok("## 1. i\n\ntail\n"),
-        html: Ok("<html>\n  <body>\n    <h3><ul><li>i</li></ul>tail</h3>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <h3><ol><li>i</li></ol>tail</h3>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><head><list rend=\"ol\"><item>i</item></list> </head></doc>",
         txt: Ok("- i"),
         md: Ok("## 1. i\n\n"),
-        html: Ok("<html>\n  <body>\n    <h3><ul><li>i</li></ul> </h3>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <h3><ol><li>i</li></ol> </h3>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc>lead <table><row><cell>c</cell></row></table></doc>",
@@ -21432,19 +21432,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <table><row><cell>c</cell></row></table></quote></doc>",
         txt: Ok("lead | c | "),
-        md: Ok("lead | c | \n\n"),
+        md: Ok("> lead | c | \n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <table><tr><td>c</td></tr></table></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><table><row><cell>c</cell></row></table>tail</quote></doc>",
         txt: Ok("| c | \ntail"),
-        md: Ok("| c | \n\ntail\n"),
+        md: Ok("> | c | \n>\n> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><table><tr><td>c</td></tr></table>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><table><row><cell>c</cell></row></table> </quote></doc>",
         txt: Ok("| c | "),
-        md: Ok("| c | \n\n"),
+        md: Ok("> | c | \n"),
         html: Ok("<html>\n  <body>\n    <blockquote><table><tr><td>c</td></tr></table> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21540,19 +21540,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <lb/></quote></doc>",
         txt: Ok("lead "),
-        md: Ok("lead \n\n"),
+        md: Ok("> lead \n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <br/></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><lb/>tail</quote></doc>",
         txt: Ok("tail"),
-        md: Ok("\ntail\n"),
+        md: Ok("> tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><br/>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><lb/> </quote></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <blockquote><br/> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21648,19 +21648,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <hi rend=\"#b\">b</hi></quote></doc>",
         txt: Ok("lead b"),
-        md: Ok("lead **b**\n"),
+        md: Ok("> lead **b**\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <strong>b</strong></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><hi rend=\"#b\">b</hi>tail</quote></doc>",
         txt: Ok("btail"),
-        md: Ok("**b**tail\n"),
+        md: Ok("> **b**tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><strong>b</strong>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><hi rend=\"#b\">b</hi> </quote></doc>",
         txt: Ok("b "),
-        md: Ok("**b**\n"),
+        md: Ok("> **b**\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><strong>b</strong> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21756,19 +21756,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <ref target=\"u\">r</ref></quote></doc>",
         txt: Ok("lead [r](u)"),
-        md: Ok("lead [r](u)\n"),
+        md: Ok("> lead [r](u)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <a href=\"u\">r</a></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><ref target=\"u\">r</ref>tail</quote></doc>",
         txt: Ok("[r](u)tail"),
-        md: Ok("[r](u)tail\n"),
+        md: Ok("> [r](u)tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><a href=\"u\">r</a>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><ref target=\"u\">r</ref> </quote></doc>",
         txt: Ok("[r](u) "),
-        md: Ok("[r](u)\n"),
+        md: Ok("> [r](u)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><a href=\"u\">r</a> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21864,19 +21864,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <graphic src=\"a.png\"/></quote></doc>",
         txt: Ok("lead ![](a.png)"),
-        md: Ok("lead ![](a.png)\n\n"),
+        md: Ok("> lead ![](a.png)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <img src=\"a.png\"/></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><graphic src=\"a.png\"/>tail</quote></doc>",
         txt: Ok("![](a.png) tail"),
-        md: Ok("![](a.png) tail\n\n"),
+        md: Ok("> ![](a.png) tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><img src=\"a.png\"/>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><graphic src=\"a.png\"/> </quote></doc>",
         txt: Ok("![](a.png) "),
-        md: Ok("![](a.png)\n\n"),
+        md: Ok("> ![](a.png)\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><img src=\"a.png\"/> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -21972,19 +21972,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <code>c</code></quote></doc>",
         txt: Ok("lead c"),
-        md: Ok("lead `c`\n"),
+        md: Ok("> lead `c`\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <pre>c</pre></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><code>c</code>tail</quote></doc>",
         txt: Ok("ctail"),
-        md: Ok("`c`tail\n"),
+        md: Ok("> `c`tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><pre>c</pre>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><code>c</code> </quote></doc>",
         txt: Ok("c "),
-        md: Ok("`c`\n"),
+        md: Ok("> `c`\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><pre>c</pre> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -22080,19 +22080,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <del>d</del></quote></doc>",
         txt: Ok("lead d"),
-        md: Ok("lead ~~d~~\n"),
+        md: Ok("> lead ~~d~~\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <del>d</del></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><del>d</del>tail</quote></doc>",
         txt: Ok("dtail"),
-        md: Ok("~~d~~tail\n"),
+        md: Ok("> ~~d~~tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><del>d</del>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><del>d</del> </quote></doc>",
         txt: Ok("d "),
-        md: Ok("~~d~~\n"),
+        md: Ok("> ~~d~~\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><del>d</del> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -22188,19 +22188,19 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>lead <foo>f</foo></quote></doc>",
         txt: Ok("lead f "),
-        md: Ok("lead f \n"),
+        md: Ok("> lead f \n"),
         html: Ok("<html>\n  <body>\n    <blockquote>lead <foo>f</foo></blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><foo>f</foo>tail</quote></doc>",
         txt: Ok("f tail"),
-        md: Ok("f tail\n"),
+        md: Ok("> f tail\n"),
         html: Ok("<html>\n  <body>\n    <blockquote><foo>f</foo>tail</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><foo>f</foo> </quote></doc>",
         txt: Ok("f  "),
-        md: Ok("f \n"),
+        md: Ok("> f \n"),
         html: Ok("<html>\n  <body>\n    <blockquote><foo>f</foo> </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -22326,25 +22326,25 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote>a<lb/>b</quote></doc>",
         txt: Ok("a\nb"),
-        md: Ok("a\n\nb\n"),
+        md: Ok("> a\n>\n> b\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>a<br/>b</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><quote>nested</quote></quote></doc>",
         txt: Ok("nested"),
-        md: Ok("nested\n\n"),
+        md: Ok("> > nested\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\n      <blockquote>nested</blockquote>\n    </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><quote><p>a</p><p>b</p></quote></doc>",
         txt: Ok("a\nb"),
-        md: Ok("a\n\nb\n\n"),
+        md: Ok("> a\n>\n> b\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>\n      <p>a</p>\n      <p>b</p>\n    </blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a</p><quote>b</quote>tail</doc>",
         txt: Ok("a\nb\ntail"),
-        md: Ok("a\n\nb\n\ntail"),
+        md: Ok("a\n\n> b\n\ntail"),
         html: Ok("<html>\n  <body><p>a</p><blockquote>b</blockquote>tail</body>\n</html>"),
     },
     XmlOutCase {
@@ -22451,8 +22451,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc>x<foo><p>y</p></foo>z</doc>",
-        txt: Ok("x\ny"),
-        md: Ok("x\ny\n"),
+        txt: Ok("x\ny\nz "),
+        md: Ok("x\ny\n\nz "),
         html: Ok("<html>\n  <body>x<foo><p>y</p></foo>z</body>\n</html>"),
     },
     XmlOutCase {
@@ -22463,8 +22463,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><foo><foo>x</foo></foo>t</doc>",
-        txt: Ok("x "),
-        md: Ok("x "),
+        txt: Ok("x t"),
+        md: Ok("x t"),
         html: Ok("<html>\n  <body><foo><foo>x</foo></foo>t</body>\n</html>"),
     },
     XmlOutCase {
@@ -22481,8 +22481,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a</p><div/>b</doc>",
-        txt: Ok("a"),
-        md: Ok("a\n"),
+        txt: Ok("a\nb"),
+        md: Ok("a\n\nb"),
         html: Ok("<html>\n  <body><p>a</p><div/>b</body>\n</html>"),
     },
     XmlOutCase {
@@ -23305,7 +23305,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
         xml: "<doc><list rend=\"ol\" id=\"x\"><item rend=\"y\" class=\"c\">a</item></list></doc>",
         txt: Ok("- a"),
         md: Ok("1. a\n"),
-        html: Ok("<html>\n  <body>\n    <ul>\n      <li>a</li>\n    </ul>\n  </body>\n</html>"),
+        html: Ok("<html>\n  <body>\n    <ol>\n      <li>a</li>\n    </ol>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><code lang=\"py\" class=\"c\">a</code></doc>",
@@ -23316,7 +23316,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><quote lang=\"x\" class=\"c\">q</quote></doc>",
         txt: Ok("q"),
-        md: Ok("q\n"),
+        md: Ok("> q\n"),
         html: Ok("<html>\n  <body>\n    <blockquote>q</blockquote>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23621,8 +23621,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><div><div><div>x</div></div>t</div></doc>",
-        txt: Ok("x "),
-        md: Ok("x "),
+        txt: Ok("x t"),
+        md: Ok("x t"),
         html: Ok("<html>\n  <body>\n    <div><div><div>x</div></div>t</div>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23645,8 +23645,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><p>x</p></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>t</doc>",
-        txt: Ok("x"),
-        md: Ok("x\n"),
+        txt: Ok("x\nt"),
+        md: Ok("x\n\nt"),
         html: Ok("<html>\n  <body><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><p>x</p></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>t</body>\n</html>"),
     },
     XmlOutCase {
@@ -23712,7 +23712,7 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>&amp;amp;&amp;lt;&amp;#65;</p></doc>",
         txt: Ok("&<A"),
-        md: Ok("&<A\n"),
+        md: Ok("&\\<A\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;amp;&amp;lt;&amp;#65;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23771,8 +23771,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc>x<foo/>y<bar/>z</doc>",
-        txt: Ok("x "),
-        md: Ok("x "),
+        txt: Ok("xyz "),
+        md: Ok("xyz "),
         html: Ok("<html>\n  <body>x<foo/>y<bar/>z</body>\n</html>"),
     },
     XmlOutCase {
@@ -23795,14 +23795,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a<foo/>b<foo/></p><foo/></doc>",
-        txt: Ok("a"),
-        md: Ok("a\n"),
+        txt: Ok("ab"),
+        md: Ok("ab\n"),
         html: Ok("<html>\n  <body>\n    <p>a<foo/>b<foo/></p>\n    <foo/>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><br/><br/>x</doc>",
-        txt: Ok(""),
-        md: Ok(""),
+        txt: Ok("x"),
+        md: Ok("x"),
         html: Ok("<html>\n  <body><br/><br/>x</body>\n</html>"),
     },
     XmlOutCase {
@@ -23855,14 +23855,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</p></doc>",
-        txt: Ok("&x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}"),
-        md: Ok("&x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}\n"),
+        txt: Ok("&ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}"),
+        md: Ok("&ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</p></doc>",
         txt: Ok("a <b> & xy"),
-        md: Ok("a <b> & xy\n"),
+        md: Ok("a \\<b> & xy\n"),
         html: Ok("<html>\n  <body>\n    <p>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23897,8 +23897,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#65</p></doc>",
-        txt: Ok("A"),
-        md: Ok("A\n"),
+        txt: Ok("&#65"),
+        md: Ok("&#65\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#65</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23915,8 +23915,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x41</p></doc>",
-        txt: Ok("A"),
-        md: Ok("A\n"),
+        txt: Ok("&#x41"),
+        md: Ok("&#x41\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x41</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23945,14 +23945,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;notit</p></doc>",
-        txt: Ok("\u{AC}it"),
-        md: Ok("\u{AC}it\n"),
+        txt: Ok("&notit"),
+        md: Ok("&notit\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;notit</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;noti</p></doc>",
-        txt: Ok("\u{AC}i"),
-        md: Ok("\u{AC}i\n"),
+        txt: Ok("&noti"),
+        md: Ok("&noti\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;noti</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -23963,32 +23963,32 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;not</p></doc>",
-        txt: Ok("\u{AC}"),
-        md: Ok("\u{AC}\n"),
+        txt: Ok("&not"),
+        md: Ok("&not\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;not</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;nbsp;</p></doc>",
         txt: Ok("\u{A0}"),
-        md: Ok("\u{A0}\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;nbsp;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;nbsp</p></doc>",
-        txt: Ok("\u{A0}"),
-        md: Ok("\u{A0}\n"),
+        txt: Ok("&nbsp"),
+        md: Ok("&nbsp\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;nbsp</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;copy</p></doc>",
-        txt: Ok("\u{A9}"),
-        md: Ok("\u{A9}\n"),
+        txt: Ok("&copy"),
+        md: Ok("&copy\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;copy</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;copyx</p></doc>",
-        txt: Ok("\u{A9}x"),
-        md: Ok("\u{A9}x\n"),
+        txt: Ok("&copyx"),
+        md: Ok("&copyx\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;copyx</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24029,14 +24029,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#129;</p></doc>",
-        txt: Ok("\u{81}"),
-        md: Ok("\u{81}\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#129;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x81;</p></doc>",
-        txt: Ok("\u{81}"),
-        md: Ok("\u{81}\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x81;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24054,85 +24054,85 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>&amp;#xA0;</p></doc>",
         txt: Ok("\u{A0}"),
-        md: Ok("\u{A0}\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xA0;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#13;</p></doc>",
-        txt: Ok("\r"),
-        md: Ok("\r\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#13;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#10;</p></doc>",
-        txt: Ok("\n"),
-        md: Ok("\n\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#10;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#9;</p></doc>",
         txt: Ok("\t"),
-        md: Ok("\t\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#9;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#9252;</p></doc>",
-        txt: Ok("\u{2424}"),
-        md: Ok("\u{2424}\n"),
+        txt: Ok(""),
+        md: Ok("\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#9252;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#8232;</p></doc>",
-        txt: Ok("\u{2028}"),
-        md: Ok("\u{2028}\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#8232;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x7F;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x7F;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#xFFFE;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xFFFE;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#xFFFF;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xFFFF;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x1FFFF;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x1FFFF;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#xFDD0;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xFDD0;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#xFDEF;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xFDEF;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#8;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#8;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x0B;</p></doc>",
         txt: Ok(""),
-        md: Ok("\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x0B;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24173,32 +24173,32 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#xD7FF;&amp;#xE000;&amp;#xDFFF;</p></doc>",
-        txt: Ok("\u{D7FF}\u{E000}\u{FFFD}"),
-        md: Ok("\u{D7FF}\u{E000}\u{FFFD}\n"),
+        txt: Ok("\u{FFFD}"),
+        md: Ok("\u{FFFD}\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xD7FF;&amp;#xE000;&amp;#xDFFF;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#0x41;</p></doc>",
-        txt: Ok("\u{FFFD}x41;"),
-        md: Ok("\u{FFFD}x41;\n"),
+        txt: Ok("&#0x41;"),
+        md: Ok("&#0x41;\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#0x41;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;lt</p></doc>",
-        txt: Ok("<"),
-        md: Ok("<\n"),
+        txt: Ok("&lt"),
+        md: Ok("&lt\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;lt</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;gt</p></doc>",
-        txt: Ok(">"),
-        md: Ok(">\n"),
+        txt: Ok("&gt"),
+        md: Ok("&gt\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;gt</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;quot</p></doc>",
-        txt: Ok("\""),
-        md: Ok("\"\n"),
+        txt: Ok("&quot"),
+        md: Ok("&quot\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;quot</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24209,8 +24209,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;AMP</p></doc>",
-        txt: Ok("&"),
-        md: Ok("&\n"),
+        txt: Ok("&AMP"),
+        md: Ok("&AMP\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;AMP</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24221,14 +24221,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;amp&amp;amp;</p></doc>",
-        txt: Ok("&&"),
-        md: Ok("&&\n"),
+        txt: Ok("&amp&"),
+        md: Ok("&amp&\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;amp&amp;amp;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;ampamp</p></doc>",
-        txt: Ok("&amp"),
-        md: Ok("&amp\n"),
+        txt: Ok("&ampamp"),
+        md: Ok("&ampamp\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;ampamp</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24251,20 +24251,20 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#6&amp;#5;</p></doc>",
-        txt: Ok(""),
-        md: Ok("\n"),
+        txt: Ok("&#6"),
+        md: Ok("&#6\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#6&amp;#5;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#65&amp;#66;</p></doc>",
-        txt: Ok("AB"),
-        md: Ok("AB\n"),
+        txt: Ok("&#65B"),
+        md: Ok("&#65B\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#65&amp;#66;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#65 ;</p></doc>",
-        txt: Ok("A ;"),
-        md: Ok("A ;\n"),
+        txt: Ok("&#65 ;"),
+        md: Ok("&#65 ;\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#65 ;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24287,20 +24287,20 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;eacute;&amp;Eacute;&amp;eacutex</p></doc>",
-        txt: Ok("\u{E9}\u{C9}\u{E9}x"),
-        md: Ok("\u{E9}\u{C9}\u{E9}x\n"),
+        txt: Ok("\u{E9}\u{C9}&eacutex"),
+        md: Ok("\u{E9}\u{C9}&eacutex\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;eacute;&amp;Eacute;&amp;eacutex</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;ETH;&amp;ETHx</p></doc>",
-        txt: Ok("\u{D0}\u{D0}x"),
-        md: Ok("\u{D0}\u{D0}x\n"),
+        txt: Ok("\u{D0}&ETHx"),
+        md: Ok("\u{D0}&ETHx\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;ETH;&amp;ETHx</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;thorn&amp;THORN</p></doc>",
-        txt: Ok("\u{FE}\u{DE}"),
-        md: Ok("\u{FE}\u{DE}\n"),
+        txt: Ok("&thorn&THORN"),
+        md: Ok("&thorn&THORN\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;thorn&amp;THORN</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24318,13 +24318,13 @@ pub const XML_CASES: &[XmlOutCase] = &[
     XmlOutCase {
         xml: "<doc><p>&amp;ThickSpace;</p></doc>",
         txt: Ok("\u{205F}\u{200A}"),
-        md: Ok("\u{205F}\u{200A}\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;ThickSpace;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;nbsp;&amp;nbsp;</p></doc>",
         txt: Ok("\u{A0}\u{A0}"),
-        md: Ok("\u{A0}\u{A0}\n"),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;nbsp;&amp;nbsp;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24335,8 +24335,8 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;it;</p></doc>",
-        txt: Ok("\u{2062}"),
-        md: Ok("\u{2062}\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;it;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24353,14 +24353,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;ampxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;</p></doc>",
-        txt: Ok("&xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;"),
-        md: Ok("&xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;\n"),
+        txt: Ok("&ampxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;"),
+        md: Ok("&ampxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;ampxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;notinx;</p></doc>",
-        txt: Ok("\u{AC}inx;"),
-        md: Ok("\u{AC}inx;\n"),
+        txt: Ok("&notinx;"),
+        md: Ok("&notinx;\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;notinx;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24389,14 +24389,14 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x0D;&amp;#x0A;</p></doc>",
-        txt: Ok("\r\n"),
-        md: Ok("\r\n\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x0D;&amp;#x0A;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#xD;</p></doc>",
-        txt: Ok("\r"),
-        md: Ok("\r\n"),
+        txt: Ok(""),
+        md: Ok(""),
         html: Ok("<html>\n  <body>\n    <p>&amp;#xD;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24413,56 +24413,56 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>&amp;#x2028;&amp;#x2029;&amp;#x2424;</p></doc>",
-        txt: Ok("\u{2028}\u{2029}\u{2424}"),
-        md: Ok("\u{2028}\u{2029}\u{2424}\n"),
+        txt: Ok(""),
+        md: Ok("\n"),
         html: Ok("<html>\n  <body>\n    <p>&amp;#x2028;&amp;#x2029;&amp;#x2424;</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</doc>",
-        txt: Ok("&x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} "),
-        md: Ok("&x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} "),
+        txt: Ok("&ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} "),
+        md: Ok("&ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} "),
         html: Ok("<html>\n  <body>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</hi> b</p></doc>",
-        txt: Ok("a &x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} b"),
-        md: Ok("a **&x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}** b\n"),
+        txt: Ok("a &ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} b"),
+        md: Ok("a **&ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}** b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</strong> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</cell></row></table></doc>",
-        txt: Ok("| &x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} | "),
-        md: Ok("| &x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} | \n"),
+        txt: Ok("| &ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} | "),
+        md: Ok("| &ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD} | \n"),
         html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</item></list></doc>",
-        txt: Ok("- &x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}"),
-        md: Ok("- &x \u{AC}it; \u{AC}in & & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}\n"),
+        txt: Ok("- &ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}"),
+        md: Ok("- &ampx &notit; &notin &amp & \u{20AC} \u{FFFD} \u{FFFD}  \u{FFFD}\n"),
         html: Ok("<html>\n  <body>\n    <ul>\n      <li>&amp;ampx &amp;notit; &amp;notin &amp;amp &amp;AMP; &amp;#128; &amp;#0; &amp;#xD800; &amp;#1; &amp;#x110000;</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</doc>",
         txt: Ok("a <b> & xy "),
-        md: Ok("a <b> & xy "),
+        md: Ok("a \\<b> & xy "),
         html: Ok("<html>\n  <body>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</hi> b</p></doc>",
         txt: Ok("a a <b> & xy b"),
-        md: Ok("a **a <b> & xy** b\n"),
+        md: Ok("a **a \\<b> & xy** b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</strong> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</cell></row></table></doc>",
         txt: Ok("| a <b> & xy | "),
-        md: Ok("| a <b> & xy | \n"),
+        md: Ok("| a \\<b> & xy | \n"),
         html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</item></list></doc>",
         txt: Ok("- a <b> & xy"),
-        md: Ok("- a <b> & xy\n"),
+        md: Ok("- a \\<b> & xy\n"),
         html: Ok("<html>\n  <body>\n    <ul>\n      <li>a &amp;lt;b&amp;gt; &amp;amp; x\u{2424}y</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24587,26 +24587,26 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc>&amp;#65</doc>",
-        txt: Ok("A "),
-        md: Ok("A "),
+        txt: Ok("&#65 "),
+        md: Ok("&#65 "),
         html: Ok("<html>\n  <body>&amp;#65</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">&amp;#65</hi> b</p></doc>",
-        txt: Ok("a A b"),
-        md: Ok("a **A** b\n"),
+        txt: Ok("a &#65 b"),
+        md: Ok("a **&#65** b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong>&amp;#65</strong> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>&amp;#65</cell></row></table></doc>",
-        txt: Ok("| A | "),
-        md: Ok("| A | \n"),
+        txt: Ok("| &#65 | "),
+        md: Ok("| &#65 | \n"),
         html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>&amp;#65</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>&amp;#65</item></list></doc>",
-        txt: Ok("- A"),
-        md: Ok("- A\n"),
+        txt: Ok("- &#65"),
+        md: Ok("- &#65\n"),
         html: Ok("<html>\n  <body>\n    <ul>\n      <li>&amp;#65</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24659,26 +24659,26 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc>&amp;#x41</doc>",
-        txt: Ok("A "),
-        md: Ok("A "),
+        txt: Ok("&#x41 "),
+        md: Ok("&#x41 "),
         html: Ok("<html>\n  <body>&amp;#x41</body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <hi rend=\"#b\">&amp;#x41</hi> b</p></doc>",
-        txt: Ok("a A b"),
-        md: Ok("a **A** b\n"),
+        txt: Ok("a &#x41 b"),
+        md: Ok("a **&#x41** b\n"),
         html: Ok("<html>\n  <body>\n    <p>a <strong>&amp;#x41</strong> b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><table><row><cell>&amp;#x41</cell></row></table></doc>",
-        txt: Ok("| A | "),
-        md: Ok("| A | \n"),
+        txt: Ok("| &#x41 | "),
+        md: Ok("| &#x41 | \n"),
         html: Ok("<html>\n  <body>\n    <table>\n      <tr>\n        <td>&amp;#x41</td>\n      </tr>\n    </table>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><list><item>&amp;#x41</item></list></doc>",
-        txt: Ok("- A"),
-        md: Ok("- A\n"),
+        txt: Ok("- &#x41"),
+        md: Ok("- &#x41\n"),
         html: Ok("<html>\n  <body>\n    <ul>\n      <li>&amp;#x41</li>\n    </ul>\n  </body>\n</html>"),
     },
     XmlOutCase {
@@ -24707,44 +24707,44 @@ pub const XML_CASES: &[XmlOutCase] = &[
     },
     XmlOutCase {
         xml: "<doc><p>a&amp;#13;b&amp;#10;c&amp;#9252;d</p></doc>",
-        txt: Ok("a\rb\nc\u{2424}d"),
-        md: Ok("a\rb\nc\u{2424}d\n"),
+        txt: Ok("a\nb\ncd"),
+        md: Ok("a\nb\ncd\n"),
         html: Ok("<html>\n  <body>\n    <p>a&amp;#13;b&amp;#10;c&amp;#9252;d</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a&amp;#8232;b</p></doc>",
-        txt: Ok("a\u{2028}b"),
-        md: Ok("a\u{2028}b\n"),
+        txt: Ok("a\nb"),
+        md: Ok("a\nb\n"),
         html: Ok("<html>\n  <body>\n    <p>a&amp;#8232;b</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a\u{2424}b</p><p>c&amp;#9252;d</p></doc>",
-        txt: Ok("ab\nc\u{2424}d"),
-        md: Ok("ab\n\nc\u{2424}d\n"),
+        txt: Ok("ab\ncd"),
+        md: Ok("ab\n\ncd\n"),
         html: Ok("<html>\n  <body>\n    <p>a\u{2424}b</p>\n    <p>c&amp;#9252;d</p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><ref target=\"a&amp;amp;b\">l&amp;amp;m</ref></doc>",
-        txt: Ok("[l&m](a&b)"),
-        md: Ok("[l&m](a&b)"),
+        txt: Ok("[l&m](a&amp;b)"),
+        md: Ok("[l&m](a&amp;b)"),
         html: Ok("<html>\n  <body>\n    <a href=\"a&amp;amp;b\">l&amp;amp;m</a>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><graphic src=\"a&amp;amp;b.png\" alt=\"&amp;amp;\"/></doc>",
-        txt: Ok("![&](a&b.png)"),
-        md: Ok("![&](a&b.png)\n"),
+        txt: Ok("![&](a&amp;b.png)"),
+        md: Ok("![&](a&amp;b.png)\n"),
         html: Ok("<html>\n  <body>\n    <img src=\"a&amp;amp;b.png\" alt=\"&amp;amp;\"/>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <ref target=\"a&amp;amp;b\">l&amp;amp;m</ref></p></doc>",
-        txt: Ok("a [l&m](a&b)"),
-        md: Ok("a [l&m](a&b)\n"),
+        txt: Ok("a [l&m](a&amp;b)"),
+        md: Ok("a [l&m](a&amp;b)\n"),
         html: Ok("<html>\n  <body>\n    <p>a <a href=\"a&amp;amp;b\">l&amp;amp;m</a></p>\n  </body>\n</html>"),
     },
     XmlOutCase {
         xml: "<doc><p>a <graphic src=\"a&amp;copy.png\" alt=\"&amp;copy\"/></p></doc>",
-        txt: Ok("a ![\u{A9}](a\u{A9}.png)"),
-        md: Ok("a ![\u{A9}](a\u{A9}.png)\n\n"),
+        txt: Ok("a ![&copy](a&copy.png)"),
+        md: Ok("a ![&copy](a&copy.png)\n\n"),
         html: Ok("<html>\n  <body>\n    <p>a <img src=\"a&amp;copy.png\" alt=\"&amp;copy\"/></p>\n  </body>\n</html>"),
     },
     XmlOutCase {

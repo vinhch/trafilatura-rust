@@ -2,7 +2,8 @@
 // Do not edit. Regenerate from the repository root with:
 //   scripts/oracle.sh 'from parity.oracle_fast_unit import main; main()' > tests/unit_tests/oracle_fast_cases.rs
 // Each output is what upstream's test code returns with `extract` forced to fast mode: `run` for the unit
-// tests, `run_realworld` for the realworld tests.
+// tests, `run_realworld` for the realworld tests. `run_file` covers the other upstream test files with every
+// extraction entry point forced.
 
 /// One oracle case and its output.
 pub(crate) struct OracleCase {
@@ -15,10 +16,10 @@ pub(crate) const RUN_CASES: &[OracleCase] = &[
     OracleCase { name: "test_yoast_faq_block", output: "PASS test_yoast_faq_block {}" },
     OracleCase { name: "test_linebreak_before_inline_kept_in_xml", output: "PASS test_linebreak_before_inline_kept_in_xml {'fmt': 'xml'}\nPASS test_linebreak_before_inline_kept_in_xml {'fmt': 'xmltei'}" },
     OracleCase { name: "test_nested_element_tail_kept", output: "PASS test_nested_element_tail_kept {'body': '<blockquote>lead <ul><li>one</li></ul> after</blockquote>', 'expected': '<quote>lead <list rend=\"ul\"><item>one</item></list> after</quote>'}\nPASS test_nested_element_tail_kept {'body': '<ul><li>First<ul><li>sub</li></ul>tail text</li><li>second</li></ul>', 'expected': '<item>First<list rend=\"ul\"><item>sub</item></list>tail text</item>'}\nPASS test_nested_element_tail_kept {'body': '<ul><li><p>para <b>x</b></p> trailing</li></ul>', 'expected': '<item><p>para <hi rend=\"#b\">x</hi></p> trailing</item>'}\nPASS test_nested_element_tail_kept {'body': '<blockquote><p>para <b>x</b></p> trailing</blockquote>', 'expected': '<quote><p>para <hi rend=\"#b\">x</hi></p> trailing</quote>'}\nPASS test_nested_element_tail_kept {'body': \"<ul><li><img alt='x'> caption</li></ul>\", 'expected': '<item> caption</item>'}\nPASS test_nested_element_tail_kept {'body': \"<blockquote><img alt='x'> caption</blockquote>\", 'expected': '<quote> caption</quote>'}\nPASS test_nested_element_tail_kept {'body': '<blockquote>text<br><b>Author</b>, Site</blockquote>', 'expected': '<quote>text<lb/><hi rend=\"#b\">Author</hi>, Site</quote>'}\nPASS test_nested_element_tail_kept {'body': '<blockquote><p></p>embed caption</blockquote>', 'expected': '<quote>embed caption</quote>'}" },
-    OracleCase { name: "test_extract_div_keeps_inline_link", output: "FAIL test_extract_div_keeps_inline_link {} line 1726: assert extract(document, output_format=\"markdown\", include_links=True) == ( :: AssertionError " },
+    OracleCase { name: "test_extract_div_keeps_inline_link", output: "FAIL test_extract_div_keeps_inline_link {} line 2260: assert extract(document, output_format=\"markdown\", include_links=True) == ( :: AssertionError " },
     OracleCase { name: "test_extract_div_keeps_inline_link_markdown", output: "The garden team measured\nthree plots\nbefore planting the seeds. They recorded the width of each plot, checked the soil, and marked every corner with a wooden stake. The measurements will help the volunteers leave enough space between rows when they return to plant beans next week." },
     OracleCase { name: "test_extract_div_keeps_inline_link_xml", output: "<doc fingerprint=\"33ad96b70bba56f8\">\n  <main>\n    <p>The garden team measured three plots before planting the seeds. They recorded the width of each plot, checked the soil, and marked every corner with a wooden stake. The measurements will help the volunteers leave enough space between rows when they return to plant beans next week.</p>\n  </main>\n  <comments/>\n</doc>" },
-    OracleCase { name: "test_lb_only_subtree_stays_one_paragraph", output: "FAIL test_lb_only_subtree_stays_one_paragraph {} line 2094: assert result.count(\"<p>\") == 1 :: AssertionError " },
+    OracleCase { name: "test_lb_only_subtree_stays_one_paragraph", output: "FAIL test_lb_only_subtree_stays_one_paragraph {} line 2790: assert result.count(\"<p>\") == 1 :: AssertionError " },
     OracleCase { name: "test_lb_only_subtree_stays_one_paragraph_xml", output: "<doc fingerprint=\"536fd5a56c585c00\">\n  <main/>\n  <comments/>\n</doc>" },
     OracleCase { name: "test_xml_table_preserves_empty_cells", output: "PASS test_xml_table_preserves_empty_cells {'first_row': '<td></td><td>b</td><td>c</td>', 'expected': [None, 'b', 'c'], 'output_format': 'xml'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td></td><td>b</td><td>c</td>', 'expected': [None, 'b', 'c'], 'output_format': 'xmltei'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td>a</td><td></td><td>c</td>', 'expected': ['a', None, 'c'], 'output_format': 'xml'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td>a</td><td></td><td>c</td>', 'expected': ['a', None, 'c'], 'output_format': 'xmltei'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td>a</td><td>b</td><td></td>', 'expected': ['a', 'b', None], 'output_format': 'xml'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td>a</td><td>b</td><td></td>', 'expected': ['a', 'b', None], 'output_format': 'xmltei'}\nPASS test_xml_table_preserves_empty_cells {'first_row': \"<td colspan='2'>a</td><td>c</td>\", 'expected': ['a', None, 'c'], 'output_format': 'xml'}\nPASS test_xml_table_preserves_empty_cells {'first_row': \"<td colspan='2'>a</td><td>c</td>\", 'expected': ['a', None, 'c'], 'output_format': 'xmltei'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td>a</td><td><p></p></td><td>c</td>', 'expected': ['a', None, 'c'], 'output_format': 'xml'}\nPASS test_xml_table_preserves_empty_cells {'first_row': '<td>a</td><td><p></p></td><td>c</td>', 'expected': ['a', None, 'c'], 'output_format': 'xmltei'}" },
     OracleCase { name: "test_short_document_fallback_preserves_image", output: "PASS test_short_document_fallback_preserves_image {}" },
@@ -32,5 +33,17 @@ pub(crate) const RUN_CASES: &[OracleCase] = &[
 
 #[rustfmt::skip]
 pub(crate) const REALWORLD_CASES: &[OracleCase] = &[
-    OracleCase { name: "test_extract", output: "CASE test_extract {'xmloutput': True, 'formatting': False} DONE failed_assert_lines=[334, 335, 855, 856, 860, 861]\nCASE test_extract {'xmloutput': False, 'formatting': False} DONE failed_assert_lines=[334, 335, 855, 856, 860, 861]\nCASE test_extract {'xmloutput': False, 'formatting': True} DONE failed_assert_lines=[334, 335, 855, 856, 860, 861]" },
+    OracleCase { name: "test_extract", output: "CASE test_extract {'xmloutput': True, 'formatting': False} DONE failed_assert_lines=[858, 859, 863, 864]\nCASE test_extract {'xmloutput': False, 'formatting': False} DONE failed_assert_lines=[858, 859, 863, 864]\nCASE test_extract {'xmloutput': False, 'formatting': True} DONE failed_assert_lines=[858, 859, 863, 864]" },
+];
+
+/// One test of another upstream test file and its output.
+pub(crate) struct FileCase {
+    pub(crate) file: &'static str,
+    pub(crate) name: &'static str,
+    pub(crate) output: &'static str,
+}
+
+#[rustfmt::skip]
+pub(crate) const FILE_CASES: &[FileCase] = &[
+    FileCase { file: "deduplication_tests.py", name: "test_dedup_counted_once_per_extraction", output: "PASS test_dedup_counted_once_per_extraction {'body': '<p>{a}</p>'}\nPASS test_dedup_counted_once_per_extraction {'body': '<p>{a}</p><p>{b}</p><p>{a}</p>'}" },
 ];
