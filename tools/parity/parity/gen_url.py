@@ -1125,8 +1125,8 @@ def clean_cases() -> list[str]:
     ]
 
 
-# `metadata.url` values of `.temp/fixtures/2.3.1` that the courlan 1.5.0 `extract_domain` gives a domain
-# for (`.work/measure-phase4/tld_fallback_urls.txt`): 52 URLs on 50 hosts, 12 without `www.`.
+# `metadata.url` values of `.temp/fixtures/2.3.1` that reached the suffix-list fallback of the 2.3.1 port
+# (`.work/measure-phase4/tld_fallback_urls.txt`): 52 URLs on 50 hosts, 12 without `www.`; they feed `extract_domain` here.
 TLD_CORPUS_URLS = [
     "https://aoc.media/opinion/2019/12/09/pour-le-neoliberalisme-la-retraite-est-un-archaisme/",
     "https://djz.de/amoklauf-in-heidelberg-rufe-nach-schneller-aufklaerung/",
