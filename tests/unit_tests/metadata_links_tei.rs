@@ -320,6 +320,106 @@ fn test_images_xml_output() {
     }
 }
 
+/// `_extract_doc(f"<p>{img}</p>", intro=False, include_images=True, fast=True, url="https://a.b/c.html")`.
+fn extract_image_doc(img: &str) -> Option<String> {
+    extract_doc(
+        &format!("<p>{img}</p>"),
+        false,
+        &Kw::zero().images(true).url("https://a.b/c.html"),
+    )
+}
+
+#[test]
+fn test_images_lazy_loading() {
+    let cases = [
+        (
+            r#"<img src="/blank.gif" data-lazy-src="/pic.jpg">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img src="/blank.gif" data-original="/pic.jpg">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img src="/blank.gif" data-lazy-src=" /pic.jpg ">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img data-srcset="/pic.jpg 800w, /pic-2x.jpg 1600w">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img srcset="/pic.jpg 800w, /pic-2x.jpg 1600w">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img srcset="/pic.jpg, /pic-2x.jpg 2x">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img srcset="/w_115,h_115/pic.jpg 115w, /w_230,h_230/pic.jpg 230w">"#,
+            "https://a.b/w_115,h_115/pic.jpg",
+        ),
+        // a real src wins over srcset candidates
+        (
+            r#"<img src="/main.jpg" srcset="/pic.jpg 800w, /pic-2x.jpg 1600w">"#,
+            "https://a.b/main.jpg",
+        ),
+    ];
+    for (img, expected) in cases {
+        assert_eq!(
+            extract_image_doc(img).as_deref(),
+            Some(format!("![]({expected})").as_str()),
+            "{img}"
+        );
+    }
+}
+
+// Not ported here: the three sets that need the `<picture>` source (`convert_tags`) and the
+// `<noscript>` fallback (`tree_cleaning`) to reach an `<img>` without a usable `src`.
+#[test]
+fn test_images_picture_noscript_placeholders() {
+    let cases = [
+        (
+            r#"<img src="/blank.gif" srcset="/pic.jpg 800w">"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        (
+            r#"<img data-srcset-webp="/pic.webp 1x, /pic-2x.webp 2x">"#,
+            "![](https://a.b/pic.webp)",
+        ),
+        // a lazy-loaded image is not repeated by its <noscript> copy
+        (
+            r#"<img data-src="/pic.jpg"><noscript><img src="/pic.jpg"></noscript>"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        // also when the lazy-loaded image is wrapped in another element
+        (
+            r#"<span><img data-src="/pic.jpg"></span><noscript><img src="/pic.jpg"></noscript>"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        // a tracking pixel stays out
+        (
+            r#"<noscript><img src="/track.gif" width="1" height="1"></noscript>"#,
+            "",
+        ),
+        // a <picture> with a real src keeps it
+        (
+            r#"<picture><source srcset="/pic.webp"><img src="/main.jpg"></picture>"#,
+            "![](https://a.b/main.jpg)",
+        ),
+        // only file names starting with a placeholder word count, and they stay a last resort
+        (
+            r#"<img src="/track-spacer.jpg">"#,
+            "![](https://a.b/track-spacer.jpg)",
+        ),
+        (r#"<img src="/blank.gif">"#, "![](https://a.b/blank.gif)"),
+    ];
+    for (img, expected) in cases {
+        assert_eq!(extract_image_doc(img).as_deref(), Some(expected), "{img}");
+    }
+}
+
 #[test]
 fn test_links() {
     let options = default_options();
