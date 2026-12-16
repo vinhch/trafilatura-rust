@@ -393,12 +393,13 @@ impl Document {
         Ok(())
     }
 
-    /// Cuts a text field over 10,000 code points to its first 9,999 and an ellipsis, unescapes it and trims its lines; a field that
-    /// ends up empty becomes `None`. Fails with `InvalidValue` on a character reference of more than
-    /// 4300 digits.
+    /// Cuts a text field over 10,000 code points to its first 9,999 and an ellipsis, unescapes it
+    /// (not `url`, `hostname` and `image`, whose entity-like query parameters stay literal) and trims
+    /// its lines; a field that ends up empty becomes `None`. Fails with `InvalidValue` on a character
+    /// reference of more than 4300 digits in a field that is unescaped.
     // upstream: settings.py::Document.clean_and_trim
     pub(crate) fn clean_and_trim(&mut self) -> Result<(), ExtractError> {
-        fn clean(slot: &mut Option<String>) -> Result<(), ExtractError> {
+        fn clean(slot: &mut Option<String>, unescaped: bool) -> Result<(), ExtractError> {
             let Some(value) = slot.as_deref() else {
                 return Ok(());
             };
@@ -407,14 +408,16 @@ impl Document {
             } else {
                 value.to_owned()
             };
-            *slot = line_processing(&unescape(&limited)?, false, false);
+            *slot = if unescaped {
+                line_processing(&unescape(&limited)?, false, false)
+            } else {
+                line_processing(&limited, false, false)
+            };
             Ok(())
         }
         for slot in [
             &mut self.title,
             &mut self.author,
-            &mut self.url,
-            &mut self.hostname,
             &mut self.description,
             &mut self.sitename,
             &mut self.date,
@@ -425,11 +428,13 @@ impl Document {
             &mut self.raw_text,
             &mut self.text,
             &mut self.language,
-            &mut self.image,
             &mut self.pagetype,
             &mut self.filedate,
         ] {
-            clean(slot)?;
+            clean(slot, true)?;
+        }
+        for slot in [&mut self.url, &mut self.hostname, &mut self.image] {
+            clean(slot, false)?;
         }
         Ok(())
     }

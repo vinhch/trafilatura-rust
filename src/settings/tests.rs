@@ -33,6 +33,25 @@ fn clean_and_trim_unescapes_then_line_processes() {
     assert_eq!(document.tags, Some(vec![" &amp; ".to_owned()]));
 }
 
+// Parameters 2 to 4 of upstream's `test_clean_and_trim` need list slots and author lists (9b94ff7/9)
+// and join in 21g.
+#[test]
+fn test_clean_and_trim() {
+    const URL: &str = "https://example.org/?region=us&section=2&times=3&literal=&amp;copy;";
+    let mut document = Document::new();
+    document.url = Some(format!("  {URL}\n"));
+    document.hostname = Some("x&region=us&copy; ".to_owned());
+    document.image = Some(URL.to_owned());
+    document.description = Some("  Tom &amp; Jerry\n".to_owned());
+    document.clean_and_trim().unwrap();
+    // oracle: Document.from_dict({"url": "  " + URL + "\n", "hostname": "x&region=us&copy; ", "image": URL,
+    // "description": "  Tom &amp; Jerry\n"}).clean_and_trim()
+    assert_eq!(document.url.as_deref(), Some(URL));
+    assert_eq!(document.hostname.as_deref(), Some("x&region=us&copy;"));
+    assert_eq!(document.image.as_deref(), Some(URL));
+    assert_eq!(document.description.as_deref(), Some("Tom & Jerry"));
+}
+
 #[test]
 fn clean_and_trim_overlong_charref_fails() {
     let mut document = titled(&format!("&#{};", "1".repeat(4_301)));
