@@ -2,6 +2,7 @@ use std::time::{Duration, Instant};
 
 use super::*;
 use crate::courlan::normalize_url;
+use crate::pyurl::cases::{DECODE_PUNYCODE_CASES, DECODE_PUNYCODE_RAISES};
 use crate::pyurl::urlsplit;
 
 /// The first code point of `descending_label`, the start of the astral plane: no surrogate on the way.
@@ -68,17 +69,18 @@ fn descending_label_is_what_punycode_encode_writes() {
     assert_eq!(label, format!("{ACE_PREFIX}{}", punycode_encode(&text)));
 }
 
-// Hang guard of both long-label tests: 30 s, ten times the 2.8 s the slower of them took in a local run
-// (above the 10 s floor). Courlan functions take no `Call`, and the decode of one long label is quadratic.
-// The first label is rejected by the validator before the re-encode; the second passes it per segment, so
-// the re-encode of the whole text runs and `punycode_encode` must be O(n log n).
-const LONG_LABEL_GUARD: Duration = Duration::from_secs(30);
+// Hang guard of the long-label tests: the 10 s floor, above ten times the slowest local run, 0.15 s
+// (the TIMING lines). Courlan functions take no `Call`, and the decode and the encode of one long
+// label are O(n log n), reasoned from their loops. The label is rejected by the validator before the
+// re-encode in the first test; the segmented test passes it per segment, so the re-encode of the whole
+// text runs.
+const LONG_LABEL_GUARD: Duration = Duration::from_secs(10);
 const LONG_LABEL_BYTES: usize = 1_000_000;
+const HUGE_LABEL_BYTES: usize = 5_000_000;
 
-#[test]
-fn unicode_host_long_xn_label_terminates_in_bound() {
-    let (label, count) = descending_label(LONG_LABEL_BYTES, u64::MAX);
-    assert!(label.len() >= LONG_LABEL_BYTES);
+fn assert_long_label_terminates_in_bound(name: &str, byte_limit: usize) {
+    let (label, count) = descending_label(byte_limit, u64::MAX);
+    assert!(label.len() >= byte_limit);
     let Ok(parsed) = urlsplit(&format!("http://{label}.com/"), "") else {
         panic!("urlsplit raises on the long label");
     };
@@ -86,11 +88,27 @@ fn unicode_host_long_xn_label_terminates_in_bound() {
     let normalized = normalize_url(&parsed);
     let elapsed = started.elapsed();
     println!(
-        "TIMING unicode_host_long_xn_label_terminates_in_bound: {elapsed:?} ({count} code points, {} bytes)",
+        "TIMING {name}: {elapsed:?} ({count} code points, {} bytes)",
         label.len()
     );
     assert_eq!(normalized, format!("http://{label}.com"));
     assert!(elapsed < LONG_LABEL_GUARD);
+}
+
+#[test]
+fn unicode_host_long_xn_label_terminates_in_bound() {
+    assert_long_label_terminates_in_bound(
+        "unicode_host_long_xn_label_terminates_in_bound",
+        LONG_LABEL_BYTES,
+    );
+}
+
+#[test]
+fn unicode_host_long_xn_label_decode_terminates_in_bound() {
+    assert_long_label_terminates_in_bound(
+        "unicode_host_long_xn_label_decode_terminates_in_bound",
+        HUGE_LABEL_BYTES,
+    );
 }
 
 /// The pass per distinct code point that `punycode_encode` used before the Fenwick tree, kept as the
@@ -226,4 +244,106 @@ fn unicode_host_segmented_xn_label_terminates_in_bound() {
     println!("TIMING unicode_host_segmented_xn_label_terminates_in_bound: {elapsed:?}");
     assert_eq!(normalized, format!("http://{text}.com"));
     assert!(elapsed < LONG_LABEL_GUARD);
+}
+
+/// The decode that inserts into a `Vec<char>` at each position, kept as the reference of
+/// `fenwick_decode_equals_the_insert_loop`.
+fn reference_punycode_decode(encoded: &[u8]) -> Option<String> {
+    let (base, extended) = match encoded.iter().rposition(|&byte| byte == b'-') {
+        Some(delimiter) => {
+            let (base, rest) = encoded.split_at_checked(delimiter)?;
+            (base, rest.get(1..)?)
+        }
+        None => (&[][..], encoded),
+    };
+    if !base.is_ascii() {
+        return None;
+    }
+    let mut text: Vec<char> = base.iter().map(|&byte| char::from(byte)).collect();
+    let mut code = INITIAL_N;
+    let mut next_pos = 0_u64;
+    let mut bias = INITIAL_BIAS;
+    let mut start = 0;
+    while start < extended.len() {
+        let (end, delta) = decode_generalized_number(extended, start, bias)?;
+        let pos = next_pos.checked_add(delta)?;
+        let slots = count(text.len()) + 1;
+        code = code.checked_add(pos / slots)?;
+        if code > MAX_CODE_POINT {
+            return None;
+        }
+        let index = usize::try_from(pos % slots).ok()?;
+        text.insert(index, char::from_u32(u32::try_from(code).ok()?)?);
+        next_pos = count(index) + 1;
+        bias = adapt(delta, start == 0, count(text.len()));
+        start = end;
+    }
+    Some(text.into_iter().collect())
+}
+
+fn assert_decode_equals_reference(encoded: &[u8]) {
+    let shown: String = String::from_utf8_lossy(encoded).chars().take(40).collect();
+    assert_eq!(
+        punycode_decode(encoded),
+        reference_punycode_decode(encoded),
+        "punycode_decode of {shown:?}.."
+    );
+}
+
+#[test]
+fn fenwick_decode_equals_the_insert_loop() {
+    let ascending: String = ('\u{100}'..'\u{300}').collect();
+    let descending: String = ('\u{100}'..'\u{300}').rev().collect();
+    let mut texts = vec![
+        "abc".to_owned(),
+        "-".to_owned(),
+        "\u{E9}".to_owned(),
+        "\u{10FFFF}".to_owned(),
+        "\u{E9}".repeat(500),
+        "ab\u{E9}\u{E9}cd\u{E9}".to_owned(),
+        "m\u{FC}nchen".to_owned(),
+        // inserts at the front, in the middle and at the end
+        "\u{E9}abc".to_owned(),
+        "ab\u{E9}cd".to_owned(),
+        "abc\u{E9}".to_owned(),
+        "\u{E9}ab\u{FC}cd\u{FD}".to_owned(),
+        ascending,
+        descending,
+        format!("{}\u{10FFFF}{}\u{80}", "a".repeat(5000), "b".repeat(5000)),
+        format!("\u{10FFFF}{}\u{10FFFE}", "\u{80}".repeat(3000)),
+    ];
+    let mut rng = Xorshift(0x2545_F491_4F6C_DD1D);
+    for round in 0..4000 {
+        let len = if round % 100 == 0 { 300 } else { rng.below(40) };
+        texts.push(random_text(&mut rng, len));
+    }
+    for text in &texts {
+        assert_decode_equals_reference(punycode_encode(text).as_bytes());
+    }
+    // empty, delimiter only, trailing delimiter, bad digits, a non-ASCII base
+    for encoded in [
+        "", "-", "--", "abc-", "-abc", "a-b-c", "a!", "\u{E9}-a", "a-\u{E9}", "zz", "9", "a-9",
+    ] {
+        assert_decode_equals_reference(encoded.as_bytes());
+    }
+    for &label in DECODE_PUNYCODE_RAISES {
+        assert_decode_equals_reference(label.trim_start_matches("xn--").as_bytes());
+    }
+    for &(host, _) in DECODE_PUNYCODE_CASES {
+        for label in host.split(['.', ':']) {
+            if let Some(encoded) = label.strip_prefix(ACE_PREFIX) {
+                assert_decode_equals_reference(encoded.as_bytes());
+            }
+        }
+    }
+    // random digit strings: most are rejected, some decode
+    let digits = b"abcdefghijklmnopqrstuvwxyz0123456789-ABCZ";
+    for _ in 0..4000 {
+        let len = rng.below(30);
+        let encoded: Vec<u8> = (0..len)
+            .filter_map(|_| digits.get(usize::try_from(rng.below(count(digits.len()))).ok()?))
+            .copied()
+            .collect();
+        assert_decode_equals_reference(&encoded);
+    }
 }
