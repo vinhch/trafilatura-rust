@@ -421,6 +421,7 @@ pub fn trafilatura_sequence(
     }
 
     // 4. recall escalation: a short extraction covering little of the page is retried in recall mode
+    // deviation: D-1 (upstream's `options.focus == "balanced" or not options.fast` is `balanced` in fast mode)
     let len_text = temp_text.chars().count();
     if options.focus == Focus::Balanced && 0 < len_text && len_text < ESCALATION_MAX_LENGTH {
         // the page measure is only taken when the two cheaper tests hold; it is upstream's
