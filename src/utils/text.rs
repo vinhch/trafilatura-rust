@@ -74,10 +74,23 @@ const LINES_TRIMMING_KEEPS_NEWLINE_AFTER: [char; 5] = ['p', '{', 'P', '}', '>'];
 /// Longest image source, in characters, that is looked at.
 const MAX_IMAGE_SRC_LEN: usize = 8192;
 
-/// The character if it is printable or a space, else nothing.
+/// Zero-width non-joiner and joiner: needed for Persian, Urdu and Indic spelling and emoji
+/// sequences, although `str.isprintable()` rejects them.
+// upstream: utils.py::ZERO_WIDTH_JOINERS
+pub const ZERO_WIDTH_JOINERS: [char; 2] = ['\u{200c}', '\u{200d}'];
+
+/// The character if it is printable, a space or a zero-width joiner, else nothing.
 // upstream: utils.py::return_printables_and_spaces
 pub fn return_printables_and_spaces(c: char) -> Option<char> {
-    (pystr::is_printable(c) || pystr::is_space(c)).then_some(c)
+    (pystr::is_printable(c) || pystr::is_space(c) || ZERO_WIDTH_JOINERS.contains(&c)).then_some(c)
+}
+
+/// Whether `string` holds a joiner and nothing else that is not a space.
+fn is_only_joiners_and_space(string: &str) -> bool {
+    string.contains(ZERO_WIDTH_JOINERS)
+        && string
+            .chars()
+            .all(|c| ZERO_WIDTH_JOINERS.contains(&c) || pystr::is_space(c))
 }
 
 /// Drops non-printable and XML-invalid characters; borrows when there is none.
@@ -167,12 +180,13 @@ pub fn line_processing(line: &str, preserve_space: bool, trailing_space: bool) -
     };
     let cleaned = remove_control_characters(&replaced);
     if preserve_space {
-        return Some(cleaned.into_owned());
+        // text made only of joiners is invisible: drop it as well
+        return (!is_only_joiners_and_space(&cleaned)).then(|| cleaned.into_owned());
     }
     // remove newlines that are not related to punctuation or markup
     let new_line = trim_owned(trim_lines(&cleaned));
     // prune empty lines
-    if new_line.chars().all(pystr::is_space) {
+    if new_line.chars().all(pystr::is_space) || is_only_joiners_and_space(&new_line) {
         return None;
     }
     if !trailing_space {
@@ -397,10 +411,12 @@ pub fn textfilter(tree: &Tree, element: NodeId) -> bool {
         })
 }
 
-/// Whether the string is not empty and not only spaces and control characters.
+/// Whether the string is not empty and not only spaces, control characters and zero-width joiners.
 // upstream: utils.py::text_chars_test
 pub fn text_chars_test(string: Option<&str>) -> bool {
-    string.is_some_and(|string| !string.is_empty() && !pystr::is_all_space(string))
+    string.is_some_and(|string| {
+        !string.is_empty() && !pystr::is_all_space(string) && !is_only_joiners_and_space(string)
+    })
 }
 
 /// The scheme and host of `url`, an empty string where the URL is malformed.
