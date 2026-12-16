@@ -3,6 +3,7 @@
 
 mod clean;
 mod filters;
+mod hosts;
 mod tld;
 mod tld_tables;
 
@@ -60,6 +61,21 @@ fn strip_port(text: &str) -> String {
         previous = Some(c);
     }
     stripped
+}
+
+/// `host` without one trailing FQDN dot, whether bare or before a port; several dots stay.
+// upstream: courlan/urlutils.py::_strip_trailing_dot
+fn strip_trailing_dot(host: &str) -> Cow<'_, str> {
+    if let Some(stripped) = host.strip_suffix('.').filter(|_| !host.ends_with("..")) {
+        return Cow::Borrowed(stripped);
+    }
+    if let Some((head, port)) = host.rsplit_once(':')
+        && !host.contains('@')
+        && let Some(stripped) = head.strip_suffix('.').filter(|_| !head.ends_with(".."))
+    {
+        return Cow::Owned(format!("{stripped}:{port}"));
+    }
+    Cow::Borrowed(host)
 }
 
 /// `fld` without a leading `www`, digits and dot, such as `www2.`; one prefix at most.

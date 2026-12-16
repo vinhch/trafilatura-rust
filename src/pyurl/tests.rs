@@ -128,7 +128,7 @@ fn quote_matches_python() {
     for &(s, safe, quoted, quoted_plus) in QUOTE_CASES {
         assert_eq!(quote(s, safe), quoted, "quote({s:?}, {safe:?})");
         assert_eq!(
-            quote_plus(s, safe),
+            quote_plus(s.as_bytes(), safe),
             quoted_plus,
             "quote_plus({s:?}, {safe:?})"
         );

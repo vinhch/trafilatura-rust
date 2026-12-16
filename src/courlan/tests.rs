@@ -122,3 +122,19 @@ fn domain_regex_compiles() {
 fn numeric_amp_regex_compiles() {
     assert!(NUMERIC_AMP.is_some());
 }
+
+// deviation: D-36
+#[test]
+fn normalize_url_port_over_the_python_digit_limit_is_normalized() {
+    let zeros = "0".repeat(4299);
+    for (port, expected) in [
+        ("80", "http://example.org"),
+        ("81", "http://example.org:81"),
+    ] {
+        let url = format!("http://example.org:{zeros}{port}");
+        let Ok(parsed) = urlsplit(&url, "") else {
+            panic!("urlsplit raises for a port of {} digits", zeros.len() + 2);
+        };
+        assert_eq!(normalize_url(&parsed), expected, "port {zeros}{port}");
+    }
+}
