@@ -7,6 +7,9 @@ use super::strip_trailing_dot;
 use crate::pystr::{is_word, lower};
 use crate::pyurl::{SplitResult, parse_qsl, quote, quote_plus, urlunsplit};
 
+// upstream: courlan/clean.py::DEFAULT_PORTS
+const DEFAULT_PORTS: [(&str, &str); 2] = [("http", "80"), ("https", "443")];
+
 // The anchored alternatives of `TRACKERS_RE`, written out: `(?:dc|fbc|gc|twc|yc|ysc)lid`,
 // `(?:click|gbra|msclk|igsh|partner|wbra)id` and `(?:ads?|mc|ga|gs|itm|mc|mkt|ml|mtm|oly|pk|utm|vero)_`.
 const TRACKER_PREFIXES: &[&str] = &[
@@ -163,11 +166,10 @@ fn normalize_netloc_parts(parsed: &SplitResult) -> (String, String) {
         None => decode_punycode(&strip_trailing_dot(host)).into_owned(),
     };
     let scheme = lower(&parsed.scheme);
-    let default_port = match scheme.as_str() {
-        "http" => "80",
-        "https" => "443",
-        _ => "",
-    };
+    let default_port = DEFAULT_PORTS
+        .iter()
+        .find(|(name, _)| *name == scheme)
+        .map_or("", |(_, port)| port);
     // only the default port of the scheme goes
     let hostport = if port.is_empty() || port == default_port {
         host
@@ -209,8 +211,7 @@ fn strip_leading_parent_segments(path: &str) -> &str {
 
 /// The normalized URL of `parsed`: lowercase scheme and host, decoded punycode, no default port of the
 /// scheme, a clean path, query and fragment; a root path goes when nothing follows it.
-// upstream: courlan/clean.py::normalize_url (strict=False, language=None, trailing_slash=True)
-// upstream: courlan/clean.py::rebuild_url
+// upstream: courlan/clean.py::normalize_url (strict=False, language=None, trailing_slash=True) and rebuild_url
 pub fn normalize_url(parsed: &SplitResult) -> String {
     let (scheme, netloc) = normalize_netloc_parts(parsed);
     let mut path = normalize_part(strip_leading_parent_segments(&collapse_slashes(
