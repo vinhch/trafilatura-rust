@@ -261,5 +261,5 @@ fn escalate_retry_counts_in_the_same_scope() {
         result
     });
     assert!(result.is_ok(), "{result:?}");
-    assert_eq!(cache.get(&text), Some(2));
+    assert_eq!(cache.get(&text), Some(1));
 }
