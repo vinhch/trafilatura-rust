@@ -386,3 +386,195 @@ fn small_non_utf8_input_checks_before_parse() {
 fn utf8_input_checks_once_before_repair() {
     assert_eq!(pre_parse_checks(b"<html><p>a</p></html>"), 1);
 }
+
+const HEADBITS: &str = r#"<meta charset="utf-8"><title>Some title</title>"#;
+const PARA: &str = "<p>Alpha body paragraph with enough plain text to matter here.</p>";
+const SEMANTIC_TAGS: [&str; 8] = [
+    "main", "header", "footer", "nav", "article", "section", "aside", "figure",
+];
+
+/// A document with no explicit `head` or `body` tags.
+fn implied_head_doc(inner: &str) -> String {
+    format!("<!DOCTYPE html><html>{HEADBITS}{inner}")
+}
+
+/// `tree.find(name)`: the first child of the root named `name`.
+fn root_child(tree: &Tree, name: &str) -> NodeId {
+    tree.children(tree.root())
+        .find(|&child| &*tree.node(child).name == name)
+        .unwrap()
+}
+
+fn child_tags(tree: &Tree, parent: NodeId) -> Vec<&str> {
+    tree.children(parent)
+        .map(|child| &*tree.node(child).name)
+        .collect()
+}
+
+/// `tree_cleaning(tree, Extractor())`, the text left in the tree.
+fn cleaned_text(mut tree: Tree) -> String {
+    let options = crate::settings::Extractor::new(
+        crate::settings::Config::default(),
+        crate::settings::Format::Python,
+        false,
+        false,
+        None,
+        false,
+        false,
+        Default::default(),
+        Default::default(),
+    );
+    let call = Call::default();
+    let ctx = crate::context::Ctx {
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let root = crate::html_processing::tree_cleaning(&mut tree, root, &ctx).unwrap();
+    tree.text_content(root)
+}
+
+#[test]
+fn test_semantic_element_relocated_to_body() {
+    for tag in SEMANTIC_TAGS {
+        let tree = load(&implied_head_doc(&format!("<{tag}>{PARA}</{tag}>"))).unwrap();
+        let element = tree.find(tree.root(), tag).unwrap();
+        let parent = tree.node(element).parent().unwrap();
+        assert_eq!(&*tree.node(parent).name, "body", "{tag}");
+        assert_eq!(
+            child_tags(&tree, root_child(&tree, "head")),
+            ["meta", "title"]
+        );
+    }
+}
+
+#[test]
+fn test_relocated_content_survives_cleaning() {
+    for tag in ["main", "header", "article", "section"] {
+        let tree = load(&implied_head_doc(&format!("<{tag}>{PARA}</{tag}>"))).unwrap();
+        assert!(cleaned_text(tree).contains("Alpha body paragraph"), "{tag}");
+    }
+}
+
+#[test]
+fn test_head_content_not_relocated() {
+    let doc = implied_head_doc(&format!(
+        r#"<style>p{{color:red}}</style><link rel="icon" href="data:,"><main>{PARA}</main><script>var x = 1;</script>"#
+    ));
+    let tree = load(&doc).unwrap();
+    let head = root_child(&tree, "head");
+    assert_eq!(
+        child_tags(&tree, head),
+        ["meta", "title", "style", "link", "script"]
+    );
+    let title = tree.children(head).nth(1).unwrap();
+    assert_eq!(tree.node(title).text.as_deref(), Some("Some title"));
+    assert_eq!(child_tags(&tree, root_child(&tree, "body")), ["main"]);
+}
+
+#[test]
+fn test_explicit_head_document_unchanged() {
+    let explicit = format!(
+        "<!DOCTYPE html><html><head>{HEADBITS}</head><body><main>{PARA}</main></body></html>"
+    );
+    for doc in [explicit, implied_head_doc(&format!("<main>{PARA}</main>"))] {
+        let tree = load(&doc).unwrap();
+        let main = tree.find(tree.root(), "main").unwrap();
+        let parent = tree.node(main).parent().unwrap();
+        assert_eq!(&*tree.node(parent).name, "body");
+        assert_eq!(
+            child_tags(&tree, root_child(&tree, "head")),
+            ["meta", "title"]
+        );
+        assert!(cleaned_text(tree).contains("Alpha body paragraph"));
+    }
+}
+
+#[test]
+fn test_explicit_head_with_misnested_content_repaired() {
+    let doc = format!(
+        "<!DOCTYPE html><html><head><title>T</title><main>{PARA}</main></head>\
+         <body><p>Trailing body paragraph.</p></body></html>"
+    );
+    let tree = load(&doc).unwrap();
+    assert_eq!(child_tags(&tree, root_child(&tree, "body")), ["main", "p"]);
+}
+
+#[test]
+fn test_relocated_siblings_keep_order() {
+    let doc = implied_head_doc(&format!(
+        "<header>Site header</header><main>{PARA}</main><p>Trailing para.</p>"
+    ));
+    let tree = load(&doc).unwrap();
+    assert_eq!(
+        child_tags(&tree, root_child(&tree, "body")),
+        ["header", "main", "p"]
+    );
+}
+
+#[test]
+fn test_text_after_relocated_elements_keeps_its_place() {
+    let tree = load(&implied_head_doc(&format!(
+        "<header>Site header</header>Middle text<main>{PARA}</main>"
+    )))
+    .unwrap();
+    let text = tree.text_content(root_child(&tree, "body"));
+    let at = |needle: &str| text.find(needle).unwrap();
+    assert!(at("Site header") < at("Middle text") && at("Middle text") < at("Alpha body"));
+
+    let tree = load(&implied_head_doc(&format!(
+        "<main>{PARA}</main>Trailing text"
+    )))
+    .unwrap();
+    let text = tree.text_content(root_child(&tree, "body"));
+    assert!(text.find("Alpha body").unwrap() < text.find("Trailing text").unwrap());
+}
+
+/// `_HEADBITS` followed by `count` empty `section` elements, which libxml2 keeps in the implied head.
+fn many_sections(count: usize) -> String {
+    implied_head_doc(&"<section></section>".repeat(count))
+}
+
+#[test]
+fn relocate_head_content_is_linear() {
+    let html = many_sections(200_000);
+    let mut tree = parse_document(&html, &ParseLimits::default(), &Call::default()).unwrap();
+    assert_eq!(
+        child_tags(&tree, root_child(&tree, "head")).len(),
+        200_002,
+        "precondition: every section sits in the head"
+    );
+    let started = std::time::Instant::now();
+    relocate_head_content(&mut tree, &Call::default()).unwrap();
+    // hang guard only: a quadratic walk takes minutes
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert_eq!(
+        child_tags(&tree, root_child(&tree, "head")),
+        ["meta", "title"]
+    );
+    let body = root_child(&tree, "body");
+    assert_eq!(tree.child_count(body), 200_000);
+    assert_eq!(&*tree.node(tree.first_child(body).unwrap()).name, "section");
+    assert_eq!(&*tree.node(tree.last_child(body).unwrap()).name, "section");
+}
+
+#[test]
+fn relocate_head_content_stops_when_cancelled() {
+    let small = b"<html><p>a</p></html>";
+    let html = many_sections(200_000);
+    let bytes = html.as_bytes();
+    let parse_trip = crate::cancel::CheckTrip::counting();
+    parse_document(
+        &repaired(&html),
+        &ParseLimits::default(),
+        &Call::default().trip(&parse_trip),
+    )
+    .unwrap();
+    let n = pre_parse_checks(small) + parse_trip.checks();
+    let trip = crate::cancel::CheckTrip::at(n + 1);
+    assert_eq!(
+        load_html_with(bytes, &trip).unwrap_err(),
+        ExtractError::Cancelled
+    );
+    assert_eq!(trip.checks(), n + 1);
+}
