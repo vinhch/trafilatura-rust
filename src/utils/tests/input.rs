@@ -142,6 +142,7 @@ fn test_repair_strips_xml_invalid_chars() {
 fn repair_strips_xml_invalid_numeric_references() {
     // INVALID_XML_CHARREFS.sub("", htmlstring) in utils.py::repair_faulty_html: `&#1;` and `&#xFFFE;`
     // go with their semicolon, `&#65;` stays.
+    // oracle: trafilatura.utils.repair_faulty_html(html, html[:50].lower())
     assert_eq!(
         repaired("<html><body><p>a&#1;b&#xFFFE;c&#65;d</p></body></html>"),
         "<html><body><p>abc&#65;d</p></body></html>"
@@ -207,6 +208,7 @@ fn strip_invalid_xml_charrefs_borrows_when_nothing_matches() {
             "{html}"
         );
     }
+    // oracle: trafilatura.utils.INVALID_XML_CHARREFS.sub("", s) for both rows
     assert_eq!(strip_invalid_xml_charrefs("a&#&#1;b"), "a&#b");
     assert_eq!(strip_invalid_xml_charrefs("&&#1;&#2;&"), "&&");
 }
@@ -631,6 +633,8 @@ fn relocate_head_content_checks_while_gathering() {
 
 #[test]
 fn clean_copied_tree_cleans_the_subtree_and_the_root_tail_only() {
+    // oracle: after html.fromstring(page), trafilatura.utils.copy_clean_tree(div) holds the texts a, b, c
+    // and the tail d; the page's own e\x0b is not part of the copy
     let mut tree = parse_document(
         "<html><body><div>a\x0b<p>b\u{fffe}</p>c\u{ffff}</div>d\x0b<p>e\x0b</p></body></html>",
         &ParseLimits::default(),
