@@ -12,8 +12,9 @@ use crate::settings::BASIC_CLEAN_XPATH;
 use crate::utils::return_printables_and_spaces;
 
 /// The character count of `html2txt(tree)` with `clean=True` (`baseline.py::html2txt`) for the
-/// element `root`, the count `html2txt_tree(tree, root, true, call)` returns, without copying or
-/// changing the tree.
+/// element `root`, counted without copying or changing the tree. It equals the count
+/// `html2txt_tree(tree, root, true, call)` returns only on a tree whose texts hold no `INVALID_XML_CHARS`
+/// (what `load_html` and `clean_copied_tree` leave), because `html2txt_tree` cleans its copy first.
 ///
 /// `basic_cleaning` and `_spaced_text` replayed read-only; correct only while `delete_element`
 /// moves a tail to the last earlier sibling that stays (else the parent) and
