@@ -413,7 +413,11 @@ pub(crate) fn clean_copied_tree(
 fn strip_invalid_xml_charrefs(html: &str) -> Cow<'_, str> {
     let mut stripped: Option<String> = None;
     let mut copied = 0;
-    for (start, _) in html.match_indices("&#") {
+    // A char pattern uses std's memchr scan; a `&str` pattern runs the slower two-way searcher.
+    for (start, _) in html.match_indices('&') {
+        if html.as_bytes().get(start + 1) != Some(&b'#') {
+            continue;
+        }
         let Some(len) = html
             .as_bytes()
             .get(start + 2..)

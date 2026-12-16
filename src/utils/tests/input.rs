@@ -182,13 +182,23 @@ fn test_invalid_charref_pattern() {
 
 #[test]
 fn strip_invalid_xml_charrefs_borrows_when_nothing_matches() {
-    for html in ["no reference", "&#10;&#x1F600;", "&#&#", "&#12345", "&#x"] {
+    for html in [
+        "no reference",
+        "&#10;&#x1F600;",
+        "&#&#",
+        "&#12345",
+        "&#x",
+        "a&",
+        "&&",
+        "&",
+    ] {
         assert!(
             matches!(strip_invalid_xml_charrefs(html), Cow::Borrowed(_)),
             "{html}"
         );
     }
     assert_eq!(strip_invalid_xml_charrefs("a&#&#1;b"), "a&#b");
+    assert_eq!(strip_invalid_xml_charrefs("&&#1;&#2;&"), "&&");
 }
 
 #[test]

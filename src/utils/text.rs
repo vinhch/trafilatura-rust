@@ -88,10 +88,11 @@ pub fn return_printables_and_spaces(c: char) -> Option<char> {
 
 /// Whether `string` holds a joiner and nothing else that is not a space.
 fn is_only_joiners_and_space(string: &str) -> bool {
-    string.contains(ZERO_WIDTH_JOINERS)
-        && string
-            .chars()
-            .all(|c| ZERO_WIDTH_JOINERS.contains(&c) || pystr::is_space(c))
+    // The `all` check goes first: ordinary text fails at its first letter instead of paying a full scan.
+    string
+        .chars()
+        .all(|c| ZERO_WIDTH_JOINERS.contains(&c) || pystr::is_space(c))
+        && string.contains(ZERO_WIDTH_JOINERS)
 }
 
 /// Drops non-printable and XML-invalid characters; borrows when there is none.
