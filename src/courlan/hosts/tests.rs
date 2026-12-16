@@ -73,3 +73,32 @@ fn decode_punycode_nameprep_deletion_keeps_label() {
         assert_eq!(decode_punycode(host), host, "decode_punycode({host:?})");
     }
 }
+
+// The measure behind D-18, not a table: it reads the files `tools/parity/parity/gen_psl_measure.py` writes
+// to `COURLAN_MEASURE_DIR` and returns at once when the variable is unset (CI has no measure files).
+// Regenerate the count when `psl` moves; D-18 states it with the `psl` release.
+const MEASURED_DIFFERENCES: usize = 12;
+
+#[test]
+fn registrable_domain_agrees_with_courlan_on_every_rule() {
+    let Some(dir) = std::env::var_os("COURLAN_MEASURE_DIR") else {
+        return;
+    };
+    let path = std::path::Path::new(&dir).join("hosts.tsv");
+    let rows = std::fs::read_to_string(&path).expect("hosts.tsv is readable");
+    let mut hosts = 0usize;
+    let mut differences = 0usize;
+    for row in rows.lines() {
+        let (host, upstream) = row.split_once('\t').expect("a row has a tab");
+        hosts += 1;
+        let ported = get_registrable_domain(host);
+        let upstream = (!upstream.is_empty()).then_some(upstream);
+        if ported.as_deref() != upstream {
+            differences += 1;
+            println!("DIFF\t{host}\t{upstream:?}\t{ported:?}");
+        }
+    }
+    println!("MEASURE hosts={hosts} differences={differences}");
+    assert!(hosts > 0, "{path:?} has no rows");
+    assert_eq!(differences, MEASURED_DIFFERENCES);
+}
