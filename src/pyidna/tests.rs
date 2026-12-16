@@ -67,8 +67,10 @@ fn descending_label_is_what_punycode_encode_writes() {
     assert_eq!(label, format!("{ACE_PREFIX}{}", punycode_encode(&text)));
 }
 
-// Hang guard: 30 s, ten times the 2.8 s this test took in a local run (above the 10 s floor).
-// Courlan functions take no `Call`, and the decode of one long label is quadratic. The validator rejects the decoded text before it is encoded, which would be quadratic too.
+// Hang guard of both long-label tests: 30 s, ten times the 2.8 s the slower of them took in a local run
+// (above the 10 s floor). Courlan functions take no `Call`, and the decode of one long label is quadratic.
+// The first label is rejected by the validator before the re-encode; the second passes it per segment, so
+// the re-encode of the whole text runs and `punycode_encode` must be O(n log n).
 const LONG_LABEL_GUARD: Duration = Duration::from_secs(30);
 const LONG_LABEL_BYTES: usize = 1_000_000;
 
@@ -87,5 +89,140 @@ fn unicode_host_long_xn_label_terminates_in_bound() {
         label.len()
     );
     assert_eq!(normalized, format!("http://{label}.com"));
+    assert!(elapsed < LONG_LABEL_GUARD);
+}
+
+/// The pass per distinct code point that `punycode_encode` used before the Fenwick tree, kept as the
+/// reference of `fenwick_encode_equals_the_pass_per_code_point`.
+fn reference_punycode_encode(text: &str) -> String {
+    let code_points: Vec<u64> = text.chars().map(|c| u64::from(u32::from(c))).collect();
+    let mut output: String = text.chars().filter(char::is_ascii).collect();
+    let basic_count = count(output.len());
+    if basic_count > 0 {
+        output.push('-');
+    }
+    let total = count(code_points.len());
+    let mut handled = basic_count;
+    let mut code = INITIAL_N;
+    let mut delta = 0_u64;
+    let mut bias = INITIAL_BIAS;
+    while handled < total {
+        let Some(next) = code_points.iter().copied().filter(|&c| c >= code).min() else {
+            break;
+        };
+        delta += (next - code) * (handled + 1);
+        code = next;
+        for &c in &code_points {
+            if c < code {
+                delta += 1;
+            } else if c == code {
+                push_generalized_number(&mut output, delta, bias);
+                bias = adapt(delta, handled == basic_count, handled + 1);
+                delta = 0;
+                handled += 1;
+            }
+        }
+        delta += 1;
+        code += 1;
+    }
+    output
+}
+
+/// A fixed-seed xorshift64 generator.
+struct Xorshift(u64);
+
+impl Xorshift {
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0
+    }
+
+    fn below(&mut self, bound: u64) -> u64 {
+        self.next() % bound
+    }
+}
+
+fn random_text(rng: &mut Xorshift, len: u64) -> String {
+    // a small pool makes duplicates, a wide range makes distinct code points
+    let pool: Vec<char> = (0..1 + rng.below(8))
+        .filter_map(|_| char::from_u32(0x80 + u32::try_from(rng.below(0x10_FF80)).ok()?))
+        .collect();
+    (0..len)
+        .filter_map(|_| match rng.below(4) {
+            0 => char::from_u32(u32::try_from(rng.below(0x80)).ok()?),
+            1 => pool
+                .get(usize::try_from(rng.below(count(pool.len()).max(1))).ok()?)
+                .copied(),
+            2 => char::from_u32(0x80 + u32::try_from(rng.below(0x400)).ok()?),
+            _ => char::from_u32(0x80 + u32::try_from(rng.below(0x10_FF80)).ok()?),
+        })
+        .collect()
+}
+
+#[test]
+fn fenwick_encode_equals_the_pass_per_code_point() {
+    let ascending: String = ('\u{100}'..'\u{300}').collect();
+    let descending: String = ('\u{100}'..'\u{300}').rev().collect();
+    let mut inputs = vec![
+        String::new(),
+        "abc".to_owned(),
+        "-".to_owned(),
+        "\u{E9}".to_owned(),
+        "\u{10FFFF}".to_owned(),
+        "\u{E9}".repeat(500),
+        "ab\u{E9}\u{E9}cd\u{E9}".to_owned(),
+        "m\u{FC}nchen".to_owned(),
+        ascending,
+        descending,
+        // a large count of handled characters and the highest code point: the biggest deltas
+        format!("{}\u{10FFFF}{}\u{80}", "a".repeat(5000), "b".repeat(5000)),
+        format!("\u{10FFFF}{}\u{10FFFE}", "\u{80}".repeat(3000)),
+    ];
+    let mut rng = Xorshift(0x9E37_79B9_7F4A_7C15);
+    for round in 0..4000 {
+        let len = if round % 100 == 0 { 300 } else { rng.below(40) };
+        inputs.push(random_text(&mut rng, len));
+    }
+    for text in &inputs {
+        let shown: String = text.chars().take(30).collect();
+        assert_eq!(
+            punycode_encode(text),
+            reference_punycode_encode(text),
+            "punycode_encode of {shown:?}.."
+        );
+    }
+}
+
+// Hang guard: 16,000 segments of 25 code points joined by U+3002, about 40,000 distinct code points and
+// 1.3 MB. Each segment passes the validator, so the whole decoded text is encoded again to compare it
+// with the label.
+#[test]
+fn unicode_host_segmented_xn_label_terminates_in_bound() {
+    let pool = 40_000;
+    let segments: Vec<String> = (0..16_000_u32)
+        .map(|segment| {
+            (0..25)
+                .filter_map(|offset| char::from_u32(0x2_0000 + (segment * 25 + offset) % pool))
+                .collect()
+        })
+        .collect();
+    let text = segments.join("\u{3002}");
+    let started = Instant::now();
+    let label = format!("{ACE_PREFIX}{}", punycode_encode(&text));
+    println!(
+        "TIMING unicode_host_segmented_xn_label_terminates_in_bound encode: {:?} ({} bytes)",
+        started.elapsed(),
+        label.len()
+    );
+    let Ok(parsed) = urlsplit(&format!("http://{label}.com/"), "") else {
+        panic!("urlsplit raises on the segmented label");
+    };
+    let started = Instant::now();
+    let normalized = normalize_url(&parsed);
+    let elapsed = started.elapsed();
+    println!("TIMING unicode_host_segmented_xn_label_terminates_in_bound: {elapsed:?}");
+    assert_eq!(normalized, format!("http://{text}.com"));
     assert!(elapsed < LONG_LABEL_GUARD);
 }

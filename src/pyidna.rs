@@ -134,9 +134,9 @@ fn decode_generalized_number(extended: &[u8], start: usize, bias: u64) -> Option
 /// Python `text.encode("punycode")`: the basic characters, `-` when there are any, then the deltas of
 /// the others.
 ///
-/// One pass over the text for each distinct non-basic code point, so the time is O(n * m) for n code points
-/// of which m are distinct (reasoned from the loop, not measured), and no sum passes `u64` for any text
-/// that fits in memory.
+/// The non-basic code points are handled in ascending order as the codec does, and a delta counts the
+/// already handled characters before a position with a Fenwick tree, so the time is O(n log n) for n code
+/// points (reasoned from the loops, not measured), and no sum passes `u64` for any text that fits in memory.
 // upstream: cpython Lib/encodings/punycode.py::punycode_encode
 pub(crate) fn punycode_encode(text: &str) -> String {
     let code_points: Vec<u64> = text.chars().map(|c| u64::from(u32::from(c))).collect();
@@ -145,31 +145,77 @@ pub(crate) fn punycode_encode(text: &str) -> String {
     if basic_count > 0 {
         output.push('-');
     }
-    let total = count(code_points.len());
+    let mut handled_positions = HandledPositions::new(code_points.len());
+    let mut others: Vec<(u64, usize)> = Vec::new();
+    for (position, &code_point) in code_points.iter().enumerate() {
+        if code_point < INITIAL_N {
+            handled_positions.mark(position);
+        } else {
+            others.push((code_point, position));
+        }
+    }
+    others.sort_unstable();
     let mut handled = basic_count;
     let mut code = INITIAL_N;
-    let mut delta = 0_u64;
+    // the characters after the last occurrence of the previous code point, and the step to the next code
+    let mut carry = 0_u64;
     let mut bias = INITIAL_BIAS;
-    while handled < total {
-        let Some(next) = code_points.iter().copied().filter(|&c| c >= code).min() else {
-            break;
+    for occurrences in others.chunk_by(|a, b| a.0 == b.0) {
+        let Some(&(next, _)) = occurrences.first() else {
+            continue;
         };
-        delta += (next - code) * (handled + 1);
-        code = next;
-        for &c in &code_points {
-            if c < code {
-                delta += 1;
-            } else if c == code {
-                push_generalized_number(&mut output, delta, bias);
-                bias = adapt(delta, handled == basic_count, handled + 1);
-                delta = 0;
-                handled += 1;
-            }
+        let handled_before = handled;
+        let mut delta = carry + (next - code) * (handled_before + 1);
+        let mut previous_rank = 0;
+        for &(_, position) in occurrences {
+            let rank = handled_positions.before(position);
+            delta += count(rank - previous_rank);
+            push_generalized_number(&mut output, delta, bias);
+            bias = adapt(delta, handled == basic_count, handled + 1);
+            delta = 0;
+            handled += 1;
+            previous_rank = rank;
         }
-        delta += 1;
-        code += 1;
+        carry = handled_before - count(previous_rank) + 1;
+        for &(_, position) in occurrences {
+            handled_positions.mark(position);
+        }
+        code = next + 1;
     }
     output
+}
+
+/// The positions of a text that `punycode_encode` has handled, counted by prefix in O(log n): a Fenwick
+/// tree.
+struct HandledPositions {
+    tree: Vec<usize>,
+}
+
+impl HandledPositions {
+    fn new(len: usize) -> Self {
+        Self {
+            tree: vec![0; len + 1],
+        }
+    }
+
+    fn mark(&mut self, position: usize) {
+        let mut index = position + 1;
+        while let Some(slot) = self.tree.get_mut(index) {
+            *slot += 1;
+            index += index.isolate_lowest_one();
+        }
+    }
+
+    /// The marked positions below `position`.
+    fn before(&self, position: usize) -> usize {
+        let mut index = position;
+        let mut total = 0;
+        while index > 0 {
+            total += self.tree.get(index).copied().unwrap_or(0);
+            index &= index - 1;
+        }
+        total
+    }
 }
 
 /// Appends `number` as a generalized variable-length integer.
