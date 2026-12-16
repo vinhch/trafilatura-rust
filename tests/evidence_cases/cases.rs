@@ -10,3 +10,7 @@ pub(crate) const MAX_DATE: &str = "2026-10-01";
 #[rustfmt::skip]
 #[test]
 fn evidence_harness_plain_paragraph() { check("<html><body><p>Evidence harness paragraph, long enough to be kept as the main text of the page.</p></body></html>", &[], Some("Evidence harness paragraph, long enough to be kept as the main text of the page.")); }
+
+#[rustfmt::skip]
+#[test]
+fn evidence_80e5340_1_rescue_keeps_captured_comments_out() { check("<html><body><div id=\"main\"><p>Short main text of the page.</p></div><div id=\"comments\"><div class=\"comment-list\"><p>A captured comment that is long enough to count as a comment of its own on this page.</p></div></div></body></html>", &[("include_comments", "true")], Some("Short main text of the page.\nA captured comment that is long enough to count as a comment of its own on this page.")); }

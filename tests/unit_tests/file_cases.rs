@@ -1,5 +1,5 @@
-//! Reader of `FILE_CASES`, the recorded fast-mode oracle outputs of upstream test files other than
-//! `unit_tests.py`. A sub-phase that ports one of those tests reads its output from this table.
+//! Reader of `FILE_CASES`, the recorded fast-mode oracle outputs of upstream tests whose extraction call takes
+//! the default `fast=False` and that `RUN_CASES` does not cover. A sub-phase that ports one of those tests reads its output from this table.
 use std::collections::HashSet;
 
 use super::oracle_fast_cases::FILE_CASES;

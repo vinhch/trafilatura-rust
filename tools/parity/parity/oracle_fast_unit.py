@@ -86,8 +86,9 @@ def _force_fast(module: types.ModuleType, names: tuple[str, ...]) -> None:
 def _load(file_name: str, forced: tuple[str, ...] = ("extract",)) -> tuple[types.ModuleType, str]:
     """Upstream's tests/<file_name> as a module with the `forced` entry points in fast mode, and its path.
 
-    unit_tests.py and realworld_tests.py take the default, `extract` alone: forcing the other entry points
-    there would move the generated cases.
+    unit_tests.py and realworld_tests.py take the default, `extract` alone, for `run` and `run_realworld`:
+    forcing the other entry points there would move the generated cases. `run_file` loads unit_tests.py a
+    second time with every entry point forced, a separate module instance.
     """
     sys.modules["pytest"] = _pytest_stub()
     path = os.path.join(os.environ["TRAFILATURA_UPSTREAM"], "tests", file_name)
@@ -239,10 +240,12 @@ def run_realworld(case: str) -> str:
     return _run_realworld_test(case)
 
 
-# Test names of the other upstream test files, run in fast mode by `run_file`: tests of owner sub-phases
-# whose extraction call takes the default `fast=False`.
+# Test names run in fast mode by `run_file` with every extraction entry point forced: tests of owner
+# sub-phases whose extraction call takes the default `fast=False` and that `run` does not cover
+# (`bare_extraction` is not forced there).
 FILE_CASES = {
     "deduplication_tests.py": ["test_dedup_counted_once_per_extraction"],
+    "unit_tests.py": ["test_url_with_options"],
 }
 
 
@@ -295,6 +298,7 @@ RUN_CASES = [
     "test_list_item_attr_whitelist",
     "test_nested_list_first_item_not_duplicated",
     "test_code_blocks",
+    "test_thread_page_reply_count",
 ]
 REALWORLD_CASES = ["test_extract"]
 
@@ -331,7 +335,7 @@ def main() -> None:
         "//   scripts/oracle.sh 'from parity.oracle_fast_unit import main; main()' > tests/unit_tests/oracle_fast_cases.rs"
     )
     print("// Each output is what upstream's test code returns with `extract` forced to fast mode: `run` for the unit")
-    print("// tests, `run_realworld` for the realworld tests. `run_file` covers the other upstream test files with every")
+    print("// tests, `run_realworld` for the realworld tests. `run_file` covers the tests of `FILE_CASES` with every")
     print("// extraction entry point forced.")
     print()
     print("/// One oracle case and its output.")
