@@ -10,7 +10,8 @@ use crate::pyurl::{is_python_ipv4, is_python_ipv6};
 
 /// The longest label, in characters, that `get_registrable_domain` punycodes for the lookup. A longer
 /// label has an `xn--` form past the 63-byte label limit, so only a wildcard rule can match it and its
-/// text does not matter; punycoding it would be quadratic on a hostile host.
+/// text does not matter; the cap skips an encode whose result cannot match a suffix rule (reasoned, not
+/// measured).
 const MAX_ENCODED_LABEL_CHARS: usize = 59;
 
 /// The text of `str(ipaddress.ip_address(candidate))`; `None` where Python raises `ValueError`.
@@ -114,6 +115,7 @@ fn is_numeric_label(label: &str) -> bool {
 /// `psl` also knows the Private section, which courlan's data leaves out: a Private match gives up its
 /// leftmost label and the rest is looked up again. A host with no ICANN rule has the implicit one-label
 /// suffix.
+// deviation: D-18
 fn icann_suffix_labels(host: &str) -> usize {
     let mut candidate = host;
     loop {

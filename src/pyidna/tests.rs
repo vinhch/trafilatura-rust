@@ -28,6 +28,7 @@ fn to_ascii_length_guard_matches_the_encoded_length() {
 
 #[test]
 fn to_ascii_refuses_an_ace_prefixed_label_and_keeps_an_ascii_one() {
+    // oracle: encodings.idna.ToASCII raises on "Xn--é", "" and "a" * 64, returns b"abc" for "abc"
     assert_eq!(to_ascii("Xn--\u{E9}"), None);
     assert_eq!(to_ascii("abc").as_deref(), Some("abc"));
     assert_eq!(to_ascii(""), None);
@@ -37,8 +38,8 @@ fn to_ascii_refuses_an_ace_prefixed_label_and_keeps_an_ascii_one() {
 /// `xn--` and the punycode of the code points from [`FIRST_CODE_POINT`] up, written in that order and
 /// listed in descending order: each one is inserted at the front of the decoded text, the worst case of
 /// `punycode_decode`. Stops at `byte_limit` bytes; returns the label and how many code points it holds.
-/// `punycode_encode` is quadratic in these distinct code points, so the label is written with its own
-/// helpers in linear time.
+/// The label is written with the encoder's own helpers in linear time, so building a multi-megabyte input
+/// does not dominate the measurement.
 fn descending_label(byte_limit: usize, max_count: u64) -> (String, u64) {
     let mut output = String::from(ACE_PREFIX);
     let mut bias = INITIAL_BIAS;

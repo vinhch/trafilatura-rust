@@ -20,8 +20,8 @@ fn registrable_domain_matches_upstream() {
     }
 }
 
-// Hang guard, the 10 s floor. Without the 59-character cap the label is punycoded, which is quadratic in its
-// distinct code points.
+// Hang guard only, the 10 s floor: it checks the answer and the time bound, and would not fail if the
+// 59-character cap were removed, since `punycode_encode` is O(n log n).
 const LONG_LABEL_GUARD: Duration = Duration::from_secs(10);
 
 #[test]
@@ -36,6 +36,7 @@ fn registrable_domain_long_non_ascii_label_is_not_encoded() {
     let elapsed = started.elapsed();
     println!("TIMING registrable_domain_long_non_ascii_label_is_not_encoded: {elapsed:?}");
     assert_eq!(domain.as_deref(), Some(host.as_str()));
+    // oracle: courlan.hosts.get_registrable_domain("é.com")[1] == "é.com"
     assert_eq!(
         get_registrable_domain("\u{e9}.com").as_deref(),
         Some("\u{e9}.com")
