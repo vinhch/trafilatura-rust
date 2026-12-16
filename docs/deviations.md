@@ -3,7 +3,8 @@
 Every difference of the kinds `AGENTS.md` lists (Porting rules, departures) between this crate and
 upstream Python trafilatura at the pinned release, deliberate or
 forced. The code carries `// deviation: D-n` at the spot. A row leaves when the difference is gone,
-for example after upstream changed; ids are never reused.
+for example after upstream changed, or when the function it describes is deleted and the difference goes
+with it (a difference that moves to another function is rewritten there); ids are never reused.
 
 | Id | Upstream behavior | This crate | Reason | Since |
 | --- | --- | --- | --- | --- |

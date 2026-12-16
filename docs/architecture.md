@@ -8,7 +8,10 @@ that no code implements yet.
 ## Module map
 
 Python module (under upstream `trafilatura/`) to Rust module (under `src/`), one per upstream file, a
-file or a directory (Porting rules in `AGENTS.md`). The status column says what
+file or a directory (Porting rules in `AGENTS.md`). A row ports the functions of its upstream file that
+a public API item reaches; the rest is not ported, except what `AGENTS.md` (Kept anyway) keeps
+(functions older than the rule stay until F-112 in
+`phase-plan.md`). The status column says what
 exists today; phases are in `phase-plan.md`.
 
 | Upstream | Rust | Status | Scope |
@@ -241,8 +244,9 @@ would is a deviation and needs the maintainer's approval before it lands.
   (`scripts/measure.sh`, see `parity-harness.md`). An optimization lands with its numbers in the
   commit message.
 - Optimize in the shared layers first (tree, text buffers, selectors, decoding), where it costs the
-  ported functions nothing. A function that a ported upstream test or a generated table calls
-  keeps an entry point with the upstream function's inputs and outputs. Any other function may be
+  ported functions nothing. A function that a public API item reaches and that a ported upstream test or
+  a generated table also calls keeps an entry point with the upstream function's inputs and outputs.
+  Any other function may be
   merged, split or inlined when the full test suite and the output digests stay equal (the Protected structures
   subsection says how that is read during a sync). Keep upstream's order of steps where the output
   depends on it (the pipeline mutates one tree); a reshape there carries a comment saying what it does
@@ -255,7 +259,8 @@ would is a deviation and needs the maintainer's approval before it lands.
   needs the maintainer's approval, and speed alone never qualifies. Each twin is listed in this
   bullet (the `Twin:` entry at its end is the whole list). The twin's doc names the functions it replays
   and it carries no `// upstream:` trace; the replayed functions point at it; a test compares the twin
-  with the original path on unit cases and on the corpus. Twin: `html2txt_len` (`baseline/page_len.rs`),
+  with the original path on unit cases and on the corpus; the original path stays even when only that
+  test calls it (`AGENTS.md`, Porting rules). Twin: `html2txt_len` (`baseline/page_len.rs`),
   the recall-escalation page measure `len(html2txt(tree))`.
 - Upstream deep-copies trees (`copy(tree)`, the cleaned backup). Port each copy with the same
   semantics, but a copy that is only read afterwards may be a borrow. A real copy is `Tree::copy`:

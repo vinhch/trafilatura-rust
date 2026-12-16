@@ -49,9 +49,17 @@ tab that it is enabled.
 4. For each commit of the range, find the behavior it changes in the output. Read the upstream diff
    (`scripts/upstream.sh --patch` covers `trafilatura/` and `tests/`) and port the behavior to the
    Rust code that carries it; a `// upstream:` trace comment is a hint to the carrier, not a mapping.
-   A change with no effect on the output (speed, typing, logging) is not ported.
+   A change with no effect on the output (speed, typing, logging) is not ported. A new upstream
+   function is ported only when a public API item reaches it through ported code (`AGENTS.md`,
+   Porting rules); a function that loses its last chain from a public API item, because upstream
+   dropped a call or the port no longer needs it, is deleted with the functions only it reached and
+   with their tests and tables, and with the `deviations.md` rows whose difference goes with them
+   (except what `AGENTS.md`, Kept anyway, keeps).
 5. Port the upstream tests that observe the behavior, by name. A test upstream deleted is deleted
-   here.
+   here, and so is a test of a function that no public API item reaches (except what `AGENTS.md`,
+   Kept anyway, keeps). A function that the
+   transition rule of `AGENTS.md` keeps until F-112 keeps its tests and takes the new upstream tests
+   that observe it.
 6. Check the version bumps of upstream's own dependencies in `pyproject.toml` (`htmldate`, `courlan`,
    `charset_normalizer`, `lxml`): a dependency release can change extraction output with no change in
    trafilatura itself. Diff the ported parts of that package too. `courlan.rs` ports the version in
