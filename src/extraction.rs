@@ -250,7 +250,7 @@ fn recall_retry(
     ctx: &Ctx<'_>,
     url: Option<&str>,
 ) -> Result<(NodeId, String), ExtractError> {
-    // deviation: D-1 (slow mode's compare_extraction also reads the backup)
+    // deviation: D-1 (slow mode's compare_extraction compares with the raw tree, `core.py::_extract_and_compare`)
     let (cleaned, _) = prepare_tree(tree, esc_root, ctx, url, false)?;
     extract_and_compare(tree, cleaned, ctx)
 }
@@ -370,7 +370,7 @@ pub fn trafilatura_sequence(
     }
     call.check()?;
     // only the forum branch below reads the backup, and `temp_comments` is empty without comments
-    // deviation: D-1 (slow mode's compare_extraction also reads the backup)
+    // deviation: D-1 (slow mode's compare_extraction compares with the raw tree, `core.py::_extract_and_compare`)
     let (mut cleaned, backup) = prepare_tree(tree, root, ctx, url, options.comments && is_forum)?;
     call.check()?;
 
