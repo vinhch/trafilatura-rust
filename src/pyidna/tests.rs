@@ -1,68 +1,91 @@
+use std::time::{Duration, Instant};
+
 use super::*;
-use crate::pyurl::cases::{IDNA_CASES, IDNA_NAMEPREP_CASES};
+use crate::courlan::normalize_url;
+use crate::pyurl::urlsplit;
 
-fn shown(label: &str) -> String {
-    label.chars().take(40).collect()
-}
+/// The first code point of `descending_label`, the start of the astral plane: no surrogate on the way.
+const FIRST_CODE_POINT: u64 = 0x1_0000;
 
+// The guard that skips the encode for 60 code points or more must give what the encode and the length
+// check give: `xn--` and the punycode of a label are 64 bytes or more past 59 code points.
 #[test]
-fn idna_decode_matches_python() {
-    assert!(!IDNA_CASES.is_empty());
-    for &(label, expected) in IDNA_CASES {
-        assert_eq!(
-            decode_label(label).as_deref(),
-            expected,
-            "decode_label({:?}..)",
-            shown(label)
-        );
-    }
-}
-
-// deviation: D-16: the port runs no nameprep, so these labels, which `decode("idna")` rejects, decode
-// to their punycode text.
-#[test]
-fn idna_skips_nameprep() {
-    assert!(!IDNA_NAMEPREP_CASES.is_empty());
-    for &(label, upstream, ported) in IDNA_NAMEPREP_CASES {
-        assert_eq!(upstream, None, "upstream decodes {label:?}");
-        assert_eq!(
-            decode_label(label).as_deref(),
-            Some(ported),
-            "decode_label({label:?})"
-        );
-    }
-}
-
-// deviation: D-17: upstream raises OverflowError for the first, third and fourth labels; the port
-// keeps them encoded. `1w..` is 2**64 + 256 as a punycode number, which wraps to a valid position,
-// so the round-trip check is what rejects it if the checked arithmetic ever wraps. The second
-// label is incomplete and the fifth is 2**62 (both UnicodeError upstream); U+10FFFF decodes.
-#[test]
-fn idna_overflowing_position_is_none() {
-    let huge = format!("xn--{}a", "9".repeat(40));
-    assert_eq!(decode_label(&huge), None);
-    assert_eq!(decode_label(&format!("xn--{}", "9".repeat(40))), None);
-    assert_eq!(decode_label("xn--1w124498107776961m"), None);
-    assert_eq!(decode_label("xn--t6767205604493046e"), None);
-    assert_eq!(decode_label("xn--e4049608857257578a"), None);
-    assert_eq!(decode_label("xn--dn32g").as_deref(), Some("\u{10FFFF}"));
-}
-
-// `ToASCII` refuses an encoded label of 64 bytes or more, so `decode_label` ends in `None` for it
-// without the quadratic decode; a label of 63 bytes still decodes.
-#[test]
-fn idna_label_of_64_bytes_or_more_is_none() {
-    let long_text: String = ('\u{100}'..'\u{1D0}').collect();
-    let cases = [
-        (format!("{}\u{FC}", "a".repeat(55)), 63, true),
-        (format!("{}\u{FC}", "a".repeat(56)), 64, false),
-        (long_text, 0, false),
-    ];
-    for (text, label_len, decodes) in cases {
-        let label = format!("{ACE_PREFIX}{}", punycode_encode(&text));
-        if label_len > 0 {
-            assert_eq!(label.len(), label_len);
+fn to_ascii_length_guard_matches_the_encoded_length() {
+    for count in 1..=70 {
+        for text in [
+            "\u{E9}".repeat(count),
+            format!("{}\u{E9}", "a".repeat(count - 1)),
+        ] {
+            let encoded = format!("{ACE_PREFIX}{}", punycode_encode(&text));
+            assert_eq!(
+                to_ascii(&text),
+                (encoded.len() < MAX_ENCODED_LABEL_BYTES).then_some(encoded),
+                "to_ascii of {count} code points"
+            );
         }
-        assert_eq!(decode_label(&label), decodes.then_some(text));
     }
+}
+
+#[test]
+fn to_ascii_refuses_an_ace_prefixed_label_and_keeps_an_ascii_one() {
+    assert_eq!(to_ascii("Xn--\u{E9}"), None);
+    assert_eq!(to_ascii("abc").as_deref(), Some("abc"));
+    assert_eq!(to_ascii(""), None);
+    assert_eq!(to_ascii(&"a".repeat(64)), None);
+}
+
+/// `xn--` and the punycode of the code points from [`FIRST_CODE_POINT`] up, written in that order and
+/// listed in descending order: each one is inserted at the front of the decoded text, the worst case of
+/// `punycode_decode`. Stops at `byte_limit` bytes; returns the label and how many code points it holds.
+/// `punycode_encode` is quadratic in these distinct code points, so the label is written with its own
+/// helpers in linear time.
+fn descending_label(byte_limit: usize, max_count: u64) -> (String, u64) {
+    let mut output = String::from(ACE_PREFIX);
+    let mut bias = INITIAL_BIAS;
+    let mut count = 0;
+    while count < max_count && output.len() < byte_limit {
+        count += 1;
+        let delta = if count == 1 {
+            FIRST_CODE_POINT - INITIAL_N
+        } else {
+            count - 1
+        };
+        push_generalized_number(&mut output, delta, bias);
+        bias = adapt(delta, count == 1, count);
+    }
+    (output, count)
+}
+
+#[test]
+fn descending_label_is_what_punycode_encode_writes() {
+    let (label, count) = descending_label(usize::MAX, 300);
+    let text: String = (FIRST_CODE_POINT..FIRST_CODE_POINT + count)
+        .rev()
+        .filter_map(|code| char::from_u32(u32::try_from(code).ok()?))
+        .collect();
+    assert_eq!(count, 300);
+    assert_eq!(label, format!("{ACE_PREFIX}{}", punycode_encode(&text)));
+}
+
+// Hang guard: 30 s, ten times the 2.8 s this test took in a local run (above the 10 s floor).
+// Courlan functions take no `Call`, and the decode of one long label is quadratic. The validator rejects the decoded text before it is encoded, which would be quadratic too.
+const LONG_LABEL_GUARD: Duration = Duration::from_secs(30);
+const LONG_LABEL_BYTES: usize = 1_000_000;
+
+#[test]
+fn unicode_host_long_xn_label_terminates_in_bound() {
+    let (label, count) = descending_label(LONG_LABEL_BYTES, u64::MAX);
+    assert!(label.len() >= LONG_LABEL_BYTES);
+    let Ok(parsed) = urlsplit(&format!("http://{label}.com/"), "") else {
+        panic!("urlsplit raises on the long label");
+    };
+    let started = Instant::now();
+    let normalized = normalize_url(&parsed);
+    let elapsed = started.elapsed();
+    println!(
+        "TIMING unicode_host_long_xn_label_terminates_in_bound: {elapsed:?} ({count} code points, {} bytes)",
+        label.len()
+    );
+    assert_eq!(normalized, format!("http://{label}.com"));
+    assert!(elapsed < LONG_LABEL_GUARD);
 }

@@ -2,9 +2,8 @@
 
 use std::borrow::Cow;
 
-use super::hosts::{canonical_ip, split_port};
+use super::hosts::{canonical_ip, split_port, unicode_host};
 use super::strip_trailing_dot;
-use crate::pyidna::decode_label;
 use crate::pystr::{is_word, lower};
 use crate::pyurl::{SplitResult, parse_qsl, quote, quote_plus, urlunsplit};
 
@@ -111,23 +110,10 @@ pub(super) fn clean_query(querystring: &str) -> String {
     params.join("&")
 }
 
-/// Decodes each `xn--` label of a host; a label that does not decode stays as it is.
+/// Decodes each `xn--` label of a lowercased host; a label that does not decode stays as it is.
 // upstream: courlan/clean.py::decode_punycode
 pub(super) fn decode_punycode(host: &str) -> Cow<'_, str> {
-    if !host.contains("xn--") {
-        return Cow::Borrowed(host);
-    }
-    let parts: Vec<Cow<str>> = host
-        .split('.')
-        .map(|part| {
-            if lower(part).starts_with("xn--") {
-                decode_label(part).map_or(Cow::Borrowed(part), Cow::Owned)
-            } else {
-                Cow::Borrowed(part)
-            }
-        })
-        .collect();
-    Cow::Owned(parts.join("."))
+    unicode_host(host)
 }
 
 // upstream: courlan/clean.py::normalize_part
