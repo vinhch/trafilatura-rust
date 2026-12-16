@@ -401,7 +401,7 @@ CONTROLS = "".join(chr(code) for code in (0, 0x1F, 0x7F, 10, 9))
 HOST_SIGMA = uni("GREEK CAPITAL LETTER ALPHA", "GREEK CAPITAL LETTER SIGMA")
 HOST_PE_ER = uni("CYRILLIC CAPITAL LETTER PE", "CYRILLIC SMALL LETTER ER")
 
-# URLs whose `urlsplit(url).hostname` and `.port` are compared. None of them makes `urlsplit` raise.
+# URLs whose `urlsplit(url).hostname` is compared. None of them makes `urlsplit` raise.
 HOSTNAME_INPUTS = [
     "http://Ex.COM/",
     "http://example.com/a",
@@ -625,7 +625,7 @@ def urlparse_cases() -> list[str]:
 
 FULLWIDTH_SOLIDUS_HOST = "http://ex" + FULLWIDTH_SOLIDUS + "com/"
 
-# (baseurl, url) handed to the upstream `safe_relative_url(baseurl, url)`.
+# (baseurl, url) handed to the upstream `get_base_url`, `fix_relative_urls` and `safe_relative_url`.
 COURLAN_INPUTS = [
     ("https://ex.com", "https://ex.com:8080/a/b?x=1&amp;y"),
     ("https://ex.com", "../c/./d"),
@@ -1199,7 +1199,7 @@ RU_EXAMPLE = uni(
 RU_RF = uni("CYRILLIC SMALL LETTER ER", "CYRILLIC SMALL LETTER EF")
 HK_PERSON = uni("CJK UNIFIED IDEOGRAPH-4E2A", "CJK UNIFIED IDEOGRAPH-4EBA")
 
-# URLs for `tld.get_tld` and `courlan.extract_domain`: the corpus URLs that reach tld, each corpus host
+# URLs for `courlan.extract_domain`: the corpus URLs that reached tld, each corpus host
 # with a `www.` prefix, then one URL per suffix rule shape and per path of `get_tld` and `process_url`
 # (unicode and punycode suffixes, dots, exception and wildcard rules, ports, IP hosts).
 TLD_INPUTS = [
@@ -1358,6 +1358,41 @@ def extract_domain_cases() -> list[str]:
     ]
 
 
+# Rules of the suffix list that each probe one lookup path, as `host_shapes` hosts: an ordinary two-label rule,
+# wildcard bases, exceptions, an IDN rule in unicode and punycode form (top level and below it), a single-label
+# TLD, an unknown TLD and a Private rule.
+REGISTRABLE_RULES = [
+    "co.uk", "ck", "www.ck", "city.kawasaki.jp", "kawasaki.jp", "xn--p1ai", RU_RF, "xn--ciqpn.hk",
+    f"{HK_PERSON}.hk", "com", "invalidtld", "github.io",
+]
+
+
+def registrable_hosts() -> list[str]:
+    "The hosts of `REGISTRABLE_CASES`: the shapes of each rule, then IP literals, malformed hosts and long labels."
+    long_label = E_ACUTE * 60
+    return [
+        *[host for rule in REGISTRABLE_RULES for host in host_shapes(rule)],
+        "a.blogspot.com", "blogspot.com", "a.b.compute.amazonaws.com", "x.compute.amazonaws.com",
+        "compute.amazonaws.com", "WWW.Example.CO.UK", f"{E_ACUTE * 59}.com", f"{long_label}.com",
+        f"x.{long_label}.ck", f"{long_label}.ck",
+        "", ".", "..", "a..b", ".a.b", "a.b.", "a.b..", "localhost", "a", "a.123", "a.0x", "a.0X1f", "a.0xg", "a.1a",
+        "1.2.3.4", "01.2.3.4", "0x7f.1", "1.2.3", "::1", "::ffff:1.2.3.4", "[::1]", "fe80::1%eth0", "a:80", "example.org:80",
+    ]
+
+
+def registrable_cases() -> list[str]:
+    from courlan.hosts import get_registrable_domain
+
+    return [
+        "/// Host and the registrable domain of `courlan.hosts.get_registrable_domain(host)`.",
+        "#[rustfmt::skip]",
+        "pub(crate) const REGISTRABLE_CASES: &[(&str, Option<&str>)] = &[",
+        *[f"    ({rust_str(host)}, {rust_option(get_registrable_domain(host)[1])})," for host in registrable_hosts()],
+        "];",
+        "",
+    ]
+
+
 def rust_option(text: str | None) -> str:
     return "None" if text is None else f"Some({rust_str(text)})"
 
@@ -1366,7 +1401,7 @@ def cases() -> None:
     out = header(
         "src/pyurl/cases.rs",
         "cases",
-        "CPython's `urllib.parse` and `idna` codec, and courlan's `get_base_url`, `fix_relative_urls`, `validate_url`, `clean` and `extract_domain`, run on fixed inputs.",
+        "CPython's `urllib.parse` and `idna` codec, and courlan's `get_base_url`, `fix_relative_urls`, `validate_url`, `clean`, `extract_domain` and `get_registrable_domain`, run on fixed inputs.",
     )
     out += [
         *composition_cases(),
@@ -1376,6 +1411,7 @@ def cases() -> None:
         *idna_cases(),
         *clean_cases(),
         *extract_domain_cases(),
+        *registrable_cases(),
     ]
     sys.stdout.write("\n".join(out))
 

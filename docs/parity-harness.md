@@ -239,7 +239,7 @@ prints their paths.
   block's first allocation site); the counts are in the Findings of `architecture.md`. `normalize_url` and
   `domain_lookup` are the courlan checkpoint sites, in no `REACHES` set: `normalize_url` is `courlan::clean::normalize_url`,
   and `domain_lookup` is the inclusive cost of `courlan::extract_domain`, the URL parse plus the suffix lookup, which
-  stands for both because `get_tldinfo` and `get_tld` are inlined into it in most dumps.
+  stands for both because the host helpers it calls are inlined into it in most dumps.
 - Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
   the code it measures, because the edit changes code generation (the `reserve_exact` experiment, Findings in `architecture.md`).
   An Ir comparison across commits
@@ -495,8 +495,7 @@ reads them go with it, except what Kept anyway keeps.
 | `gen_evidence_cases.py` | `tests/evidence_cases/cases.rs` | one test per evidence case: `extract(fast=True)` with the pinned `max_date` on a page and options that no ported upstream test observes. Each case names its matrix row and is registered in `REGISTRY` by the sub-phase that owns the row; a case never goes into the table of another generator. `render` accepts only the kwargs `output_format`, `include_links`, `include_images`, `include_comments`, `include_tables`, `with_metadata` and `url`, so a case cannot silently ignore an option. `deduplicate` is not one of them: upstream's cache is process-global, so cases would depend on their order, and a case that needs it adds it with its own cache. The one case of row `harness` proves the path end to end |
 | `gen_xpath_cases.py` | `src/xpaths/cases.rs` | the matches of every upstream selector (content, comment, discard and metadata lists) on HTML snippets |
 | `gen_url.py` (`tables`) | `src/pyurl/tables.rs` | the NFKC netloc breakers of the image's Python |
-| `gen_url.py` (`cases`) | `src/pyurl/cases.rs` | `urlsplit`, `urlunsplit`, `urljoin`, `hostname`, `quote`, `quote_plus`, courlan's `get_base_url` and `fix_relative_urls` on URL strings, `validate_url`, `normalize_url`, `clean_query`, `decode_punycode` and `extract_domain` (`EXTRACT_DOMAIN_CASES`) |
-| `gen_url.py` (`tld_tables`) | `src/courlan/tld_tables.rs` | the nodes tld's trie marks as suffixes for an exception rule (`ck` for `!www.ck`) and its rules with an `xn--` label below the top level, read off tld's own trie |
+| `gen_url.py` (`cases`) | `src/pyurl/cases.rs` | `urlsplit`, `urlunsplit`, `urljoin`, `hostname`, `quote`, `quote_plus`, courlan's `get_base_url` and `fix_relative_urls` on URL strings, `validate_url`, `normalize_url`, `clean_query`, `decode_punycode`, `extract_domain` (`EXTRACT_DOMAIN_CASES`) and `get_registrable_domain` (`REGISTRABLE_CASES`) |
 | `gen_html_processing_cases.py` | `src/html_processing/cases.rs` | the tree upstream leaves after `tree_cleaning`, `prune_html`, `convert_tags`, `prune_unwanted_nodes` and `delete_by_link_density` on HTML snippets, with the options each case sets |
 | `gen_main_extractor_cases.py` | `tests/main_extractor_cases/cases.rs` | the seven element handlers on `etree.fromstring` snippets, and `extract_content` or `extract_comments` then `extract_content` on HTML snippets, each with the options it sets and built with `fast=True` (D-1); results are tree dumps and texts |
 | `gen_xml_output_cases.py` | `tests/xml_output_cases/cases.rs` | the TXT, Markdown and HTML output of `etree.fromstring` snippets and of the bodies the html snippets of `gen_main_extractor_cases` extract (imported, not copied), built with `fast=True` (D-1); an output is the text or the exception upstream raises |
