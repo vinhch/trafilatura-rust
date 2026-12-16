@@ -146,22 +146,19 @@ fn serde_json_string(s: &str) -> String {
 }
 
 #[test]
-fn discourse_posts_not_iterable_is_invalid_value() {
-    // oracle: baseline(page) raises TypeError for posts null, 5, true, 1.5 and false (extract
-    // gives None); for "ab", {"a": 1} and [] it returns the paragraph text
-    for posts in ["null", "5", "true", "1.5", "false"] {
-        let result = baseline(
-            HtmlInput::Str(&discourse_page(posts)),
-            &ParseLimits::default(),
-            &Call::default(),
-        );
-        assert_eq!(
-            result.map(|found| found.2),
-            Err(ExtractError::Rejected(Rejection::InvalidValue)),
-            "posts {posts}"
-        );
-    }
-    for posts in [r#""ab""#, r#"{"a": 1}"#, "[]"] {
+fn discourse_posts_that_are_not_a_list_skip_the_topic() {
+    // oracle: baseline(page)[1] returns the paragraph text for posts null, 5, true, 1.5, false,
+    // "ab", {"a": 1} and []
+    for posts in [
+        "null",
+        "5",
+        "true",
+        "1.5",
+        "false",
+        r#""ab""#,
+        r#"{"a": 1}"#,
+        "[]",
+    ] {
         assert_eq!(text_of(&discourse_page(posts)), PARA, "posts {posts}");
     }
 }
@@ -230,6 +227,27 @@ fn html_markup_folds_like_python() {
     ];
     for (raw, expected) in rows {
         assert_eq!(has_markup(&raw), expected, "{raw:?}");
+    }
+}
+
+#[test]
+fn test_html_markup_detection() {
+    for (text, expected) in [
+        ("<p>", true),
+        ("</div>", true),
+        ("<br/>", true),
+        ("<BR>", true),
+        ("<p class='x'>", true),
+        ("<img src=x/>", true),
+        ("<p\nid=x>", true),
+        ("a<p>b", true),
+        ("<p class>", false),
+        ("<pa>", false),
+        ("<custom>", false),
+        ("a < b and c > d", false),
+        ("x = <b", false),
+    ] {
+        assert_eq!(has_markup(text), expected, "{text:?}");
     }
 }
 

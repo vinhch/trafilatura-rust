@@ -302,7 +302,7 @@ fn walk_json(
 }
 
 /// Extracts post HTML from the JSON a Discourse forum preloads into an attribute (the page body
-/// is empty). A `posts` value that is not iterable is upstream's `TypeError`.
+/// is empty). A topic whose `posts` is not a list is skipped.
 // upstream: baseline.py::_discourse_texts
 fn discourse_texts(
     tree: &Tree,
@@ -343,23 +343,17 @@ fn discourse_texts(
         else {
             continue;
         };
-        match topic.kind(posts) {
-            Kind::List => {
-                for post in topic.items(posts) {
-                    tick(&mut visited, call)?;
-                    if topic.kind(post) == Kind::Object
-                        && let Some(cooked) = topic
-                            .get(post, "cooked")
-                            .and_then(|cooked| topic.as_str(cooked))
-                    {
-                        texts.push(cooked.to_string());
-                    }
-                }
-            }
-            // iterated silently: a string's characters and an object's keys are no dicts
-            Kind::Str | Kind::Object => {}
-            Kind::Null | Kind::Bool | Kind::Number => {
-                return Err(ExtractError::Rejected(Rejection::InvalidValue));
+        if topic.kind(posts) != Kind::List {
+            continue;
+        }
+        for post in topic.items(posts) {
+            tick(&mut visited, call)?;
+            if topic.kind(post) == Kind::Object
+                && let Some(cooked) = topic
+                    .get(post, "cooked")
+                    .and_then(|cooked| topic.as_str(cooked))
+            {
+                texts.push(cooked.to_string());
             }
         }
     }
