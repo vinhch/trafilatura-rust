@@ -2,9 +2,11 @@
 
 use std::borrow::Cow;
 
+use super::hosts::{canonical_ip, split_port};
+use super::strip_trailing_dot;
 use crate::pyidna::decode_label;
 use crate::pystr::{is_word, lower};
-use crate::pyurl::{SplitResult, parse_qs, quote, urlencode_doseq, urlunsplit};
+use crate::pyurl::{SplitResult, parse_qsl, quote, quote_plus, urlunsplit};
 
 // The anchored alternatives of `TRACKERS_RE`, written out: `(?:dc|fbc|gc|twc|yc|ysc)lid`,
 // `(?:click|gbra|msclk|igsh|partner|wbra)id` and `(?:ads?|mc|ga|gs|itm|mc|mkt|ml|mtm|oly|pk|utm|vero)_`.
@@ -67,17 +69,46 @@ fn is_tracker(text: &str) -> bool {
     })
 }
 
+/// The code points of a decoded query element, an undecodable byte `b` being U+DC00 + `b` as
+/// `errors="surrogateescape"` writes it: the key `sorted` orders by.
+fn code_points(element: &[u8]) -> Vec<u32> {
+    let mut points = Vec::with_capacity(element.len());
+    for chunk in element.utf8_chunks() {
+        points.extend(chunk.valid().chars().map(u32::from));
+        points.extend(chunk.invalid().iter().map(|&b| 0xDC00 + u32::from(b)));
+    }
+    points
+}
+
 /// The query without tracker parameters, keys sorted, re-encoded; empty for an empty query.
+///
+/// A bare key (`a`, no `=`) stays and an empty value (`a=`) goes.
+// Surrogateescape decoding is injective, so equal byte strings are equal Python strings and each
+// pair can be handled alone: a stable sort keeps the values of one key in order of appearance.
 // upstream: courlan/clean.py::clean_query (strict=False, language=None)
 pub(super) fn clean_query(querystring: &str) -> String {
-    if querystring.is_empty() {
-        return String::new();
-    }
-    let mut qdict = parse_qs(querystring);
-    // `sorted` of `str` orders by code point, which is the byte order of UTF-8
-    qdict.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
-    qdict.retain(|(key, _)| !is_tracker(&lower(key)));
-    urlencode_doseq(&qdict)
+    let mut pairs: Vec<(Vec<u8>, Vec<u8>)> = querystring
+        .split('&')
+        .flat_map(|segment| {
+            parse_qsl(segment)
+                .into_iter()
+                .filter(move |(_, value)| !value.is_empty() || !segment.contains('='))
+        })
+        .collect();
+    pairs.sort_by_cached_key(|(key, _)| code_points(key));
+    let params: Vec<String> = pairs
+        .iter()
+        .filter(|(key, _)| !is_tracker(&lower(&String::from_utf8_lossy(key))))
+        .map(|(key, value)| {
+            let key = quote_plus(key, "");
+            if value.is_empty() {
+                key
+            } else {
+                format!("{key}={}", quote_plus(value, ""))
+            }
+        })
+        .collect();
+    params.join("&")
 }
 
 /// Decodes each `xn--` label of a host; a label that does not decode stays as it is.
@@ -118,35 +149,51 @@ fn normalize_fragment(fragment: &str) -> String {
     normalize_part(&fragment)
 }
 
-const DEFAULT_PORTS: [&str; 2] = [":80", ":443"];
-
-/// Removes every `:80` and `:443` that follows a Python word character, in any part of the netloc
-/// (userinfo too), and also the front of a longer number such as `:8080`.
-// Python's `(?<=\w):(?:80|443)` has no lookbehind in Rust `regex`; the lookbehind reads the
-// original text, so the end of a removed match counts as a word character.
-// upstream: courlan/clean.py::NETLOC_RE
-fn remove_default_ports(netloc: &str) -> String {
-    let mut kept = String::with_capacity(netloc.len());
-    let mut rest = netloc;
-    let mut previous: Option<char> = None;
-    while let Some(c) = rest.chars().next() {
-        let default_port = if c == ':' && previous.is_some_and(is_word) {
-            DEFAULT_PORTS
-                .iter()
-                .find_map(|port| rest.strip_prefix(port).map(|after| (port, after)))
-        } else {
-            None
-        };
-        if let Some((port, after)) = default_port {
-            rest = after;
-            previous = port.chars().last();
-        } else {
-            kept.push(c);
-            rest = rest.strip_prefix(c).unwrap_or_default();
-            previous = Some(c);
-        }
-    }
-    kept
+/// The scheme, the netloc and the host with its port of `parsed`, normalized.
+// upstream: courlan/clean.py::normalize_netloc_parts
+fn normalize_netloc_parts(parsed: &SplitResult) -> (String, String) {
+    let (userinfo, hostport) = parsed
+        .netloc
+        .rsplit_once('@')
+        .map_or(("", parsed.netloc.as_str()), |(userinfo, hostport)| {
+            (userinfo, hostport)
+        });
+    let hostport = lower(hostport);
+    // split before the punycode decoding (`xn--n3h:8080`); an empty port is dropped
+    let (host, port) = split_port(&hostport);
+    // `str(int(port))` as text: ":0443" and ":443" are one port, and a port of any length is kept
+    // deviation: D-36
+    let port = match port.trim_start_matches('0') {
+        "" if port.is_empty() => "",
+        "" => "0",
+        digits => digits,
+    };
+    let bracketed_ip = host
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+        .and_then(canonical_ip);
+    let host = match bracketed_ip {
+        Some(ip) => format!("[{ip}]"),
+        None => decode_punycode(&strip_trailing_dot(host)).into_owned(),
+    };
+    let scheme = lower(&parsed.scheme);
+    let default_port = match scheme.as_str() {
+        "http" => "80",
+        "https" => "443",
+        _ => "",
+    };
+    // only the default port of the scheme goes
+    let hostport = if port.is_empty() || port == default_port {
+        host
+    } else {
+        format!("{host}:{port}")
+    };
+    let netloc = if userinfo.is_empty() {
+        hostport
+    } else {
+        format!("{userinfo}@{hostport}")
+    };
+    (scheme, netloc)
 }
 
 // upstream: courlan/clean.py::PATH1
@@ -175,36 +222,26 @@ fn strip_leading_parent_segments(path: &str) -> &str {
 }
 
 /// The normalized URL of `parsed`: lowercase scheme and host, decoded punycode, no default port of the
-/// scheme, a clean path, query and fragment.
+/// scheme, a clean path, query and fragment; a root path goes when nothing follows it.
 // upstream: courlan/clean.py::normalize_url (strict=False, language=None, trailing_slash=True)
+// upstream: courlan/clean.py::rebuild_url
 pub fn normalize_url(parsed: &SplitResult) -> String {
-    let scheme = lower(&parsed.scheme);
-    let netloc = lower(&parsed.netloc);
-    let netloc = decode_punycode(&netloc);
-    // a port that does not parse counts as no port
-    let port = parsed.port().ok().flatten();
-    let netloc = if matches!(
-        (scheme.as_str(), port),
-        ("http", Some(80)) | ("https", Some(443))
-    ) {
-        Cow::Owned(remove_default_ports(&netloc))
-    } else {
-        netloc
-    };
-    let path = normalize_part(strip_leading_parent_segments(&collapse_slashes(
+    let (scheme, netloc) = normalize_netloc_parts(parsed);
+    let mut path = normalize_part(strip_leading_parent_segments(&collapse_slashes(
         &parsed.path,
     )));
     let query = clean_query(&parsed.query);
-    let path = if !query.is_empty() && path.is_empty() {
-        "/".to_owned()
-    } else {
-        path
-    };
+    let fragment = normalize_fragment(&parsed.fragment);
+    if !query.is_empty() && path.is_empty() {
+        path = "/".to_owned();
+    } else if path == "/" && query.is_empty() && fragment.is_empty() {
+        path.clear();
+    }
     urlunsplit(&SplitResult {
         scheme,
-        netloc: netloc.into_owned(),
+        netloc,
         path,
         query,
-        fragment: normalize_fragment(&parsed.fragment),
+        fragment,
     })
 }
