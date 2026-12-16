@@ -37,8 +37,8 @@ pub(crate) fn canonical_ip(candidate: &str) -> Option<String> {
     })
 }
 
-/// `hostport` split into its host and a trailing decimal port; no port, an empty port or a malformed
-/// netloc such as `x:80:80` gives the whole text and an empty port.
+/// `hostport` split into its host and a trailing decimal port; no port or a malformed netloc such as
+/// `x:80:80` gives the whole text and an empty port, and an empty port gives the host and an empty port.
 // upstream: courlan/hosts.py::_split_port
 pub(crate) fn split_port(hostport: &str) -> (&str, &str) {
     let Some((host, port)) = hostport.rsplit_once(':') else {

@@ -77,10 +77,13 @@ fn decode_punycode_nameprep_deletion_keeps_label() {
 
 // The measure behind D-18, not a table: it reads the files `tools/parity/parity/gen_psl_measure.py` writes
 // to `COURLAN_MEASURE_DIR` and returns at once when the variable is unset (CI has no measure files).
-// Regenerate the count when `psl` moves; D-18 states it with the `psl` release.
+// Regenerate the count when `psl` moves; D-18 states it with the `psl` release. Ignored in a normal run;
+// run it on purpose with `COURLAN_MEASURE_DIR=.temp/psl-measure cargo nextest run --locked --all-features
+// --lib --run-ignored all registrable_domain_agrees_with_courlan_on_every_rule`.
 const MEASURED_DIFFERENCES: usize = 12;
 
 #[test]
+#[ignore = "measure: set COURLAN_MEASURE_DIR, see tools/parity/parity/gen_psl_measure.py"]
 fn registrable_domain_agrees_with_courlan_on_every_rule() {
     let Some(dir) = std::env::var_os("COURLAN_MEASURE_DIR") else {
         return;

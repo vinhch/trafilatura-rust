@@ -38,7 +38,8 @@ fn to_ascii_refuses_an_ace_prefixed_label_and_keeps_an_ascii_one() {
 
 /// `xn--` and the punycode of the code points from [`FIRST_CODE_POINT`] up, written in that order and
 /// listed in descending order: each one is inserted at the front of the decoded text, the worst case of
-/// `punycode_decode`. Stops at `byte_limit` bytes; returns the label and how many code points it holds.
+/// the insert-per-code-point decode that `reference_punycode_decode` keeps; the Fenwick decode costs the
+/// same for any order. Stops at `byte_limit` bytes; returns the label and how many code points it holds.
 /// The label is written with the encoder's own helpers in linear time, so building a multi-megabyte input
 /// does not dominate the measurement.
 fn descending_label(byte_limit: usize, max_count: u64) -> (String, u64) {

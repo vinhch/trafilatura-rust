@@ -8,6 +8,10 @@ repository read-only, so the output is staged on the host first:
     scripts/oracle.sh 'from parity.gen_psl_measure import main_hosts; main_hosts()' > .temp/regen/hosts.tsv
     cp .temp/regen/hosts.tsv .temp/psl-measure/hosts.tsv
 
+The Rust side is the ignored test `registrable_domain_agrees_with_courlan_on_every_rule`; run it with
+`COURLAN_MEASURE_DIR=.temp/psl-measure cargo nextest run --locked --all-features --lib --run-ignored all`
+and the test name as a filter.
+
 `<release>` is the `psl` version of `Cargo.lock`. No suffix-list data is committed: both sources are read
 at run time, the `psl` rules from that file and courlan's own from the installed package.
 """
