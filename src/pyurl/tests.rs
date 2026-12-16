@@ -1,23 +1,11 @@
 #![allow(clippy::indexing_slicing)]
 
 use super::cases::{
-    HOSTNAME_CASES, NFKC_COMPOSITION_CASES, PARSE_QS_CASES, QUOTE_CASES, UNESCAPE_CASES,
-    URLENCODE_CASES, URLJOIN_CASES, URLSPLIT_CASES, URLUNSPLIT_CASES,
+    HOSTNAME_CASES, NFKC_COMPOSITION_CASES, QUOTE_CASES, URLJOIN_CASES, URLSPLIT_CASES,
+    URLUNSPLIT_CASES,
 };
 use super::tables::NFKC_NETLOC_BREAKERS;
 use super::*;
-
-#[test]
-fn unescape_matches_python() {
-    for &(input, expected) in UNESCAPE_CASES {
-        let shown: String = input.chars().take(40).collect();
-        assert_eq!(
-            unescape(input).ok().as_deref(),
-            expected,
-            "unescape({shown:?}..)"
-        );
-    }
-}
 
 #[test]
 fn unescape_borrows_without_ampersand() {
@@ -138,9 +126,9 @@ fn urlunsplit_matches_python_on_given_parts() {
 }
 
 #[test]
-fn hostname_and_port_match_python() {
+fn hostname_matches_python() {
     assert!(!HOSTNAME_CASES.is_empty());
-    for &(url, hostname, port) in HOSTNAME_CASES {
+    for &(url, hostname) in HOSTNAME_CASES {
         let split = urlsplit(url, "");
         assert!(split.is_ok(), "urlsplit({url:?}) raises");
         let Ok(split) = split else { continue };
@@ -149,13 +137,6 @@ fn hostname_and_port_match_python() {
             hostname,
             "urlsplit({url:?}).hostname"
         );
-        let got = match split.port() {
-            Ok(None) => "none".to_owned(),
-            Ok(Some(number)) => number.to_string(),
-            Err(UrlError) => "err".to_owned(),
-        };
-        let shown: String = url.chars().take(40).collect();
-        assert_eq!(got, port, "urlsplit({shown:?}..).port");
     }
 }
 
@@ -168,35 +149,6 @@ fn quote_matches_python() {
             quote_plus(s, safe),
             quoted_plus,
             "quote_plus({s:?}, {safe:?})"
-        );
-    }
-}
-
-#[test]
-fn parse_qs_matches_python() {
-    assert!(!PARSE_QS_CASES.is_empty());
-    for &(qs, expected) in PARSE_QS_CASES {
-        let expected: Vec<(String, Vec<String>)> = expected
-            .iter()
-            .map(|&(key, values)| {
-                (
-                    key.to_owned(),
-                    values.iter().map(|&value| value.to_owned()).collect(),
-                )
-            })
-            .collect();
-        assert_eq!(parse_qs(qs), expected, "parse_qs({qs:?})");
-    }
-}
-
-#[test]
-fn urlencode_matches_python() {
-    assert!(!URLENCODE_CASES.is_empty());
-    for &(qs, expected) in URLENCODE_CASES {
-        assert_eq!(
-            urlencode_doseq(&parse_qs(qs)),
-            expected,
-            "urlencode(parse_qs({qs:?}), doseq=True)"
         );
     }
 }

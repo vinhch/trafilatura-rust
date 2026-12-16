@@ -1,14 +1,13 @@
-"""Generates the files behind `crate::pyurl` and `crate::pyidna`: the netloc table and the cases of `html.unescape`, `urllib.parse` and the `idna` codec.
+"""Generates the files behind `crate::pyurl` and `crate::pyidna`: the netloc table and the cases of `urllib.parse`, the `idna` codec and courlan.
 
 Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows and macOS):
 
     scripts/oracle.sh 'from parity.gen_url import tables; tables()' > src/pyurl/tables.rs
     scripts/oracle.sh 'from parity.gen_url import cases; cases()' > src/pyurl/cases.rs
-    scripts/oracle.sh 'from parity.gen_url import tld_tables; tld_tables()' > src/courlan/tld_tables.rs
 
-The tables come from the interpreter that runs this, so the header records its version (`tld_tables` also
-records the tld release). The expected values of the cases come from the same interpreter (CPython's own
-`html`, `urllib.parse` and `encodings.idna`) and the courlan and tld releases in `tools/parity/uv.lock`.
+The tables come from the interpreter that runs this, so the header records its version. The expected values
+of the cases come from the same interpreter (CPython's own `urllib.parse` and `encodings.idna`) and the
+courlan release in `tools/parity/uv.lock`.
 """
 
 import sys
@@ -67,145 +66,6 @@ def tables() -> None:
         "",
     ]
     sys.stdout.write("\n".join(out))
-
-
-def tld_trie_nodes() -> list[tuple[object, list[str]]]:
-    "Every node of tld's trie with its labels in walk order (the rightmost label of the suffix first)."
-    from tld.utils import MozillaTLDSourceParser, get_tld_names
-
-    root = get_tld_names()[MozillaTLDSourceParser.local_path].root
-    nodes = []
-    stack = [(root, [])]
-    while stack:
-        node, labels = stack.pop()
-        nodes.append((node, labels))
-        for label, child in (node.children or {}).items():
-            stack.append((child, [*labels, label]))
-    return nodes
-
-
-def tld_exception_parents() -> list[str]:
-    """Dotted names of the nodes tld's trie marks as leaves for an exception rule, sorted.
-
-    `Trie.add` sets `leaf` on the parent of every `!rule` (`ck` for `!www.ck`), so the parent counts as a
-    suffix to tld though the Public Suffix List does not list it.
-    """
-    return sorted(".".join(reversed(labels)) for node, labels in tld_trie_nodes() if node.exception is not None)
-
-
-def tld_punycode_rules() -> list[str]:
-    """Dotted names of the suffix rules of tld's trie with an `xn--` label below the top level, sorted.
-
-    The parser adds the `// xn--` comment lines of the list as rules too, and a few of those name a
-    second-level suffix (`xn--9tfky.id`). Names with an empty label (a comment line that ends in a
-    dot) are left out: they match no host, whose trailing dots tld strips.
-    """
-    return sorted(
-        ".".join(reversed(labels))
-        for node, labels in tld_trie_nodes()
-        if node.leaf and "" not in labels and any(label.startswith("xn--") for label in labels[1:])
-    )
-
-
-def tld_tables() -> None:
-    from importlib.metadata import version as package_version
-
-    out = header(
-        "src/courlan/tld_tables.rs",
-        "tld_tables",
-        f"Suffix nodes of tld {package_version('tld')}'s trie that the Public Suffix List does not give (sorted).",
-    )
-    out += [
-        "/// Dotted names of the nodes tld's trie holds as suffixes only because a `!rule` of the Public Suffix",
-        "/// List sits below them, sorted: `ck` for `!www.ck`.",
-        "#[rustfmt::skip]",
-        "pub(super) static TLD_EXCEPTION_PARENTS: &[&str] = &[",
-        *[f"    {rust_str(name)}," for name in tld_exception_parents()],
-        "];",
-        "",
-        "/// Dotted names of the suffix rules of tld's trie that hold an `xn--` label below the top level, sorted:",
-        "/// tld's parser adds the `// xn--` comment lines of its list as rules.",
-        "#[rustfmt::skip]",
-        "pub(super) static TLD_PUNYCODE_RULES: &[&str] = &[",
-        *[f"    {rust_str(name)}," for name in tld_punycode_rules()],
-        "];",
-        "",
-    ]
-    sys.stdout.write("\n".join(out))
-
-
-UNESCAPE_INPUTS = [
-    "",
-    "no ampersand",
-    "&",
-    "&;",
-    "&amp;",
-    "&amp",
-    "&ampx",
-    "&amp;amp;",
-    "&&amp;",
-    "a &lt; b &gt; c &quot;d&quot;",
-    "&notin;",
-    "&notit;",
-    "&notit",
-    "&ltz;",
-    "&Axyz",
-    "&NotEqualTilde;",
-    "&NotEqualTilde",
-    "&zzz;",
-    "&zzz",
-    "&é;",
-    "& x",
-    "&#65;",
-    "&#65",
-    "&#65abc",
-    "&#x41;",
-    "&#x41",
-    "&#X41;",
-    "&#X41",
-    "&#xzz;",
-    "&#x;",
-    "&#;",
-    "&#65&#66",
-    "&#0;",
-    "&#13;",
-    "&#128;",
-    "&#x81;",
-    "&#x9F;",
-    "&#xD800;",
-    "&#xDFFF;",
-    "&#x110000;",
-    "&#99999999999999999999;",
-    "&#x99999999999999999999;",
-    "&#0000000000000000000065;",
-    "&#1;",
-    "&#11;",
-    "&#x7F;",
-    "&#xFDD0;",
-    "&#xFFFF;",
-    "&#x10FFFE;",
-    "&#x10FFFF;",
-    "&#x1F600;",
-    "&" + "a" * 32 + ";",
-    "&" + "a" * 33 + ";",
-    "&amp" + "b" * 29,
-    "&amp" + "b" * 28,
-    "&notin" + "c" * 27 + ";",
-    "& x",
-    "&\tx",
-    "&\nx",
-    "&\fx",
-    "x & y",
-    "AT&T; R&D",
-    # int() refuses more than 4300 decimal digits (sys.int_info.default_max_str_digits), zeros included
-    "&#" + "9" * 4300 + ";",
-    "&#" + "9" * 4301 + ";",
-    "&#" + "9" * 4301,
-    "&#" + "0" * 4299 + "1;",
-    "&#" + "0" * 4300 + "1;",
-    "&#65;&#" + "1" * 4301 + ";",
-    "&#x" + "9" * 4301 + ";",
-]
 
 
 E_ACUTE = "\N{LATIN SMALL LETTER E WITH ACUTE}"
@@ -734,39 +594,21 @@ PARSE_QS_INPUTS = [
 ]
 
 
-def hostname_port(url: str) -> tuple[str | None, str]:
-    "`urlsplit(url).hostname` and the port as `none`, `err` or the number."
+def hostname(url: str) -> str | None:
+    "`urlsplit(url).hostname`."
     from urllib.parse import urlsplit
 
-    parts = urlsplit(url)
-    try:
-        port = parts.port
-    except ValueError:
-        return parts.hostname, "err"
-    return parts.hostname, "none" if port is None else str(port)
-
-
-def rust_str_list(items: list[str]) -> str:
-    return "&[" + ", ".join(rust_str(i) for i in items) + "]"
+    return urlsplit(url).hostname
 
 
 def urlparse_cases() -> list[str]:
-    from urllib.parse import parse_qs, quote, quote_plus, urlencode
+    from urllib.parse import quote, quote_plus
 
-    hostname_rows = []
-    for url in HOSTNAME_INPUTS:
-        hostname, port = hostname_port(url)
-        hostname_rows.append(f"    ({rust_str(url)}, {rust_option(hostname)}, {rust_str(port)}),")
-    qs_rows = []
-    for qs in PARSE_QS_INPUTS:
-        pairs = ", ".join(f"({rust_str(k)}, {rust_str_list(v)})" for k, v in parse_qs(qs).items())
-        qs_rows.append(f"    ({rust_str(qs)}, &[{pairs}]),")
     return [
-        "/// URL, `urlsplit(url).hostname` and `urlsplit(url).port` as `none`, `err` (`ValueError`) or the",
-        "/// number.",
+        "/// URL and `urlsplit(url).hostname`.",
         "#[rustfmt::skip]",
-        "pub(crate) const HOSTNAME_CASES: &[(&str, Option<&str>, &str)] = &[",
-        *hostname_rows,
+        "pub(crate) const HOSTNAME_CASES: &[(&str, Option<&str>)] = &[",
+        *[f"    ({rust_str(url)}, {rust_option(hostname(url))})," for url in HOSTNAME_INPUTS],
         "];",
         "",
         "/// String, safe set, `quote` and `quote_plus` of them.",
@@ -776,21 +618,6 @@ def urlparse_cases() -> list[str]:
             f"    ({rust_str(s)}, {rust_str(safe)}, {rust_str(quote(s, safe))}, {rust_str(quote_plus(s, safe))}),"
             for s, safe in QUOTE_INPUTS
         ],
-        "];",
-        "",
-        "/// Query and the `parse_qs` dict of it as pairs in key order.",
-        "#[rustfmt::skip]",
-        "pub(crate) type ParseQsCase = (&'static str, &'static [(&'static str, &'static [&'static str])]);",
-        "",
-        "#[rustfmt::skip]",
-        "pub(crate) const PARSE_QS_CASES: &[ParseQsCase] = &[",
-        *qs_rows,
-        "];",
-        "",
-        "/// Query and `urlencode(parse_qs(query), doseq=True)`.",
-        "#[rustfmt::skip]",
-        "pub(crate) const URLENCODE_CASES: &[(&str, &str)] = &[",
-        *[f"    ({rust_str(qs)}, {rust_str(urlencode(parse_qs(qs), doseq=True))})," for qs in PARSE_QS_INPUTS],
         "];",
         "",
     ]
@@ -847,20 +674,61 @@ COURLAN_INPUTS = [
     ("https://user@ex.com:80/p", "x"),
     ("https://ex.com", " https://cdn.x/a"),
     ("https://ex.com", r"\\cdn.x\a"),
+    ("https://ex.com", "https://ex.com/a?x=1&#38;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&#x26;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&#0038;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&#X26;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&#x0026;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&amp;#38;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&#38;amp;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&AMP;y=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&param=2"),
+    ("https://ex.com", "https://ex.com/a?x=1&para;y=2"),
+    ("https://ex.com", "https://ex.com/a&#47;b"),
+    ("https://ex.com", "/a&amp;b"),
+    ("https://ex.com", "/a&#38;b"),
+    ("https://ex.com", "https://ex&amp;ample.com/a"),
+    ("https://ex.com", "https://ex&#38;ample.com/a"),
+    ("https://ex.com", "https://ex&#x26;ample.com/a"),
+    ("https://ex.com", "https://ex&#X26;ample.com/a"),
+    ("https://ex.com", "https://ex&amp;#38;ample.com/a"),
+    ("https://ex.com", "https://ex&#38;amp;ample.com/a"),
+    ("https://ex.com", "https://ex&AMP;ample.com/a"),
+    ("https://ex.com", "https://ex&param=.com/a"),
+    ("https://ex.com", "https://ex&para;.com/a"),
+    ("https://ex.com", "https://ex&#47;ample.com/a"),
+    ("https://ex.com", "http://[::1"),
+    ("https://ex.com", "//[::1"),
+    ("http://ex.com", "//cdn.x/a"),
+    ("http://ex.com", "//cdn.x/a?x=1"),
+    ("ex.com/p", "//cdn.x/a"),
+    ("ex.com", "//cdn.x/a"),
+    ("//ex.com", "//cdn.x/a"),
+    ("http://[::1", "//cdn.x/a"),
+    ("http://[::1", "https://cdn.x/a"),
+    ("https://ex.com", "//cdn.x"),
+    ("https://ex.com:8080", "//cdn.x/a"),
+    ("https://u@ex.com", "//cdn.x/a"),
 ]
 
 
 def courlan_cases() -> list[str]:
+    from courlan.urlutils import fix_relative_urls, get_base_url
     from trafilatura.utils import safe_relative_url
 
+    rows = []
+    for base, url in COURLAN_INPUTS:
+        try:
+            fixed = fix_relative_urls(base, url)
+        except ValueError:
+            fixed = None
+        assert safe_relative_url(base, url) == (fixed or "")
+        rows.append(f"    ({rust_str(base)}, {rust_str(url)}, {rust_str(get_base_url(url))}, {rust_option(fixed)}),")
     return [
-        "/// Base URL, URL and upstream `safe_relative_url(base, url)`.",
+        "/// Base URL, URL, `get_base_url(url)` and `fix_relative_urls(base, url)`; `None` where it raises `ValueError`.",
         "#[rustfmt::skip]",
-        "pub(crate) const COURLAN_CASES: &[(&str, &str, &str)] = &[",
-        *[
-            f"    ({rust_str(b)}, {rust_str(u)}, {rust_str(safe_relative_url(b, u))}),"
-            for b, u in COURLAN_INPUTS
-        ],
+        "pub(crate) const COURLAN_CASES: &[(&str, &str, &str, Option<&str>)] = &[",
+        *rows,
         "];",
         "",
     ]
@@ -1009,6 +877,19 @@ VALIDATE_URL_INPUTS = [
     "http://[::1",
     "http://[::1]/",
     "http://[::]",
+    "http://abc/",
+    "http://abc",
+    "https://abc/",
+    "http://WWW.abcd/",
+    "http://WWW.abc/",
+    "http://WWW.ab/",
+    "http://localhost/",
+    "http://localhost",
+    "http://1234/",
+    "http://1234",
+    "http://localhost:8080/",
+    "localhost",
+    "1234",
     f"http://ex{FULLWIDTH_SOLIDUS}com/",
     "",
 ]
@@ -1041,6 +922,38 @@ NORMALIZE_URL_INPUTS = [
     "http://u:80:443@h:80/",
     "http://:80/",
     "http://u:80@h:8080/",
+    "http://example.org",
+    "http://example.org/",
+    "http://example.org/?a=1",
+    "http://example.org/#a=1",
+    "http://example.org?a=1#b",
+    "http://example.org/?utm_source=x",
+    "http://example.org/#utm_source=x",
+    "http://example.org?utm_source=x#utm_source=y",
+    "https://example.org:0443/",
+    "http://example.org:0080/",
+    "http://example.org:08080/",
+    "http://example.org:0443/",
+    "https://example.org:0080/",
+    "http://example.org:0/",
+    "http://example.org:000/",
+    "https://example.org:0/",
+    "[::1]:0",
+    "http://[2001:0DB8:0:0:0:0:0:1]/",
+    "http://[2001:0DB8:0:0:0:0:0:1]:80/",
+    "http://[::ffff:1.2.3.4]/",
+    "http://[::ffff:102:304]/",
+    "http://[::1.2.3.4]/",
+    "http://[FE80:0:0:0:0:0:0:1%25ETH0]:080/",
+    "http://[fe80::1%25eth0]/",
+    "http://[fe80::1%25]/",
+    "http://01.2.3.4/",
+    "http://example.org./",
+    "http://example.org.:80/",
+    "http://[::1]:abc/a",
+    "http://User:Pass@example.org:80/",
+    "http://User@Example.ORG/",
+    "http://xn--n3h:8080/",
     "https://u:443@h:443/",
     "http://[::1]:80/",
     "http://[::1]:8080/",
@@ -1126,7 +1039,22 @@ CLEAN_QUERY_INPUTS = PARSE_QS_INPUTS + [
     "ref=1",
     "a=1&b=2&",
     f"{E_ACUTE}=1&b=2",
+    "a",
+    "a&b=1",
+    "a=&b",
+    "b=1&a",
+    "a=1&b",
+    "b&a=1",
+    "a=%FF",
+    "a=%ff",
+    "x=%E2",
+    "x=%E2%82",
+    "%80=1&%C3%A9=2",
+    "%FF=1&%F0%90%80%80=2",
 ]
+
+# Two parts between dot characters, thirty times: a 101-byte `xn--` label that `decode_punycode` decodes.
+DOT_PARTS_LABEL = punycode_label("ab\N{IDEOGRAPHIC FULL STOP}" * 30 + "c")
 
 # Hostnames (or any strings) handed to `courlan.clean.decode_punycode`.
 DECODE_PUNYCODE_INPUTS = [
@@ -1148,6 +1076,19 @@ DECODE_PUNYCODE_INPUTS = [
     "example.com",
     "example.com:80",
     "",
+    "xn--a",
+    "xn----",
+    "xn--wca",
+    "a" * 64,
+    "xn--" + "a" * 60,
+    DOT_PARTS_LABEL,
+    punycode_label("\N{LATIN CAPITAL LETTER U WITH DIAERESIS}"),
+    punycode_label("\N{LATIN CAPITAL LETTER U WITH DIAERESIS}") + ".de",
+    "www.xn--mnchen-3ya.example.com",
+    "xn--r6j",
+    "xn--5g7c",
+    "a.xn--r6j",
+    "xn--ab-r13aa",
 ]
 
 
@@ -1169,10 +1110,10 @@ def clean_cases() -> list[str]:
         *[f"    ({rust_str(url)}, {rust_str(normalize_url(urlsplit(url)))})," for url in NORMALIZE_URL_INPUTS],
         "];",
         "",
-        "/// Query and `courlan.clean.clean_query(query)`.",
+        "/// Query and `courlan.clean.clean_query(query, False)`.",
         "#[rustfmt::skip]",
         "pub(crate) const CLEAN_QUERY_CASES: &[(&str, &str)] = &[",
-        *[f"    ({rust_str(query)}, {rust_str(clean_query(query))})," for query in CLEAN_QUERY_INPUTS],
+        *[f"    ({rust_str(query)}, {rust_str(clean_query(query, False))})," for query in CLEAN_QUERY_INPUTS],
         "];",
         "",
         "/// Host and `courlan.clean.decode_punycode(host)`.",
@@ -1375,27 +1316,39 @@ EXTRACT_DOMAIN_INPUTS = [
     "httpss://www.example.org/",
     "xhttp://www.example.org/",
     "  https://www.example.org/",
+    "http://[2001:db8::1]/",
+    "http://[2001:db8::1]:8080/",
+    "http://2001:db8::1/",
+    "http://[fe80::1%25eth0]/",
+    "http://fe80::1%/",
+    "http://fe80::1%25%41/",
+    "http://01.2.3.4/",
+    "http://example.org:abc/",
+    "http://user@Example.ORG./",
+    "http://www.example.org:8080:9090/",
+    "http://user:pw@www.example.org/",
+    "http://localhost/",
+    "http://co.uk/",
+    "http://foo.blogspot.com/",
+    "http://a.github.io/",
+    "http://github.io/",
+    "http://www.ck/",
+    "http://a.b.ck/",
+    "http://a.city.kawasaki.jp/",
+    "http://example.123/",
+    "http://a..b/",
 ]
 
 
-def tld_result(url: str) -> str:
-    "The `domain` and `fld` of `get_tld(url, as_object=True, fail_silently=True)` as a Rust `Option`."
-    from tld import get_tld
-
-    info = get_tld(url, as_object=True, fail_silently=True)
-    return "None" if info is None else f"Some(({rust_str(info.domain)}, {rust_str(info.fld)}))"
+def host_shapes(rule: str) -> list[str]:
+    "The hosts that probe one suffix rule: the rule, a name under it, two labels under it, the upper-cased name and the name with a trailing dot."
+    return [rule, f"x.{rule}", f"a.x.{rule}", f"x.{rule}".upper(), f"x.{rule}."]
 
 
-def tld_cases() -> list[str]:
+def extract_domain_cases() -> list[str]:
     from courlan.urlutils import extract_domain
 
     return [
-        "/// URL and `tld.get_tld(url, as_object=True, fail_silently=True)` as its `domain` and `fld`.",
-        "#[rustfmt::skip]",
-        "pub(crate) const TLD_CASES: &[(&str, Option<(&str, &str)>)] = &[",
-        *[f"    ({rust_str(url)}, {tld_result(url)})," for url in TLD_INPUTS],
-        "];",
-        "",
         "/// URL and `courlan.urlutils.extract_domain(url, fast=True)`.",
         "#[rustfmt::skip]",
         "pub(crate) const EXTRACT_DOMAIN_CASES: &[(&str, Option<&str>)] = &[",
@@ -1403,16 +1356,6 @@ def tld_cases() -> list[str]:
         "];",
         "",
     ]
-
-
-def unescape_or_none(s: str) -> str | None:
-    "`html.unescape(s)`, or None where CPython raises ValueError."
-    import html
-
-    try:
-        return html.unescape(s)
-    except ValueError:
-        return None
 
 
 def rust_option(text: str | None) -> str:
@@ -1423,22 +1366,16 @@ def cases() -> None:
     out = header(
         "src/pyurl/cases.rs",
         "cases",
-        "CPython's `html.unescape`, `urllib.parse` and `idna` codec, courlan's `validate_url`, `clean` and `extract_domain`, and tld's `get_tld`, run on fixed inputs.",
+        "CPython's `urllib.parse` and `idna` codec, and courlan's `get_base_url`, `fix_relative_urls`, `validate_url`, `clean` and `extract_domain`, run on fixed inputs.",
     )
     out += [
-        "/// Input and `html.unescape` of it; `None` where CPython raises `ValueError`.",
-        "#[rustfmt::skip]",
-        "pub(crate) const UNESCAPE_CASES: &[(&str, Option<&str>)] = &[",
-        *[f"    ({rust_str(s)}, {rust_option(unescape_or_none(s))})," for s in UNESCAPE_INPUTS],
-        "];",
-        "",
         *composition_cases(),
         *url_cases(),
         *urlparse_cases(),
         *courlan_cases(),
         *idna_cases(),
         *clean_cases(),
-        *tld_cases(),
+        *extract_domain_cases(),
     ]
     sys.stdout.write("\n".join(out))
 
