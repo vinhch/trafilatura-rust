@@ -37,7 +37,7 @@ pub(crate) const REALWORLD_CASES: &[OracleCase] = &[
     OracleCase { name: "test_extract", output: "CASE test_extract {'xmloutput': True, 'formatting': False} DONE failed_assert_lines=[858, 859, 863, 864]\nCASE test_extract {'xmloutput': False, 'formatting': False} DONE failed_assert_lines=[858, 859, 863, 864]\nCASE test_extract {'xmloutput': False, 'formatting': True} DONE failed_assert_lines=[858, 859, 863, 864]" },
 ];
 
-/// One test of another upstream test file and its output.
+/// One test of an upstream file that `run` does not cover, and its output.
 pub(crate) struct FileCase {
     pub(crate) file: &'static str,
     pub(crate) name: &'static str,
