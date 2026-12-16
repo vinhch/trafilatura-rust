@@ -9,12 +9,13 @@ mod tld_tables;
 pub use clean::normalize_url;
 pub use filters::{is_valid_url, validate_url};
 
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use regex::Regex;
 
 use crate::pystr::{decimal_value, digit_class};
-use crate::pyurl::{UrlError, unescape, urljoin, urlsplit, urlunsplit};
+use crate::pyurl::{SplitResult, UrlError, urljoin, urlsplit, urlunsplit};
 
 // `$` is `\n?\z`: Python's also matches before a final newline. `\d` is Python's (`digit_class`). The
 // regex is a literal that compiles (`domain_regex_compiles`); `None` would send every URL to the tld
@@ -27,6 +28,12 @@ static DOMAIN_REGEX: LazyLock<Option<Regex>> = LazyLock::new(|| {
     ))
     .ok()
 });
+
+// The regex is a literal that compiles (`numeric_amp_regex_compiles`); `None` would leave the numeric
+// ampersand references in place instead of panicking.
+// upstream: courlan/urlutils.py::_NUMERIC_AMP
+static NUMERIC_AMP: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(?i)&#0*38;|&#x0*26;").ok());
 
 /// `text` without each `:` and the digits after it that follow a character other than a digit.
 ///
@@ -94,35 +101,55 @@ pub fn extract_domain(url: &str) -> Option<String> {
     Some(full_domain).filter(|domain| !domain.is_empty())
 }
 
-/// Strips a URL to its scheme and host, such as `https://example.org`.
-///
-/// Fails where CPython raises `ValueError`: an overlong decimal charref or a rejected netloc.
-// upstream: courlan/urlutils.py::get_base_url
-pub fn get_base_url(url: &str) -> Result<String, UrlError> {
-    // upstream: courlan/urlutils.py::_parse
-    let parsed = urlsplit(&unescape(url)?, "")?;
-    if parsed.scheme.is_empty() {
-        return Ok(parsed.netloc);
-    }
-    Ok(format!("{}://{}", parsed.scheme, parsed.netloc))
+/// `url` split after its ampersand references are decoded: `&amp;` (exact case) first, then the numeric
+/// forms of `&`. Other references stay, since a query key can spell an entity name. A URL that `urlsplit`
+/// rejects gives empty parts, like a hostless URL.
+// upstream: courlan/urlutils.py::_parse
+fn parse(url: &str) -> SplitResult {
+    let amp_decoded = url.replace("&amp;", "&");
+    let text = match NUMERIC_AMP.as_ref() {
+        Some(regex) => regex.replace_all(&amp_decoded, "&"),
+        None => Cow::Borrowed(amp_decoded.as_str()),
+    };
+    urlsplit(&text, "").unwrap_or_else(|_| SplitResult {
+        scheme: String::new(),
+        netloc: String::new(),
+        path: String::new(),
+        query: String::new(),
+        fragment: String::new(),
+    })
 }
 
-/// Resolves a link against `baseurl`; a link to another host is kept, given `http` when it has no
-/// scheme. Fails where CPython raises `ValueError`.
+/// Strips a URL to its scheme and host, such as `https://example.org`; empty where the URL is malformed.
+// upstream: courlan/urlutils.py::get_base_url
+pub fn get_base_url(url: &str) -> String {
+    let parsed = parse(url);
+    if parsed.scheme.is_empty() {
+        return parsed.netloc;
+    }
+    format!("{}://{}", parsed.scheme, parsed.netloc)
+}
+
+/// Resolves a link against `baseurl`; a link to another host is kept, given the scheme of `baseurl`
+/// (`http` when it has none) when it has no scheme of its own. Fails where CPython raises `ValueError`.
 // upstream: courlan/urlutils.py::fix_relative_urls
 pub fn fix_relative_urls(baseurl: &str, url: &str) -> Result<String, UrlError> {
     if url.starts_with('{') {
         return Ok(url.to_owned());
     }
 
-    let base_netloc = urlsplit(baseurl, "")?.netloc;
+    let base = urlsplit(baseurl, "")?;
     let mut split_url = urlsplit(url, "")?;
 
-    if split_url.netloc != base_netloc && !split_url.netloc.is_empty() {
+    if split_url.netloc != base.netloc && !split_url.netloc.is_empty() {
         if !split_url.scheme.is_empty() {
             return Ok(url.to_owned());
         }
-        "http".clone_into(&mut split_url.scheme);
+        split_url.scheme = if base.scheme.is_empty() {
+            "http".to_owned()
+        } else {
+            base.scheme
+        };
         return Ok(urlunsplit(&split_url));
     }
 

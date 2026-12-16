@@ -406,7 +406,7 @@ pub fn text_chars_test(string: Option<&str>) -> bool {
 /// The scheme and host of `url`, an empty string where the URL is malformed.
 // upstream: utils.py::safe_base_url
 pub fn safe_base_url(url: &str) -> String {
-    get_base_url(url).unwrap_or_default()
+    get_base_url(url)
 }
 
 /// `url` resolved against `baseurl`, an empty string where either is malformed.

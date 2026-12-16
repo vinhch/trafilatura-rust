@@ -340,11 +340,11 @@ fn convert_tags_resolves_links_against_the_page_url() {
     };
     assert_eq!(
         convert(Some("https://ex.com/a/b.html"), true),
-        with_base("https://ex.com", "http://cdn.x/a")
+        with_base("https://ex.com", "https://cdn.x/a")
     );
     assert_eq!(
         convert(Some("https://ex.com:8080/p/q.html?a=1#frag"), true),
-        with_base("https://ex.com:8080", "http://cdn.x/a")
+        with_base("https://ex.com:8080", "https://cdn.x/a")
     );
     // no usable base (an unparsable url, an empty url, none): targets stay as written
     let raw = concat!(
