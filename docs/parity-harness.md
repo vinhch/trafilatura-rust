@@ -545,8 +545,7 @@ cases it touched, which is 0 on the libxml2 tree.
 The cases of `extraction_cases` run as an integration test too, `tests/extraction_cases.rs`.
 `extract_cases_match_upstream` runs each case through the public `Extractor::extract` with the format and
 options of the case: `None` (a `None` from one of `bare_extraction`'s own checks) matches any `Rejected` error
-but `InvalidValue`, and a raised exception (one below those checks, whether `bare_extraction` catches it, as for a
-Discourse preload whose `posts` is `null`, or it escapes `extract`) matches `Rejection::InvalidValue`. `baseline_cases_match_upstream` runs the internal `baseline` and `html2txt` with
+but `InvalidValue`, and a raised exception (one below those checks, whether `bare_extraction` catches it or it escapes `extract`) matches `Rejection::InvalidValue`. `baseline_cases_match_upstream` runs the internal `baseline` and `html2txt` with
 cleaning. Every page is a full `<html>` document except the empty load: a fragment such as `"123"` is rejected
 by the `load_html` length check (a root with fewer than two children), so it is a unit test with the
 plain-lxml value. A snippet page runs in the three formats under its own options, then in `txt` with

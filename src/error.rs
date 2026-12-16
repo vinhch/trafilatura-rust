@@ -48,7 +48,7 @@ pub enum Rejection {
     /// A value upstream raises on: either a `ValueError` or `TypeError` upstream catches (a tag name
     /// lxml refuses to create; it returns no result) or a raise that escapes `extract` (a span or
     /// character reference of more than 4300 digits, a URL `urljoin` rejects, a `hi` rend with no
-    /// HTML tag, a heading level `int` rejects, a Discourse `posts` value that is not iterable).
+    /// HTML tag, a heading level `int` rejects).
     InvalidValue,
 }
 
