@@ -540,6 +540,8 @@ fn baseline_json_over_cap_is_absent() {
 fn page_len(doc: &str) -> usize {
     let mut tree = parse_document(doc, &ParseLimits::default(), &Call::default()).unwrap();
     let root = tree.root();
+    // `html2txt` cleans the tree it is given; `html2txt_len` runs on trees `load_html` cleaned.
+    clean_copied_tree(&mut tree, root, &Call::default()).unwrap();
     measured_len(&mut tree, root)
 }
 
@@ -621,7 +623,7 @@ fn len_space_controls_inline_vs_block() {
     // oracle: len(html2txt(fromstring("<body><span>\x1ca\x1c\x1cb\x85\x85c\x1f</span><p>d\x85\x85e</p></body>")))
     let nel = c1(0x85);
     let doc = format!("<body><span>\x1ca\x1c\x1cb{nel}{nel}c\x1f</span><p>d{nel}{nel}e</p></body>");
-    assert_eq!(page_len(&doc), 9);
+    assert_eq!(page_len(&doc), 8);
 }
 
 #[test]

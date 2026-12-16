@@ -1,4 +1,5 @@
 use super::*;
+use trafilatura_rust::__internals::html2txt;
 
 /// Whether any of the selectors selects a `<tag attrs>` wrapping a paragraph.
 // upstream: tests/unit_tests.py::_xpath_hits
@@ -710,5 +711,72 @@ fn test_table_colspan_content() {
             Some(expected),
             "{rows} rows"
         );
+    }
+}
+
+/// `_TREE_FILLER`.
+const TREE_FILLER: &str = "Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. ";
+
+/// `_tree_page`.
+fn tree_page(body: &str) -> String {
+    format!("<html><body><article><p>{TREE_FILLER}</p>{body}</article></body></html>")
+}
+
+#[test]
+fn test_tree_input_matches_string_input() {
+    // A parsed tree gives the result of the same document as a string, and is left untouched (#1144).
+    for body in [
+        "<p>Start of the text. End of the text.</p>",
+        "<p>Start of the text. <!-- note --> End of the text.</p>",
+        "<p>Start of the text. <?php echo 1; ?> End of the text.</p>",
+        "<h2>Title <!-- draft --> here</h2><p>Text.</p>",
+        "<ul><li>Item <!-- note --> one</li><li>Item two</li></ul>",
+        "<blockquote>Quoted <!-- note --> words.</blockquote>",
+        "<p>Some text.\x0b</p>",
+        "<p><b>Some</b> te\x0bxt.</p>",
+        "<p>Some\x0b text.</p><p>More\u{fffe} text.</p>",
+        "<pre><code>a = 1\x0b</code></pre>",
+    ] {
+        let page = tree_page(body);
+        let (tree, root) = lxml_fromstring(&page);
+        let before = dump(&tree);
+        let expected = extract(&page, &Kw::new());
+        assert!(expected.is_some(), "{body:?}");
+        assert_eq!(extract_tree(&page, &Kw::new()), expected, "{body:?}");
+        let text_of = |source| {
+            internal_document(source, &Kw::new(), Format::Txt, false, None)
+                .and_then(|document| document.text)
+        };
+        assert_eq!(
+            text_of(Source::Tree(&tree, root)),
+            text_of(Source::Input(HtmlInput::Str(&page))),
+            "{body:?}"
+        );
+        assert_eq!(dump(&tree), before, "{body:?}");
+    }
+}
+
+#[test]
+fn test_tree_input_baseline() {
+    // html2txt() and baseline() accept the tree of a document with comments and control characters (#1144).
+    for body in [
+        "<p>Some text.\x0b</p>",
+        "<p>Some <!-- note --> text.</p>",
+        "<p>Some <?php echo 1; ?>text.</p>",
+    ] {
+        let page = tree_page(body);
+        let (mut tree, root) = lxml_fromstring(&page);
+        let before = dump(&tree);
+        let call = Call::default();
+        let limits = ParseLimits::default();
+        assert_eq!(
+            html2txt_tree(&mut tree, root, true, &call).unwrap(),
+            html2txt(HtmlInput::Str(&page), true, &limits, &call).unwrap(),
+            "{body:?}"
+        );
+        let (_, tree_text, _) = baseline_tree(&mut tree, root, &limits, &call).unwrap();
+        let (_, _, string_text, _) = baseline(HtmlInput::Str(&page), &limits, &call).unwrap();
+        assert_eq!(tree_text, string_text, "{body:?}");
+        assert_eq!(dump(&tree), before, "{body:?}");
     }
 }

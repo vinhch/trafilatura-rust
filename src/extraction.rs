@@ -20,7 +20,9 @@ use crate::metadata::extract_metadata;
 use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
 use crate::settings::{DateParams, Document, Extractor, Field, Focus, Format};
-use crate::utils::{HtmlInput, check_html_lang, language_filter, load_html, normalize_unicode};
+use crate::utils::{
+    HtmlInput, check_html_lang, clean_copied_tree, language_filter, load_html, normalize_unicode,
+};
 use crate::xml::{
     build_json_output, control_xml_output, drop_empty_body_elements, meta_items, xml_to_csv,
     xml_to_text,
@@ -521,7 +523,9 @@ fn bare_extraction_pass(
         Source::Tree(caller, element) => {
             // the cascade prunes and edits the tree it gets
             let mut tree = Tree::new(LocalName::from("html"), Box::default());
+            // deviation: D-37 (the caller's tree arrives through `Source::Tree`, not as an lxml element)
             let root = caller.copy_into(element, &mut tree, call)?;
+            clean_copied_tree(&mut tree, root, call)?;
             (tree, root)
         }
     };
