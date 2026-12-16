@@ -724,3 +724,52 @@ fn test_markdown_metadata_yaml_safe_lines() {
     // apostrophe, as in the title above) and `author: Indu K Murthy`
     assert!(result.contains("author: Indu K Murthy"));
 }
+
+const HEADBITS: &str = r#"<meta charset="utf-8"><title>Some title</title>"#;
+
+#[test]
+fn test_extract_recovers_implied_head_article() {
+    // oracle: parity.oracle_fast_unit.run("test_extract_recovers_implied_head_article") passes in fast mode
+    let doc = format!(
+        "<!DOCTYPE html><html>{HEADBITS}\
+         <main><article><h1>On implied heads</h1>\
+         <p>Documents that omit the head and body tags are valid HTML5, \
+         and hand-written sites in that style are common enough that an \
+         extractor cannot treat the shape as an error.</p>\
+         <div class=\"footnotes\"><ol><li id=\"fn1\"><p>The footnote that \
+         qualifies the claim above and must survive extraction.\
+         </p></li></ol></div>\
+         </article></main>"
+    );
+    let out = extract(&doc, &Kw::new().url("https://example.org/implied")).unwrap_or_default();
+    assert!(out.contains("extractor cannot treat the shape as an error"));
+    assert!(out.contains("qualifies the claim above"));
+}
+
+#[test]
+fn test_extract_recovers_implied_head_article_before_a_list() {
+    // oracle: parity.oracle_fast_unit.run("test_extract_recovers_implied_head_article_before_a_list") passes in fast mode
+    let items: String = (0..3)
+        .map(|number| {
+            format!(
+                "<li><p>Reader comment {number}: I tried this on my own site and saw the same \
+                 behaviour, which surprised me because the page renders fine in every browser.</p></li>"
+            )
+        })
+        .collect();
+    let doc = format!(
+        "<!DOCTYPE html><html>{HEADBITS}\
+         <main><article><h1>On implied heads</h1>\
+         <p>Documents that omit the head and body tags are valid HTML5, and hand-written sites \
+         in that style are common enough that an extractor cannot treat the shape as an error.</p>\
+         <p>The second paragraph carries the argument further with more plain prose about parsing, \
+         so that the article is clearly the main content of the page.</p>\
+         <p>A third paragraph closes the article with a remark about libxml2 and its implied head.</p>\
+         </article></main><ul>{items}</ul>"
+    );
+    // `{}` and `{"fast": True}` are the default options (D-1)
+    for kw in [Kw::new(), Kw::new().focus(Focus::Recall)] {
+        let out = extract(&doc, &kw.url("https://example.org/implied")).unwrap_or_default();
+        assert!(out.contains("extractor cannot treat the shape as an error"));
+    }
+}

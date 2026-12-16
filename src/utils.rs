@@ -8,8 +8,8 @@ use charset_norm::codecs::{Errors, decode};
 use charset_norm::from_bytes;
 use regex::Regex;
 
-use crate::cancel::Call;
-use crate::dom::{ParseLimits, Tree, parse_document};
+use crate::cancel::{CHECK_INTERVAL, Call};
+use crate::dom::{NodeId, ParseLimits, Tree, parse_document};
 use crate::error::{ExtractError, InputLimit, Rejection};
 use crate::pystr;
 
@@ -505,6 +505,64 @@ fn leading_lines(text: &str, max_chars: usize, max_lines: usize) -> Vec<&str> {
     lines
 }
 
+/// Elements that belong in `head`: metadata content and the containers a parser may leave there.
+const HEAD_CONTENT_TAGS: [&str; 8] = [
+    "base", "link", "meta", "noscript", "script", "style", "template", "title",
+];
+
+/// Moves the element children of `head` that are not head content to the front of `body`, in
+/// document order with their subtrees and tails; creates `body` when absent. libxml2 keeps an
+/// implied head open across HTML5 sectioning elements, and `tree_cleaning` deletes `head` whole.
+/// The text libxml2 made the body's leading text followed those elements in the source, so it goes
+/// after them. Checks `call` about every `CHECK_INTERVAL` moved children, and not at all when
+/// nothing moves.
+// upstream: utils.py::_relocate_head_content
+fn relocate_head_content(tree: &mut Tree, call: &Call<'_>) -> Result<(), ExtractError> {
+    let root = tree.root();
+    let child_named = |tree: &Tree, name: &str| {
+        tree.children(root)
+            .find(|&child| &*tree.node(child).name == name)
+    };
+    let Some(head) = child_named(tree, "head") else {
+        return Ok(());
+    };
+    let moved: Vec<NodeId> = tree
+        .children(head)
+        .filter(|&child| !HEAD_CONTENT_TAGS.contains(&&*tree.node(child).name))
+        .collect();
+    let Some(&last) = moved.last() else {
+        return Ok(());
+    };
+    let body = child_named(tree, "body").unwrap_or_else(|| {
+        let body = tree.new_element("body");
+        tree.append(root, body);
+        body
+    });
+    if let Some(text) = tree
+        .node_mut(body)
+        .text
+        .take()
+        .filter(|text| !text.is_empty())
+    {
+        let tail = &mut tree.node_mut(last).tail;
+        match tail {
+            Some(tail) => tail.push_str(&text),
+            None => *tail = Some(text),
+        }
+    }
+    let first_in_body = tree.first_child(body);
+    for (index, child) in moved.into_iter().enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        match first_in_body {
+            Some(first) => tree.add_previous(first, child),
+            None => tree.append(body, child),
+        }
+    }
+    Ok(())
+}
+
 /// Decodes, repairs and parses `input`; rejects with `Rejection::EmptyTree` what upstream
 /// returns `None` for, and byte input with a binary magic prefix (below). `max_size` caps the
 /// decompression of byte input: gzip or zstd output past it is rejected with
@@ -557,10 +615,11 @@ pub fn load_html(
     }
     // One parse of the decoded string covers upstream's string pass and its bytes retry
     // (`fromstring_bytes`): the parser has no encoding declaration to refuse, so both give this tree.
-    let tree = parse_document(&html, limits, call)?;
+    let mut tree = parse_document(&html, limits, call)?;
     if check_flag && tree.children(tree.root()).count() < 2 {
         return Err(ExtractError::Rejected(Rejection::EmptyTree));
     }
+    relocate_head_content(&mut tree, call)?;
     Ok(tree)
 }
 
