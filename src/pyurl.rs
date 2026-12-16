@@ -1,10 +1,8 @@
-//! CPython's `html.unescape` (over `pyhtml`) and the `urllib.parse` functions the URL helpers call
-//! (`urlsplit`, `urlunsplit`, `urljoin`, `SplitResult.hostname` and `port`, `quote`, `quote_plus`,
+//! The `urllib.parse` functions the URL helpers call (`urlsplit`, `urlunsplit`, `urljoin`, `SplitResult.hostname` and `port`, `quote`, `quote_plus`,
 //! `parse_qs`, `urlencode`), ported with generated tables (`tools/parity/parity/gen_url.py`).
 
 mod tables;
 
-use std::borrow::Cow;
 use std::collections::HashMap;
 
 use tables::NFKC_NETLOC_BREAKERS;
@@ -14,16 +12,6 @@ use crate::pystr::{MAX_STR_DIGITS, lower};
 /// The `ValueError` of the `urllib.parse` and `html` helpers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UrlError;
-
-/// Python `html.unescape`: replaces named and numeric character references with the characters they
-/// stand for, by the HTML 5 rules (a name without `;` matches by its longest known prefix).
-///
-/// Errors exactly where CPython raises: a decimal reference of more than 4300 digits.
-// upstream: cpython Lib/html/__init__.py::unescape
-pub fn unescape(s: &str) -> Result<Cow<'_, str>, UrlError> {
-    // the only error `pyhtml::unescape` has is the `ValueError` of `int`
-    crate::pyhtml::unescape(s).map_err(|_| UrlError)
-}
 
 /// The five components of `urllib.parse.SplitResult`.
 #[derive(Debug, Clone, PartialEq, Eq)]

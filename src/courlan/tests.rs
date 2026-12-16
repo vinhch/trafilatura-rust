@@ -1,6 +1,6 @@
 use super::{
-    DOMAIN_REGEX, clean, extract_domain, fix_relative_urls, is_valid_url, normalize_url,
-    validate_url,
+    DOMAIN_REGEX, NUMERIC_AMP, clean, extract_domain, fix_relative_urls, is_valid_url,
+    normalize_url, validate_url,
 };
 use crate::pyurl::cases::{
     CLEAN_QUERY_CASES, COURLAN_CASES, DECODE_PUNYCODE_CASES, EXTRACT_DOMAIN_CASES,
@@ -116,4 +116,9 @@ fn extract_domain_matches_upstream() {
 #[test]
 fn domain_regex_compiles() {
     assert!(DOMAIN_REGEX.is_some());
+}
+
+#[test]
+fn numeric_amp_regex_compiles() {
+    assert!(NUMERIC_AMP.is_some());
 }
