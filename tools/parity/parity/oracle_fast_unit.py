@@ -253,7 +253,7 @@ _EXTRACTION_ENTRY_POINTS = ("extract", "bare_extraction", "extract_with_metadata
 
 
 def run_file(file_name: str, case: str) -> str:
-    """One PASS or FAIL line per parameter set of a test of another upstream file, run with every extraction entry point in fast mode."""
+    """One PASS or FAIL line per parameter set of a test of an upstream file that `run` does not cover, run with every extraction entry point in fast mode."""
     return _run_unit_test(case, file_name, _EXTRACTION_ENTRY_POINTS)
 
 
@@ -266,7 +266,7 @@ def render_file_cases(rows: list[tuple[str, str, str]]) -> str:
         for file, name, output in rows
     )
     return (
-        "/// One test of another upstream test file and its output.\n"
+        "/// One test of an upstream file that `run` does not cover, and its output.\n"
         "pub(crate) struct FileCase {\n"
         "    pub(crate) file: &'static str,\n"
         "    pub(crate) name: &'static str,\n"
