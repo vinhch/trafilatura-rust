@@ -254,3 +254,33 @@ def test_partial_manifest_without_sample_skips_copy_grow_check(tmp_path, monkeyp
     _only(monkeypatch, {}, arcs=GROW)
     rows = _run(tmp_path, [("synthetic", "q")], NO_GROW)
     assert rows[0]["arcs"] == {"copy_grow_calls": 0}
+
+
+def _html2txt_group(monkeypatch):
+    _only(monkeypatch, {"html2txt_len": Site("c::len")}, page_reaches={"html2txt_len": ("group:short_txt",)})
+    return {"short_txt": ["Forsal.pl"]}
+
+
+def test_html2txt_len_guard_applies_to_the_txt_set_only(tmp_path, monkeypatch):
+    groups = _html2txt_group(monkeypatch)
+    pages = [("txt", "Forsal.pl"), ("meta_txt", "Forsal.pl"), ("rich_md", "Forsal.pl")]
+    rows = _run(tmp_path, pages, [_calls("c::len", 7), _calls("c::len", 7), [(WHOLE, 9, [])]], groups=groups)
+    assert [row["sites"]["html2txt_len"] for row in rows] == [7, 7, 0]
+    missing = tmp_path / "missing"
+    missing.mkdir()
+    with pytest.raises(MissingSite, match="page Forsal.pl"):
+        _run(missing, pages, [[(WHOLE, 9, [])], _calls("c::len", 7), _calls("c::len", 7)], groups=groups)
+
+
+def test_examine_elements_guard_still_applies_in_the_synthetic_set(tmp_path, monkeypatch):
+    _only(monkeypatch, {"examine_elements": Site("c::examine")}, page_reaches={"examine_elements": ("date_candidates",)})
+    with pytest.raises(MissingSite, match="page date_candidates"):
+        _run(tmp_path, [("synthetic", "date_candidates")], [[(WHOLE, 9, [])]])
+
+
+def test_new_sites_are_listed_and_not_required_to_be_reached(tmp_path, monkeypatch):
+    new = ("normalize_url", "domain_lookup")
+    assert all(name in measure_ir.SITES and name not in measure_ir.REACHES for name in new)
+    _only(monkeypatch, {name: measure_ir.SITES[name] for name in new})
+    rows = _run(tmp_path, [("txt", "p")], [[(WHOLE, 9, [])]])
+    assert rows[0]["sites"] == {"normalize_url": 0, "domain_lookup": 0}
