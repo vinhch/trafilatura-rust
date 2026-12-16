@@ -86,7 +86,8 @@ pub fn return_printables_and_spaces(c: char) -> Option<char> {
     (pystr::is_printable(c) || pystr::is_space(c) || ZERO_WIDTH_JOINERS.contains(&c)).then_some(c)
 }
 
-/// Whether `string` holds a joiner and nothing else that is not a space.
+/// Whether `string` holds a joiner and nothing else that is not a space: upstream's `line_processing` and
+/// `text_chars_test` drop the joiners and then test the rest for emptiness or whitespace.
 fn is_only_joiners_and_space(string: &str) -> bool {
     // The `all` check goes first: ordinary text fails at its first letter instead of paying a full scan.
     string
