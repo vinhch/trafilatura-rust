@@ -570,8 +570,8 @@ const HEAD_CONTENT_TAGS: [&str; 8] = [
 /// document order with their subtrees and tails; creates `body` when absent. libxml2 keeps an
 /// implied head open across HTML5 sectioning elements, and `tree_cleaning` deletes `head` whole.
 /// The text libxml2 made the body's leading text followed those elements in the source, so it goes
-/// after them. Checks `call` about every `CHECK_INTERVAL` moved children, and not at all when
-/// nothing moves.
+/// after them. Checks `call` about every `CHECK_INTERVAL` head children gathered and about every
+/// `CHECK_INTERVAL` moved, and not at all on a head of fewer children when nothing moves.
 // upstream: utils.py::_relocate_head_content
 fn relocate_head_content(tree: &mut Tree, call: &Call<'_>) -> Result<(), ExtractError> {
     let root = tree.root();
@@ -582,10 +582,15 @@ fn relocate_head_content(tree: &mut Tree, call: &Call<'_>) -> Result<(), Extract
     let Some(head) = child_named(tree, "head") else {
         return Ok(());
     };
-    let moved: Vec<NodeId> = tree
-        .children(head)
-        .filter(|&child| !HEAD_CONTENT_TAGS.contains(&&*tree.node(child).name))
-        .collect();
+    let mut moved = Vec::new();
+    for (index, child) in tree.children(head).enumerate() {
+        if index > 0 && index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if !HEAD_CONTENT_TAGS.contains(&&*tree.node(child).name) {
+            moved.push(child);
+        }
+    }
     let Some(&last) = moved.last() else {
         return Ok(());
     };

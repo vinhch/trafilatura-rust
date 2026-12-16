@@ -600,6 +600,36 @@ fn relocate_head_content_stops_when_cancelled() {
 }
 
 #[test]
+fn relocate_head_content_checks_while_gathering() {
+    let html = many_sections(3 * CHECK_INTERVAL);
+    let parse = || parse_document(&html, &ParseLimits::default(), &Call::default()).unwrap();
+    let head_of = |tree: &Tree| root_child(tree, "head");
+    let mut tree = parse();
+    let head_children = tree.child_count(head_of(&tree));
+    let moved = head_children - 2;
+    let counting = crate::cancel::CheckTrip::counting();
+    relocate_head_content(&mut tree, &Call::default().trip(&counting)).unwrap();
+    // one check per CHECK_INTERVAL children gathered (not at index 0) plus one per CHECK_INTERVAL moved
+    assert_eq!(
+        counting.checks(),
+        (head_children - 1) / CHECK_INTERVAL + moved.div_ceil(CHECK_INTERVAL)
+    );
+
+    let mut tree = parse();
+    let trip = crate::cancel::CheckTrip::at(1);
+    assert_eq!(
+        relocate_head_content(&mut tree, &Call::default().trip(&trip)).unwrap_err(),
+        ExtractError::Cancelled
+    );
+    assert_eq!(tree.child_count(head_of(&tree)), head_children);
+    assert!(
+        tree.children(tree.root())
+            .all(|child| &*tree.node(child).name != "body"),
+        "no body created before the cancel"
+    );
+}
+
+#[test]
 fn clean_copied_tree_cleans_the_subtree_and_the_root_tail_only() {
     let mut tree = parse_document(
         "<html><body><div>a\x0b<p>b\u{fffe}</p>c\u{ffff}</div>d\x0b<p>e\x0b</p></body></html>",
