@@ -238,8 +238,7 @@ prints their paths.
   to `do_reserve_and_handle` or `finish_grow` (the copy reallocations, which dhat charges to the
   block's first allocation site); the counts are in the Findings of `architecture.md`. `normalize_url` and
   `domain_lookup` are the courlan checkpoint sites, in no `REACHES` set: `normalize_url` is `courlan::clean::normalize_url`,
-  and `domain_lookup` is the inclusive cost of `courlan::extract_domain`, the URL parse plus the suffix lookup, which
-  stands for both because the host helpers it calls are inlined into it in most dumps.
+  and `domain_lookup` is the inclusive cost of `courlan::extract_domain`, the URL parse plus the suffix lookup it calls.
 - Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
   the code it measures, because the edit changes code generation (the `reserve_exact` experiment, Findings in `architecture.md`).
   An Ir comparison across commits

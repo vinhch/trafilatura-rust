@@ -1125,8 +1125,8 @@ def clean_cases() -> list[str]:
     ]
 
 
-# `metadata.url` values of `.temp/fixtures/2.3.1` that `DOMAIN_REGEX` misses, so `extract_domain` reaches
-# tld for them (`.work/measure-phase4/tld_fallback_urls.txt`): 52 URLs on 50 hosts, 12 without `www.`.
+# `metadata.url` values of `.temp/fixtures/2.3.1` that the courlan 1.5.0 `extract_domain` gives a domain
+# for (`.work/measure-phase4/tld_fallback_urls.txt`): 52 URLs on 50 hosts, 12 without `www.`.
 TLD_CORPUS_URLS = [
     "https://aoc.media/opinion/2019/12/09/pour-le-neoliberalisme-la-retraite-est-un-archaisme/",
     "https://djz.de/amoklauf-in-heidelberg-rufe-nach-schneller-aufklaerung/",
@@ -1200,7 +1200,7 @@ RU_RF = uni("CYRILLIC SMALL LETTER ER", "CYRILLIC SMALL LETTER EF")
 HK_PERSON = uni("CJK UNIFIED IDEOGRAPH-4E2A", "CJK UNIFIED IDEOGRAPH-4EBA")
 
 # URLs for `courlan.extract_domain`: the corpus URLs that reached tld, each corpus host
-# with a `www.` prefix, then one URL per suffix rule shape and per path of `get_tld` and `process_url`
+# with a `www.` prefix, then one URL per suffix rule shape and per path of `extract_domain` and `get_registrable_domain`
 # (unicode and punycode suffixes, dots, exception and wildcard rules, ports, IP hosts).
 TLD_INPUTS = [
     *TLD_CORPUS_URLS,
@@ -1215,7 +1215,7 @@ TLD_INPUTS = [
     f"https://{HK_PERSON}.hk/",
     "https://a.xn--b.ck/",
     "https://a.xn--b.c.ck/",
-    # punycode rules below the top level: tld's parser adds the `// xn--` comment lines of its list
+    # punycode rules below the top level
     "https://xn--9tfky.id/",
     "https://x.xn--9tfky.id/",
     "https://a.b.xn--9tfky.id/",
@@ -1278,7 +1278,7 @@ TLD_INPUTS = [
     "",
 ]
 
-# `TLD_INPUTS` plus URLs that `DOMAIN_REGEX` matches and the corners of its pattern and of `STRIP_PORT_REGEX`.
+# `TLD_INPUTS` plus the corners of `extract_domain` and `_split_port`: ports, userinfo, trailing dots, IP literals and malformed hosts.
 EXTRACT_DOMAIN_INPUTS = [
     *TLD_INPUTS,
     "https://www.example.org/",
