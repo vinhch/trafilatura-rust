@@ -551,7 +551,7 @@ pub fn quote_plus(s: &[u8], safe: &str) -> String {
 
 // A `%` not followed by two hex digits stays as it is.
 // upstream: cpython Lib/urllib/parse.py::_unquote_impl
-pub(crate) fn percent_decode(s: &str) -> Vec<u8> {
+fn percent_decode(s: &str) -> Vec<u8> {
     let mut parts = s.as_bytes().split(|&b| b == b'%');
     let mut decoded = parts.next().unwrap_or_default().to_vec();
     for part in parts {
@@ -576,8 +576,8 @@ pub(crate) fn percent_decode(s: &str) -> Vec<u8> {
     decoded
 }
 
-/// Python `urllib.parse.parse_qsl(qs, keep_blank_values=True, errors="surrogateescape")` of one query
-/// segment: the pairs as bytes (a surrogate escape is its byte, which keeps the decoding injective).
+/// Python `urllib.parse.parse_qsl(qs, keep_blank_values=True, errors="surrogateescape")`: the pairs
+/// as bytes (a surrogate escape is its byte, which keeps the decoding injective).
 ///
 /// `qs` is split on `&` and an empty piece is skipped; a piece without `=` gives a name and an empty value.
 // upstream: cpython Lib/urllib/parse.py::parse_qsl

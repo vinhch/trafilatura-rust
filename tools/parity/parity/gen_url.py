@@ -529,7 +529,7 @@ QUOTE_STRINGS = [
 QUOTE_SAFES = ["", "/", "/%!=:,-", "+", " ", E_ACUTE + "/", "abc~"]
 QUOTE_INPUTS = [(s, safe) for s in QUOTE_STRINGS for safe in QUOTE_SAFES]
 
-# Query strings for `parse_qs`, and for `urlencode(parse_qs(q), doseq=True)`.
+# Query strings for `clean_query`; its tracker patterns follow.
 PARSE_QS_INPUTS = [
     "",
     "a=1",
@@ -1177,7 +1177,7 @@ RU_EXAMPLE = uni(
 RU_RF = uni("CYRILLIC SMALL LETTER ER", "CYRILLIC SMALL LETTER EF")
 HK_PERSON = uni("CJK UNIFIED IDEOGRAPH-4E2A", "CJK UNIFIED IDEOGRAPH-4EBA")
 
-# URLs for `courlan.extract_domain`: the corpus URLs that reached tld, each corpus host
+# URLs for `courlan.extract_domain`: the corpus URLs that reached the suffix-list fallback, each corpus host
 # with a `www.` prefix, then one URL per suffix rule shape and per path of `extract_domain` and `get_registrable_domain`
 # (unicode and punycode suffixes, dots, exception and wildcard rules, ports, IP hosts).
 TLD_INPUTS = [
