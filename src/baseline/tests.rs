@@ -563,6 +563,32 @@ fn page_len(doc: &str) -> usize {
     measured_len(&mut tree, root)
 }
 
+/// A tree parsed without `load_html` keeps the control character; the tree entry points clean their copy,
+/// so the text equals the string entry points' (upstream `copy_clean_tree` in `baseline` and `html2txt`).
+#[test]
+fn tree_entry_points_clean_a_caller_tree_like_a_string() {
+    let page = "<html><body><article><p>Some te\x0bxt in a paragraph.</p></article></body></html>";
+    let limits = ParseLimits::default();
+    let call = Call::default();
+    let mut tree = parse_document(page, &limits, &call).unwrap();
+    let root = tree.root();
+
+    let from_string = html2txt(HtmlInput::Str(page), true, &limits, &call).unwrap();
+    assert!(from_string.contains("Some text in"), "{from_string:?}");
+    assert_eq!(
+        html2txt_tree(&mut tree, root, true, &call).unwrap(),
+        from_string
+    );
+
+    let (_, _, baseline_string, _) = baseline(HtmlInput::Str(page), &limits, &call).unwrap();
+    assert!(
+        baseline_string.contains("Some text in"),
+        "{baseline_string:?}"
+    );
+    let (_, baseline_text, _) = baseline_tree(&mut tree, root, &limits, &call).unwrap();
+    assert_eq!(baseline_text, baseline_string);
+}
+
 fn measured_len(tree: &mut Tree, root: NodeId) -> usize {
     let len = html2txt_len(tree, root, &Call::default()).unwrap();
     let oracle = html2txt_tree(tree, root, true, &Call::default()).unwrap();
