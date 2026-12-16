@@ -158,9 +158,9 @@ fn decode_generalized_number(extended: &[u8], start: usize, bias: u64) -> Option
 }
 
 /// Python `text.encode("punycode")`: the basic characters, `-` when there are any, then the deltas of
-/// the others. A label is at most 1024 bytes here, so no sum passes `u64`.
+/// the others. Every caller passes at most 1024 bytes, so no sum passes `u64`.
 // upstream: cpython Lib/encodings/punycode.py::punycode_encode
-fn punycode_encode(text: &str) -> String {
+pub(crate) fn punycode_encode(text: &str) -> String {
     let code_points: Vec<u64> = text.chars().map(|c| u64::from(u32::from(c))).collect();
     let mut output: String = text.chars().filter(char::is_ascii).collect();
     let basic_count = count(output.len());

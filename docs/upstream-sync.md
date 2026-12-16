@@ -63,13 +63,14 @@ tab that it is enabled.
 6. Check the version bumps of upstream's own dependencies in `pyproject.toml` (`htmldate`, `courlan`,
    `charset_normalizer`, `lxml`): a dependency release can change extraction output with no change in
    trafilatura itself. Diff the ported parts of that package too. `courlan.rs` ports the version in
-   `tools/parity/uv.lock`, so a new one means diffing `courlan/urlutils.py`, `courlan/filters.py` and
+   `tools/parity/uv.lock`, so a new one means diffing `courlan/urlutils.py`, `courlan/hosts.py`, `courlan/filters.py` and
    `courlan/clean.py` between the two versions and rerunning `gen_url`. `src/htmldate/` ports the
    `htmldate` version in `tools/parity/uv.lock` the same way: diff `htmldate/core.py`,
    `htmldate/extractors.py`, `htmldate/validators.py`, `htmldate/utils.py` and `htmldate/settings.py`
-   between the two versions, then rerun `gen_htmldate_cases`. A new `tld` release changes
-   `TLD_CASES` and `courlan/tld_tables.rs` when rerun: run the tests to see whether `psl`, whose suffix
-   list is its own release's, still agrees, and update `psl` in `Cargo.lock` (`cargo update -p psl`) when a
-   newer list closes a difference (D-18, `docs/dependencies.md`).
+   between the two versions, then rerun `gen_htmldate_cases`. A new courlan release changes
+   `REGISTRABLE_CASES` and `EXTRACT_DOMAIN_CASES` when rerun: run the tests to see whether `psl`, whose suffix
+   list is its own release's, still agrees with the snapshot of `courlan/_psl_data.py` (D-18 names its date), and update `psl` in
+   `Cargo.lock` (`cargo update -p psl`) when a newer list closes a difference (D-18,
+   `docs/dependencies.md`).
 7. Re-check every `deviations.md` row against the new release: a row stays while the difference it
    records exists; upstream may have fixed what a row works around, and the row then goes.
