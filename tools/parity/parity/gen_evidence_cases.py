@@ -45,6 +45,16 @@ REGISTRY: list[EvidenceCase] = [
         html="<html><body><p>Evidence harness paragraph, long enough to be kept as the main text of the page.</p></body></html>",
         kwargs={},
     ),
+    EvidenceCase(
+        row="80e5340/1",
+        name="rescue_keeps_captured_comments_out",
+        html=(
+            '<html><body><div id="main"><p>Short main text of the page.</p></div>'
+            '<div id="comments"><div class="comment-list"><p>A captured comment that is long enough to count '
+            "as a comment of its own on this page.</p></div></div></body></html>"
+        ),
+        kwargs={"include_comments": True},
+    ),
 ]
 
 HEADER = """\
