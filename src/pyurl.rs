@@ -1,5 +1,6 @@
-//! The `urllib.parse` functions the URL helpers call (`urlsplit`, `urlunsplit`, `urljoin`, `SplitResult.hostname` and `port`, `quote`, `quote_plus`,
-//! `parse_qs`, `urlencode`), ported with generated tables (`tools/parity/parity/gen_url.py`).
+//! The `urllib.parse` functions the URL helpers call (`urlsplit`, `urlunsplit`, `urljoin`,
+//! `SplitResult.hostname` and `port`, `quote`, `quote_plus`, `parse_qs`, `urlencode`), ported with generated tables
+//! (`tools/parity/parity/gen_url.py`).
 
 mod tables;
 
