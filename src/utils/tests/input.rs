@@ -151,6 +151,47 @@ fn has_invalid_xml_char_matches_the_regex() {
 }
 
 #[test]
+fn test_invalid_charref_pattern() {
+    let regex = INVALID_XML_CHARS.as_ref().expect("pattern compiles");
+    for codepoint in (0..0x10020).filter_map(char::from_u32).map(u32::from) {
+        let character = char::from_u32(codepoint).expect("filtered");
+        let expected = regex.is_match(&character.to_string());
+        for reference in [
+            format!("&#{codepoint};"),
+            format!("&#{codepoint:07};"),
+            format!("&#x{codepoint:x};"),
+            format!("&#x{codepoint:X};"),
+            format!("&#x{codepoint:07x};"),
+            format!("&#{codepoint}"),
+            format!("&#x{codepoint:x}"),
+        ] {
+            assert_eq!(
+                strip_invalid_xml_charrefs(&reference).is_empty(),
+                expected,
+                "{reference}"
+            );
+        }
+    }
+    // valid references and following text are left alone
+    let mixed = "&#9;&#10;&#13;&#32;&#039;&#x1F600;&#123;&#x10000;&#xFFFF0;&#1x";
+    assert_eq!(
+        strip_invalid_xml_charrefs(mixed),
+        "&#9;&#10;&#13;&#32;&#039;&#x1F600;&#123;&#x10000;&#xFFFF0;x"
+    );
+}
+
+#[test]
+fn strip_invalid_xml_charrefs_borrows_when_nothing_matches() {
+    for html in ["no reference", "&#10;&#x1F600;", "&#&#", "&#12345", "&#x"] {
+        assert!(
+            matches!(strip_invalid_xml_charrefs(html), Cow::Borrowed(_)),
+            "{html}"
+        );
+    }
+    assert_eq!(strip_invalid_xml_charrefs("a&#&#1;b"), "a&#b");
+}
+
+#[test]
 fn repair_faulty_html_borrows_a_clean_doctype_page() {
     let page = "<!DOCTYPE html>\n<html></html>";
     let repaired = repair_faulty_html(page, "<!doctype html>\n<html></html>");

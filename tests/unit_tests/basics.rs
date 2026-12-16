@@ -118,6 +118,31 @@ fn test_input() {
     assert_eq!(handle_textelem(&mut tree, root, &[], &ctx), Ok(None));
 }
 
+// regression #1009: a numeric reference to an XML-illegal character made `extract` return None
+#[test]
+fn test_invalid_charref_does_not_discard_document() {
+    let text = "Some article text. ".repeat(30);
+    for reference in [
+        "&#1;", "&#8;", "&#11;", "&#12;", "&#31;", "&#001;", "&#x1;", "&#X1F;", "&#x0001;",
+        "&#65534;", "&#65535;", "&#xFFFE;", "&#xffff;", "&#1",
+    ] {
+        let page = format!("<html><body><article><p>{text}{reference}</p></article></body></html>");
+        for format in [
+            ApiFormat::Txt,
+            ApiFormat::Xml,
+            ApiFormat::Json,
+            ApiFormat::Markdown,
+        ] {
+            let result = extract(&page, &Kw::new().format(format))
+                .unwrap_or_else(|| panic!("{reference} {format:?}: None"));
+            assert!(
+                result.contains("Some article text."),
+                "{reference} {format:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn test_input_xml_output() {
     // output format
