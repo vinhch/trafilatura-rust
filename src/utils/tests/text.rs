@@ -435,29 +435,94 @@ fn image_src_matches_python() {
         let img = tree.children(tree.root()).next().expect("img");
         image_src(&tree, img).map(String::from)
     };
-    // oracle: image_src(element) with the attributes set in this order
-    assert_eq!(
-        img(r#"data-src="a.jpg" src="b.png""#).as_deref(),
-        Some("a.jpg")
-    );
-    assert_eq!(
-        img(r#"data-src="a.txt" src="b.png""#).as_deref(),
-        Some("b.png")
-    );
-    assert_eq!(
-        img(r#"src="b.txt" data-srcset="c.webp 2x""#).as_deref(),
-        Some("c.webp 2x")
-    );
-    assert_eq!(
-        img(r#"src="b.txt" data-srcset="c.txt" data-src2="d.gif""#).as_deref(),
-        Some("d.gif")
-    );
-    assert_eq!(img(""), None);
-    assert_eq!(img(r#"data-src="a.txt""#), None);
-    assert_eq!(
-        img(r#"src="b.png" data-src-x="c.png""#).as_deref(),
-        Some("b.png")
-    );
+    // oracle: image_src(lxml.html.fromstring("<img ...>")) with the attributes in this order
+    let table: &[(&str, Option<&str>)] = &[
+        (r#"data-src="a.jpg" src="b.png""#, Some("a.jpg")),
+        (r#"data-src="a.txt" src="b.png""#, Some("b.png")),
+        (r#"src="b.txt" data-srcset="c.webp 2x""#, Some("c.webp")),
+        (
+            r#"src="b.txt" data-srcset="c.txt" data-src2="d.gif""#,
+            Some("d.gif"),
+        ),
+        ("", None),
+        (r#"data-src="a.txt""#, None),
+        (r#"src="b.png" data-src-x="c.png""#, Some("b.png")),
+        (r#"data-lazy-src="l.jpg" src="b.png""#, Some("l.jpg")),
+        (r#"data-original="o.jpg" src="b.png""#, Some("o.jpg")),
+        (
+            r#"data-src="a.txt" data-lazy-src="l.jpg" data-original="o.jpg""#,
+            Some("l.jpg"),
+        ),
+        (
+            r#"data-original="o.jpg" data-lazy-src="l.jpg""#,
+            Some("l.jpg"),
+        ),
+        (r#"data-src="  a.jpg  ""#, Some("a.jpg")),
+        (r#"src="  b.png  ""#, Some("b.png")),
+        (r#"src="b.png" data-lazy-src="  l.jpg ""#, Some("l.jpg")),
+        (r#"srcset="a.jpg 1x, b.jpg 2x""#, Some("a.jpg")),
+        (r#"srcset="a.txt, b.jpg 2x""#, Some("b.jpg")),
+        (r#"srcset="a.jpg, b.jpg 2x""#, Some("a.jpg")),
+        (
+            r#"srcset="https://cdn/x?w=100 100w, /y.jpg 200w""#,
+            Some("/y.jpg"),
+        ),
+        (r#"srcset="/y.jpg, /z.jpg""#, Some("/y.jpg")),
+        (r#"data-srcset="d.png 1x" srcset="s.png 1x""#, Some("d.png")),
+        (r#"srcset="s.png 1x" data-srcset="d.png 1x""#, Some("d.png")),
+        (
+            r#"srcset="s.png 1x" data-srcset-webp="w.webp 1x""#,
+            Some("s.png"),
+        ),
+        (r#"data-srcset-webp="w.webp 1x""#, Some("w.webp")),
+        (
+            r#"data-srcset-webp="w.webp 1x" srcset="s.png 1x""#,
+            Some("s.png"),
+        ),
+        (r#"data-src-set="x.png""#, Some("x.png")),
+        (r#"data-src="t.txt" data-srcset="a.png 1x""#, Some("a.png")),
+        (r#"src="blank.gif""#, Some("blank.gif")),
+        (r#"src="dummy.png""#, Some("dummy.png")),
+        (r#"src="spacer.png""#, Some("spacer.png")),
+        (r#"src="placeholder.jpg""#, Some("placeholder.jpg")),
+        (r#"src="pixel.gif""#, Some("pixel.gif")),
+        (r#"src="1x1.gif""#, Some("1x1.gif")),
+        (r#"src="transparent.png""#, Some("transparent.png")),
+        (r#"src="/img/Blank.GIF?v=1""#, Some("/img/Blank.GIF?v=1")),
+        (
+            r#"src="/img/track-spacer.jpg""#,
+            Some("/img/track-spacer.jpg"),
+        ),
+        (r#"src="/blank/photo.jpg""#, Some("/blank/photo.jpg")),
+        (r#"src="blank.gif" srcset="real.jpg 1x""#, Some("real.jpg")),
+        (
+            r#"src="dummy.png" data-srcset="real.jpg 1x""#,
+            Some("real.jpg"),
+        ),
+        (r#"src="spacer.png" data-src1="real.jpg""#, Some("real.jpg")),
+        (
+            r#"src="placeholder.jpg" srcset="a.txt""#,
+            Some("placeholder.jpg"),
+        ),
+        (r#"src="pixel.gif" data-src="real.png""#, Some("real.png")),
+        (
+            r#"src="1x1.gif" data-lazy-src="real.png""#,
+            Some("real.png"),
+        ),
+        (
+            r#"src="transparent.png" data-original="real.png""#,
+            Some("real.png"),
+        ),
+        (
+            r#"src="blank.gif" data-src-x="blank.png""#,
+            Some("blank.png"),
+        ),
+        (r#"src="blank.gif" srcset="a.txt 1x""#, Some("blank.gif")),
+        (r#"src="blank.gif" src2="x""#, Some("blank.gif")),
+    ];
+    for (attrs, expected) in table {
+        assert_eq!(img(attrs).as_deref(), *expected, "{attrs}");
+    }
 }
 
 #[test]

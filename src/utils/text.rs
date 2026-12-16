@@ -279,21 +279,69 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
     Ok(())
 }
 
-/// The source of an image element: `data-src`, `src`, or the first `data-src*` attribute that
-/// points to an image file.
+/// File-name prefixes of the 1x1 images that pages use before lazy loading.
+// upstream: utils.py::PLACEHOLDER_IMAGES
+const PLACEHOLDER_IMAGES: [&str; 7] = [
+    "blank",
+    "dummy",
+    "spacer",
+    "placeholder",
+    "pixel",
+    "1x1",
+    "transparent",
+];
+
+/// Whether the file name of `src`, without query and directories, starts with a placeholder name.
+fn is_placeholder_file(src: &str) -> bool {
+    let path = src.split('?').next().unwrap_or(src);
+    let name = path.rsplit('/').next().unwrap_or(path);
+    PLACEHOLDER_IMAGES.iter().any(|prefix| {
+        name.chars()
+            .flat_map(char::to_lowercase)
+            .take(prefix.len())
+            .eq(prefix.chars())
+    })
+}
+
+/// The source of an image element: the lazy-loading attributes and `src`, the first `data-src*`
+/// attribute that points to an image file, then the first image URL of a srcset attribute. A
+/// placeholder `src` is used only when nothing else is found.
 // upstream: utils.py::image_src
 pub fn image_src(tree: &Tree, element: NodeId) -> Option<&str> {
-    for attr in ["data-src", "src"] {
-        let src = tree.get(element, attr).unwrap_or("");
-        if is_image_file(Some(src)) {
-            return Some(src);
+    let mut placeholder = None;
+    for attr in ["data-src", "data-lazy-src", "data-original", "src"] {
+        let src = pystr::strip(tree.get(element, attr).unwrap_or(""));
+        if !is_image_file(Some(src)) {
+            continue;
         }
+        if attr == "src" && is_placeholder_file(src) {
+            placeholder = Some(src);
+            continue;
+        }
+        return Some(src);
     }
-    tree.node(element)
-        .attrs
+    let attrs = &tree.node(element).attrs;
+    let data_srcs = attrs
         .iter()
-        .find(|(name, value)| name.starts_with("data-src") && is_image_file(Some(value)))
-        .map(|(_, value)| &**value)
+        .filter(|(name, _)| name.starts_with("data-src") && !name.contains("srcset"))
+        .map(|(_, value)| &**value);
+    let variants = attrs
+        .iter()
+        .filter(|(name, _)| {
+            name.contains("srcset") && &**name != "data-srcset" && &**name != "srcset"
+        })
+        .map(|(_, value)| &**value);
+    // Candidates are whitespace-separated because a CDN URL can contain commas.
+    let srcsets = ["data-srcset", "srcset"]
+        .into_iter()
+        .filter_map(|name| tree.get(element, name))
+        .chain(variants)
+        .flat_map(pystr::split_whitespace)
+        .map(|url| url.trim_end_matches(','));
+    data_srcs
+        .chain(srcsets)
+        .find(|candidate| is_image_file(Some(candidate)))
+        .or(placeholder)
 }
 
 /// Whether the string ends in a valid image extension, up to a length threshold.
