@@ -37,7 +37,8 @@ class Arc(NamedTuple):
 SITES = {
     "parse": Site("trafilatura_rust::dom::parse::parse_document", fallback="trafilatura_rust::dom::parse::builder::build_document"),
     "normalize_nfc": Site("trafilatura_rust::pyunicodedata::normalize_nfc"),
-    "fix_relative_urls": Site("trafilatura_rust::courlan::fix_relative_urls"),
+# `fix_relative_urls` is usually inlined into `convert_link` through `safe_relative_url`, so the fallback is the caller's inclusive cost: an upper bound.
+    "fix_relative_urls": Site("trafilatura_rust::courlan::fix_relative_urls", fallback="trafilatura_rust::html_processing::convert::convert_link"),
     "image_urljoin": Site("trafilatura_rust::pyurl::urljoin", caller="trafilatura_rust::main_extractor::handle_image"),
     "uri_escape": Site("trafilatura_rust::dom::serialize::uri_escape", fallback="trafilatura_rust::dom::serialize::push_html_attribute"),
     "examine_elements": Site("trafilatura_rust::htmldate::core::examiners::examine_elements"),

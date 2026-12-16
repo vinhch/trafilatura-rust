@@ -232,8 +232,9 @@ prints their paths.
   fallback symbol instead: a callee fallback is a lower bound, a caller fallback an upper bound. Measured on
   the full pass: `parse` (`parse_document`, inlined) counts `build_document` (lower bound; decode excluded,
   `load_html` never); `uri_escape` (inlined) counts its caller `push_html_attribute` (upper bound);
-  `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `normalize_nfc`, `fix_relative_urls`,
-  `examine_elements` and `html2txt_len` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
+  `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `fix_relative_urls` (inlined through
+  `safe_relative_url`) counts its caller `convert_link` (upper bound). `normalize_nfc`, `examine_elements` and
+  `html2txt_len` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
   to `do_reserve_and_handle` or `finish_grow` (the copy reallocations, which dhat charges to the
   block's first allocation site); the counts are in the Findings of `architecture.md`. `normalize_url` and
