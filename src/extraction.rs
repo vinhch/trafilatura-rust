@@ -403,7 +403,15 @@ pub fn trafilatura_sequence(
 
     // 3. baseline rescue on the raw tree, accepted only when it adds text
     if temp_text.chars().count() < options.min_extracted_size && options.focus != Focus::Precision {
-        let (b_body, b_text, b_len) = baseline_tree(tree, root, limits, call)?;
+        // captured comments are output separately, so the dump skips them
+        let baseline_root = if temp_comments.is_empty() {
+            root
+        } else {
+            let pruned = tree.copy(root, call)?;
+            prune_unwanted_nodes(tree, pruned, REMOVE_COMMENTS_AND_LISTS_XPATH, false, call)?;
+            pruned
+        };
+        let (b_body, b_text, b_len) = baseline_tree(tree, baseline_root, limits, call)?;
         if b_len > temp_text.chars().count() {
             (postbody, temp_text) = (b_body, b_text);
             // the dump saw the whole page: the missing posts are boilerplate, not lost

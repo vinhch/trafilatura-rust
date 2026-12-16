@@ -189,12 +189,13 @@ fn too_short_rejected() {
         (full_page("", ""), 1, 1, None),
         (full_page(tiny, ""), 1, 1, Some("Short text only.")),
         (full_page(tiny, ""), 200, 1, None),
-        // the text is short but the comments are long enough for their minimum
+        // the text is short but the comments are long enough for their minimum; the reply is in
+        // `comments`, not in the text of the rescue (oracle: text "Short text only.", comments "One comment here")
         (
             full_page(&format!("{tiny}{reply}"), ""),
             200,
             1,
-            Some("Short text only.\nOne comment here"),
+            Some("Short text only."),
         ),
         (full_page(&format!("{tiny}{reply}"), ""), 200, 100, None),
         // the minimum is exclusive: a text of 16 characters passes 16 and fails 17
@@ -223,8 +224,8 @@ fn too_short_rejected() {
 #[test]
 fn too_short_reports_char_counts() {
     // The article text has 27 chars and 33 UTF-8 bytes; the comment has 11 chars and 13 bytes.
-    // The baseline rescue (extraction.rs, baseline.rs) wins with a text that joins the article and
-    // the reply with a newline: 27 + 1 newline + 11 = 39.
+    // The baseline rescue skips the captured reply, so the text is the article alone: 27 chars.
+    // oracle: bare_extraction of this page with min_output_size=100 and min_output_comm_size=100 is None
     let text = "Café déjà vu, naïve résumé.";
     let reply = "<div id=\"comments\"><p>Réponse ici</p></div>";
     let mut options = bare_options(Format::Python, true);
@@ -234,7 +235,7 @@ fn too_short_reports_char_counts() {
     assert_eq!(
         bare_page(&page, &options).unwrap_err(),
         rejected(Rejection::TooShort {
-            text_chars: 39,
+            text_chars: 27,
             comments_chars: 11
         })
     );
