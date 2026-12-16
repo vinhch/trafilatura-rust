@@ -123,7 +123,7 @@ difference below cites its D-n.
   byte-by-byte paths alike. `load_html` checks before each `from_bytes` call (the head and tail sample, then the
   whole input when the sample matches nothing), before each decode guess and before `repair_faulty_html`; the
   longest stretch left without a check there is one opaque charset-norm call or one whole-input decode or
-  repair. The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six East Asian
+  repair (character sub, numeric-reference pass). The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six East Asian
   encodings (release, docker linux/x86_64); the decode and repair stretches are not measured.
   The handle is `Call` (`cancel.rs`): an optional borrowed `CancelToken` (`Arc<AtomicBool>`, no
   dependency) and an optional deadline `Instant`. Loops check both about every 256 nodes

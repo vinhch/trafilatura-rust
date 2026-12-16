@@ -354,7 +354,89 @@ fn has_invalid_xml_char(html: &str) -> bool {
         || html.contains(['\u{fffe}', '\u{ffff}'])
 }
 
-/// Strips XML-illegal characters, a doctype libxml2 mishandles and a self-closing `<html/>`.
+/// Deletes the numeric references `INVALID_XML_CHARREFS` matches, the closing semicolon included:
+/// libxml2 decodes them to the characters `INVALID_XML_CHARS` strips and lxml then refuses to store
+/// them. Written by hand because the `regex` crate has no lookaround.
+// upstream: utils.py::INVALID_XML_CHARREFS
+fn strip_invalid_xml_charrefs(html: &str) -> Cow<'_, str> {
+    let mut stripped: Option<String> = None;
+    let mut copied = 0;
+    for (start, _) in html.match_indices("&#") {
+        let Some(len) = html
+            .as_bytes()
+            .get(start + 2..)
+            .and_then(invalid_charref_len)
+        else {
+            continue;
+        };
+        let kept = html.get(copied..start).unwrap_or_default();
+        stripped
+            .get_or_insert_with(|| String::with_capacity(html.len()))
+            .push_str(kept);
+        copied = start + 2 + len;
+    }
+    match stripped {
+        Some(mut out) => {
+            out.push_str(html.get(copied..).unwrap_or_default());
+            Cow::Owned(out)
+        }
+        None => Cow::Borrowed(html),
+    }
+}
+
+/// The length behind `&#` of an XML-illegal numeric reference, or `None`. The digit run is taken
+/// whole (the regex's lookahead forbids a following digit) and judged without its leading zeros.
+fn invalid_charref_len(after: &[u8]) -> Option<usize> {
+    let hex = matches!(after.first(), Some(b'x' | b'X'));
+    let prefix = usize::from(hex);
+    let body = after.get(prefix..)?;
+    let run = body
+        .iter()
+        .take_while(|byte| {
+            if hex {
+                byte.is_ascii_hexdigit()
+            } else {
+                byte.is_ascii_digit()
+            }
+        })
+        .count();
+    let digits = body.get(..run)?;
+    let zeros = digits.iter().take_while(|&&byte| byte == b'0').count();
+    let value = match digits.get(zeros..)? {
+        [] if run > 0 => b"0".as_slice(),
+        trimmed => trimmed,
+    };
+    let illegal = if hex {
+        match value {
+            [byte] => matches!(
+                byte,
+                b'0'..=b'8' | b'b' | b'B' | b'c' | b'C' | b'e' | b'E' | b'f' | b'F'
+            ),
+            [b'1', digit] => digit.is_ascii_hexdigit(),
+            [
+                b'f' | b'F',
+                b'f' | b'F',
+                b'f' | b'F',
+                b'e' | b'E' | b'f' | b'F',
+            ] => true,
+            _ => false,
+        }
+    } else {
+        match value {
+            [byte] => matches!(byte, b'0'..=b'8'),
+            [b'1', b'1' | b'2' | b'4'..=b'9'] | [b'2', b'0'..=b'9'] | [b'3', b'0' | b'1'] => true,
+            _ => value == b"65534" || value == b"65535",
+        }
+    };
+    if !illegal {
+        return None;
+    }
+    let end = prefix + run;
+    Some(end + usize::from(after.get(end) == Some(&b';')))
+}
+
+/// Strips XML-illegal characters and numeric references to them, a doctype libxml2 mishandles and
+/// a self-closing `<html/>`.
 // upstream: utils.py::repair_faulty_html
 pub fn repair_faulty_html<'a>(html: &'a str, beginning: &str) -> Cow<'a, str> {
     // The pre-scan only gates the regex: it matches exactly when `replace_all` would change `html`.
@@ -362,6 +444,13 @@ pub fn repair_faulty_html<'a>(html: &'a str, beginning: &str) -> Cow<'a, str> {
         Some(invalid) if has_invalid_xml_char(html) => invalid.replace_all(html, ""),
         _ => Cow::Borrowed(html),
     };
+    let stripped = match strip_invalid_xml_charrefs(&html) {
+        Cow::Owned(stripped) => Some(stripped),
+        Cow::Borrowed(_) => None,
+    };
+    if let Some(stripped) = stripped {
+        html = Cow::Owned(stripped);
+    }
     // libxml2/LXML issue: https://bugs.launchpad.net/lxml/+bug/1955915
     if beginning.contains("doctype") {
         let split = html.split_once('\n');
