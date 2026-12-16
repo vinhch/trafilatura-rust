@@ -69,6 +69,12 @@ fn adapt(delta: u64, first: bool, numchars: u64) -> u64 {
 /// Python `bytes.decode("punycode")` (strict). `None` where it raises `UnicodeDecodeError`, and where
 /// a value passes `u64` or a code point is a surrogate (CPython raises either way: the code point
 /// limit or the nameprep prohibition of surrogates, which Rust cannot hold).
+///
+/// The codec inserts each code point into the text at a position relative to the text so far, which
+/// costs O(n^2) for n code points. Here the insertions are only recorded, then replayed from the last to
+/// the first: the last insertion at index `i` takes the `i`-th still free slot of the final text, found
+/// with a Fenwick tree, so the time is O(n log n) (reasoned from the loops; the hang guard
+/// `unicode_host_long_xn_label_decode_terminates_in_bound` covers it). The result equals the codec's.
 // upstream: cpython Lib/encodings/punycode.py::punycode_decode
 pub(crate) fn punycode_decode(encoded: &[u8]) -> Option<String> {
     let (base, extended) = match encoded.iter().rposition(|&byte| byte == b'-') {
@@ -81,7 +87,8 @@ pub(crate) fn punycode_decode(encoded: &[u8]) -> Option<String> {
     if !base.is_ascii() {
         return None;
     }
-    let mut text: Vec<char> = base.iter().map(|&byte| char::from(byte)).collect();
+    // (index in the text at that moment, code point) of each insertion, in order
+    let mut insertions: Vec<(usize, char)> = Vec::new();
     let mut code = INITIAL_N;
     // CPython's `pos` plus one, so it never goes below zero
     let mut next_pos = 0_u64;
@@ -92,19 +99,31 @@ pub(crate) fn punycode_decode(encoded: &[u8]) -> Option<String> {
         // deviation: D-17: upstream raises `OverflowError` for a position of 2**63 or more; every value
         // that large ends in `None` here, through the checks below and the checked operations
         let pos = next_pos.checked_add(delta)?;
-        let slots = count(text.len()) + 1;
+        let text_len = count(base.len()) + count(insertions.len());
+        let slots = text_len + 1;
         code = code.checked_add(pos / slots)?;
         // upstream raises `UnicodeDecodeError` here (`OverflowError` from 2**63, D-17)
         if code > MAX_CODE_POINT {
             return None;
         }
         let index = usize::try_from(pos % slots).ok()?;
-        text.insert(index, char::from_u32(u32::try_from(code).ok()?)?);
+        insertions.push((index, char::from_u32(u32::try_from(code).ok()?)?));
         next_pos = count(index) + 1;
-        bias = adapt(delta, start == 0, count(text.len()));
+        bias = adapt(delta, start == 0, text_len + 1);
         start = end;
     }
-    Some(text.into_iter().collect())
+    let mut placed: Vec<Option<char>> = vec![None; base.len() + insertions.len()];
+    let mut used = HandledPositions::new(placed.len());
+    for &(index, code_point) in insertions.iter().rev() {
+        let slot = used.nth_unmarked(index)?;
+        used.mark(slot);
+        *placed.get_mut(slot)? = Some(code_point);
+    }
+    let mut basic = base.iter().map(|&byte| char::from(byte));
+    placed
+        .into_iter()
+        .map(|slot| slot.or_else(|| basic.next()))
+        .collect()
 }
 
 /// One generalized variable-length integer of `extended` from `start`: the index after it and its
@@ -185,8 +204,8 @@ pub(crate) fn punycode_encode(text: &str) -> String {
     output
 }
 
-/// The positions of a text that `punycode_encode` has handled, counted by prefix in O(log n): a Fenwick
-/// tree.
+/// The marked positions of a text, counted by prefix and searched by rank in O(log n): a Fenwick tree.
+/// `punycode_encode` marks the positions it has handled, `punycode_decode` the slots it has filled.
 struct HandledPositions {
     tree: Vec<usize>,
 }
@@ -215,6 +234,25 @@ impl HandledPositions {
             index &= index - 1;
         }
         total
+    }
+
+    /// The position of the `rank`-th (from 0) unmarked position, `None` when there are fewer.
+    fn nth_unmarked(&self, mut rank: usize) -> Option<usize> {
+        let len = self.tree.len().checked_sub(1)?;
+        let mut step = 1_usize.checked_shl(len.checked_ilog2()?)?;
+        let mut position = 0;
+        while step > 0 {
+            let next = position + step;
+            if let Some(&marked) = self.tree.get(next) {
+                let unmarked = step.saturating_sub(marked);
+                if unmarked <= rank {
+                    position = next;
+                    rank -= unmarked;
+                }
+            }
+            step >>= 1;
+        }
+        (position < len).then_some(position)
     }
 }
 
