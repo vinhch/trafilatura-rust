@@ -165,12 +165,13 @@ fn test_url_with_options() {
     // oracle: the FILE_CASES row of test_url_with_options (fast=True)
     let doc = r#"<html><body><article><p>Some real article body text here with a <a href="/x">link</a>.</p></article></body></html>"#;
     let page = Input::text(doc).url("https://example.org/page");
-    let options = Kw::zero().format(ApiFormat::Xml).links(true).options();
-    let result = options
+    let extractor = Kw::zero()
+        .format(ApiFormat::Xml)
+        .links(true)
+        .options()
         .with_metadata(true)
-        .build()
-        .extract(&page, &Call::default())
-        .unwrap();
+        .build();
+    let result = extractor.extract(&page, &Call::default()).unwrap();
     assert!(result.contains(r#"url="https://example.org/page""#));
     assert!(result.contains(r#"target="https://example.org/x""#));
     let images = doc.replace("</p>", r#"<img src="/a.png"/></p>"#);
@@ -178,6 +179,16 @@ fn test_url_with_options() {
     let options = Kw::zero().format(ApiFormat::Xml).images(true).options();
     let result = options.build().extract(&page, &Call::default()).unwrap();
     assert!(result.contains(r#"src="https://example.org/a.png""#));
+    // oracle: bare_extraction(doc, url="https://example.org/page", options=options).url
+    let document = extractor
+        .bare_extraction(
+            &Input::text(doc).url("https://example.org/page"),
+            &Call::default(),
+        )
+        .unwrap();
+    assert_eq!(document.url.as_deref(), Some("https://example.org/page"));
+    // Not ported: `Extractor.url` and `Extractor.source` (the public `Extractor` has no such attribute, so
+    // neither the `options.url` precedence, the source sanitizing nor the log lines exist here).
 }
 
 #[test]
