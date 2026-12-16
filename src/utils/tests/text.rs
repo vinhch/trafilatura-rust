@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use super::*;
 use crate::dom::parse_fragment;
+use crate::settings::Document;
 
 fn tree(html: &str) -> Tree {
     parse_document(html, &ParseLimits::default(), &Call::default()).expect("parses")
@@ -644,8 +645,28 @@ fn check_html_lang_lowercases_like_python_str_lower() {
 
 #[test]
 fn language_filter_stub_keeps_text() {
-    assert!(!language_filter("text", "comments", Some("de")));
-    assert!(!language_filter("text", "comments", None));
+    let mut document = Document::new();
+    assert!(!language_filter(
+        "text",
+        "comments",
+        Some("de"),
+        &mut document
+    ));
+    assert!(!language_filter("text", "comments", None, &mut document));
+}
+
+#[test]
+fn language_filter_keeps_the_markup_language_without_a_detector() {
+    let mut document = Document::new();
+    document.language = Some("de".into());
+    // oracle: language_filter("text", "comments", "en", Document(language="de")) -> (False, language "de", same document)
+    assert!(!language_filter(
+        "text",
+        "comments",
+        Some("en"),
+        &mut document
+    ));
+    assert_eq!(document.language.as_deref(), Some("de"));
 }
 
 #[test]

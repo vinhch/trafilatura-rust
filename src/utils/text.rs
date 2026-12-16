@@ -12,6 +12,7 @@ use crate::error::ExtractError;
 use crate::pyjson::{Json, JsonRef, Kind};
 use crate::pystr::{self, PY_SPACE_CLASS, PY_WORD_CLASS, ignore_case_i};
 use crate::pyunicodedata::normalize_nfc;
+use crate::settings::Document;
 
 use super::compile;
 
@@ -422,19 +423,25 @@ pub fn language_classifier(_temp_text: &str, _temp_comments: &str) -> Option<Str
     None
 }
 
-/// Whether the text is in another language than the target; the detected language is not written
-/// to the document until OI-4 is decided.
+/// Whether the text is in another language than the target. A detected language replaces
+/// `document.language`; without one the markup value stays.
 // upstream: utils.py::language_filter
 // todo(OI-4): language
 pub fn language_filter(
     temp_text: &str,
     temp_comments: &str,
     target_language: Option<&str>,
+    document: &mut Document,
 ) -> bool {
     let Some(target) = target_language else {
         return false;
     };
-    language_classifier(temp_text, temp_comments).is_some_and(|lang| lang != target)
+    let detected = language_classifier(temp_text, temp_comments);
+    if detected.is_some() {
+        document.language.clone_from(&detected);
+    }
+    // todo(OI-4): skip the filter when the detector cannot output the target (detectable_languages)
+    detected.is_some_and(|lang| lang != target)
 }
 
 /// Whether the element's text, or its tail when it has no text, is empty, space only or a social

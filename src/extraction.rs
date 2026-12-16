@@ -635,10 +635,11 @@ fn bare_extraction_pass(
     }
     // todo(OI-4): language (the detected language goes into `document.language`)
     if let Some(lang) = lang
-        && language_filter(&temp_text, &temp_comments, Some(lang))
+        && language_filter(&temp_text, &temp_comments, Some(lang), &mut document)
     {
         return Err(ExtractError::Rejected(Rejection::WrongLanguage));
     }
+    // todo(OI-4): write the detected language when metadata is on (core.py)
     call.check()?;
 
     // outside upstream's `try`: an error here escapes
