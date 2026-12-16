@@ -77,6 +77,39 @@ fn test_sample_tokens() {
     let tokens = sample_tokens(&input, 64);
     assert!(!tokens.contains(&"ab"));
     assert_eq!(tokens.len(), 40);
+    // words with combining marks, see issue #1055
+    assert_eq!(
+        sample_tokens("ประเทศไทย สวยงาม", 64),
+        ["ประเทศไทย", "สวยงาม"]
+    );
+    assert_eq!(sample_tokens("தமிழ் மொழி", 64), ["தமிழ்", "மொழி"]);
+    assert_eq!(sample_tokens("भारत देश", 64), ["भारत", "देश"]);
+    assert_eq!(
+        sample_tokens("cafe\u{301} nai\u{308}ve", 64),
+        ["cafe\u{301}", "nai\u{308}ve"]
+    );
+    assert_eq!(sample_tokens("\u{301}\u{308} ab", 64), ["ab"]);
+}
+
+#[test]
+fn test_fingerprint_combining_marks() {
+    let thai = content_fingerprint("ประเทศไทยเป็นประเทศที่สวยงาม มีวัดและชายหาดมากมาย");
+    let other = content_fingerprint("วันนี้อากาศดีมาก เราจะไปเดินเล่นที่สวนสาธารณะ");
+    assert_ne!(thai, other);
+    assert!(thai != "ffffffffffffffff" && other != "ffffffffffffffff");
+    let tamil = content_fingerprint("தமிழ் ஒரு பழமையான மொழி");
+    assert_ne!(tamil, content_fingerprint("இன்று வானிலை நன்றாக உள்ளது"));
+    let hindi = content_fingerprint("भारत एक विशाल देश है जिसकी संस्कृति प्राचीन है");
+    assert_ne!(
+        hindi,
+        content_fingerprint("आज मौसम अच्छा है हम पार्क में घूमने जाएँगे")
+    );
+    assert_ne!(hindi, "ffffffffffffffff");
+    let decomposed = "cafe\u{301} re\u{301}sume\u{301} nai\u{308}ve";
+    assert_ne!(
+        content_fingerprint(decomposed),
+        content_fingerprint("cafe\u{301} sold out")
+    );
 }
 
 #[test]

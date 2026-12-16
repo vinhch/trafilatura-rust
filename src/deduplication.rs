@@ -151,21 +151,21 @@ pub fn content_fingerprint(content: &str) -> String {
     Simhash::new(content).to_hex()
 }
 
-/// The tokens of `input` that a simhash is taken over: alphanumeric words, punctuation stripped
-/// from their ends. Falls back to splitting on punctuation for text without spaces, such as
+/// The tokens of `input` that a simhash is taken over: alphanumeric words, combining marks allowed,
+/// punctuation stripped from their ends. Falls back to splitting on punctuation for text without spaces, such as
 /// Chinese. Keeps the tokens longer than the largest of 4, 3, 2 and 1 characters whose survivors
 /// reach half of `length`, and every token when none does.
 // upstream: deduplication.py::sample_tokens
 pub fn sample_tokens(input: &str, length: usize) -> Vec<&str> {
     let mut tokens: Vec<&str> = pystr::split_whitespace(input)
         .map(|token| token.trim_matches(|c: char| c.is_ascii_punctuation()))
-        .filter(|token| is_alnum_token(token))
+        .filter(|token| is_word_token(token))
         .collect();
     if tokens.is_empty() {
         // non-latin punctuation, e.g. mandarin 。
         tokens = input
             .split(|c: char| pystr::is_space(c) || pystr::is_punctuation(c))
-            .filter(|token| is_alnum_token(token))
+            .filter(|token| is_word_token(token))
             .collect();
     }
 
@@ -183,9 +183,25 @@ pub fn sample_tokens(input: &str, length: usize) -> Vec<&str> {
     tokens
 }
 
-/// Python `str.isalnum` on a whole token: false for the empty string.
-fn is_alnum_token(token: &str) -> bool {
-    !token.is_empty() && token.chars().all(pystr::is_alnum)
+/// A token a simhash keeps: alphanumeric (`str.isalnum`, false for the empty string), or a
+/// non-ASCII word written with combining marks, such as Thai or decomposed Latin.
+fn is_word_token(token: &str) -> bool {
+    (!token.is_empty() && token.chars().all(pystr::is_alnum))
+        || (!token.is_ascii() && is_word_with_marks(token))
+}
+
+/// Every character is alphanumeric or a combining mark, and at least one is alphanumeric.
+// upstream: deduplication.py::_is_word_with_marks
+fn is_word_with_marks(token: &str) -> bool {
+    let mut has_alnum = false;
+    for c in token.chars() {
+        if pystr::is_alnum(c) {
+            has_alnum = true;
+        } else if !pystr::is_mark(c) {
+            return false;
+        }
+    }
+    has_alnum
 }
 
 /// The existing hash that [`Simhash::from_parts`] and [`Simhash::validate`] take: an integer, or a
