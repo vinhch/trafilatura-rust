@@ -134,6 +134,19 @@ fn test_input() {
     assert_ne!(result, "A\u{308}ffin");
     assert_eq!(result, "Äffin");
 
+    // an XML declaration before the document is not a load failure
+    // oracle: load_html('<?xml version="1.0" encoding="utf-8"?><html><body><p>ABC</p></body></html>') is not None
+    let declared = r#"<?xml version="1.0" encoding="utf-8"?><html><body><p>ABC</p></body></html>"#;
+    assert!(
+        load_html(
+            HtmlInput::Str(declared),
+            options.max_file_size,
+            &ParseLimits::default(),
+            &call
+        )
+        .is_ok()
+    );
+
     // output format
     let document = Options::new()
         .format(ApiFormat::Python)

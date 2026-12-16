@@ -370,9 +370,8 @@ fn test_frame_lead_text_kept() {
     assert_none_failed("test_frame_lead_text_kept", 6, &failures);
 }
 
-/// Replies of a captured comment list appear once, even when the article is too short. Upstream
-/// expects the default and recall configs to repeat; the triples that repeat in fast mode are
-/// `COMMENT_LIST_REPEATED`.
+/// Replies of a captured comment list appear once, even when the article is too short, in every
+/// config. The triples that still repeat in fast mode are `COMMENT_LIST_REPEATED`.
 #[test]
 fn test_short_article_comment_list_not_repeated() {
     let mut failures = Vec::new();

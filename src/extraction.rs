@@ -566,10 +566,10 @@ fn bare_extraction_pass(
             &options.author_blacklist,
             call,
         )?;
-        if document
-            .url
-            .as_ref()
-            .is_some_and(|url| options.url_blacklist.contains(url))
+        if [options.url.as_ref(), document.url.as_ref()]
+            .into_iter()
+            .flatten()
+            .any(|url| options.url_blacklist.contains(url))
         {
             return Err(ExtractError::Rejected(Rejection::BlacklistedUrl));
         }

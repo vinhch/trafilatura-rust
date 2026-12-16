@@ -151,6 +151,33 @@ fn test_url_blacklist() {
         .options()
         .url_blacklist(["https://example.org/page"]);
     assert!(or_none(blocked.build().extract(&Input::text(doc), &Call::default())).is_none());
+    // the given URL counts too, not only the canonical one
+    // oracle: extract(doc, url="https://example.org/given", url_blacklist={"https://example.org/given"}, config=ZERO_CONFIG) is None
+    let blocked = Kw::zero()
+        .options()
+        .url_blacklist(["https://example.org/given"]);
+    let given = Input::text(doc).url("https://example.org/given");
+    assert!(or_none(blocked.build().extract(&given, &Call::default())).is_none());
+}
+
+#[test]
+fn test_url_with_options() {
+    // oracle: the FILE_CASES row of test_url_with_options (fast=True)
+    let doc = r#"<html><body><article><p>Some real article body text here with a <a href="/x">link</a>.</p></article></body></html>"#;
+    let page = Input::text(doc).url("https://example.org/page");
+    let options = Kw::zero().format(ApiFormat::Xml).links(true).options();
+    let result = options
+        .with_metadata(true)
+        .build()
+        .extract(&page, &Call::default())
+        .unwrap();
+    assert!(result.contains(r#"url="https://example.org/page""#));
+    assert!(result.contains(r#"target="https://example.org/x""#));
+    let images = doc.replace("</p>", r#"<img src="/a.png"/></p>"#);
+    let page = Input::text(&images).url("https://example.org/page");
+    let options = Kw::zero().format(ApiFormat::Xml).images(true).options();
+    let result = options.build().extract(&page, &Call::default()).unwrap();
+    assert!(result.contains(r#"src="https://example.org/a.png""#));
 }
 
 #[test]
