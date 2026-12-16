@@ -17,7 +17,7 @@ use std::cmp::Ordering;
 use regex::Regex;
 
 use crate::error::{ExtractError, Rejection};
-use alnum::{ALNUM, PUNCTUATION};
+use alnum::{ALNUM, MARK, PUNCTUATION};
 use alpha::ALPHA;
 use decimal::{DIGIT, ND_ZEROS};
 use lower::{CASE_IGNORABLE, CASED, LOWER};
@@ -254,6 +254,11 @@ pub(crate) fn is_alnum(c: char) -> bool {
 /// Unicode general category `P*` (punctuation), as `unicodedata.category(c)[0] == "P"` gives it.
 pub(crate) fn is_punctuation(c: char) -> bool {
     in_ranges(PUNCTUATION, c)
+}
+
+/// Unicode general category `M*` (combining marks), as `unicodedata.category(c)[0] == "M"` gives it.
+pub(crate) fn is_mark(c: char) -> bool {
+    in_ranges(MARK, c)
 }
 
 /// Python `str.lower()`, by the Unicode data of the interpreter, not of the Rust standard library:
