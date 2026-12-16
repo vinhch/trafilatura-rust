@@ -89,6 +89,9 @@ fn test_sample_tokens() {
         ["cafe\u{301}", "nai\u{308}ve"]
     );
     assert_eq!(sample_tokens("\u{301}\u{308} ab", 64), ["ab"]);
+    // the punctuation-split fallback also accepts marks (_is_word_with_marks in both comprehensions
+    // of sample_tokens); the U+3002 inside the token leaves the whitespace pass empty
+    assert_eq!(sample_tokens("ก็。ก็", 64), ["ก็", "ก็"]);
 }
 
 #[test]
