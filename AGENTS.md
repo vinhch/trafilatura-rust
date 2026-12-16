@@ -36,11 +36,61 @@ not when it looks similar or scores well on a benchmark.
   input, shown by an oracle item: a ported upstream test, a generated case or the corpus. Keep
   upstream's order of steps where the output depends on it (the extraction pipeline mutates one tree);
   elsewhere the code takes the shape that fits this crate.
+- A function is ported only if a call chain from a public API item reaches it.
+  - Chains. The roots are the items public at the crate root without the `__internals` feature, with
+    the pub methods, fields and trait impls they have when that feature is off (`docs/architecture.md`,
+    Public API). A function is alive when some chain of production calls, through any number of private
+    functions, runs from a root to it; a direct caller is not required, and a chain that exists only
+    under the `decompress` feature counts. A function that no chain reaches is dead, even when other
+    dead functions call it.
+  - Not links. A test, a generated table, an example, a benchmark, a fuzz target and an `__internals`
+    re-export never keep a function, constant, type or variant alive. A test calls the production
+    function that carries the behavior; a test-only wrapper or entry point, and a generated test table
+    (a `cases.rs` or a `tests/` table) that exists only to feed one, are deleted (Kept anyway names what
+    stays). The wrapper's test moves to the production function; its trace comment moves there too when
+    that function carries the behavior (the one trace line then names both upstream functions) and is
+    dropped otherwise.
+  - Kept anyway. The reference path of a twin listed in `docs/architecture.md` (Protected structures)
+    stays while the twin exists, because that rule requires a test that compares the twin with it.
+    Test and measurement infrastructure stays: code that ports no upstream behavior, has no
+    `// upstream:` trace of its own and exists to build test input or to read production state (the
+    tree dump, the cancellation proof harness, the arena accessors, the `Document` builders and
+    accessors that tests use). The set is closed: the items named here or in the infrastructure list of
+    F-112 (`docs/phase-plan.md`), including `Source::Tree`, the only feed of the caller-tree stack
+    tests, by decision; adding one needs the maintainer's approval. It sits behind `#[cfg(test)]` or
+    `__internals`, or under `cfg_attr(not(feature = "__internals"), allow(dead_code))` or
+    `cfg_attr(not(test), allow(dead_code))` where `cfg` would not compile it (a variant that production
+    code matches) or where it already sits (the items of that list). It stays while a counting caller
+    uses it. A caller counts when it does work of its own: a test that asserts the result or state of a
+    function that a chain from a public API item reaches, beyond the helper's own result, even when it
+    reads that result through the helper (`dump(parse(html))` counts, `dump` of a hand-built tree does
+    not); a measurement target (`tests/measure_*.rs`) that records the helper; or production code,
+    compiled without `cfg(test)`, whose result reaches the output. A test that asserts only the helper
+    itself (its return value, state or identity) is not a counting caller: it stays while the helper
+    stays, and goes with the helper when no counting caller remains. A test-only wrapper of a production
+    function that the test can call itself, and a function with an `// upstream:` trace that only tests
+    call, are not infrastructure (Not links); an `__internals` item that only exposes a crate-private
+    item to a test in `tests/` is.
+  - Porting. Before porting an upstream function, read its call sites at the pinned commit and name the
+    chain that will reach its Rust function; a function that no chain reaches is not ported, and
+    neither are its upstream tests.
+  - Deleting. When a change cuts the last chain to a function (upstream dropped a call, the port no
+    longer needs it, a file goes), delete that function and every function that only it reached, in
+    the same change, with their tests, generated tables and columns, the generator code that only feeds
+    them and the doc lines that describe them. A `docs/deviations.md` row goes with the difference it
+    records; a row whose difference moves to another function is rewritten there. Never leave one
+    behind under `#[allow(dead_code)]` (or a `cfg_attr` of it), `#[cfg(test)]`,
+    `#[cfg(feature = "__internals")]` or a test that still calls it, except what Kept anyway keeps.
+  - Transition. Functions, constants, types and variants that predate this rule and that no chain
+    reaches stay until the sweep of F-112 (`docs/phase-plan.md`): such a function keeps its ported
+    tests and takes the upstream changes and the new upstream tests that observe it; a change that
+    touches one need not delete it, and no new one may join them.
 - Put each port in the Rust module `docs/architecture.md` maps to the upstream file: one Rust module
   per upstream file, a file or a directory (`name.rs` plus `name/`) whose files the module map lists,
   so a diff of one Python file points at one Rust module. A split of a file moves whole functions; a
   function is split, merged or inlined only as `docs/architecture.md` (Performance and memory) allows,
-  and one that a ported test or generated table calls keeps its entry point.
+  and one that a public API item reaches and that a ported test or generated table also calls keeps
+  its entry point.
 - File size guide: production files 800 lines, test files 1,000. Past the guide, split by concern, or
   keep the file with a `//! size: <reason>` line in its module doc (`// size: <reason>` in a file with
   no module doc). A file never exceeds 1.5 times the guide, reason or not. Generated files are exempt
@@ -54,7 +104,8 @@ not when it looks similar or scores well on a benchmark.
   whose output it matches: `// upstream: main_extractor.py::handle_paragraphs`. No line numbers; they
   drift every release. A function that matches no single upstream function (a helper split off for
   the stack proof, a read-only twin, a merged step) carries no trace, and its doc names what it serves
-  and why the output is equal. A libxml2 rule takes `// libxml2: HTMLparser.c::htmlAutoClose` (the
+  and why the output is equal; a function that receives a trace under Not links names both upstream
+  functions in its one line. A libxml2 rule takes `// libxml2: HTMLparser.c::htmlAutoClose` (the
   file and function of the libxml2 release `src/dom/parse/tables.rs` is generated from); an lxml port
   keeps `// upstream: lxml/html/__init__.py::fn`.
 - Record a difference from upstream, deliberate or forced, as a row in `docs/deviations.md` with an
@@ -151,12 +202,13 @@ These hold for the whole crate; `docs/architecture.md` (Runtime contract) has th
 
 ## Tests
 
-The upstream `tests/<name>_tests.py` of each module in the module map is its specification; tests of
-out-of-scope modules are not ported. It becomes the `<name>_tests` test target (`tests/<name>_tests.rs`,
-or `tests/<name>_tests/main.rs` with submodules that follow the upstream file's test order), case by
-case, keeping each
-test name (`test_extract_with_metadata` becomes `fn test_extract_with_metadata`), so a changed upstream
-test points at one Rust test.
+The upstream `tests/<name>_tests.py` of each module in the module map is its specification. It becomes
+the `<name>_tests` test target (`tests/<name>_tests.rs`, or `tests/<name>_tests/main.rs` with submodules
+that follow the upstream file's test order), case by case, keeping each test name
+(`test_extract_with_metadata` becomes `fn test_extract_with_metadata`), so a changed upstream test
+points at one Rust test. Tests of out-of-scope modules and tests of a function that no public API item
+reaches are not ported; a function kept by the transition rule keeps its tests and takes the new
+upstream tests that observe it.
 
 A test never decides pass or fail on speed, except a hang guard, whose bound is the larger of 10 s and
 10 times the test's slowest measured time on CI (the junit report of the CI test job keeps passing output).
