@@ -44,7 +44,7 @@ SITES = {
     "text_bodies": Site("trafilatura_rust::xml::tei::text_bodies", fallback="trafilatura_rust::xml::tei::check_tei"),
     "html2txt_len": Site("trafilatura_rust::baseline::page_len::html2txt_len"),
     "normalize_url": Site("trafilatura_rust::courlan::clean::normalize_url"),
-    # Inclusive cost of the URL parse and the suffix lookup: the host helpers it calls are inlined into it in most dumps.
+    # Inclusive cost of the URL parse and the suffix lookup it calls.
     "domain_lookup": Site("trafilatura_rust::courlan::extract_domain"),
 }
 
