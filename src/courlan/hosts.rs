@@ -1,9 +1,11 @@
 //! `courlan/hosts.py`: host helpers shared by `clean` and `filters`, and the registrable domain of `extract_domain`.
 
+use std::borrow::Cow;
+
 use psl::{List, Psl, Type};
 
-use crate::pyidna::punycode_encode;
-use crate::pystr::lower;
+use crate::pyidna::{punycode_decode, punycode_encode, to_ascii};
+use crate::pystr::{is_all_printable, lower};
 use crate::pyurl::{is_python_ipv4, is_python_ipv6};
 
 /// The longest label, in characters, that `get_registrable_domain` punycodes for the lookup. A longer
@@ -54,6 +56,45 @@ pub(crate) fn ascii_label(label: &str) -> String {
         return label.to_owned();
     }
     format!("xn--{}", punycode_encode(label))
+}
+
+/// Whether `text.encode("idna")` succeeds: every label, after one empty trailing label, is 1 to 63 bytes in
+/// its `ToASCII` form. The dot characters of RFC 3490 split the text.
+// deviation: D-16: nameprep is not applied
+// upstream: cpython Lib/encodings/idna.py::Codec.encode
+fn encodes_as_idna(text: &str) -> bool {
+    let mut labels: Vec<&str> = text
+        .split(['.', '\u{3002}', '\u{FF0E}', '\u{FF61}'])
+        .collect();
+    if labels.last().is_some_and(|label| label.is_empty()) {
+        labels.pop();
+    }
+    labels.into_iter().all(|label| to_ascii(label).is_some())
+}
+
+/// `label` decoded when it is an `xn--` label that survives the checks of `_unicode_label`: the idna
+/// encoder accepts the text, the text is printable and it encodes back to `label`.
+///
+/// An overflowing punycode position keeps the label where upstream raises `OverflowError`.
+// deviation: D-17
+// upstream: courlan/hosts.py::_unicode_label
+fn unicode_label(label: &str) -> Cow<'_, str> {
+    let decoded = label
+        .strip_prefix("xn--")
+        .and_then(|punycode| punycode_decode(punycode.as_bytes()))
+        .filter(|decoded| encodes_as_idna(decoded))
+        .filter(|decoded| is_all_printable(decoded) && ascii_label(&lower(decoded)) == label);
+    decoded.map_or(Cow::Borrowed(label), Cow::Owned)
+}
+
+/// The punycode labels of a lowercased `host` decoded, for host comparisons.
+// upstream: courlan/hosts.py::_unicode_host
+pub(crate) fn unicode_host(host: &str) -> Cow<'_, str> {
+    if !host.contains("xn--") {
+        return Cow::Borrowed(host);
+    }
+    let labels: Vec<Cow<str>> = host.split('.').map(unicode_label).collect();
+    Cow::Owned(labels.join("."))
 }
 
 /// Whether `label` is a number to an IPv4 parser: decimal digits, or `0x` and hex digits.

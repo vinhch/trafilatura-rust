@@ -1,7 +1,11 @@
 use std::time::{Duration, Instant};
 
 use super::get_registrable_domain;
-use crate::pyurl::cases::REGISTRABLE_CASES;
+use crate::courlan::clean::decode_punycode;
+use crate::pyurl::cases::{
+    DECODE_PUNYCODE_NAMEPREP_CASES, DECODE_PUNYCODE_RAISES, DECODE_PUNYCODE_SHRINK_CASES,
+    REGISTRABLE_CASES,
+};
 
 #[test]
 fn registrable_domain_matches_upstream() {
@@ -37,4 +41,35 @@ fn registrable_domain_long_non_ascii_label_is_not_encoded() {
         Some("\u{e9}.com")
     );
     assert!(elapsed < LONG_LABEL_GUARD);
+}
+
+// deviation: D-17: upstream raises `OverflowError` for these labels; the port keeps them.
+#[test]
+fn decode_punycode_overflowing_position_keeps_label() {
+    assert!(!DECODE_PUNYCODE_RAISES.is_empty());
+    for &label in DECODE_PUNYCODE_RAISES {
+        assert_eq!(decode_punycode(label), label, "decode_punycode({label:?})");
+    }
+}
+
+// deviation: D-16: the port runs no nameprep, so it decodes these labels, which courlan keeps (the
+// second column) because nameprep rejects their text.
+#[test]
+fn decode_punycode_nameprep_inputs_follow_d16() {
+    assert!(!DECODE_PUNYCODE_NAMEPREP_CASES.is_empty());
+    for &(host, upstream, ported) in DECODE_PUNYCODE_NAMEPREP_CASES {
+        assert_eq!(upstream, host, "courlan keeps {host:?}");
+        assert_eq!(decode_punycode(host), ported, "decode_punycode({host:?})");
+    }
+}
+
+// deviation: D-16: nameprep deletes the sixty U+034F of the label, so courlan decodes it; the port
+// encodes without nameprep, gets 64 bytes or more and keeps the label.
+#[test]
+fn decode_punycode_nameprep_deletion_keeps_label() {
+    assert!(!DECODE_PUNYCODE_SHRINK_CASES.is_empty());
+    for &(host, upstream) in DECODE_PUNYCODE_SHRINK_CASES {
+        assert_ne!(upstream, host, "courlan decodes {host:?}");
+        assert_eq!(decode_punycode(host), host, "decode_punycode({host:?})");
+    }
 }

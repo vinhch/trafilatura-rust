@@ -1,4 +1,4 @@
-"""Generates the files behind `crate::pyurl` and `crate::pyidna`: the netloc table and the cases of `urllib.parse`, the `idna` codec and courlan.
+"""Generates the files behind `crate::pyurl`: the netloc table and the cases of `urllib.parse` and courlan.
 
 Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows and macOS):
 
@@ -6,7 +6,7 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
     scripts/oracle.sh 'from parity.gen_url import cases; cases()' > src/pyurl/cases.rs
 
 The tables come from the interpreter that runs this, so the header records its version. The expected values
-of the cases come from the same interpreter (CPython's own `urllib.parse` and `encodings.idna`) and the
+of the cases come from the same interpreter (CPython's own `urllib.parse`) and the
 courlan release in `tools/parity/uv.lock`.
 """
 
@@ -739,108 +739,6 @@ def punycode_label(text: str) -> str:
     return "xn--" + text.encode("punycode").decode("ascii")
 
 
-def punycode_of_code_point(code_point: int) -> str:
-    "`xn--` and the punycode of one character, by hand where `chr` cannot make it (above U+10FFFF)."
-    from encodings.punycode import generate_generalized_integer
-
-    return "xn--" + generate_generalized_integer(code_point - 0x80, 72).decode("ascii")
-
-
-U_DIAERESIS = uni("LATIN SMALL LETTER U WITH DIAERESIS")
-
-# Labels whose `label.encode("utf8").decode("idna")` is compared. Nameprep changes at most the ASCII
-# case of the decoded text, which the port reproduces, so it agrees with CPython on every one.
-IDNA_INPUTS = [
-    "xn--mnchen-3ya",
-    "xn--e1afmkfd",
-    "xn--p1ai",
-    "XN--P1AI",
-    "xn--",
-    "xn--ls8h",
-    "xn--abc-",
-    "a" * 64,
-    "a" * 2000,
-    "xn--mnchen-3ya" + EURO,
-    "xn--Mnchen-3ya",
-    "xn--xn---3ra",
-    "",
-    "plain",
-    "fooxn--bar",
-    # 1024 bytes is the longest label ToUnicode decodes, but an ASCII label without `xn--` skips it.
-    "a" * 1020 + "xn--",
-    "a" * 1021 + "xn--",
-    "xn--" + "a" * 1020,
-    "xn--" + "a" * 1021,
-    U_DIAERESIS,
-    f"xn--{U_DIAERESIS}-3ya",
-    "xn--" + EURO,
-    "xn---",
-    "xn--a-",
-    "xn--9",
-    "xn--" + "9" * 40,
-    # Positions of 2**63 and more make CPython raise OverflowError (not UnicodeError): not here, D-17.
-    punycode_of_code_point(2**62 + 0x80),
-    "xn--mnchen-3y",
-    "xn--mnchen-3ya-",
-    "xn--mnchen-3yA",
-    # ToASCII refuses 64 bytes: 4 for `xn--`, the base, `-` and the extended part.
-    punycode_label(U_DIAERESIS * 70),
-    punycode_label("a" * 50 + U_DIAERESIS),
-    punycode_label("a" * 53 + U_DIAERESIS),
-    punycode_label("a" * 54 + U_DIAERESIS),
-    punycode_label("a" * 55 + U_DIAERESIS),
-    punycode_label("Xn--" + U_DIAERESIS),
-    punycode_label("-" + U_DIAERESIS),
-    punycode_label(U_DIAERESIS + "-"),
-    punycode_label(uni("CYRILLIC SMALL LETTER A") + "a" + uni("GREEK SMALL LETTER ALPHA")),
-    punycode_of_code_point(0x10FFFF + 1),
-    punycode_of_code_point(0xD800),
-    punycode_of_code_point(0xDFFF),
-]
-
-# Labels nameprep (RFC 3491) maps, prohibits or rejects on the bidi rule: CPython's `idna` codec raises
-# on all of them, the port decodes them (D-16).
-IDNA_NAMEPREP_INPUTS = [
-    "xn--a",
-    punycode_label(uni("LATIN SMALL LIGATURE FF")),
-    punycode_label("a" + uni("SOFT HYPHEN")),
-    punycode_label(uni("HEBREW LETTER ALEF") + "a"),
-    punycode_label(uni("CYRILLIC CAPITAL LETTER DE")),
-    punycode_of_code_point(0x10FFFF),
-]
-
-
-def idna_decode_or_none(label: str) -> str | None:
-    "`label.encode('utf8').decode('idna')`, or None where CPython raises UnicodeError."
-    try:
-        return label.encode("utf8").decode("idna")
-    except UnicodeError:
-        return None
-
-
-def idna_cases() -> list[str]:
-    return [
-        '/// Label and `label.encode("utf8").decode("idna")` of it; `None` where CPython raises',
-        "/// `UnicodeError`.",
-        "#[rustfmt::skip]",
-        "pub(crate) const IDNA_CASES: &[(&str, Option<&str>)] = &[",
-        *[f"    ({rust_str(label)}, {rust_option(idna_decode_or_none(label))})," for label in IDNA_INPUTS],
-        "];",
-        "",
-        '/// Label, `label.encode("utf8").decode("idna")` of it, and the punycode decode of the label',
-        '/// (`label[4:].decode("punycode")`), which is what the port returns without nameprep.',
-        "#[rustfmt::skip]",
-        "pub(crate) const IDNA_NAMEPREP_CASES: &[(&str, Option<&str>, &str)] = &[",
-        *[
-            f"    ({rust_str(label)}, {rust_option(idna_decode_or_none(label))}, "
-            f"{rust_str(label[4:].encode('ascii').decode('punycode'))}),"
-            for label in IDNA_NAMEPREP_INPUTS
-        ],
-        "];",
-        "",
-    ]
-
-
 COMBINING_ACUTE = uni("COMBINING ACUTE ACCENT")
 SUPERSCRIPT_TWO = uni("SUPERSCRIPT TWO")
 
@@ -1091,11 +989,71 @@ DECODE_PUNYCODE_INPUTS = [
     "xn--ab-r13aa",
 ]
 
+# Single-label `xn--` hosts that courlan keeps because only nameprep rejects their decode: the bidi rule
+# (RTL plus a digit), a code point nameprep deletes (U+034F, U+FE0F), prohibits (U+FFFD, U+2FF0), and a
+# label whose nameprep form is past 63 bytes (U+00DF maps to `ss`, so forty of them make 80 bytes). The port
+# runs no nameprep (D-16) and decodes them.
+DECODE_PUNYCODE_NAMEPREP_INPUTS = [
+    "xn--1-zhc",
+    "xn--tua",
+    "xn--v86c",
+    "xn--zn7c",
+    "xn--85j",
+    "xn--a-zhc",
+    punycode_label("\N{LATIN SMALL LETTER SHARP S}" * 40),
+]
+
+# A label of 68 bytes whose decode courlan accepts, because nameprep deletes the sixty U+034F and the
+# `ToASCII` of what is left is `a`. The port runs no nameprep and `ToASCII` refuses 64 bytes (D-16).
+DECODE_PUNYCODE_SHRINK_INPUTS = [punycode_label("\N{COMBINING GRAPHEME JOINER}" * 60 + "a")]
+
+# Labels whose punycode position is 2**63 or more: `decode("punycode")` raises `OverflowError`, which
+# `_unicode_label` does not catch (it catches `UnicodeError`), so courlan raises. The port keeps them (D-17).
+# The second is 2**64 + 256 as a punycode number, which wraps to a valid position if the port's arithmetic wraps.
+DECODE_PUNYCODE_RAISES_INPUTS = [
+    "xn--" + "9" * 40 + "a",
+    "xn--1w124498107776961m",
+    "xn--t6767205604493046e",
+]
+
+
+def decode_punycode_deviations(decode_punycode) -> tuple[list[tuple[str, str, str]], list[tuple[str, str]], list[str]]:
+    """The rows of the three deviation tables, each input checked against `decode_punycode`:
+    (host, courlan result, raw punycode decode) for the nameprep inputs, (host, courlan result) for the
+    shrink input, and the labels on which it raises `OverflowError`."""
+
+    def raw(host: str) -> str:
+        return host[4:].encode("ascii").decode("punycode")
+
+    def reencodes(host: str) -> bool:
+        decoded = raw(host).lower()
+        return decoded.isascii() is False and "xn--" + decoded.encode("punycode").decode("ascii") == host
+
+    nameprep = []
+    for host in DECODE_PUNYCODE_NAMEPREP_INPUTS:
+        assert decode_punycode(host) == host, host
+        assert raw(host).isprintable() and reencodes(host), host
+        nameprep.append((host, host, raw(host)))
+    shrink = []
+    for host in DECODE_PUNYCODE_SHRINK_INPUTS:
+        result = decode_punycode(host)
+        assert result != host and raw(host).isprintable(), host
+        shrink.append((host, result))
+    for label in DECODE_PUNYCODE_RAISES_INPUTS:
+        try:
+            decode_punycode(label)
+        except OverflowError:
+            continue
+        raise AssertionError(f"{label} does not raise OverflowError")
+    return nameprep, shrink, list(DECODE_PUNYCODE_RAISES_INPUTS)
+
 
 def clean_cases() -> list[str]:
     from courlan.clean import clean_query, decode_punycode, normalize_url
     from courlan.filters import validate_url
     from urllib.parse import urlsplit
+
+    nameprep, shrink, raises = decode_punycode_deviations(decode_punycode)
 
     return [
         "/// URL and whether `courlan.filters.validate_url` accepts it.",
@@ -1120,6 +1078,26 @@ def clean_cases() -> list[str]:
         "#[rustfmt::skip]",
         "pub(crate) const DECODE_PUNYCODE_CASES: &[(&str, &str)] = &[",
         *[f"    ({rust_str(host)}, {rust_str(decode_punycode(host))})," for host in DECODE_PUNYCODE_INPUTS],
+        "];",
+        "",
+        "/// Host and `courlan.clean.decode_punycode(host)`, and the raw punycode decode of the label: the nameprep",
+        "/// inputs courlan keeps and the port decodes (D-16).",
+        "#[rustfmt::skip]",
+        "pub(crate) const DECODE_PUNYCODE_NAMEPREP_CASES: &[(&str, &str, &str)] = &[",
+        *[f"    ({rust_str(host)}, {rust_str(kept)}, {rust_str(raw)})," for host, kept, raw in nameprep],
+        "];",
+        "",
+        "/// Host and `courlan.clean.decode_punycode(host)` where nameprep shrinks the label under 64 bytes: courlan",
+        "/// decodes it, the port keeps it (D-16).",
+        "#[rustfmt::skip]",
+        "pub(crate) const DECODE_PUNYCODE_SHRINK_CASES: &[(&str, &str)] = &[",
+        *[f"    ({rust_str(host)}, {rust_str(result)})," for host, result in shrink],
+        "];",
+        "",
+        "/// Labels on which `courlan.clean.decode_punycode` raises `OverflowError`; the port keeps them (D-17).",
+        "#[rustfmt::skip]",
+        "pub(crate) const DECODE_PUNYCODE_RAISES: &[&str] = &[",
+        *[f"    {rust_str(label)}," for label in raises],
         "];",
         "",
     ]
@@ -1401,14 +1379,13 @@ def cases() -> None:
     out = header(
         "src/pyurl/cases.rs",
         "cases",
-        "CPython's `urllib.parse` and `idna` codec, and courlan's `get_base_url`, `fix_relative_urls`, `validate_url`, `clean`, `extract_domain` and `get_registrable_domain`, run on fixed inputs.",
+        "CPython's `urllib.parse`, and courlan's `get_base_url`, `fix_relative_urls`, `validate_url`, `clean`, `extract_domain` and `get_registrable_domain`, run on fixed inputs.",
     )
     out += [
         *composition_cases(),
         *url_cases(),
         *urlparse_cases(),
         *courlan_cases(),
-        *idna_cases(),
         *clean_cases(),
         *extract_domain_cases(),
         *registrable_cases(),
