@@ -100,5 +100,8 @@ fn registrable_domain_agrees_with_courlan_on_every_rule() {
     }
     println!("MEASURE hosts={hosts} differences={differences}");
     assert!(hosts > 0, "{path:?} has no rows");
-    assert_eq!(differences, MEASURED_DIFFERENCES);
+    assert_eq!(
+        differences, MEASURED_DIFFERENCES,
+        "D-18: reclassify the differences listed above and update MEASURED_DIFFERENCES when psl moves"
+    );
 }
