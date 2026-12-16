@@ -207,6 +207,9 @@ fn control_characters_follow_python_printable_and_space() {
         ("a\u{e000}b\u{10ffff}c", "abc"),
         ("", ""),
         ("\u{2028}x\u{2029}", "\u{2028}x\u{2029}"),
+        // oracle: remove_control_characters("a‌b‍c"), remove_control_characters("a‌b\x07‍c")
+        ("a\u{200c}b\u{200d}c", "a\u{200c}b\u{200d}c"),
+        ("a\u{200c}b\x07\u{200d}c", "a\u{200c}b\u{200d}c"),
     ];
     for (input, expected) in table {
         assert_eq!(remove_control_characters(input), expected, "{input:?}");
@@ -214,10 +217,12 @@ fn control_characters_follow_python_printable_and_space() {
     // Clean input is borrowed, not copied.
     assert!(matches!(remove_control_characters("abc"), Cow::Borrowed(_)));
     // oracle: return_printables_and_spaces(c)
-    let kept: Vec<Option<char>> = ['a', '\0', ' ', '\x1c', '\u{ad}', '\u{a0}']
-        .into_iter()
-        .map(return_printables_and_spaces)
-        .collect();
+    let kept: Vec<Option<char>> = [
+        'a', '\0', ' ', '\x1c', '\u{ad}', '\u{a0}', '\u{200c}', '\u{200d}',
+    ]
+    .into_iter()
+    .map(return_printables_and_spaces)
+    .collect();
     assert_eq!(
         kept,
         [
@@ -226,14 +231,81 @@ fn control_characters_follow_python_printable_and_space() {
             Some(' '),
             Some('\x1c'),
             None,
-            Some('\u{a0}')
+            Some('\u{a0}'),
+            Some('\u{200c}'),
+            Some('\u{200d}')
         ]
     );
 }
 
 #[test]
+fn test_remove_control_characters() {
+    for text in ["plain text", "a\nb\tc\u{a0}d\u{2028}e", ""] {
+        assert_eq!(remove_control_characters(text), text);
+    }
+    assert_eq!(remove_control_characters("a\nb\x07c\u{200b}d"), "a\nbcd");
+    assert_eq!(remove_control_characters("\x00\x07"), "");
+    // zero-width non-joiner and joiner are kept (Persian, Indic scripts, emoji)
+    for text in [
+        "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}",
+        "\u{915}\u{94d}\u{200d}\u{937}",
+        "\u{1f469}\u{200d}\u{1f4bb}",
+    ] {
+        assert_eq!(remove_control_characters(text), text);
+    }
+    assert_eq!(
+        remove_control_characters("a\u{200c}b\x07\u{200d}c"),
+        "a\u{200c}b\u{200d}c"
+    );
+}
+
+#[test]
+fn test_line_processing() {
+    let table: &[(&str, bool, bool, Option<&str>)] = &[
+        ("  Test \t text\n", false, false, Some("Test text")),
+        ("a\nb.\nc", false, false, Some("a b. c")),
+        ("a&nbsp;b&#10;c&#13;d", false, false, Some("a b c d")),
+        ("a\u{2028}b\u{a0}c\u{3000}d", false, false, Some("a b c d")),
+        ("a\x07b\u{200b}c", false, false, Some("abc")),
+        (" \t\n\u{a0}", false, false, None),
+        ("&nbsp;", false, false, None),
+        ("\x07", false, false, None),
+        (
+            "  keep \n  spacing\x07 ",
+            true,
+            false,
+            Some("  keep \n  spacing "),
+        ),
+        ("&nbsp;x&#10;", true, false, Some("\u{a0}x\n")),
+        (" a  b\n", false, true, Some(" a b ")),
+        ("a  b", false, true, Some("a b")),
+        ("\ta b", false, true, Some(" a b")),
+        (" ", false, true, None),
+        // text made only of zero-width joiners is dropped
+        ("\u{200c}\u{200d}", false, false, None),
+        ("\u{200c} \u{200d}", false, false, None),
+        (
+            "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}",
+            false,
+            false,
+            Some("\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}"),
+        ),
+        ("\u{200c}\u{200d}", true, false, None),
+        ("  \u{200c}\u{200d}  ", true, false, None),
+    ];
+    for &(line, preserve, trailing, expected) in table {
+        assert_eq!(
+            line_processing(line, preserve, trailing).as_deref(),
+            expected,
+            "{line:?} {preserve} {trailing}"
+        );
+    }
+}
+
+#[test]
 fn text_chars_test_matches_python() {
-    // oracle: text_chars_test(s) for None, "", " ", "\x1c\n", " a ", "\xa0"
+    // oracle: text_chars_test(s) for None, "", " ", "\x1c\n", " a ", "\xa0", "‌‍",
+    // "‌ a", " ‍ ", "‌a"
     let results: Vec<bool> = [
         None,
         Some(""),
@@ -241,11 +313,20 @@ fn text_chars_test_matches_python() {
         Some("\x1c\n"),
         Some(" a "),
         Some("\u{a0}"),
+        Some("\u{200c}\u{200d}"),
+        Some("\u{200c} a"),
+        Some(" \u{200d} "),
+        Some("\u{200c}a"),
     ]
     .into_iter()
     .map(text_chars_test)
     .collect();
-    assert_eq!(results, [false, false, false, false, true, false]);
+    assert_eq!(
+        results,
+        [
+            false, false, false, false, true, false, false, true, false, true
+        ]
+    );
 }
 
 #[test]

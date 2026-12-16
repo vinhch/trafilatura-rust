@@ -61,6 +61,42 @@ fn test_trim() {
     );
 }
 
+// The asserts on `remove_control_characters` itself are in `src/utils/tests/text.rs`.
+#[test]
+fn test_remove_control_characters() {
+    // end to end, see issue #1056
+    // oracle: extract(page, output_format=fmt, fast=True) contains the Persian word, for txt,
+    // markdown, xml and json
+    let word = "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}";
+    let page = format!(
+        "<html><body><article><p>{}</p></article></body></html>",
+        format!("{word} ").repeat(30)
+    );
+    for format in [
+        ApiFormat::Txt,
+        ApiFormat::Markdown,
+        ApiFormat::Xml,
+        ApiFormat::Json,
+    ] {
+        let result = extract(&page, &Kw::new().format(format)).unwrap();
+        assert!(result.contains(word), "{format:?}");
+    }
+    // oracle: extract(page, output_format="txt" and "xml", fast=True): not None, no line of the
+    // two joiners, the Persian word kept
+    let page = format!(
+        "<html><body><article>\
+         <p>hello world this is a long enough paragraph for extraction to work properly yes</p>\
+         <p>\u{200c}\u{200d}</p><p>{}</p></article></body></html>",
+        format!("{word} ").repeat(20)
+    );
+    let txt = extract(&page, &Kw::new()).unwrap();
+    assert!(!txt.contains("\u{200c}\u{200d}"));
+    assert!(txt.contains(word));
+    let xml = extract(&page, &Kw::new().format(ApiFormat::Xml)).unwrap();
+    assert!(!xml.contains("<p>\u{200c}\u{200d}</p>"));
+    assert!(xml.contains(word));
+}
+
 // Not ported: `load_html(123)` and `extract(None, ...)` (the input is typed), `core.Extractor(source=)`
 // and the `output_format="xyz"` raises (no such option; `Format` is an enum), `_RespLike` (no
 // response objects). The XML line is `test_input_xml_output`. The other lines of upstream's test
