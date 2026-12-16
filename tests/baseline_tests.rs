@@ -4,7 +4,8 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! Ports of upstream `tests/baseline_tests.py`, case by case with the upstream names: all 25 tests.
+//! Ports of upstream `tests/baseline_tests.py`, case by case with the upstream names: 25 of its 26 tests;
+//! `test_html_markup_detection` tests a crate-private function and lives in `src/baseline/tests.rs`.
 //!
 //! The upstream tests parse with `lxml.html` (libxml2), and so does the crate: the expected values are the
 //! oracle values on that tree. `trees::lxml_fromstring` builds a tree from a string (`html.fromstring`).
