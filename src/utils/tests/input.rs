@@ -139,6 +139,16 @@ fn test_repair_strips_xml_invalid_chars() {
 }
 
 #[test]
+fn repair_strips_xml_invalid_numeric_references() {
+    // INVALID_XML_CHARREFS.sub("", htmlstring) in utils.py::repair_faulty_html: `&#1;` and `&#xFFFE;`
+    // go with their semicolon, `&#65;` stays.
+    assert_eq!(
+        repaired("<html><body><p>a&#1;b&#xFFFE;c&#65;d</p></body></html>"),
+        "<html><body><p>abc&#65;d</p></body></html>"
+    );
+}
+
+#[test]
 fn has_invalid_xml_char_matches_the_regex() {
     let regex = INVALID_XML_CHARS.as_ref().expect("pattern compiles");
     for c in (0..=0xFFFF)
