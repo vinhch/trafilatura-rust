@@ -235,14 +235,16 @@ function.
 
 ## html.unescape and URL parsing
 
-- `urllib.parse` is not WHATWG. `courlan` builds on Python's `urlsplit`, `urlunsplit`, `urljoin` and
-  `html.unescape`, which differ from the `url` crate on dot segments, schemes outside `uses_relative`,
-  backslashes and what they reject, so the crate never uses the `url` crate; `pyurl.rs` ports CPython.
-  Two behaviors a port misses: `html.unescape` raises `ValueError` on a long decimal character
-  reference (next bullet), and `urlsplit` raises when the NFKC form of a netloc holds one of `/?#@:`
-  (`_checknetloc`), so `safe_base_url` and `safe_relative_url` return `""` for both. Python 3.13 patch
-  releases and 3.14 differ (`_check_bracketed_netloc`, `urljoin`): the oracle image's Python is the
-  reference, a local interpreter is not.
+- `urllib.parse` is not WHATWG. `courlan` builds on Python's `urlsplit`, `urlunsplit` and `urljoin`,
+  which differ from the `url` crate on dot segments, schemes outside `uses_relative`, backslashes and
+  what they reject, so the crate never uses the `url` crate; `pyurl.rs` ports CPython. A port misses
+  that `urlsplit` raises when the NFKC form of a netloc holds one of `/?#@:` (`_checknetloc`).
+  `_parse` unescapes only `&amp;` and the numeric forms of `&` (`&#0*38;`, `&#[xX]0*26;`), not the
+  other references, and turns that `ValueError` into empty parts, so `get_base_url` and
+  `safe_base_url` never raise; `fix_relative_urls` lets it through and `safe_relative_url` returns `""`.
+  `safe_base_url` stays here until 21g removes it. Python 3.13 patch releases and 3.14 differ
+  (`_check_bracketed_netloc`, `urljoin`): the oracle image's Python is the reference, a local
+  interpreter is not.
 - `html.unescape` is not a table lookup. A name missing from the table falls back to its longest
   prefix that is in it, which only a legacy name without `;` can be: `&ampx` gives `&x`, `&notin`
   gives `¬in`. A decimal reference of more than 4300 digits raises `ValueError`, leading zeros
