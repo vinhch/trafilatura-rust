@@ -130,7 +130,7 @@ fn apply_matches_repeated_increment() {
     let stepwise = DedupCache::new(8).expect("maxsize 8 is valid");
     let (k, j) = (key_of("k"), key_of("j"));
 
-    batched.apply(&[k, k, j]);
+    batched.apply(&[Op::Inc(k), Op::Inc(k), Op::Inc(j)]);
     stepwise.increment("k");
     stepwise.increment("k");
     stepwise.increment("j");
@@ -140,6 +140,26 @@ fn apply_matches_repeated_increment() {
     assert_eq!(batched.len(), stepwise.len());
     assert_eq!(batched.peek_key(&k), stepwise.peek_key(&k));
     assert_eq!(batched.peek_key(&j), stepwise.peek_key(&j));
+}
+
+#[test]
+fn apply_touch_makes_the_key_most_recent_without_counting() {
+    let cache = DedupCache::new(2).expect("maxsize 2 is valid");
+    let (a, b, c) = (key_of("a"), key_of("b"), key_of("c"));
+
+    cache.apply(&[Op::Inc(a), Op::Inc(b), Op::Touch(a), Op::Inc(c)]);
+
+    // the touch kept a over b, and added nothing to a's count
+    assert_eq!(cache.peek_key(&a), Some(1));
+    assert_eq!(cache.peek_key(&b), None);
+    assert_eq!(cache.peek_key(&c), Some(1));
+}
+
+#[test]
+fn apply_touch_of_an_absent_key_adds_nothing() {
+    let cache = DedupCache::new(2).expect("maxsize 2 is valid");
+    cache.apply(&[Op::Touch(key_of("a"))]);
+    assert!(cache.is_empty());
 }
 
 #[test]
@@ -202,12 +222,13 @@ fn run_scoped_commits_counts_on_ok_and_rejection() {
         let cache = DedupCache::new(8).expect("maxsize 8 is valid");
         let call = Call::default().dedup(&cache);
         let result = run_scoped(&call, |scoped| {
+            // the scope counts a text once: the repeat reads the same count and adds nothing
             assert_eq!(record(scoped, "text"), None);
-            assert_eq!(record(scoped, "text"), Some(1));
+            assert_eq!(record(scoped, "text"), None);
             outcome.clone()
         });
         assert_eq!(result, outcome);
-        assert_eq!(cache.get("text"), Some(2));
+        assert_eq!(cache.get("text"), Some(1));
     }
 }
 
@@ -275,4 +296,17 @@ fn duplicate_test_without_cache_flags_nothing() {
     for _ in 0..5 {
         assert!(!duplicate_test(&tree, root, &ctx));
     }
+}
+
+#[test]
+fn reset_forgets_seen_texts_and_queued_operations() {
+    let cache = DedupCache::new(8).expect("maxsize 8 is valid");
+    let scope = DedupScope::new(&cache);
+    let key = key_of("text");
+    scope.count_and_record(key);
+    scope.reset();
+    // the rerun counts the text again, as a first sight
+    scope.count_and_record(key);
+    scope.commit();
+    assert_eq!(cache.peek_key(&key), Some(1));
 }

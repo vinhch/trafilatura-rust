@@ -441,3 +441,51 @@ fn whitespace_only_element_is_counted_and_never_flagged() {
     // the trimmed text is empty, so the count sits under the empty key
     assert_eq!(cache.get(""), Some(6));
 }
+
+const REPEATED: &str =
+    "A paragraph which is long enough to be checked for duplicates and appears on every page. ";
+const DISTINCT: &str = "Another distinct paragraph that is unique to this page and is also quite long enough for checks.";
+
+// upstream: deduplication_tests.py::test_dedup_counted_once_per_extraction
+#[test]
+fn test_dedup_counted_once_per_extraction() {
+    let repeated = REPEATED.repeat(2);
+    let bodies = [
+        format!("<p>{repeated}</p>"),
+        format!("<p>{repeated}</p><p>{DISTINCT}</p><p>{repeated}</p>"),
+    ];
+    for body in bodies {
+        let page = format!("<html><body><article>{body}</article></body></html>");
+        let input = Input::text(&page);
+        let extractor = Options::new().build();
+        let cache = DedupCache::new(128).expect("maxsize 128 is valid");
+        let call = Call::default().dedup(&cache);
+        let kept: Vec<bool> = (0..4)
+            .map(|_| extractor.extract(&input, &call).is_ok())
+            .collect();
+        assert_eq!(kept, [true, true, true, false]);
+        // the repeated text counts once per extraction
+        assert_eq!(cache.get(repeated.trim()), Some(4));
+    }
+}
+
+#[test]
+fn repeat_touches_like_lru_get() {
+    // oracle: extract(page, deduplicate=LRUCache(maxsize=3), fast=True) on A B A C leaves the cache
+    // holding A, C and the page text, each with count 1; B is evicted. The body-level duplicate_test
+    // adds the page text last, and the repeat of A touches A, so B is the least recently used.
+    let a = "Alpha paragraph which is long enough to be checked for duplicates and appears twice on this page, so it counts once.";
+    let b = "Bravo paragraph that is unique to this page and is also quite long enough for the duplicate checks to count it.";
+    let c = "Charlie paragraph that is another distinct text of this page and is long enough for the duplicate checks too.";
+    let page = format!(
+        "<html><body><article><p>{a}</p><p>{b}</p><p>{a}</p><p>{c}</p></article></body></html>"
+    );
+    let cache = DedupCache::new(3).expect("maxsize 3 is valid");
+    let call = Call::default().dedup(&cache);
+    let result = Options::new().build().extract(&Input::text(&page), &call);
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(cache.len(), 3);
+    assert_eq!(cache.get(a), Some(1));
+    assert_eq!(cache.get(c), Some(1));
+    assert_eq!(cache.get(b), None);
+}

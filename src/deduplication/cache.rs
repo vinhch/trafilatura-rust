@@ -107,11 +107,18 @@ impl DedupCache {
         self.lock().increment(key)
     }
 
-    /// Replays `increment` for each key in `ops`, in order, under one lock hold.
-    pub(crate) fn apply(&self, ops: &[Key]) {
+    /// Replays each operation in `ops`, in order, under one lock hold.
+    pub(super) fn apply(&self, ops: &[Op]) {
         let mut lru = self.lock();
-        for key in ops {
-            lru.increment(*key);
+        for op in ops {
+            match op {
+                Op::Inc(key) => {
+                    lru.increment(*key);
+                }
+                Op::Touch(key) => {
+                    lru.get(key);
+                }
+            }
         }
     }
 
@@ -140,6 +147,15 @@ impl Clone for DedupCache {
             inner: Mutex::new(self.lock().clone()),
         }
     }
+}
+
+/// What a scope does to the cache at commit.
+#[derive(Debug)]
+pub(super) enum Op {
+    /// Upstream's `increment`, for the first sight of a text in the scope.
+    Inc(Key),
+    /// Upstream's `LRUCache.get`, for a repeat: it counts nothing and makes the text most recent.
+    Touch(Key),
 }
 
 /// The digest of `text` as given. Callers pass the text already trimmed, as upstream does.
