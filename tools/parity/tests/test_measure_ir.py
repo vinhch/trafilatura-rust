@@ -78,6 +78,10 @@ def test_site_without_fn_record_measures_its_fallback(tmp_path, monkeypatch):
     assert (rows[0]["parse_ir"], rows[0]["symbols"]["parse"]) == (20, "c::build_document")
 
 
+def test_fix_relative_urls_falls_back_to_convert_link():
+    assert measure_ir.SITES["fix_relative_urls"].fallback == "trafilatura_rust::html_processing::convert::convert_link"
+
+
 def test_site_absent_on_one_page_passes(tmp_path, monkeypatch):
     _only(monkeypatch, {"a": Site("c::a")}, reaches={"a": ("s",)})
     rows = _run(tmp_path, [("s", "p1"), ("s", "p2")], [_calls("c::a", 7), [(WHOLE, 9, [])]])
