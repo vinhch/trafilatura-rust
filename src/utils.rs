@@ -354,6 +354,58 @@ fn has_invalid_xml_char(html: &str) -> bool {
         || html.contains(['\u{fffe}', '\u{ffff}'])
 }
 
+/// Removes `INVALID_XML_CHARS` from the text and tail of `root` and of every element under it, as
+/// `load_html` does for a string. The caller copies the tree first, at each call site. The Rust
+/// tree has no comment or processing-instruction nodes, so there is nothing to strip for upstream's
+/// `strip_tags(Comment, ProcessingInstruction)`. Checks `call` about every `CHECK_INTERVAL`
+/// elements.
+// upstream: utils.py::copy_clean_tree
+pub(crate) fn clean_copied_tree(
+    tree: &mut Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<(), ExtractError> {
+    let Some(invalid) = INVALID_XML_CHARS.as_ref() else {
+        return Ok(());
+    };
+    let mut node = root;
+    let mut visited = 0usize;
+    loop {
+        if visited.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        visited += 1;
+        let data = tree.node_mut(node);
+        for slot in [&mut data.text, &mut data.tail] {
+            if let Some(text) = slot.as_deref()
+                && has_invalid_xml_char(text)
+            {
+                let cleaned = invalid.replace_all(text, "");
+                *slot = Some(cleaned.as_ref().into());
+            }
+        }
+        node = match tree.first_child(node) {
+            Some(child) => child,
+            None => {
+                // Next element in document order, never leaving the subtree of `root`.
+                let mut up = node;
+                loop {
+                    if up == root {
+                        return Ok(());
+                    }
+                    if let Some(next) = tree.node(up).next_sibling() {
+                        break next;
+                    }
+                    match tree.node(up).parent() {
+                        Some(parent) => up = parent,
+                        None => return Ok(()),
+                    }
+                }
+            }
+        };
+    }
+}
+
 /// Deletes the numeric references `INVALID_XML_CHARREFS` matches, the closing semicolon included:
 /// libxml2 decodes them to the characters `INVALID_XML_CHARS` strips and lxml then refuses to store
 /// them. Written by hand because the `regex` crate has no lookaround.

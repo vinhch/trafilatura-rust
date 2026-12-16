@@ -578,3 +578,31 @@ fn relocate_head_content_stops_when_cancelled() {
     );
     assert_eq!(trip.checks(), n + 1);
 }
+
+#[test]
+fn clean_copied_tree_cleans_the_subtree_and_the_root_tail_only() {
+    let mut tree = parse_document(
+        "<html><body><div>a\x0b<p>b\u{fffe}</p>c\u{ffff}</div>d\x0b<p>e\x0b</p></body></html>",
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let div = tree.find(tree.root(), "div").unwrap();
+    clean_copied_tree(&mut tree, div, &Call::default()).unwrap();
+    let texts: Vec<&str> = tree.itertext(tree.root()).collect();
+    assert_eq!(texts, ["a", "b", "c", "d", "e\x0b"]);
+}
+
+#[test]
+fn clean_copied_tree_stops_when_cancelled() {
+    let page = format!(
+        "<html><body>{}</body></html>",
+        "<p>x</p>".repeat(CHECK_INTERVAL * 2)
+    );
+    let checks = crate::cancel::assert_every_check_stops(|call| {
+        let mut tree = parse_document(&page, &ParseLimits::default(), &Call::default())?;
+        let root = tree.root();
+        clean_copied_tree(&mut tree, root, call)
+    });
+    assert!(checks >= 2, "{checks}");
+}

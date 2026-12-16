@@ -17,7 +17,9 @@ use crate::pyhtml::unescape;
 use crate::pyjson::{Json, JsonRef, Kind, loads};
 use crate::pystr::{self, PY_SPACE_CLASS, ignore_case_i};
 use crate::settings::{BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MAX_FILE_SIZE, MIN_DUPLICATE_LENGTH};
-use crate::utils::{HtmlInput, as_list, load_html, remove_control_characters, trim};
+use crate::utils::{
+    HtmlInput, as_list, clean_copied_tree, load_html, remove_control_characters, trim,
+};
 use crate::xml::delete_element;
 
 /// The element names `HTML_MARKUP` takes as real markup, as a regex alternation.
@@ -632,6 +634,7 @@ pub fn baseline_tree(
     call: &Call<'_>,
 ) -> Result<(NodeId, String, usize), ExtractError> {
     let copy = tree.copy(root, call)?;
+    clean_copied_tree(tree, copy, call)?;
     baseline_in(tree, copy, limits, call)
 }
 
@@ -667,6 +670,7 @@ pub fn html2txt_tree(
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
     let copy = tree.copy(root, call)?;
+    clean_copied_tree(tree, copy, call)?;
     let body = tree.find(copy, "body").unwrap_or(copy);
     html2txt_body(tree, body, clean, call)
 }
