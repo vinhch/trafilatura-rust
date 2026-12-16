@@ -225,7 +225,7 @@ prints their paths.
   as a whole normalized path (trailing hash, generic argument lists and the `<Path>::m` brackets dropped);
   no substring or suffix matches, and a recursion level (`name'2`) is its own symbol. `MissingSite` fires when
   a site's sum over a set listed in `REACHES` is zero, and per page for the named pages of `PAGE_REACHES`
-  (`html2txt_len`, the recall-escalation page measure, on the `short_txt` group, `examine_elements` on `date_candidates`). A partial run (a
+  (`html2txt_len`, the recall-escalation page measure, on the `short_txt` group in the `txt` set only, because the oracle TXT length chooses the group and a page of another set need not reach it; `examine_elements` on `date_candidates` in every set it is in). A partial run (a
   non-empty `only` in the manifest, the `--only` value) runs the per-page checks on its rows and skips the
   per-set checks and the `copy_grow_calls` check, because a subset of a set need not reach every site of it. A site absent from a page where
   it does not run counts 0. A site with no `fn=` record in any dump of its set is inlined and measures its
@@ -236,7 +236,10 @@ prints their paths.
   `examine_elements` and `html2txt_len` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
   to `do_reserve_and_handle` or `finish_grow` (the copy reallocations, which dhat charges to the
-  block's first allocation site); the counts are in the Findings of `architecture.md`.
+  block's first allocation site); the counts are in the Findings of `architecture.md`. `normalize_url` and
+  `domain_lookup` are the courlan checkpoint sites, in no `REACHES` set: `normalize_url` is `courlan::clean::normalize_url`,
+  and `domain_lookup` is the inclusive cost of `courlan::extract_domain`, the URL parse plus the suffix lookup, which
+  stands for both because `get_tldinfo` and `get_tld` are inlined into it in most dumps.
 - Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
   the code it measures, because the edit changes code generation (the `reserve_exact` experiment, Findings in `architecture.md`).
   An Ir comparison across commits
