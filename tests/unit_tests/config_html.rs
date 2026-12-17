@@ -282,3 +282,37 @@ fn test_convert_tags_links_off_keeps_contained_links() {
     options.tables = false;
     assert_eq!(ref_texts(&options), ["para"]);
 }
+
+#[test]
+fn test_template_content_dropped() {
+    // A <template> is inert and never shown, except a declarative shadow root, which is rendered in
+    // place.
+    let article = format!(
+        "<p>{}</p>",
+        "This is the actual article body with enough text to be extracted. ".repeat(4)
+    );
+    let page = format!(
+        "<html><body><div>{article}<template><p>Hidden template row</p></template>tail text\
+         <div><template shadowrootmode=\"open\"><p>Shadow root text</p></template></div></div></body></html>"
+    );
+    let call = Call::default();
+    let options = Kw::zero().settings();
+    let mut tree = load_html(
+        HtmlInput::Str(&page),
+        MAX_FILE_SIZE,
+        &ParseLimits::default(),
+        &call,
+    )
+    .unwrap();
+    let root = tree.root();
+    let cleaned = tree_cleaning(&mut tree, root, &ctx_for(&options, &call)).unwrap();
+    let text = tree.text_content(cleaned);
+    assert!(!text.contains("Hidden template row"));
+    assert!(text.contains("tail text"));
+    assert!(text.contains("Shadow root text"));
+    assert!(
+        !extract(&page, &Kw::zero())
+            .unwrap()
+            .contains("Hidden template row")
+    );
+}

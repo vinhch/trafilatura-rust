@@ -97,6 +97,25 @@ fn retag_head_cells(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
     Ok(())
 }
 
+/// Deletes every `template` below `root` that has neither `shadowrootmode` nor `shadowroot`, with
+/// its content and keeping its tail; an empty attribute value counts as present. Checks `call`
+/// about every `CHECK_INTERVAL` nodes.
+// upstream: htmlprocessing.py::tree_cleaning
+fn delete_templates(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
+    let templates = collect_tagged(tree, call, tree.iter(root, &[]), &["template"])?;
+    for (index, template) in templates.into_iter().enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if tree.get(template, "shadowrootmode").is_none()
+            && tree.get(template, "shadowroot").is_none()
+        {
+            delete_element(tree, template, true);
+        }
+    }
+    Ok(())
+}
+
 /// `tree_cleaning` over the given lists in place of `MANUALLY_CLEANED` and `MANUALLY_STRIPPED`,
 /// which users mutate upstream. A list without `form` keeps its forms, and one without `img` is
 /// fine with `images` on, as upstream's `discard`. Checks `ctx.call` about every `CHECK_INTERVAL`
@@ -148,6 +167,10 @@ pub fn tree_cleaning_with(
         cleaning_list.retain(|tag| !PRESERVE_IMG_CLEANING.contains(tag));
         remove_first(&mut stripping_list, "img");
     }
+
+    // a template is inert markup a script may clone and is never shown as it is, unless it is a
+    // declarative shadow root, which the browser renders in place (and which stays stripped below)
+    delete_templates(tree, root, call)?;
 
     // strip targeted elements
     tree.strip_tags(root, &stripping_list);
