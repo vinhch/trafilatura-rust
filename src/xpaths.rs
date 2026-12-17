@@ -287,7 +287,8 @@ fn remove_comments_xpath_0(
     })
 }
 
-/// `REMOVE_COMMENTS_XPATH` plus the `ol` and `ul` comment lists, in one tree walk.
+/// `REMOVE_COMMENTS_XPATH` plus the `ol` and `ul` comment lists, in one tree walk. A container
+/// holding the page `h1` is the main content and stays.
 // upstream: xpaths.py::REMOVE_COMMENTS_AND_LISTS_XPATH
 pub const REMOVE_COMMENTS_AND_LISTS_XPATH: &[Selector] = &[remove_comments_and_lists_xpath_0];
 
@@ -297,14 +298,22 @@ fn remove_comments_and_lists_xpath_0(
     ctx: NodeId,
     call: &Call<'_>,
 ) -> Result<Vec<NodeId>, ExtractError> {
-    descendants(tree, ctx, call, |tree, id| {
+    let comment_containers = descendants(tree, ctx, call, |tree, id| {
         is_html(tree, id, &["div", "list", "section", "details", "ol", "ul"])
             && (re_test(attr(tree, id, "id"), &REMOVE_COMMENTS_ID)
                 || re_test(attr(tree, id, "class"), &REMOVE_COMMENTS_CLASS))
             && (!is_html(tree, id, &["ol", "ul"])
                 || re_test(attr(tree, id, "id"), &REMOVE_COMMENTS_LIST_ID)
                 || re_test(attr(tree, id, "class"), &REMOVE_COMMENTS_CLASS))
-    })
+    })?;
+    // The `not(.//h1)` predicate walks the subtree, so it runs as a second pass.
+    let mut without_h1 = Vec::with_capacity(comment_containers.len());
+    for id in comment_containers {
+        if first_descendant(tree, id, call, |tree, h| is_html(tree, h, &["h1"]))?.is_none() {
+            without_h1.push(id);
+        }
+    }
+    Ok(without_h1)
 }
 
 // 3. RAW TREE PRUNE

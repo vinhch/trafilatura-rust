@@ -423,6 +423,32 @@ fn test_main_pass_excludes_details_wrapped_comments() {
 }
 
 #[test]
+fn test_comment_container_with_h1_kept() {
+    // A comment-named container holding the page h1 is the main content, the comment prune keeps
+    // it. Only the `fast=True` arm of upstream is ported: an arm with explicit `fast=False` is not.
+    let body: String = (0..4)
+        .map(|i| {
+            format!("<p>Article paragraph {i} with enough real prose to be the main text.</p>")
+        })
+        .collect();
+    for (tag, class) in [
+        ("div", "comments-page"),
+        ("section", "post-comments"),
+        ("ul", "comment-list"),
+    ] {
+        let inner = format!("<h1>Page title</h1>{body}");
+        let inner = if tag == "ul" {
+            format!("<li>{inner}</li>")
+        } else {
+            inner
+        };
+        let doc = format!("<html><body><{tag} class='{class}'>{inner}</{tag}></body></html>");
+        let result = extract(&doc, &Kw::new().comments(false)).unwrap_or_default();
+        assert!(result.contains("Article paragraph 2"), "{tag}");
+    }
+}
+
+#[test]
 fn test_infinite_scroll_container_with_h1_kept() {
     // Regression: the #911 prune deleted the real article when the scroll container holds the h1
     // (BGR).
