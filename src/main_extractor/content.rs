@@ -329,7 +329,7 @@ fn stripped_joined_len<'t>(
 
 /// The text of the rescued body for the rescue lengths: the lists recovered after a colon count
 /// only when the rest of the text reaches `min_extracted_size` on its own, else they lose their mark.
-// upstream: main_extractor.py::extract_content (the `deferred` step of the rescue branch)
+/// Serves the rescue branch of `extract_content`, which makes the same choice on the same text.
 fn rescue_text(
     tree: &mut Tree,
     body: NodeId,
@@ -351,7 +351,7 @@ fn rescue_text(
 
 /// Takes the mark off the lists recovered after a colon, which the cascade has now chosen with the
 /// body; returns the body text recounted with them, `None` when no list carried the mark.
-// upstream: core.py::trafilatura_sequence (the `if deferred:` step)
+/// Serves the `deferred` step of `trafilatura_sequence`, which makes the same change to the body.
 pub fn release_deferred(tree: &mut Tree, body: NodeId) -> Option<String> {
     let deferred = deferred_lists(tree, body);
     if deferred.is_empty() {

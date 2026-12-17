@@ -56,7 +56,7 @@ fn handle_forms(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), Ex
 /// Moves each `tfoot` to the end of its `table`: a footer row group may come before the body in the
 /// markup but is shown below it, so a "Total" row stays under the rows it sums. Checks `call` about
 /// every `CHECK_INTERVAL` nodes.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the tfoot step of `tree_cleaning`, which does the same move.
 fn move_footers_last(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
     let footers = collect_tagged(tree, call, tree.iter(root, &[]), &["tfoot"])?;
     for (index, footer) in footers.into_iter().enumerate() {
@@ -75,7 +75,7 @@ fn move_footers_last(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
 /// Renames the `td` of every `.//thead/tr/td` to `th`: the cells of a head row group are header
 /// cells even when written as `td`, which can no longer be told once `thead` is stripped. Checks
 /// `call` about every `CHECK_INTERVAL` nodes.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the thead step of `tree_cleaning`, which does the same rename.
 fn retag_head_cells(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
     let heads = collect_tagged(tree, call, tree.iterdescendants(root, &[]), &["thead"])?;
     let mut visited = 0usize;
@@ -104,7 +104,7 @@ fn retag_head_cells(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
 /// Deletes every `template` below `root` that has neither `shadowrootmode` nor `shadowroot`, with
 /// its content and keeping its tail; an empty attribute value counts as present. Checks `call`
 /// about every `CHECK_INTERVAL` nodes.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the template step of `tree_cleaning`, which deletes the same elements.
 fn delete_templates(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
     let templates = collect_tagged(tree, call, tree.iter(root, &[]), &["template"])?;
     for (index, template) in templates.into_iter().enumerate() {
@@ -142,7 +142,7 @@ fn image_sources_outside_noscript(
 /// already in the same parent. A parent's sources are collected once, whatever the number of its
 /// `noscript` children. Checks `call` per `noscript` and about every `CHECK_INTERVAL` nodes of
 /// the walks it makes.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the noscript step of `tree_cleaning`, which lifts the same images.
 fn lift_noscript_images(
     tree: &mut Tree,
     root: NodeId,
@@ -179,7 +179,7 @@ fn lift_noscript_images(
 
 /// Strips every element below `root` whose tag name holds a colon, keeping its text. Checks `call`
 /// about every `CHECK_INTERVAL` nodes.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the prefixed-tag step of `tree_cleaning`, which strips the same elements.
 fn strip_prefixed_tags(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
     let mut prefixed = false;
     for (index, node) in tree.iter(root, &[]).enumerate() {
@@ -273,7 +273,7 @@ pub fn tree_cleaning_with(
         && (ctx.options.focus == Focus::Recall || fewer_words_than_undo_max(tree, root, call)?)
     {
         root = copy;
-        // honour tables=False, recall keeps them as before
+        // honour tables=False, recall keeps them
         if !ctx.options.tables && ctx.options.focus != Focus::Recall {
             tree.strip_tags(root, &["table", "tr", "td", "th"]);
         }
@@ -299,7 +299,7 @@ pub fn tree_cleaning_with(
 /// Whether the tree holds a `p` outside `ALTERNATE_CONTENT` and none of those survives
 /// `cleaning_list`: a `p` survives when it is not itself listed and has no listed ancestor, the
 /// root included. Checks `call` about every `CHECK_INTERVAL` nodes.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the undo rule of `tree_cleaning`, which tests the same condition on the copy.
 fn every_counted_paragraph_is_removed(
     tree: &Tree,
     root: NodeId,
@@ -329,7 +329,7 @@ fn every_counted_paragraph_is_removed(
 /// Whether `len(" ".join(tree.itertext()).split()) < UNDO_MAX_WORDS`, counted piece by piece so no
 /// joined text is built: a word split across two pieces counts twice, as the join makes it two.
 /// Stops at `UNDO_MAX_WORDS` and checks `call` about every `CHECK_INTERVAL` pieces.
-// upstream: htmlprocessing.py::tree_cleaning
+/// Serves the undo check of `tree_cleaning`, which compares the same count.
 fn fewer_words_than_undo_max(
     tree: &Tree,
     root: NodeId,
