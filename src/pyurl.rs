@@ -4,6 +4,8 @@
 
 mod tables;
 
+use std::borrow::Cow;
+
 use tables::NFKC_NETLOC_BREAKERS;
 
 use crate::pystr::lower;
@@ -312,13 +314,16 @@ fn is_python_ipv6_digits(address: &str) -> bool {
 // upstream: cpython Lib/urllib/parse.py::urlsplit
 pub fn urlsplit(url: &str, scheme: &str) -> Result<SplitResult, UrlError> {
     // Only the front of `url` is stripped: trailing spaces are kept.
-    let url = url
-        .trim_start_matches(is_c0_control_or_space)
-        .replace(UNSAFE_URL_CHARS, "");
+    let url = url.trim_start_matches(is_c0_control_or_space);
+    let url = if url.contains(UNSAFE_URL_CHARS) {
+        Cow::Owned(url.replace(UNSAFE_URL_CHARS, ""))
+    } else {
+        Cow::Borrowed(url)
+    };
     let mut scheme = scheme
         .trim_matches(is_c0_control_or_space)
         .replace(UNSAFE_URL_CHARS, "");
-    let mut rest = url.as_str();
+    let mut rest = url.as_ref();
     if let Some((candidate, after)) = rest.split_once(':')
         && candidate.starts_with(|c: char| c.is_ascii_alphabetic())
         && candidate.chars().all(is_scheme_char)
