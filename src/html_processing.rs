@@ -91,17 +91,6 @@ fn collect_tagged(
     Ok(found)
 }
 
-/// Removes the first `item` from `list`, like Python's `list.remove`; false when it is not there.
-pub(super) fn remove_first(list: &mut Vec<&str>, item: &str) -> bool {
-    match list.iter().position(|&listed| listed == item) {
-        Some(index) => {
-            list.remove(index);
-            true
-        }
-        None => false,
-    }
-}
-
 /// Turns MathML into its LaTeX source, in the tail of the `math` element, so formulas survive the
 /// deletion of `math` with its subtree. The annotation wins over `alttext`; an element with no
 /// source is left alone. Checks `call` about every `CHECK_INTERVAL` nodes.
@@ -126,35 +115,6 @@ pub fn recover_math(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
         let tail = tree.node(element).tail.as_deref().unwrap_or_default();
         let tail = format!("{opening}{latex}{closing}{tail}");
         tree.node_mut(element).tail = Some(tail.into());
-    }
-    Ok(())
-}
-
-/// Deletes the `form` elements below `root`, except those holding more than half of the text of
-/// the tree: a layout wrapper (ASP.NET WebForms puts the whole page in one form) becomes a `div`.
-/// Checks `call` about every `CHECK_INTERVAL` nodes.
-// upstream: htmlprocessing.py::_handle_forms
-pub(super) fn handle_forms(
-    tree: &mut Tree,
-    root: NodeId,
-    call: &Call<'_>,
-) -> Result<(), ExtractError> {
-    let forms = collect_tagged(tree, call, tree.iter(root, &[]), &["form"])?;
-    if forms.is_empty() {
-        return Ok(());
-    }
-    // measured once, after the other elements are gone, so script and head text cannot skew it
-    // upstream counts the untrimmed text_content, so char_len, not trimmed_len
-    let total = char_len(tree, root);
-    for (index, form) in forms.into_iter().enumerate() {
-        if index.is_multiple_of(CHECK_INTERVAL) {
-            call.check()?;
-        }
-        if total != 0 && char_len(tree, form) as f64 > total as f64 / 2.0 {
-            tree.set_name(form, "div");
-        } else {
-            delete_element(tree, form, true);
-        }
     }
     Ok(())
 }
