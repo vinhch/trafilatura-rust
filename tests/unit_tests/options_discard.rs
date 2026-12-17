@@ -435,6 +435,74 @@ fn test_delete_by_link_density_backtracking() {
 }
 
 #[test]
+fn test_link_density_footnote_list_kept() {
+    // a footnotes list (short backlinks, about 1% link text) is not a link farm
+    let call = Call::default();
+    let (tree, element) = lxml_fromstring(concat!(
+        "<list>",
+        "<item><p>The corpus used here excludes paywalled pages, so the results ",
+        r##"say nothing about extraction behind login walls.<ref target="#fnref1">↩</ref></p></item>"##,
+        "<item><p>In one case the footnote contained the only statement of the ",
+        r##"sample size, which the headline result depended on.<ref target="#fnref2">↩</ref></p></item>"##,
+        "</list>"
+    ));
+    assert_eq!(tree.tag(element), "list");
+    assert!(!link_density_test(&tree, element, false, &call).unwrap().0);
+}
+
+#[test]
+fn test_link_density_menu_list_pruned() {
+    // a list whose items are only short links is still pruned
+    let call = Call::default();
+    let (tree, element) = lxml_fromstring(concat!(
+        "<list>",
+        r#"<item><ref target="/">Home</ref></item>"#,
+        r#"<item><ref target="/archive">Archive</ref></item>"#,
+        r#"<item><ref target="/about">About</ref></item>"#,
+        r#"<item><ref target="/rss">RSS feed</ref></item>"#,
+        "</list>"
+    ));
+    assert_eq!(tree.tag(element), "list");
+    assert!(link_density_test(&tree, element, false, &call).unwrap().0);
+}
+
+#[test]
+fn test_extract_keeps_pandoc_footnotes() {
+    // end-to-end: both endnote texts appear in the extracted output; upstream runs this with the
+    // default `fast=False`; oracle: extract(_FOOTNOTE_DOC, url="https://example.org/essay") with
+    // fast=True keeps the same three passages (deviation: D-1)
+    let doc = r##"<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>On Measuring Extraction Quality</title></head>
+<body><main><article>
+<h1>On Measuring Extraction Quality</h1>
+<p>Benchmarks of web-text extraction usually report precision and recall against
+hand-labelled corpora, and the headline numbers look reassuring. The catch is that
+the errors are not distributed evenly across the page: boilerplate is easy to spot,
+while short, dense passages at the end of an article are easy to lose.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>A second effect is less often discussed. When an author qualifies a claim, the
+qualification frequently lives in a footnote rather than in the main text, because
+the main text has to stay readable. Losing the footnote therefore does not merely
+lose information; it changes what the article asserts.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
+<p>We measured the effect on a small corpus of essays and documentation pages.
+The full method is described in the appendix, but the summary is simple: check
+the end of the document, not just the beginning, before trusting an extraction.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>The corpus used here excludes paywalled pages, so the results say
+nothing about extraction behind login walls.<a href="#fnref1" class="footnote-backref" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>In one case the footnote contained the only statement of the
+sample size, which the headline result depended on.<a href="#fnref2" class="footnote-backref" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</article></main></body></html>"##;
+    let out = extract(doc, &Kw::new().url("https://example.org/essay")).unwrap_or_default();
+    assert!(out.contains("Benchmarks of web-text extraction"));
+    assert!(out.contains("excludes paywalled pages"));
+    assert!(out.contains("only statement of the sample size"));
+}
+
+#[test]
 fn test_overall_discard_legacy_tokens() {
     for cls in ["yin", "zlylin", "mol-factbox"] {
         assert!(
