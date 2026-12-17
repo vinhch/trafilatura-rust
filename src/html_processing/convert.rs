@@ -210,7 +210,9 @@ fn drop_permalink_anchors(
     heading: NodeId,
     call: &Call<'_>,
 ) -> Result<(), ExtractError> {
+    let mut visited = 0usize;
     for anchor in collect_tagged(tree, call, tree.iter(heading, &[]), &["a"])? {
+        tick(&mut visited, call)?;
         if !is_permalink_anchor(tree, anchor) {
             continue;
         }

@@ -317,6 +317,32 @@ fn undo_word_count_checks_the_call_every_interval() {
     assert_eq!(checks(Focus::Balanced) - checks(Focus::Recall), 3);
 }
 
+#[test]
+fn head_cell_retagging_checks_the_call_every_interval() {
+    // `3 * CHECK_INTERVAL` `td` of one head row are retagged, and the same count of `th` are not, so
+    // the totals differ by the cell ticks only: the cells take the visited counts 1 to 768 after the
+    // row's own tick, which checks at 256, 512 and 768
+    let checks = |cell: &str| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                "<html><body><table><thead><tr>{}</tr></thead></table></body></html>",
+                format!("<{cell}>x</{cell}>").repeat(3 * CHECK_INTERVAL)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), call)?;
+            let mut options = options();
+            options.tables = true;
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            let root = tree.root();
+            tree_cleaning(&mut tree, root, &ctx)
+        })
+    };
+    assert_eq!(checks("td") - checks("th"), 3);
+}
+
 /// The markup of `<html><body>{body}</body></html>` after `tree_cleaning` with `images` on.
 fn cleaned_with_images(body: &str) -> String {
     let call = Call::default();
