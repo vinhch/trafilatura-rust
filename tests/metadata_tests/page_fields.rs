@@ -679,3 +679,116 @@ fn test_meta() {
         None
     );
 }
+
+/// Author markers per selector tier, each listed with a decoy matched by the next tier only.
+const AUTHOR_MARKERS: &[(&str, &[&str])] = &[
+    (
+        r#"<h3 class="byline">John Doe</h3>"#,
+        &[
+            r#"<a rel="author">"#,
+            r#"<address id="author">"#,
+            r#"<div class="author">"#,
+            r#"<span itemprop="author name">"#,
+            r#"<p data-testid="AuthorCard">"#,
+            r#"<span data-testid="AuthorURL">"#,
+            r#"<strong class="the-author-name">"#,
+            r#"<span class="author name">"#,
+            r#"<strong class="xAuthorName">"#,
+            r#"<strong class="authorName">"#,
+            "<author>",
+        ],
+    ),
+    (
+        r#"<i class="writer">John Doe</i>"#,
+        &[
+            r#"<h3 class="byline">"#,
+            r#"<h4 class="username">"#,
+            r#"<p class="byl">"#,
+            r#"<span class="BBL">"#,
+            r#"<div itemprop="authors">"#,
+            r#"<span id="my-author">"#,
+            r#"<span class="my-author">"#,
+            r#"<span id="zuozhe1">"#,
+            r#"<span id="bianji1">"#,
+            r#"<span id="xiaobian1">"#,
+            r#"<a class="x-channel-name">"#,
+            r#"<a class="x-zuozhe">"#,
+            r#"<a class="x-bianji">"#,
+            r#"<a class="x-xiaobian">"#,
+            r#"<a class="x-submitted-by">"#,
+            r#"<a class="x-posted-by">"#,
+            r#"<a class="x-journalist-name">"#,
+        ],
+    ),
+    (
+        "",
+        &[
+            r#"<b data-component="ArticleByline">"#,
+            r#"<em itemprop="xauthor">"#,
+            r#"<em id="Author">"#,
+            r#"<i class="Author">"#,
+            r#"<i class="screenname">"#,
+            r#"<i class="writer">"#,
+            r#"<i class="Byline">"#,
+        ],
+    ),
+];
+
+const AUTHOR_DISCARD_MARKERS: &[&str] = &[
+    r#"<div id="comments">"#,
+    r#"<div id="comment-list">"#,
+    r#"<div id="commentlist">"#,
+    r#"<div id="ProductReviews">"#,
+    r#"<section class="comments">"#,
+    r#"<section class="Comments">"#,
+    r#"<section class="x-commentlist">"#,
+    r#"<section class="x-comments-list">"#,
+    r#"<section class="sidebar">"#,
+    r#"<section class="is-hidden">"#,
+    r#"<section class="quote">"#,
+    r#"<section class="embedly-instagram">"#,
+    r#"<section class="article-share">"#,
+    r#"<section class="article-support">"#,
+    r#"<section class="print">"#,
+    r#"<section class="category">"#,
+    r#"<section class="meta-date">"#,
+    r#"<section class="meta-reviewer">"#,
+    r#"<section class="title">"#,
+    r#"<section class="date">"#,
+    r#"<span data-component="MainFigure">"#,
+    r#"<a class="print">"#,
+];
+
+fn wrap(marker: &str, inner: &str) -> String {
+    let tag = marker
+        .trim_start_matches('<')
+        .trim_end_matches('>')
+        .split_whitespace()
+        .next()
+        .unwrap_or_default();
+    format!("<html><body>{marker}{inner}</{tag}></body></html>")
+}
+
+#[test]
+fn test_author_markers() {
+    // Each author marker is found by its own selector, before a decoy of the next one.
+    for (decoy, markers) in AUTHOR_MARKERS {
+        for marker in *markers {
+            let page = wrap(marker, "Jenny Smith").replace("<body>", &format!("<body>{decoy}"));
+            assert_eq!(
+                extract(&page).author.as_deref(),
+                Some("Jenny Smith"),
+                "{decoy} {marker}"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_author_discard_markers() {
+    // Authors inside discarded sections are ignored.
+    for marker in AUTHOR_DISCARD_MARKERS {
+        let page = wrap(marker, r#"<span class="author">Jenny Smith</span>"#);
+        assert_eq!(extract(&page).author, None, "{marker}");
+    }
+}

@@ -1,8 +1,8 @@
 //! Building blocks of the selector functions: attribute reads, the XPath functions the upstream
 //! expressions use, and the node walks. Each walk checks the `Call` every `CHECK_INTERVAL` nodes.
 //!
-//! A predicate reads the node's own name and attributes, plus its direct children (`rel='me'`) or
-//! its ancestors (`//div[...]//a`, bounded by the nesting depth). A test that walks a whole
+//! A predicate reads the node's own name and attributes, or its ancestors (`//div[...]//a`,
+//! bounded by the nesting depth). A test that walks a whole
 //! subtree (`not(.//h1)`) runs as a second pass over the matches, through `first_descendant`, so
 //! every node loop stays cancellable.
 
@@ -57,20 +57,6 @@ pub(crate) fn is_html(tree: &Tree, id: NodeId, names: &[&str]) -> bool {
     names.contains(&tree.tag(id))
 }
 
-/// Whether the string value of `id` (its text, descendants included) is `expected`. It reads the
-/// text piece by piece and stops at the first piece that does not continue `expected`, so a long
-/// text is never joined.
-pub(crate) fn string_value_is(tree: &Tree, id: NodeId, expected: &str) -> bool {
-    let mut rest = expected;
-    for piece in tree.itertext(id) {
-        let Some(tail) = rest.strip_prefix(piece) else {
-            return false;
-        };
-        rest = tail;
-    }
-    rest.is_empty()
-}
-
 /// XPath `translate(value, from, to)`: each char of `from` becomes the char of `to` at the same
 /// index, or is dropped when `to` is shorter; other chars stay.
 pub(crate) fn translate<'s>(value: &'s str, from: &str, to: &str) -> Cow<'s, str> {
@@ -99,6 +85,25 @@ pub(crate) fn descendants(
     let mut ticker = Ticker { call, visited: 0 };
     let mut found = Vec::new();
     for id in tree.iterdescendants(ctx, &[]) {
+        ticker.tick()?;
+        if pred(tree, id) {
+            found.push(id);
+        }
+    }
+    Ok(found)
+}
+
+/// `ctx.iter()`: `ctx` and its descendants that satisfy `pred`, in document order. Unlike `subtree`
+/// it never leaves the subtree of `ctx`, so document-level siblings of a root are not searched.
+pub(crate) fn self_and_descendants(
+    tree: &Tree,
+    ctx: NodeId,
+    call: &Call<'_>,
+    pred: impl Fn(&Tree, NodeId) -> bool,
+) -> Result<Vec<NodeId>, ExtractError> {
+    let mut ticker = Ticker { call, visited: 0 };
+    let mut found = Vec::new();
+    for id in tree.iter(ctx, &[]) {
         ticker.tick()?;
         if pred(tree, id) {
             found.push(id);
