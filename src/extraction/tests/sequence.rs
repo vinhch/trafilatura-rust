@@ -364,20 +364,22 @@ fn every_sequence_check_stops_the_call() {
         forum_head(),
     );
     // The totals are regression pins of the crate's check count: deleting a stage check moves
-    // them. Update one only when a check is added or removed on purpose.
+    // them. Update one only when a check is added or removed on purpose (a run that reaches
+    // `extract_comments` counts the checks of its `div` text selector and of the sanitize and strip
+    // passes over the comments tree).
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&baseline, &options, call)),
-        105,
+        108,
         "f6"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&escalation, &options, call)),
-        95,
+        96,
         "e1"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&salvage, &options, call)),
-        74,
+        77,
         "f1"
     );
 }
