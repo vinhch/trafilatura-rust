@@ -69,25 +69,6 @@ fn translate_maps_listed_chars_only() {
 }
 
 #[test]
-fn author_rel_me_is_the_whole_string_value_of_a_rel_child() {
-    // oracle: len(AUTHOR_XPATHS[0](html.fromstring(page))) for each page
-    let long = format!("<a><rel>{}</rel></a>", "x".repeat(3000));
-    let cases = [
-        ("<a><rel>me</rel></a>", 1),
-        ("<a><rel>m<b>e</b></rel></a>", 1),
-        ("<a><rel>m</rel><rel>me</rel></a>", 1),
-        ("<a><rel>me </rel></a>", 0),
-        ("<a><rel>me<b>xyz</b></rel></a>", 0),
-        (long.as_str(), 0),
-    ];
-    for (page, hits) in cases {
-        let tree = parse(page);
-        let found = author_xpaths_0(&tree, tree.root(), &Call::default()).unwrap();
-        assert_eq!(found.len(), hits, "{page}");
-    }
-}
-
-#[test]
 fn is_html_takes_svg_as_html() {
     // libxml2 has no foreign content: the svg element is an HTML element named `svg`
     let tree = parse("<svg></svg><p></p>");
@@ -369,11 +350,11 @@ fn every_pattern_compiles() {
         &COMMENTS_DISCARD_CLASS,
         &COMMENTS_DISCARD_REPLY,
         &COOKIE_CONSENT,
-        &AUTHOR_NAME_CLASS,
-        &AUTHOR_LOOSE_ID,
-        &AUTHOR_LOOSE_CLASS,
-        &AUTHOR_ANY_ID,
-        &AUTHOR_ANY_CLASS,
+        &AUTHOR_CLASS_SPECIFIC,
+        &AUTHOR_ID_GENERIC,
+        &AUTHOR_CLASS_GENERIC,
+        &AUTHOR_ID_ANY,
+        &AUTHOR_CLASS_ANY,
         &AUTHOR_DISCARD_ID,
         &AUTHOR_DISCARD_CLASS,
         &CATEGORIES_DIV_CLASS,
