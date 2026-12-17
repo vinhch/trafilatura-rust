@@ -18,6 +18,7 @@ fn textnode_case(
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -117,6 +118,7 @@ fn math_case(
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };

@@ -171,9 +171,10 @@ fn convert(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), Extract
 }
 
 /// Turns a link into `ref` with only a `target` attribute, resolved against `base_url` (empty for
-/// none; a target that cannot be resolved stays as it is).
+/// none; a target that cannot be resolved stays as it is). A target the pass's base budget in `ctx`
+/// cannot cover stays as it is too (D-38).
 // upstream: htmlprocessing.py::convert_link
-pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str) {
+pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str, ctx: &Ctx<'_>) {
     tree.set_name(elem, "ref");
     let target = tree.get(elem, "href").map(str::to_string);
     tree.clear_attrs(elem);
@@ -181,9 +182,10 @@ pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str) {
         return;
     };
     // convert relative URLs
-    if !base_url.is_empty() {
+    if !base_url.is_empty() && !ctx.base_exhausted() {
         let resolved = safe_relative_url(base_url, &target);
-        if !resolved.is_empty() {
+        // deviation: D-38 (a target the base budget cannot cover keeps its raw form)
+        if !resolved.is_empty() && ctx.spend_base(resolved.len().saturating_sub(target.len())) {
             target = resolved;
         }
     }
@@ -338,7 +340,7 @@ pub fn convert_tags(
         let mut visited = 0usize;
         while let Some(elem) = walk.next(tree) {
             tick(&mut visited, call)?;
-            convert_link(tree, elem, base_url);
+            convert_link(tree, elem, base_url, ctx);
         }
     }
 

@@ -290,6 +290,7 @@ fn duplicate_test_without_cache_flags_nothing() {
     );
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };

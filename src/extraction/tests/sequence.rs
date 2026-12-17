@@ -14,6 +14,7 @@ fn run_sequence(html: &str, options: &Extractor, call: &Call<'_>) -> Result<Run,
     let mut tree = load(html);
     let root = tree.root();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call,
     };

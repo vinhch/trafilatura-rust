@@ -8,7 +8,7 @@ use regex::Regex;
 
 use crate::baseline::{baseline_tree, html2txt_len};
 use crate::cancel::Call;
-use crate::context::Ctx;
+use crate::context::{BaseBudget, Ctx};
 use crate::deduplication::{content_fingerprint, duplicate_test, run_scoped};
 use crate::dom::{LocalName, NodeId, ParseLimits, Tree};
 use crate::error::{ExtractError, MissingFields, Rejection, TreeLimit, caught};
@@ -21,8 +21,8 @@ use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
 use crate::settings::{DateParams, Document, Extractor, Field, Focus, Format};
 use crate::utils::{
-    HtmlInput, check_html_lang, clean_copied_tree, document_base_url, language_filter, load_html,
-    normalize_unicode,
+    HtmlInput, check_html_lang, clean_copied_tree, document_base_url, language_filter,
+    load_html_counted, normalize_unicode,
 };
 use crate::xml::{
     build_json_output, control_xml_output, drop_empty_body_elements, meta_items, xml_to_csv,
@@ -288,9 +288,12 @@ fn escalate(
     // a copy, so the caller's options keep their focus
     let mut r_options = (*ctx.options).clone();
     r_options.focus = Focus::Recall;
+    // the retry is a new conversion pass: it starts with a fresh base budget
+    let r_budget = ctx.base_budget.map(BaseBudget::renewed);
     let r_ctx = Ctx {
         options: Cow::Owned(r_options),
         call,
+        base_budget: r_budget.as_ref(),
     };
     let esc_root = if is_forum || !ctx.options.comments {
         raw_root
@@ -514,10 +517,7 @@ pub fn bare_extraction(
     limits: &ParseLimits,
 ) -> Result<Document, ExtractError> {
     run_scoped(ctx.call, |scoped| {
-        let scoped_ctx = Ctx {
-            options: Cow::Borrowed(&*ctx.options),
-            call: scoped,
-        };
+        let scoped_ctx = Ctx::new(Cow::Borrowed(&*ctx.options), scoped);
         bare_extraction_pass(source, &scoped_ctx, limits)
     })
 }
@@ -530,19 +530,19 @@ fn bare_extraction_pass(
 ) -> Result<Document, ExtractError> {
     let call = ctx.call;
     let options = &ctx.options;
-    let (mut tree, root) = match source {
+    let (mut tree, root, input_len) = match source {
         Source::Input(input) => {
-            let tree = load_html(input, options.max_file_size, limits, call)?;
+            let (tree, input_len) = load_html_counted(input, options.max_file_size, limits, call)?;
             let root = tree.root();
-            (tree, root)
+            (tree, root, input_len)
         }
         Source::Tree(caller, element) => {
             // the cascade prunes and edits the tree it gets
             let mut tree = Tree::new(LocalName::from("html"), Box::default());
             // deviation: D-37 (the caller's tree arrives through `Source::Tree`, not as an lxml element)
             let root = caller.copy_into(element, &mut tree, call)?;
-            clean_copied_tree(&mut tree, root, call)?;
-            (tree, root)
+            let input_len = clean_copied_tree(&mut tree, root, call)?;
+            (tree, root, input_len)
         }
     };
     call.check()?;
@@ -606,19 +606,18 @@ fn bare_extraction_pass(
         .or(document.url.as_deref().filter(|url| !url.is_empty()));
     let base_url = document_base_url(&tree, root, page_url, call)?;
     // the options are copied with the base URL only when it differs, as upstream does
-    let base_ctx;
-    let sequence_ctx = if base_url.as_deref() == options.url.as_deref() {
-        ctx
+    let base_options = if base_url.as_deref() == options.url.as_deref() {
+        Cow::Borrowed(&**options)
     } else {
         let mut base_options = (**options).clone();
         base_options.url.clone_from(&base_url);
-        base_ctx = Ctx {
-            options: Cow::Owned(base_options),
-            call,
-        };
-        &base_ctx
+        Cow::Owned(base_options)
     };
-    let sequence = trafilatura_sequence(&mut tree, root, sequence_ctx, base_url.as_deref(), limits);
+    // one budget per pass: the rerun below is a new pass and makes its own
+    let budget = BaseBudget::new(input_len);
+    let sequence_ctx = Ctx::with_budget(base_options, call, &budget);
+    let sequence =
+        trafilatura_sequence(&mut tree, root, &sequence_ctx, base_url.as_deref(), limits);
     if tree.needs_script_text && matches!(sequence, Ok(_) | Err(ExtractError::Rejected(_))) {
         // a dropped script or style text reached the text readers: extract again from a full parse,
         // with this run's arena freed first
@@ -708,10 +707,7 @@ pub fn internal_extraction(
 ) -> Result<Document, ExtractError> {
     // the scope opens here, so the counts wait until `determine_returnstring` has run too
     run_scoped(ctx.call, |scoped| {
-        let scoped_ctx = Ctx {
-            options: Cow::Borrowed(&*ctx.options),
-            call: scoped,
-        };
+        let scoped_ctx = Ctx::new(Cow::Borrowed(&*ctx.options), scoped);
         let options = &scoped_ctx.options;
         let mut document = bare_extraction(source, &scoped_ctx, limits)?;
         // the TXT formats show the ID and the fingerprint only in their metadata header

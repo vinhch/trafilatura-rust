@@ -46,6 +46,7 @@ fn rerun_leaves_counts_of_one_pass() {
     .expect("the rerun page parses");
     let root = dropped.root();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };

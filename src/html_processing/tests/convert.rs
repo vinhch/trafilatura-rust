@@ -36,6 +36,7 @@ fn converted(html: &str, set: impl FnOnce(&mut Extractor)) -> String {
     set(&mut options);
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -135,7 +136,14 @@ fn convert_link_resolves_against_base() {
             None => r#"<a class="c">t</a>"#.to_string(),
         };
         let (mut tree, elem) = fragment(&source);
-        convert_link(&mut tree, elem, base);
+        let call = Call::default();
+        let options = options();
+        convert_link(
+            &mut tree,
+            elem,
+            base,
+            &Ctx::new(Cow::Borrowed(&options), &call),
+        );
         assert_eq!(xml(&tree, elem), expected, "{base:?} {href:?}");
     }
 }
@@ -199,6 +207,7 @@ fn convert_tags_stops_when_cancelled() {
     let call = Call::default().cancel(&token);
     let options = options();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -217,6 +226,7 @@ fn convert_tags_checks_call_between_walks() {
     let call = Call::default().cancel(&token);
     let options = options();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -300,6 +310,7 @@ fn every_conversion_tag_changes_under_convert_tags() {
         let options = options();
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };
@@ -323,6 +334,7 @@ fn convert_tags_resolves_links_against_the_page_url() {
         options.links = links;
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };
@@ -360,6 +372,7 @@ fn convert_tags_resolves_links_against_the_page_url() {
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -434,6 +447,7 @@ fn picture_source_walk_is_linear_in_siblings() {
     options.images = true;
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };

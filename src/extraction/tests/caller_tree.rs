@@ -120,6 +120,7 @@ fn deep_caller_tree_on_small_stack() {
             txt.min_extracted_size = 0;
             let call = Call::default();
             let ctx = Ctx {
+                base_budget: None,
                 options: Cow::Borrowed(&txt),
                 call: &call,
             };
@@ -151,6 +152,7 @@ fn prepare_tree_copies_backup_only_when_asked() {
     let options = cascade_options(false, false, false);
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -282,6 +284,7 @@ fn extraction_stage(tree: &Tree) -> Result<(String, bool), ExtractError> {
     let options = recall_options(Format::Txt);
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -313,6 +316,7 @@ fn pipeline(tree: &Tree, format: Format) -> Result<Option<String>, ExtractError>
 fn pipeline_with(tree: &Tree, options: &Extractor) -> Result<Option<String>, ExtractError> {
     let call = Call::default().max_date(FIXED_DATE);
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call: &call,
     };
@@ -357,6 +361,7 @@ fn assert_output_fits(tree: &Tree, name: &str) {
         let options = recall_options(settings_format(format));
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };

@@ -354,6 +354,7 @@ fn tree_cleaning_marks_surviving_dropped_text() {
             Default::default(),
         );
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Owned(options),
             call: &Call::default(),
         };
