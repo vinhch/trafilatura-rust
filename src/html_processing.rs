@@ -354,8 +354,11 @@ pub fn link_density_test(
         if elem_num == 0 {
             return Ok((true, false));
         }
+        // the 2% floor keeps a footnote list whose items end in a short backlink
         let dense = link_len as f64 > text_len as f64 * 0.8
-            || (elem_num > 1 && short_elems as f64 / elem_num as f64 > 0.8);
+            || (elem_num > 1
+                && short_elems as f64 / elem_num as f64 > 0.8
+                && link_len as f64 > text_len as f64 * 0.02);
         return Ok((dense, true));
     }
     // large near-total-link farms ("latest news" sidebars) at or above limit_len, which the size
