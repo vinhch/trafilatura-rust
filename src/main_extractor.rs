@@ -537,6 +537,12 @@ pub fn handle_other_elements(
         return Ok(None);
     }
 
+    // a wrapper with children and no text of its own is discarded right after anyway; reaching
+    // `handle_textnode` would let the dedup probe count its children's text
+    if tree.child_count(element) > 0 && !text_chars_test(tree.node(element).text.as_deref()) {
+        return Ok(None);
+    }
+
     let Some(processed) = handle_textnode(tree, element, ctx, false, true) else {
         return Ok(None);
     };

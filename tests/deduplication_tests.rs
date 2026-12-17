@@ -493,3 +493,71 @@ fn repeat_touches_like_lru_get() {
     assert_eq!(cache.get(c), Some(1));
     assert_eq!(cache.get(b), None);
 }
+
+// upstream: deduplication_tests.py::test_dedup_wrapper_div
+#[test]
+fn test_dedup_wrapper_div() {
+    // each body runs with a fresh cache, as upstream's fixture resets it after every run
+    let paragraph = format!(
+        "<p>{}</p>",
+        "A paragraph which only occurs once in the document. ".repeat(4)
+    );
+    let bodies = [
+        "<div>\n<p>{p}</p>\n</div>",
+        "<div><div><div>\n<p>{p}</p>\n</div></div></div>",
+        "<div><p>{p}</p></div>",
+    ];
+    let extractor = Options::new().build();
+    for body in bodies {
+        let doc = format!(
+            "<html><body><article>{}</article></body></html>",
+            body.replace("<p>{p}</p>", &paragraph)
+        );
+        let input = Input::text(&doc);
+        let plain = extractor.extract(&input, &Call::default());
+        let cache = DedupCache::new(1024).expect("maxsize 1024 is valid");
+        let deduplicated = extractor.extract(&input, &Call::default().dedup(&cache));
+        assert!(plain.is_ok(), "{body}: {plain:?}");
+        assert_eq!(deduplicated, plain, "{body}");
+    }
+}
+
+/// A wrapper div with children and no text of its own never reaches the dedup probe, so a small
+/// shared cache keeps the counts of the paragraphs.
+// upstream: main_extractor.py::handle_other_elements
+#[test]
+fn wrapper_div_leaves_the_cache_to_its_paragraphs() {
+    let text = |word: &str| {
+        format!("{word} alpha bravo charlie delta echo foxtrot golf hotel india juliet. ").repeat(3)
+    };
+    let (one, two, three) = (text("one"), text("two"), text("three"));
+    let doc = format!(
+        "<html><body><article><div>\n <p>{one}</p></div>tail words here <div> <p>{two}</p><p>{three}</p></div></article></body></html>"
+    );
+    let cache = DedupCache::new(4).expect("maxsize 4 is valid");
+    let call = Call::default().dedup(&cache);
+    let extractor = Options::new().build();
+    let runs: Vec<String> = (0..5)
+        .map(|_| {
+            extractor
+                .extract(&Input::text(&doc), &call)
+                .expect("extracts")
+        })
+        .collect();
+    // oracle: extract(doc, deduplicate=LRUCache(maxsize=4), fast=True) five times on one cache: runs 0-2
+    // return the paragraphs on separate lines, runs 3 and 4 join them with the tail text in between
+    let separate = format!(
+        "{}\n{}\n{}",
+        one.trim_end(),
+        two.trim_end(),
+        three.trim_end()
+    );
+    let joined = format!(
+        "{} tail words here {} {}",
+        one.trim_end(),
+        two.trim_end(),
+        three.trim_end()
+    );
+    assert!(runs[..3].iter().all(|run| *run == separate), "{runs:?}");
+    assert!(runs[3..].iter().all(|run| *run == joined), "{runs:?}");
+}
