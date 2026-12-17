@@ -1,11 +1,15 @@
 //! The cleaning pass of upstream `htmlprocessing.py::tree_cleaning` over caller-given lists.
 
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
+
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pystr;
 use crate::settings::Focus;
+use crate::utils::image_src;
 use crate::xml::delete_element;
 
 use super::{
@@ -116,6 +120,63 @@ fn delete_templates(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
     Ok(())
 }
 
+/// The sources of the images below `parent` that have no `noscript` ancestor. Checks `call` about
+/// every `CHECK_INTERVAL` nodes. Serves `lift_noscript_images`; it matches no single upstream
+/// function.
+fn image_sources_outside_noscript(
+    tree: &Tree,
+    parent: NodeId,
+    call: &Call<'_>,
+) -> Result<HashSet<String>, ExtractError> {
+    let images = collect_tagged(tree, call, tree.iter(parent, &[]), &["img"])?;
+    Ok(images
+        .into_iter()
+        .filter(|&image| tree.iterancestors(image, &["noscript"]).next().is_none())
+        .filter_map(|image| image_src(tree, image))
+        .map(str::to_owned)
+        .collect())
+}
+
+/// Moves the images of each `noscript` below `root` in front of it, the fallback of lazy loading,
+/// except an image without a source, a tracking pixel (`width` of `1`) and a copy of an image
+/// already in the same parent. A parent's sources are collected once, whatever the number of its
+/// `noscript` children. Checks `call` per `noscript` and about every `CHECK_INTERVAL` nodes of
+/// the walks it makes.
+// upstream: htmlprocessing.py::tree_cleaning
+fn lift_noscript_images(
+    tree: &mut Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<(), ExtractError> {
+    let noscripts = collect_tagged(tree, call, tree.iter(root, &[]), &["noscript"])?;
+    let mut seen: HashMap<Option<NodeId>, HashSet<String>> = HashMap::new();
+    for noscript in noscripts {
+        call.check()?;
+        let parent = tree.node(noscript).parent();
+        let present = match seen.entry(parent) {
+            Entry::Occupied(entry) => entry.into_mut(),
+            Entry::Vacant(entry) => entry.insert(match parent {
+                Some(parent) => image_sources_outside_noscript(tree, parent, call)?,
+                None => HashSet::new(),
+            }),
+        };
+        let images = collect_tagged(tree, call, tree.iter(noscript, &[]), &["img"])?;
+        for image in images {
+            let Some(src) = image_src(tree, image) else {
+                continue;
+            };
+            if src.is_empty() || present.contains(src) || tree.get(image, "width") == Some("1") {
+                continue;
+            }
+            let src = src.to_owned();
+            tree.node_mut(image).tail = None;
+            tree.add_previous(noscript, image);
+            present.insert(src);
+        }
+    }
+    Ok(())
+}
+
 /// Strips every element below `root` whose tag name holds a colon, keeping its text. Checks `call`
 /// about every `CHECK_INTERVAL` nodes.
 // upstream: htmlprocessing.py::tree_cleaning
@@ -186,6 +247,11 @@ pub fn tree_cleaning_with(
         // many websites have <img> inside <figure> or <picture> or <source> tag
         cleaning_list.retain(|tag| !PRESERVE_IMG_CLEANING.contains(tag));
         remove_first(&mut stripping_list, "img");
+        // <noscript> is removed below: keep its images, except tracking pixels and copies of an
+        // image already in the same parent
+        if cleaning_list.contains(&"noscript") {
+            lift_noscript_images(tree, root, call)?;
+        }
     }
 
     // a template is inert markup a script may clone and is never shown as it is, unless it is a
