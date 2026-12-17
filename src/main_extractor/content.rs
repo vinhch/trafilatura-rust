@@ -363,10 +363,10 @@ pub fn release_deferred(tree: &mut Tree, body: NodeId) -> Option<String> {
     Some(joined_text(tree, body))
 }
 
-/// `subtree.xpath("//p//text()")`: whether the text nodes of the paragraphs of the whole document
-/// exist at all (an empty one counts), and their joined length in code points. A paragraph inside
-/// another is read once, with the outer one.
-fn paragraph_text(
+/// The input of the threshold of `_has_enough_paragraph_text`: whether the text nodes of the
+/// paragraphs of the whole document exist at all (an empty one counts), and their joined length in
+/// code points. A paragraph inside another is read once, with the outer one.
+pub(super) fn paragraph_text(
     tree: &Tree,
     document: NodeId,
     call: &Call<'_>,
