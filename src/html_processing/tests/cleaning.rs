@@ -382,3 +382,65 @@ fn noscript_lifting_checks_the_call_in_each_walk() {
     };
     assert_eq!(checks(true) - checks(false), 8);
 }
+
+#[test]
+fn noscript_image_loses_its_tail_when_lifted() {
+    // oracle: etree.tostring(tree_cleaning(html.fromstring(page), Extractor(images=True))) for
+    // page = "<html><body><div><p>a</p><noscript><img src=\"a.png\">caption</noscript></div>
+    // </body></html>" -> b'<html><body><div><p>a</p><img src="a.png"/></div></body></html>'
+    assert_eq!(
+        cleaned_with_images(r#"<div><p>a</p><noscript><img src="a.png">caption</noscript></div>"#),
+        r#"<html><body><div><p>a</p><img src="a.png"/></div></body></html>"#
+    );
+}
+
+/// The markup of `page` after `tree_cleaning_with` over the given lists, `tables` on or off.
+fn cleaned_with_lists(page: &str, cleaned: &[&str], stripped: &[&str], tables: bool) -> String {
+    let call = Call::default();
+    let mut tree = parse_document(page, &ParseLimits::default(), &call).unwrap();
+    let mut options = options();
+    options.tables = tables;
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let returned = tree_cleaning_with(&mut tree, root, &ctx, cleaned, stripped).unwrap();
+    tree.tostring(returned, false, false)
+}
+
+#[test]
+fn undo_restores_a_copy_with_the_stripped_tags_gone() {
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = ["font"]; etree.tostring(
+    // tree_cleaning(html.fromstring(page), Extractor())) for page = "<html><body><aside><p>short
+    // <font>x</font> text</p></aside></body></html>"
+    // -> b'<html><body><aside><p>short x text</p></aside></body></html>'
+    assert_eq!(
+        cleaned_with_lists(
+            "<html><body><aside><p>short <font>x</font> text</p></aside></body></html>",
+            &["aside"],
+            &["font"],
+            false
+        ),
+        "<html><body><aside><p>short x text</p></aside></body></html>"
+    );
+}
+
+#[test]
+fn head_cells_are_renamed_only_below_a_head_row() {
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = ["thead"]; etree.tostring(
+    // tree_cleaning(html.fromstring(page), Extractor(tables=True))) for page = "<html><body><table>
+    // <thead><div><td>x</td></div></thead><tbody><tr><td>y</td></tr></tbody></table></body></html>"
+    // -> b'<html><body><table><div><td>x</td></div><tbody><tr><td>y</td></tr></tbody></table>
+    // </body></html>'; libxml2 keeps the div between thead and td
+    assert_eq!(
+        cleaned_with_lists(
+            "<html><body><table><thead><div><td>x</td></div></thead><tbody><tr><td>y</td></tr></tbody></table></body></html>",
+            &["aside"],
+            &["thead"],
+            true
+        ),
+        "<html><body><table><div><td>x</td></div><tbody><tr><td>y</td></tr></tbody></table></body></html>"
+    );
+}
