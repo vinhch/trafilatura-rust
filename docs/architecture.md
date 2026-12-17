@@ -114,7 +114,7 @@ difference below cites its D-n.
   passes `options`, and is checked at stage
   boundaries and inside every loop over nodes; a function that checks it returns `Result`.
   The `dom` primitives (edits, walks, `tostring`) are linear in the subtree and take no `Call`, except `copy`,
-  `copy_into` and `holds_dropped_text`, which take a `&Call` and check it in their loops.
+  `copy_into`, `holds_dropped_text` and `strip_elements`, which take a `&Call` and check it in their loops.
   A function that loops over nodes checks it itself, and `convert_tags`, which runs several walks in a
   row, checks it before each one. A single `dom` walk runs unchecked; its bound is `max_nodes` (D-5). The
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
@@ -291,7 +291,7 @@ Places where a measured win lives. A change to a place listed here lands with be
 | `html_processing.rs`: `char_len` | counts characters without building the text | TXT peak -0.19%, allocations -0.21% over 1,044 pages | `char_len_matches_text_content` and `tests/resource_guards.rs` | 13, `44239cf` |
 | `html_processing.rs`: `link_density_test`, `link_density_test_tables`, `delete_by_link_density` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
 | `html_processing/cleaning.rs`: `handle_forms` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
-| `html_processing/cleaning.rs`: `tree_cleaning_with` | one walk for the cleaning tags the page has | no corpus gain (time -1.94% inside the band); walks scale with page size | `cleaning_deletes_a_root_that_is_the_only_match`; measure set: `scripts/measure.sh --docker` digests | 8, `339e8f5` |
+| `html_processing/cleaning.rs`: `tree_cleaning_with` | one `strip_elements` pass over the whole cleaning list, no presence walk | an early-exit presence walk before the pass costs more: Ir +0.01% txt and +0.03% synthetic whole_ir, same heap; the pass alone against 21d: extract alloc count -0.24%, peak -0.13%, Ir outside parse -0.14% txt and +0.37% synthetic | `cleaning_removes_every_match_like_strip_elements`, `test_tree_cleaning_same_tag_after_nested`, `strip_elements_checks_the_call`; measure set: `scripts/measure.sh --docker` digests | 21e, 6096de4 |
 | `main_extractor.rs`: `append_block` | moves the parent text or last tail instead of cloning | rich_md and rich_html allocations -60 each | measure set: `scripts/measure.sh --docker` heap (`rich_md` and `rich_html` alloc_count) and digests | 16, `1500002` |
 | `utils/text.rs`: `trim` | borrows trimmed text (`Cow`), builds the result in one string | allocations extract -2.87% (Phase 8), then -0.85% (Phase 16), rich_md -0.42%, tei -1.10% | `trim_borrows_clean_input`, `trim_collapses_every_whitespace_run` | 16, `db7336f`; 8, `e3fbfbd` |
 | `htmldate/extractors.rs`: `idiosyncrasies_search` | no rescan after the 1,000-core cap is exhausted | `inline_script_20m_meta` whole Ir 4,283,693,412 to 3,526,510,878 (-17.7%) | measure set: `scripts/measure.sh --callgrind --only synthetic:inline_script_20m_meta` | 16, `925cafd` |

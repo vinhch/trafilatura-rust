@@ -1,7 +1,5 @@
 //! The cleaning pass of upstream `htmlprocessing.py::tree_cleaning` over caller-given lists.
 
-use std::collections::HashSet;
-
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
@@ -11,7 +9,7 @@ use crate::xml::delete_element;
 
 use super::{PRESERVE_IMG_CLEANING, char_len, collect_tagged, prune_html, recover_math};
 
-/// Removes the first `item` from `list`, like Python's `list.remove`; false when it is not there.
+/// Removes the first `item` from `list`, like a set's `discard`; false when it is not there.
 fn remove_first(list: &mut Vec<&str>, item: &str) -> bool {
     match list.iter().position(|&listed| listed == item) {
         Some(index) => {
@@ -48,10 +46,11 @@ fn handle_forms(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), Ex
 }
 
 /// `tree_cleaning` over the given lists in place of `MANUALLY_CLEANED` and `MANUALLY_STRIPPED`,
-/// which users mutate upstream. With `images` on, `stripped` is expected to hold `img`; without it
-/// nothing is removed from the list and nothing is raised, where upstream's `ValueError` discards the
-/// document (deviation D-8).
+/// which users mutate upstream. A list without `form` keeps its forms, and one without `img` is
+/// fine with `images` on, as upstream's `discard`. Checks `ctx.call` about every `CHECK_INTERVAL`
+/// nodes of the walks it makes itself.
 // upstream: htmlprocessing.py::tree_cleaning
+// deviation: D-8
 pub fn tree_cleaning_with(
     tree: &mut Tree,
     root: NodeId,
@@ -93,7 +92,6 @@ pub fn tree_cleaning_with(
     if ctx.options.images {
         // many websites have <img> inside <figure> or <picture> or <source> tag
         cleaning_list.retain(|tag| !PRESERVE_IMG_CLEANING.contains(tag));
-        // deviation: D-8
         remove_first(&mut stripping_list, "img");
     }
 
@@ -110,35 +108,7 @@ pub fn tree_cleaning_with(
     } else {
         None
     };
-    // the loop only deletes, so a tag absent now stays absent
-    let mut present = HashSet::new();
-    for (index, node) in tree.iter(root, &[]).enumerate() {
-        if index.is_multiple_of(CHECK_INTERVAL) {
-            call.check()?;
-        }
-        let name = tree.tag(node);
-        if let Some(&entry) = cleaning_list.iter().find(|&&entry| entry == name) {
-            present.insert(entry);
-        }
-    }
-    for expression in cleaning_list
-        .iter()
-        .filter(|&expression| present.contains(expression))
-    {
-        // a live walk: upstream deletes inside `tree.iter(expression)`, and lxml's walk skips what
-        // follows a deleted subtree
-        call.check()?;
-        let tags = [*expression];
-        let mut walk = LiveIter::new(tree, root, &tags);
-        let mut visited = 0usize;
-        while let Some(element) = walk.next(tree) {
-            if visited.is_multiple_of(CHECK_INTERVAL) {
-                call.check()?;
-            }
-            visited = visited.saturating_add(1);
-            delete_element(tree, element, true);
-        }
-    }
+    tree.strip_elements(root, &cleaning_list, false, call)?;
     if let Some(copy) = backup
         && tree.find(root, "p").is_none()
     {

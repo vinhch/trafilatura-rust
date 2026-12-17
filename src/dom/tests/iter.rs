@@ -205,7 +205,8 @@ fn deep_chain_walks_iteratively() {
             tree.strip_tags(root, &["div"]);
             assert_eq!(tree.child_count(root), 0);
             assert_eq!(tree.node(root).text.as_deref().map(str::len), Some(256));
-            tree.strip_elements(copy, &["div"], true);
+            tree.strip_elements(copy, &["div"], true, &Call::default())
+                .unwrap();
             assert_eq!(tree.child_count(copy), 0);
         })
         .unwrap()

@@ -128,7 +128,7 @@ pub fn handle_titles(
     } else {
         let title = tree.copy(element, ctx.call)?;
         // children already consumed by an earlier pass over the same tree
-        tree.strip_elements(title, &["done"], true);
+        tree.strip_elements(title, &["done"], true, ctx.call)?;
         rename_done(tree, LiveIter::descendants(tree, element, &[]), ctx.call)?;
         Some(title)
     };

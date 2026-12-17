@@ -64,7 +64,7 @@ fn recover_math_on_plain_math() {
 }
 
 #[test]
-fn cleaning_loop_skips_like_lxml() {
+fn cleaning_removes_every_match_like_strip_elements() {
     let mut tree = parse_document(
         "<aside><aside>in</aside></aside><aside>after</aside><p>x</p>",
         &ParseLimits::default(),
@@ -79,14 +79,13 @@ fn cleaning_loop_skips_like_lxml() {
     };
     let root = tree.root();
     tree_cleaning(&mut tree, root, &ctx).unwrap();
-    // oracle: dump_tree(tree_cleaning(fromstring(html), Extractor())): the body is the root, and the walk
-    // leaves the second aside as the first is deleted, so the inner one is never visited
-    let expected = "div\n  aside\n    #text \"after\"\n  p\n    #text \"x\"\n";
+    // oracle: etree.tostring(tree_cleaning(html.fromstring(html), Extractor())) -> b'<div><p>x</p></div>'
+    let expected = "div\n  p\n    #text \"x\"\n";
     assert_eq!(dump(&tree), expected);
 }
 
 #[test]
-fn cleaning_deletes_a_root_that_is_the_only_match() {
+fn cleaning_keeps_a_root_that_is_the_only_match() {
     let mut tree = parse_document(
         "<html><body><aside><p>x</p></aside><p>keep</p></body></html>",
         &ParseLimits::default(),
@@ -102,8 +101,11 @@ fn cleaning_deletes_a_root_that_is_the_only_match() {
     let document = tree.root();
     let aside = tree.find(document, "aside").unwrap();
     tree_cleaning_with(&mut tree, aside, &ctx, &["aside"], &[]).unwrap();
-    // the walk includes its start node, so the only aside is `root` itself and still goes
-    let expected = "html\n  body\n    p\n      #text \"keep\"\n";
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = []; d = html.fromstring(html);
+    // tree_cleaning(d.find(".//aside"), Extractor()); etree.tostring(d) -> the input unchanged: the
+    // root of the call is never removed (the returned root is Task 4's copy, not asserted here)
+    let expected =
+        "html\n  body\n    aside\n      p\n        #text \"x\"\n    p\n      #text \"keep\"\n";
     assert_eq!(dump(&tree), expected);
 }
 

@@ -131,7 +131,8 @@ fn svg_elements_are_html_for_name_tests() {
     assert_eq!(tree.text_content(anchors[1]), "y");
     assert!(tree.find(root, "title").is_some());
     // oracle: etree.strip_elements(r, 'title') removes the svg title as well
-    tree.strip_elements(root, &["title"], true);
+    tree.strip_elements(root, &["title"], true, &Call::default())
+        .unwrap();
     assert_eq!(tree.iter(root, &[]).count(), all - 1);
     // oracle: etree.strip_tags(r, 'a') removes both anchors and keeps their text
     tree.strip_tags(root, &["a"]);

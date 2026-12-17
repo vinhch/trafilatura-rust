@@ -1,4 +1,5 @@
 use super::*;
+use crate::cancel::{CHECK_INTERVAL, assert_every_check_stops};
 
 #[test]
 fn strip_tags_splices_text_children_and_tail() {
@@ -81,7 +82,8 @@ fn strip_tags_keeps_the_node_itself_and_does_nothing_without_tags() {
     let mut tree = fragment("x<a>1</a>y<s></s>z");
     let root = tree.root();
     tree.strip_tags(root, &[]);
-    tree.strip_elements(root, &[], true);
+    tree.strip_elements(root, &[], true, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, root), "<div>x<a>1</a>y<s/>z</div>");
 }
 
@@ -93,11 +95,13 @@ fn strip_elements_takes_tail() {
     let html = "a<s>1</s>t1<p>b<s>2</s>t2</p><s></s>t3";
     let mut tree = fragment(html);
     let root = tree.root();
-    tree.strip_elements(root, &["s"], true);
+    tree.strip_elements(root, &["s"], true, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, root), "<div>a<p>b</p></div>");
     let mut tree = fragment(html);
     let root = tree.root();
-    tree.strip_elements(root, &["s"], false);
+    tree.strip_elements(root, &["s"], false, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, root), "<div>at1<p>bt2</p>t3</div>");
 
     // oracle: d = etree.fromstring("<div><s>1</s>t1<p/></div>")
@@ -105,11 +109,13 @@ fn strip_elements_takes_tail() {
     let html = "<s>1</s>t1<p></p>";
     let mut tree = fragment(html);
     let root = tree.root();
-    tree.strip_elements(root, &["s"], true);
+    tree.strip_elements(root, &["s"], true, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, root), "<div><p/></div>");
     let mut tree = fragment(html);
     let root = tree.root();
-    tree.strip_elements(root, &["s"], false);
+    tree.strip_elements(root, &["s"], false, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, root), "<div>t1<p/></div>");
 }
 
@@ -119,14 +125,16 @@ fn strip_elements_drops_nested_matches_with_their_parent() {
     //   -> b"<div><p/></div>"
     let mut tree = fragment("<s>1<s>x</s></s>t1<p></p>");
     let root = tree.root();
-    tree.strip_elements(root, &["s"], true);
+    tree.strip_elements(root, &["s"], true, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, root), "<div><p/></div>");
 
     // oracle: d = etree.fromstring("<w><s>1</s>t</w>")[0]; strip_elements(d, "s")
     //   -> b"<s>1</s>" unchanged, d.tail == "t"
     let mut tree = fragment("<s>1</s>t");
     let s = tree.first_child(tree.root()).unwrap();
-    tree.strip_elements(s, &["s"], true);
+    tree.strip_elements(s, &["s"], true, &Call::default())
+        .unwrap();
     assert_eq!(xml(&tree, s), "<s>1</s>");
     assert_eq!(tree.node(s).tail.as_deref(), Some("t"));
     assert_eq!(tree.node(s).parent(), Some(tree.root()));
@@ -141,4 +149,15 @@ fn strip_tags_where_strips_svg_elements() {
     assert_eq!(tree.iter(p, &[]).count(), 3);
     tree.strip_tags_where(p, |tree, node| tree.tag(node) != "p");
     assert_eq!(xml(&tree, p), "<p>atb</p>");
+}
+
+#[test]
+fn strip_elements_checks_the_call() {
+    // a loop over `3 * CHECK_INTERVAL` siblings checks at its 0th, 256th and 512th node
+    let total = assert_every_check_stops(|call| {
+        let mut tree = fragment(&"<s>x</s>t".repeat(3 * CHECK_INTERVAL));
+        let root = tree.root();
+        tree.strip_elements(root, &["s"], false, call)
+    });
+    assert_eq!(total, 3);
 }

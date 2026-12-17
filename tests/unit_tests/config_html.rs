@@ -150,6 +150,20 @@ fn test_tree_cleaning_recall_keeps_paragraphs() {
 }
 
 #[test]
+fn test_tree_cleaning_same_tag_after_nested() {
+    // A nested same-tag element must not end the deletion walk before later matches.
+    let call = Call::default();
+    let options = default_options();
+    let doc = "<html><body><div><aside>one<aside>inner</aside></aside>tail1<p>text</p><aside>two</aside>tail2</div></body></html>";
+    let (mut tree, root) = lxml_fromstring(doc);
+    let ctx = ctx_for(&options, &call);
+    let root =
+        tree_cleaning_with(&mut tree, root, &ctx, MANUALLY_CLEANED, MANUALLY_STRIPPED).unwrap();
+    assert!(tree.find(root, "aside").is_none());
+    assert_eq!(tree.itertext(root).collect::<String>(), "tail1texttail2");
+}
+
+#[test]
 fn test_convert_tags_links_off_keeps_contained_links() {
     // Without links, only links inside div, li, p (or tables) stay as ref, the tree root does not count.
     let doc = "<div><a>root</a><span><a>loose</a></span><p><a>para</a></p><table><tr><td><a>cell</a></td></tr></table></div>";

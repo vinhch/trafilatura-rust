@@ -9,6 +9,7 @@ use compact_str::CompactString;
 
 use super::dump::is_valid_name;
 use super::{LocalName, Node, NodeId, Tree};
+use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::error::{ExtractError, Rejection};
 
 impl Tree {
@@ -203,13 +204,24 @@ impl Tree {
     /// Removes the descendants of `id` named in `tags` with their subtrees, like lxml's
     /// `strip_elements`. With `with_tail` their tail goes too; without it the tail joins the tail
     /// of the previous sibling, or the text of the parent. `id` itself is never removed, and an
-    /// empty `tags` removes nothing.
-    pub fn strip_elements(&mut self, id: NodeId, tags: &[&str], with_tail: bool) {
+    /// empty `tags` removes nothing. Checks `call` about every `CHECK_INTERVAL` nodes.
+    pub fn strip_elements(
+        &mut self,
+        id: NodeId,
+        tags: &[&str],
+        with_tail: bool,
+        call: &Call<'_>,
+    ) -> Result<(), ExtractError> {
         if tags.is_empty() {
-            return;
+            return Ok(());
         }
         let mut current = self.step(id, id);
+        let mut visited = 0usize;
         while let Some(node) = current {
+            if visited.is_multiple_of(CHECK_INTERVAL) {
+                call.check()?;
+            }
+            visited = visited.saturating_add(1);
             if !self.matches(node, tags) {
                 current = self.step(node, id);
                 continue;
@@ -221,6 +233,7 @@ impl Tree {
             }
             self.detach(node);
         }
+        Ok(())
     }
 
     /// Replaces the attached `node` by its content, as `strip_tags` describes.
