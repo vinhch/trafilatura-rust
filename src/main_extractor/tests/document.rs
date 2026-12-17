@@ -671,3 +671,21 @@ fn recovered_text_spanning_two_existing_elements_is_kept() {
         ]
     );
 }
+
+#[test]
+fn comments_leave_the_descendants_of_an_appended_block_in_it() {
+    // oracle: extract_comments(convert_tags(tree_cleaning(html.fromstring(page), o), o)) with
+    // o = Extractor(fast=True): etree.tostring of the body for page = <html><body><div
+    // id='comments'><h4>First<br>Second</h4><p>One comment here</p></div></body></html> is
+    // <body><head>First<lb/>Second</head><p>One comment here</p></body> with the text "First Second
+    // One comment here"; the `lb` stays in its `head` with its tail
+    let (body, text, _) = comments_of(
+        "<html><body><div id='comments'><h4>First<br>Second</h4><p>One comment here</p></div></body></html>",
+        &options(),
+    );
+    assert_eq!(
+        body,
+        "<body><head>First<lb/>Second</head><p>One comment here</p></body>"
+    );
+    assert_eq!(text, "First Second One comment here");
+}

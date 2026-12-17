@@ -561,3 +561,35 @@ fn wrapper_div_leaves_the_cache_to_its_paragraphs() {
     assert!(runs[..3].iter().all(|run| *run == separate), "{runs:?}");
     assert!(runs[3..].iter().all(|run| *run == joined), "{runs:?}");
 }
+
+/// A wrapper `div` with one child and no text of its own is skipped too: the key of its
+/// `itertext` (the child plus the child's tail) would take a slot of the small cache and evict the
+/// paragraphs' counts.
+// upstream: main_extractor.py::handle_other_elements
+#[test]
+fn single_child_wrapper_with_a_tail_leaves_the_cache_to_its_paragraphs() {
+    let text = |word: &str| {
+        format!("{word} alpha bravo charlie delta echo foxtrot golf hotel india juliet. ").repeat(3)
+    };
+    let (one, two) = (text("one"), text("two"));
+    let doc = format!(
+        "<html><body><article><div>\n <p>{one}</p> tail words here</div><div> <p>{two}</p></div></article></body></html>"
+    );
+    let cache = DedupCache::new(3).expect("maxsize 3 is valid");
+    let call = Call::default().dedup(&cache);
+    let extractor = Options::new().build();
+    let runs: Vec<Result<String, ExtractError>> = (0..6)
+        .map(|_| extractor.extract(&Input::text(&doc), &call))
+        .collect();
+    // oracle: extract(doc, deduplicate=LRUCache(maxsize=3), fast=True) six times on one cache: runs
+    // 0-2 return the paragraphs and the tail on separate lines, runs 3-5 return None (the
+    // paragraphs repeat past max_repetitions)
+    let expected = format!("{}\ntail words here\n{}", one.trim_end(), two.trim_end());
+    for (index, run) in runs.iter().enumerate() {
+        if index < 3 {
+            assert_eq!(run.as_ref().ok(), Some(&expected), "run {index}");
+        } else {
+            assert!(run.is_err(), "run {index}: {run:?}");
+        }
+    }
+}
