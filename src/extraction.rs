@@ -464,7 +464,7 @@ pub fn trafilatura_sequence(
     }
 
     // lists recovered after a colon stayed out of the lengths above, count them now
-    if let Some(text) = release_deferred(tree, postbody) {
+    if let Some(text) = release_deferred(tree, postbody, call)? {
         temp_text = text;
     }
 

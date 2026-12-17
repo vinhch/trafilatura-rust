@@ -366,20 +366,21 @@ fn every_sequence_check_stops_the_call() {
     // The totals are regression pins of the crate's check count: deleting a stage check moves
     // them. Update one only when a check is added or removed on purpose (a run that reaches
     // `extract_comments` counts the checks of its `div` text selector and of the sanitize and strip
-    // passes over the comments tree).
+    // passes over the comments tree; the scan of the body for deferred lists counts 1 check per call:
+    // f6 scans in the rescue and in the release, e1 and f1 in the release only).
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&baseline, &options, call)),
-        108,
+        110,
         "f6"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&escalation, &options, call)),
-        96,
+        97,
         "e1"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&salvage, &options, call)),
-        77,
+        78,
         "f1"
     );
 }
