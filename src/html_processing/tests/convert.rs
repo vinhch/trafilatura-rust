@@ -173,7 +173,7 @@ fn formatting_off_strips_rend_tags() {
 #[test]
 fn image_only_link_removed() {
     // oracle: convert_tags(html.fromstring(source), Extractor(images=True, links=True)); the
-    // graphics follow the tail of the link, which joins the text before it
+    // graphics come before the link, and the tail of an image-only link joins the last graphic
     let set = |options: &mut Extractor| {
         options.images = true;
         options.links = true;
@@ -181,13 +181,13 @@ fn image_only_link_removed() {
     let source = r#"<div><p>t <a href="/x"><img src="a.jpg"/><img src="b.jpg"/></a> u</p></div>"#;
     assert_eq!(
         converted(source, set),
-        r#"<div><p>t  u<graphic src="a.jpg"/><graphic src="b.jpg"/></p></div>"#
+        r#"<div><p>t <graphic src="a.jpg"/><graphic src="b.jpg"/> u</p></div>"#
     );
     // a link with text stays
     let source = r#"<div><p>t <a href="/x">w<img src="a.jpg"/></a> u</p></div>"#;
     assert_eq!(
         converted(source, set),
-        r#"<div><p>t <ref target="/x">w</ref> u<graphic src="a.jpg"/></p></div>"#
+        r#"<div><p>t <graphic src="a.jpg"/><ref target="/x">w</ref> u</p></div>"#
     );
 }
 
