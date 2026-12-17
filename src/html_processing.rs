@@ -51,6 +51,15 @@ pub const HTML_TAG_MAPPING: &[(&str, &str)] = &[
 // upstream: htmlprocessing.py::PRESERVE_IMG_CLEANING
 pub const PRESERVE_IMG_CLEANING: &[&str] = &["figure", "picture", "source"];
 
+/// Fallback or embedded copies: a paragraph inside one neither counts as removed nor as surviving
+/// content when cleaning decides whether to undo itself.
+// upstream: htmlprocessing.py::ALTERNATE_CONTENT
+pub(crate) const ALTERNATE_CONTENT: &[&str] = &["noscript", "fencedframe"];
+
+/// Words below which a cleaning that removed every paragraph is undone.
+// upstream: htmlprocessing.py::UNDO_MAX_WORDS
+pub(crate) const UNDO_MAX_WORDS: usize = 50;
+
 /// Substrings that mark text as code.
 // upstream: htmlprocessing.py::CODE_INDICATORS
 pub const CODE_INDICATORS: &[&str] = &["{", "(\"", "('", "\n    "];

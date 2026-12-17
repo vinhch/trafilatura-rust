@@ -4,10 +4,14 @@ use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::ExtractError;
+use crate::pystr;
 use crate::settings::Focus;
 use crate::xml::delete_element;
 
-use super::{PRESERVE_IMG_CLEANING, char_len, collect_tagged, prune_html, recover_math};
+use super::{
+    ALTERNATE_CONTENT, PRESERVE_IMG_CLEANING, UNDO_MAX_WORDS, char_len, collect_tagged, prune_html,
+    recover_math,
+};
 
 /// Removes the first `item` from `list`, like a set's `discard`; false when it is not there.
 fn remove_first(list: &mut Vec<&str>, item: &str) -> bool {
@@ -98,21 +102,22 @@ pub fn tree_cleaning_with(
     // strip targeted elements
     tree.strip_tags(root, &stripping_list);
 
-    // recall: undo the deletions if they remove every paragraph (copy only if none can survive)
-    let needs_backup = ctx.options.focus == Focus::Recall
-        && tree.find(root, "p").is_some()
-        && (cleaning_list.contains(&"p")
-            || !any_paragraph_survives(tree, root, &cleaning_list, call)?);
-    let backup = if needs_backup {
+    // undo the deletions if they remove every paragraph and leave almost no text, e.g. a page
+    // swallowed by an unclosed <aside> or <button> (copy only if none can survive)
+    let backup = if every_counted_paragraph_is_removed(tree, root, &cleaning_list, call)? {
         Some(tree.copy(root, call)?)
     } else {
         None
     };
     tree.strip_elements(root, &cleaning_list, false, call)?;
     if let Some(copy) = backup
-        && tree.find(root, "p").is_none()
+        && (ctx.options.focus == Focus::Recall || fewer_words_than_undo_max(tree, root, call)?)
     {
         root = copy;
+        // honour tables=False, recall keeps them as before
+        if !ctx.options.tables && ctx.options.focus != Focus::Recall {
+            tree.strip_tags(root, &["table", "tr", "td", "th"]);
+        }
     }
 
     // the readers from here on would see a script or style without its text; `bare_extraction`
@@ -129,30 +134,54 @@ pub fn tree_cleaning_with(
     Ok(root)
 }
 
-/// Whether a `p` has no ancestor in `cleaning_list` below `root` (`root` itself counts as none):
-/// `any(next(p.iterancestors(cleaning_list), tree) is tree for p in tree.iter("p"))`.
-fn any_paragraph_survives(
+/// Whether the tree holds a `p` outside `ALTERNATE_CONTENT` and none of those survives
+/// `cleaning_list`: a `p` survives when it is not itself listed and has no listed ancestor, the
+/// root included. Checks `call` about every `CHECK_INTERVAL` nodes.
+// upstream: htmlprocessing.py::tree_cleaning
+fn every_counted_paragraph_is_removed(
     tree: &Tree,
     root: NodeId,
     cleaning_list: &[&str],
     call: &Call<'_>,
 ) -> Result<bool, ExtractError> {
+    let mut counted = false;
     for (index, node) in tree.iter(root, &[]).enumerate() {
         if index.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
         }
-        if tree.tag(node) != "p" {
+        if tree.tag(node) != "p" || tree.iterancestors(node, ALTERNATE_CONTENT).next().is_some() {
             continue;
         }
         // lxml matches no ancestor against an empty list; an empty `tags` here would match them all
-        let cleaned_ancestor = if cleaning_list.is_empty() {
-            None
-        } else {
-            tree.iterancestors(node, cleaning_list).next()
-        };
-        if cleaned_ancestor.is_none_or(|ancestor| ancestor == root) {
-            return Ok(true);
+        let survives = !cleaning_list.contains(&"p")
+            && (cleaning_list.is_empty()
+                || tree.iterancestors(node, cleaning_list).next().is_none());
+        if survives {
+            return Ok(false);
+        }
+        counted = true;
+    }
+    Ok(counted)
+}
+
+/// Whether `len(" ".join(tree.itertext()).split()) < UNDO_MAX_WORDS`, counted piece by piece so no
+/// joined text is built: a word split across two pieces counts twice, as the join makes it two.
+/// Stops at `UNDO_MAX_WORDS` and checks `call` about every `CHECK_INTERVAL` pieces.
+// upstream: htmlprocessing.py::tree_cleaning
+fn fewer_words_than_undo_max(
+    tree: &Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<bool, ExtractError> {
+    let mut words = 0usize;
+    for (index, piece) in tree.itertext(root).enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        words += pystr::split_whitespace(piece).take(UNDO_MAX_WORDS).count();
+        if words >= UNDO_MAX_WORDS {
+            return Ok(false);
         }
     }
-    Ok(false)
+    Ok(true)
 }

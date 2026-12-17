@@ -120,7 +120,9 @@ fn test_precision_recall() {
     let html =
         "<html><body><article><aside><p>Here is the text.</p></aside></article></body></html>";
     let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced)).unwrap();
-    assert_ne!(result, "Here is the text.");
+    // the cleaning would remove every paragraph and leave no text: undone in every mode (2.4.0;
+    // 2.3.0 undid it in recall only)
+    assert_eq!(result, "Here is the text.");
     let result = extract_tree(html, &Kw::zero().focus(Focus::Recall)).unwrap();
     assert_eq!(result, "Here is the text.");
 
