@@ -47,15 +47,18 @@ tab that it is enabled.
    tests, package dry run, `cargo deny`) by hand. The tests that observe a behavior not yet ported
    are red now; record them as the work list.
 4. For each commit of the range, find the behavior it changes in the output. Read the upstream diff
-   (`scripts/upstream.sh --patch` covers `trafilatura/` and `tests/`) and port the behavior to the
-   Rust code that carries it; a `// upstream:` trace comment is a hint to the carrier, not a mapping.
-   A change with no effect on the output (speed, typing, logging) is not ported. A new upstream
+   (`scripts/upstream.sh --patch` covers `trafilatura/` and `tests/`), find the Rust code that carries
+   that behavior (a `// upstream:` trace comment is a hint to the carrier, not a mapping), and check
+   what it gives today on the input the change concerns (`AGENTS.md`, Porting rules): port the change
+   only where the crate still has the old output; where it already gives the new output, the test of
+   step 5 is the evidence and no code changes; a change with no effect on the output (speed, typing,
+   logging, an exception path the crate never takes) is not ported. A new upstream
    function is ported only when a public API item reaches it through ported code (`AGENTS.md`,
    Porting rules); a function that loses its last chain from a public API item, because upstream
    dropped a call or the port no longer needs it, is deleted with the functions only it reached and
    with their tests and tables, and with the `deviations.md` rows whose difference goes with them
    (except what `AGENTS.md`, Kept anyway, keeps).
-5. Port the upstream tests that observe the behavior, by name. A test upstream deleted is deleted
+5. Port the upstream tests that observe the behavior, by name, also where step 4 changed no code. A test upstream deleted is deleted
    here, and so is a test of a function that no public API item reaches (except what `AGENTS.md`,
    Kept anyway, keeps). A function that the
    transition rule of `AGENTS.md` keeps until F-112 keeps its tests and takes the new upstream tests

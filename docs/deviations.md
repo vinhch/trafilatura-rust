@@ -1,6 +1,6 @@
 # Deviations from upstream
 
-Every difference of the kinds `AGENTS.md` lists (Porting rules, departures) between this crate and
+Every difference of the kinds `AGENTS.md` lists (Porting rules, the rule on recording a difference) between this crate and
 upstream Python trafilatura at the pinned release, deliberate or
 forced. The code carries `// deviation: D-n` at the spot. A row leaves when the difference is gone,
 for example after upstream changed, or when the function it describes is deleted and the difference goes

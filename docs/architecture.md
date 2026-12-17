@@ -238,7 +238,8 @@ These API types never leak into ported functions beyond the context they pass do
 CPU time and peak memory per page matter: the crate runs many pages at once inside services that
 budget both. Order of priority: parity, then speed and memory.
 An optimization is worth doing when a measurement shows it, and it never changes output; one that
-would is a deviation and needs the maintainer's approval before it lands.
+would is a deviation and needs the maintainer's approval before it lands. An upstream speed change
+is not ported as code: it is a candidate only when this crate has the same cost, measured here.
 
 - Measure, do not guess: time, peak heap and allocation count per page on the parity corpus
   (`scripts/measure.sh`, see `parity-harness.md`). An optimization lands with its numbers in the
