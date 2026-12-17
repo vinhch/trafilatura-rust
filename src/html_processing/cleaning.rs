@@ -49,6 +49,25 @@ fn handle_forms(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), Ex
     Ok(())
 }
 
+/// Moves each `tfoot` to the end of its `table`: a footer row group may come before the body in the
+/// markup but is shown below it, so a "Total" row stays under the rows it sums. Checks `call` about
+/// every `CHECK_INTERVAL` nodes.
+// upstream: htmlprocessing.py::tree_cleaning
+fn move_footers_last(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
+    let footers = collect_tagged(tree, call, tree.iter(root, &[]), &["tfoot"])?;
+    for (index, footer) in footers.into_iter().enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if let Some(table) = tree.node(footer).parent()
+            && tree.tag(table) == "table"
+        {
+            tree.append(table, footer);
+        }
+    }
+    Ok(())
+}
+
 /// `tree_cleaning` over the given lists in place of `MANUALLY_CLEANED` and `MANUALLY_STRIPPED`,
 /// which users mutate upstream. A list without `form` keeps its forms, and one without `img` is
 /// fine with `images` on, as upstream's `discard`. Checks `ctx.call` about every `CHECK_INTERVAL`
@@ -92,6 +111,7 @@ pub fn tree_cleaning_with(
                 tree.set_name(element, "div");
             }
         }
+        move_footers_last(tree, root, call)?;
     }
     if ctx.options.images {
         // many websites have <img> inside <figure> or <picture> or <source> tag
