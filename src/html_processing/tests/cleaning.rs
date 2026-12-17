@@ -190,3 +190,40 @@ fn backup_counts_nested_match_once() {
     assert_eq!(tree.text_content(body), "keep keep");
     assert!(tree.find(body, "div").is_none());
 }
+
+#[test]
+fn template_with_empty_shadowroot_attribute_kept() {
+    // an attribute counts as present when its value is empty; only a bare template is deleted
+    // oracle: tree_cleaning(load_html(page), Extractor()) with page =
+    // "<html><body><div><p>lead</p><template{attr}><p>inner</p></template>tail</div></body></html>"
+    // -> `<div><p>lead</p>tail</div>` for no attribute and `<div><p>lead</p><p>inner</p>tail</div>`
+    // for shadowrootmode="", shadowroot="" and shadowrootmode="open"
+    for (attr, kept) in [
+        ("", false),
+        (" shadowrootmode=\"\"", true),
+        (" shadowroot=\"\"", true),
+        (" shadowrootmode=\"open\"", true),
+    ] {
+        let page = format!(
+            "<html><body><div><p>lead</p><template{attr}><p>inner</p></template>tail</div></body></html>"
+        );
+        let call = Call::default();
+        let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
+        let options = options();
+        let ctx = Ctx {
+            options: Cow::Borrowed(&options),
+            call: &call,
+        };
+        let root = tree.root();
+        tree_cleaning(&mut tree, root, &ctx).unwrap();
+        let inner = if kept {
+            "      p\n        #text \"inner\"\n"
+        } else {
+            ""
+        };
+        let expected = format!(
+            "html\n  body\n    div\n      p\n        #text \"lead\"\n{inner}      #text \"tail\"\n"
+        );
+        assert_eq!(dump(&tree), expected, "attribute {attr:?}");
+    }
+}
