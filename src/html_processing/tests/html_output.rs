@@ -140,7 +140,6 @@ fn convert_to_html_drops_attributes_of_converted_elements() {
     let list = tree.add_child(root, LocalName::from("list"), attrs(&[("rend", "ol")]));
     let item = tree.add_child(list, LocalName::from("item"), attrs(&[("id", "i")]));
     tree.node_mut(item).text = Some("x".into());
-    // (a converted element's attributes go; `rend="ol"` picks `ol` before they do)
     assert_eq!(
         html_of(&mut tree, root).as_deref(),
         Ok("<html><body><ol><li>x</li></ol></body></html>")

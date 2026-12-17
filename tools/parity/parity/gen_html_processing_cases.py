@@ -592,7 +592,6 @@ def tree_2_4_cases() -> None:
     case(page("<div><noscript><noscript><img src='a.png'></noscript></noscript><img src='b.png'></div>"), clean, images=True, changes=True)
     case(page("<div><noscript><img src='a.png'>tail</noscript>after</div>"), clean, images=True, changes=True)
 
-
     # ed9b8fa: a footnote list of short backlinks is no farm, a menu of short links still is; the clause
     # needs link text above 2% of the element text
     footnotes = (
@@ -630,7 +629,6 @@ def tree_2_4_cases() -> None:
     # a single short link is not tested by the clause, a link of text above 0.8 of the element still goes
     case(page(f"<list><item><p>{filler(60)}<ref>x</ref></p></item></list>"), delete("list"), changes=False)
     case(page("<list><item><ref>Home</ref></item></list>"), delete("list"), changes=True)
-
 
     # e617268/2: an img with no src takes the srcset of the source around it (an ancestor: the source is
     # left open and holds the img) or before it (a sibling: the source is closed), the nearest ancestor first

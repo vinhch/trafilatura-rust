@@ -277,7 +277,9 @@ fn convert_details_renames_summaries() {
 
 #[test]
 fn convert_tags_dispatches_every_conversion() {
-    // oracle: convert_tags(html.fromstring(source), Extractor())
+    // oracle: convert_tags(html.fromstring(source), Extractor()); the pre row differs: upstream gives
+    // `<quote rend="pre">pre</quote>`, and the `rend="pre"` attribute belongs to sub-phase 21f, so the
+    // expectation follows this crate's current output there
     let source = concat!(
         r#"<div><h1 id="a">1</h1><h2>2</h2><h3>3</h3><h4>4</h4><h5>5</h5><h6>6</h6>"#,
         "a<br>b<hr>c<blockquote>bq</blockquote><pre>pre</pre><q>q</q><s>s</s><strike>st</strike>",
@@ -322,8 +324,9 @@ fn every_conversion_tag_changes_under_convert_tags() {
 
 #[test]
 fn convert_tags_resolves_links_against_the_page_url() {
-    // oracle: convert_tags(html.fromstring(source), Extractor(links=True), url) for each url; the base
-    // is the page URL itself, so `z` is relative to the page directory
+    // oracle: convert_tags(html.fromstring(source), Extractor(links=True), url) for each url; the
+    // expected targets are the values that call produced. The base is the page URL itself, so `z` is
+    // relative to the page directory
     let source = concat!(
         r#"<div><p><a href="../x" class="k">1</a><a href="/y">2</a><a href="z">3</a>"#,
         r#"<a href="//cdn.x/a">4</a><a href="">5</a><a>6</a></p></div>"#,

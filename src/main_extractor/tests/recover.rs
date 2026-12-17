@@ -116,8 +116,9 @@ fn recover_recall_selects_lb_list_code_and_div() {
 
 #[test]
 fn test_paragraph_text_threshold() {
-    // The markups and minimums follow upstream test_paragraph_text_threshold; the pair is
-    // oracle: (bool(texts), len("".join(texts))) with texts = etree.fromstring(markup).xpath("//p//text()")
+    // The markups and minimums follow upstream test_paragraph_text_threshold; the pairs are derived
+    // from that test and checked by hand against `//p//text()`, not from an oracle run:
+    // (bool(texts), len("".join(texts))) with texts = etree.fromstring(markup).xpath("//p//text()")
     // for each markup below. The comment and the processing instruction of the seventh markup are
     // not nodes of this crate's tree, so its three text pieces are one piece of the same length.
     let cases = [

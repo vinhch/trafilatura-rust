@@ -422,7 +422,9 @@ pattern!(COMMENTS_DISCARD_REPLY, "^reply-|akismet");
 
 // 5. METADATA
 
-// An expression starting with `//` selects from the document of its context element, which is the // root of every metadata call, so `subtree` is its walk. The author selectors are Python loops over // `tree.iter(...)`: they walk the context element and its descendants (`self_and_descendants`).
+// An expression starting with `//` selects from the document of its context element, which is the
+// root of every metadata call, so `subtree` is its walk. The author selectors are Python loops over
+// `tree.iter(...)`: they walk the context element and its descendants (`self_and_descendants`).
 
 pattern!(
     AUTHOR_CLASS_SPECIFIC,
