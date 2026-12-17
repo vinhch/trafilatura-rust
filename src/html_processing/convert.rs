@@ -11,7 +11,7 @@ use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::pystr;
 use crate::utils::{image_src, safe_base_url, safe_relative_url};
-use crate::xml::delete_element;
+use crate::xml::{delete_element, remove_empty_elements};
 
 use super::{
     CODE_INDICATORS, HTML_TAG_MAPPING, REND_TAG_MAPPING, collect_tagged, has_content, tick,
@@ -530,18 +530,38 @@ pub fn convert_to_html(
     Ok(html)
 }
 
-/// Converts the tree below `body` to HTML and returns it indented, without the line break after
-/// the root. With `meta`, a `head` first in `html` holds one `meta` element per `(name, content)`
-/// pair, and is empty for an empty slice. Fails with `InvalidValue` where [`convert_to_html`] does;
-/// checks `call` before it serializes.
+/// Converts a copy of the tree below `body` to HTML and returns it indented, without the line
+/// break after the root; `tree` keeps `body` and `comments` as they are. Empty elements are removed
+/// from the copies first. A `comments` copy that keeps a child or text other than whitespace
+/// becomes the last child of the body copy, as a `section` with the class `comments`. With `meta`,
+/// a `head` first in `html` holds one `meta` element per `(name, content)` pair, and is empty for
+/// an empty slice. Fails with `InvalidValue` where [`convert_to_html`] does; checks `call` before
+/// it serializes.
 // upstream: htmlprocessing.py::build_html_output
 pub fn build_html_output(
     tree: &mut Tree,
     body: NodeId,
+    comments: Option<NodeId>,
     meta: Option<&[(&str, &str)]>,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
-    let html = convert_to_html(tree, body, call)?;
+    let body_copy = tree.copy(body, call)?;
+    remove_empty_elements(tree, body_copy, call)?;
+    if let Some(comments) = comments {
+        let section = tree.copy(comments, call)?;
+        remove_empty_elements(tree, section, call)?;
+        let has_text = tree
+            .node(section)
+            .text
+            .as_deref()
+            .is_some_and(|text| !pystr::strip(text).is_empty());
+        if tree.first_child(section).is_some() || has_text {
+            tree.set_name(section, "section");
+            tree.set(section, "class", "comments");
+            tree.append(body_copy, section);
+        }
+    }
+    let html = convert_to_html(tree, body_copy, call)?;
     if let Some(items) = meta {
         let head = tree.new_element("head");
         for (name, content) in items {

@@ -18,19 +18,21 @@ mod trees;
 mod cases;
 
 use cases::{HTML_CASES, HtmlOutCase, Output, XML_CASES, XmlOutCase};
-use trafilatura_rust::__internals::{NodeId, Tree, build_html_output, xml_to_text};
+use trafilatura_rust::__internals::{NodeId, Tree, convert_to_html, xml_to_text};
 use trafilatura_rust::{Call, ExtractError, Rejection};
 use trees::{describe, run_pipeline, xml_tree};
 
 type Got = Result<String, ExtractError>;
 
-/// The three outputs of a tree: TXT, Markdown, and the HTML output of a copy of `body`.
+/// The three outputs of a tree: TXT, Markdown, and `convert_to_html` of a copy of `body`, indented
+/// and stripped as `build_html_output` does, without its removal of empty elements.
 fn outputs(tree: &mut Tree, body: NodeId) -> (Got, Got, Got) {
     let call = Call::default();
     let txt = xml_to_text(tree, Some(body), false, None, &call);
     let md = xml_to_text(tree, Some(body), true, None, &call);
     let copy = tree.copy(body, &call).unwrap();
-    let html = build_html_output(tree, copy, None, &call);
+    let html = convert_to_html(tree, copy, &call)
+        .map(|html| tree.tostring(html, true, false).trim().to_owned());
     (txt, md, html)
 }
 

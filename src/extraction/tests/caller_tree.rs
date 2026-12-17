@@ -31,7 +31,9 @@ fn id_and_fingerprint_only_outside_txt() {
         ),
         (
             Format::Html,
-            format!("<html>\n  <body>\n    <p>{main}</p>\n  </body>\n</html>"),
+            format!(
+                "<html>\n  <body>\n    <p>{main}</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second reply here</p>\n    </section>\n  </body>\n</html>"
+            ),
             Some("7"),
             true,
         ),
