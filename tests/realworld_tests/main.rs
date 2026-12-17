@@ -121,7 +121,8 @@ fn source_text(page: &Page) -> String {
     )
     .unwrap();
     let root = tree.root();
-    tree.strip_elements(root, &["script", "style"], false);
+    tree.strip_elements(root, &["script", "style"], false, &Call::default())
+        .unwrap();
     let text = tree.itertext_lxml(root).collect::<Vec<_>>().join(" ");
     normalize_unicode(&trim(&text)).into_owned()
 }

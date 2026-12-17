@@ -441,7 +441,7 @@ pub fn extract_content(
             previous = Some(current);
         }
     }
-    tree.strip_elements(result_body, &["done"], true);
+    tree.strip_elements(result_body, &["done"], true, call)?;
     tree.strip_tags(result_body, &["div"]);
     // stripping the divs merges their indentation into the preceding lb's tail, so an lb that only
     // separated pruned blocks ends up carrying a run of whitespace. Inside code that whitespace is

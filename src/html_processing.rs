@@ -122,8 +122,7 @@ pub fn recover_math(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
 /// Prunes the tree below `root` by discarding the unwanted elements of `MANUALLY_CLEANED` and
 /// `MANUALLY_STRIPPED`; returns the root to continue with, which is `root` except when recall
 /// restores its copy. Checks `ctx.call` about every `CHECK_INTERVAL` nodes of the walks it makes
-/// itself and of the elements a live walk matches, and once per cleaning expression whose tag the
-/// tree holds; `strip_tags`, `copy` and the start of a live walk take no `Call`.
+/// itself, the strip pass included; `strip_tags` and the start of a live walk take no `Call`.
 // upstream: htmlprocessing.py::tree_cleaning
 pub fn tree_cleaning(tree: &mut Tree, root: NodeId, ctx: &Ctx<'_>) -> Result<NodeId, ExtractError> {
     tree_cleaning_with(tree, root, ctx, MANUALLY_CLEANED, MANUALLY_STRIPPED)
