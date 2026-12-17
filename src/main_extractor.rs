@@ -460,11 +460,11 @@ fn is_code_block_element(tree: &Tree, element: NodeId) -> bool {
     if has_content(tree.get(element, "lang")) || tree.tag(element) == "code" {
         return true;
     }
-    // GitHub
+    // GitHub, Pygments, and Python-Markdown's codehilite
     let parent = tree.node(element).parent();
     if parent.is_some_and(|parent| {
         tree.get(parent, "class")
-            .is_some_and(|class| class.contains("highlight"))
+            .is_some_and(|class| class.contains("highlight") || class.contains("codehilite"))
     }) {
         return true;
     }
