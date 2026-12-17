@@ -140,15 +140,16 @@ fn convert_to_html_drops_attributes_of_converted_elements() {
     let list = tree.add_child(root, LocalName::from("list"), attrs(&[("rend", "ol")]));
     let item = tree.add_child(list, LocalName::from("item"), attrs(&[("id", "i")]));
     tree.node_mut(item).text = Some("x".into());
+    // (a converted element's attributes go; `rend="ol"` picks `ol` before they do)
     assert_eq!(
         html_of(&mut tree, root).as_deref(),
-        Ok("<html><body><ul><li>x</li></ul></body></html>")
+        Ok("<html><body><ol><li>x</li></ol></body></html>")
     );
 }
 
 #[test]
 fn convert_to_html_renames_any_root_to_body() {
-    // oracle: the same call on <list rend="ol"><item>x</item></list>: the root becomes `ul` and
+    // oracle: the same call on <list rend="ol"><item>x</item></list>: the root becomes `ol` and
     // loses its attribute, then is renamed `body`
     let mut tree = Tree::new(LocalName::from("list"), attrs(&[("rend", "ol")]));
     let root = tree.root();

@@ -463,6 +463,7 @@ fn html_conversion(
     let invalid = || ExtractError::Rejected(Rejection::InvalidValue);
     let tag = tree.tag(element);
     Ok(Some(Cow::Borrowed(match tag {
+        "list" if tree.get(element, "rend") == Some("ol") => "ol",
         "list" => "ul",
         "item" => "li",
         "code" => "pre",
@@ -494,11 +495,12 @@ fn html_conversion(
     })))
 }
 
-/// Converts the XML elements below `body` to HTML in place (`list` to `ul`, `hi` to its formatting
-/// tag, `ref` to `a` with its `target` as `href`...), renames `body` itself to `body` whatever its
-/// tag, and returns a new `html` element with it appended. A converted element loses its
-/// attributes, except `a` (which gets `href`) and `img` (which keeps all); an element that is not
-/// converted keeps its own. Checks `call` about every `CHECK_INTERVAL` elements.
+/// Converts the XML elements below `body` to HTML in place (`list` to `ol` for `rend="ol"` and `ul`
+/// otherwise, `hi` to its formatting tag, `ref` to `a` with its `target` as `href`...), renames
+/// `body` itself to `body` whatever its tag, and returns a new `html` element with it appended. A
+/// converted element loses its attributes, except `a` (which gets `href`) and `img` (which keeps
+/// all); an element that is not converted keeps its own. Checks `call` about every `CHECK_INTERVAL`
+/// elements.
 // upstream: htmlprocessing.py::convert_to_html
 pub fn convert_to_html(
     tree: &mut Tree,
