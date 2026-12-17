@@ -531,8 +531,8 @@ The cases of `xml_output_cases` run as an integration test too, `tests/xml_outpu
 `xml_cases_match_upstream` builds each snippet with `xml_tree` and `html_cases_match_upstream` builds
 the bodies with `run_pipeline`, the html pipeline `tests/trees` shares with `tests/main_extractor_cases.rs`
 (`tree_cleaning`, `convert_tags`, then `extract_content` or `extract_comments` and `extract_content`).
-Each tree gives three outputs: `xml_to_text` without and with formatting, and `build_html_output` on a
-copy (`Tree::tostring` with `pretty_print`, stripped). The crate has one error, `Rejection::InvalidValue`,
+Each tree gives three outputs: `xml_to_text` without and with formatting, and `convert_to_html` on a
+copy (`Tree::tostring` with `pretty_print`, stripped; the case has no `remove_empty_elements` step, which `build_html_output` adds). The crate has one error, `Rejection::InvalidValue`,
 for the `ValueError` and the `KeyError` upstream raises, so either name in a case matches it. The
 generator rejects an xml snippet that `xml_tree` would read differently from `etree.fromstring`: one
 with `&#`, a carriage return, a tab or newline in an attribute value, or an `svg` or `math` element.

@@ -113,6 +113,29 @@ fn test_html_conversion() {
     assert!(out.contains("<ol>\n      <li>first</li>\n      <li>second</li>\n    </ol>"));
 }
 
+// Upstream runs `extract` here with the default `fast=False`; this port takes the fast-mode value
+// (D-1): the fast-mode oracle run of the test passes with the same assertions.
+#[test]
+fn test_html_output_comments_option() {
+    let source = r#"<html><body><article><p>Body text.</p></article><div class="comments"><p>A reader comment.</p></div></body></html>"#;
+    for include_comments in [false, true] {
+        let result = extract(source, &Kw::zero().html().comments(include_comments)).unwrap();
+        assert_eq!(
+            result.contains(r#"<section class="comments">"#),
+            include_comments,
+            "{result}"
+        );
+        if include_comments {
+            assert!(
+                result.contains(
+                    "<section class=\"comments\">\n      <p>A reader comment.</p>\n    </section>"
+                ),
+                "{result}"
+            );
+        }
+    }
+}
+
 // The metadata lines of `test_html_conversion`.
 #[test]
 fn test_html_conversion_metadata_lines() {

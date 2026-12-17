@@ -122,7 +122,13 @@ pub fn determine_returnstring(
                     .map(|(name, value)| (*name, value.as_str()))
                     .collect()
             });
-            build_html_output(&mut doc.tree, doc.body, pairs.as_deref(), call)?
+            build_html_output(
+                &mut doc.tree,
+                doc.body,
+                Some(doc.comments_body),
+                pairs.as_deref(),
+                call,
+            )?
         }
         // Markdown and TXT, which is also upstream's `else` for the Python format
         Format::Markdown | Format::Txt | Format::Python => {
