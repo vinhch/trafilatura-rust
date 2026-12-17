@@ -684,3 +684,57 @@ fn test_image_tail_not_duplicated() {
     .unwrap();
     assert!(result.ends_with("a ![A](i.jpg) b"));
 }
+
+// upstream: unit_tests.py::test_image_in_link_tail_stays_in_place
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_image_in_link_tail_stays_in_place"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_image_in_link_tail_stays_in_place() {
+    // Text after an image nested in or following markup keeps its position.
+    for (link, expected) in [
+        (
+            "<b>pre</b> <img src='a.png'/> tail",
+            r##"<graphic src="a.png"/><ref target="/u"><hi rend="#b">pre</hi> tail</ref>"##,
+        ),
+        (
+            "<b>x <img src='a.png'/> y</b> z",
+            r##"<graphic src="a.png"/><ref target="/u"><hi rend="#b">x y</hi> z</ref>"##,
+        ),
+        (
+            "<img src='a.png'/>mid<img src='b.png'/>end",
+            r##"<graphic src="a.png"/><graphic src="b.png"/><ref target="/u">midend</ref>"##,
+        ),
+    ] {
+        let body = format!("<p>See <a href='/u'>{link}</a> after.</p>");
+        let result = extract_doc(
+            &body,
+            true,
+            &Kw::zero()
+                .format(ApiFormat::Xml)
+                .links(true)
+                .images(true)
+                .formatting(true),
+        )
+        .unwrap();
+        assert!(result.contains(expected), "{link}: {result}");
+    }
+}
+
+// upstream: unit_tests.py::test_image_in_link_keeps_order
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_image_in_link_keeps_order"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_image_in_link_keeps_order() {
+    // An image lifted out of a link stays before the text following the link.
+    let body = "<p>Intro. See <a href='/u'><img src='a.png' alt='A'/> linked words</a> after text. And <a href='/v'>plain</a> ok.</p>";
+    let result = extract_doc(
+        body,
+        true,
+        &Kw::zero().format(ApiFormat::Xml).links(true).images(true),
+    )
+    .unwrap();
+    assert!(
+        result.contains(r#"<p>Intro. See <graphic src="a.png" alt="A"/><ref target="/u"> linked words</ref> after text. And <ref target="/v">plain</ref> ok.</p>"#),
+        "{result}"
+    );
+}

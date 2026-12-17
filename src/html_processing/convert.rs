@@ -3,6 +3,8 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
+use compact_str::CompactString;
+
 use crate::cancel::Call;
 use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
@@ -259,6 +261,30 @@ fn picture_source(
     found
 }
 
+/// Moves `graphic` out of `link` to just before it. The text that followed the image stays where
+/// the image was: it joins the previous sibling's tail, or the parent's text. Serves
+/// `convert_tags`; it matches no single upstream function.
+fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
+    // add_previous would carry the tail text along to land after the link
+    if let Some(tail) = tree
+        .node(graphic)
+        .tail
+        .clone()
+        .filter(|tail| !tail.is_empty())
+        && let Some(parent) = tree.node(graphic).parent()
+    {
+        let target = match tree.node(graphic).prev_sibling() {
+            Some(previous) => &mut tree.node_mut(previous).tail,
+            None => &mut tree.node_mut(parent).text,
+        };
+        target
+            .get_or_insert_with(CompactString::default)
+            .push_str(&tail);
+        tree.node_mut(graphic).tail = None;
+    }
+    tree.add_previous(link, graphic);
+}
+
 /// Simplifies the markup below `root` and converts the relevant HTML tags to the XML standard of
 /// the pipeline; `url` resolves relative links. Checks `ctx.call` before each walk and about every
 /// `CHECK_INTERVAL` matched elements of a walk; the live walks themselves take no `Call`, so one
@@ -410,9 +436,8 @@ pub fn convert_tags(
             for link in refs {
                 tick(&mut visited, call)?;
                 let graphics = collect_tagged(tree, call, tree.iter(link, &[]), &["graphic"])?;
-                // iterate in reverse so add_next preserves original order
-                for &graphic in graphics.iter().rev() {
-                    tree.add_next(link, graphic);
+                for &graphic in &graphics {
+                    lift_graphic(tree, link, graphic);
                 }
                 // remove ref if it only contained images (no text),
                 // its leftover children (picture, source) would
