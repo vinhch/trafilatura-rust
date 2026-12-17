@@ -20,7 +20,7 @@ use crate::xml::delete_element;
 mod content;
 mod tables;
 
-pub use content::{extract_comments, extract_content};
+pub use content::{extract_comments, extract_content, release_deferred};
 #[cfg(feature = "__internals")]
 pub use content::{prune_unwanted_sections, recover_wild_text};
 pub use tables::handle_table;
@@ -43,6 +43,11 @@ pub const CODES_QUOTES: &[&str] = &["code", "quote"];
 /// Blocks `handle_textelem` rebuilds as new elements, which leaves the source tail behind.
 // upstream: main_extractor.py::REBUILT_BLOCKS
 pub const REBUILT_BLOCKS: &[&str] = &["code", "quote", "list", "table"];
+
+/// Attribute that marks a list recovered after a paragraph ending in a colon until the cascade has
+/// chosen the body.
+// upstream: main_extractor.py::DEFERRED_ATTR
+pub const DEFERRED_ATTR: &str = "deferred";
 
 /// Tags that must not close the extracted body.
 // upstream: main_extractor.py::NOT_AT_THE_END

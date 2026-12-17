@@ -15,7 +15,7 @@ use crate::error::{ExtractError, MissingFields, Rejection, TreeLimit, caught};
 use crate::html_processing::{
     build_html_output, convert_tags, prune_unwanted_nodes, tick, tree_cleaning,
 };
-use crate::main_extractor::{elem_text, extract_comments, extract_content};
+use crate::main_extractor::{elem_text, extract_comments, extract_content, release_deferred};
 use crate::metadata::extract_metadata;
 use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
@@ -461,6 +461,11 @@ pub fn trafilatura_sequence(
             }
         }
         call.check()?;
+    }
+
+    // lists recovered after a colon stayed out of the lengths above, count them now
+    if let Some(text) = release_deferred(tree, postbody) {
+        temp_text = text;
     }
 
     if let Some(posts) = forum_posts
