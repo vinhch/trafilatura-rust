@@ -317,6 +317,45 @@ fn test_template_content_dropped() {
     );
 }
 
+// upstream: unit_tests.py::test_inline_quotation_stays_in_its_paragraph
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_inline_quotation_stays_in_its_paragraph"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_inline_quotation_stays_in_its_paragraph() {
+    // An inline <q> is unwrapped, so its sentence stays in one paragraph in every output format.
+    for (id, body, expected) in [
+        (
+            "plain",
+            "<p>He said <q>hello there</q> loudly.</p>",
+            "He said hello there loudly.",
+        ),
+        (
+            "formatted",
+            "<p>See <q>a <b>bold</b> claim</q> here.</p>",
+            "See a **bold** claim here.",
+        ),
+        (
+            "nested",
+            "<p>She wrote <q>he said <q>no</q> twice</q> today.</p>",
+            "She wrote he said no twice today.",
+        ),
+        (
+            "site-marks-kept",
+            "<p>He said \u{201C}<q>hello there</q>\u{201D} loudly.</p>",
+            "He said \u{201C}hello there\u{201D} loudly.",
+        ),
+    ] {
+        let markdown = md_inline(body, Kw::zero());
+        assert!(
+            markdown.lines().any(|line| line == expected),
+            "{id}: {markdown}"
+        );
+        let txt = extract_doc(body, true, &Kw::zero()).unwrap();
+        let plain = expected.replace("**", "");
+        assert!(txt.lines().any(|line| line == plain), "{id}: {txt}");
+    }
+}
+
 #[test]
 fn test_prefixed_tag_unwrapped() {
     // A prefixed tag such as Word's <o:p> is unwrapped and its text kept instead of losing the
