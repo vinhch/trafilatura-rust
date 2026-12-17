@@ -605,7 +605,7 @@ fn test_links_relative_to_page() {
 }
 
 // upstream: unit_tests.py::test_images_relative_to_page
-// D-1: upstream passes fast=True. The two heading parameters wait for the heading-image port.
+// D-1: upstream passes fast=True.
 #[test]
 fn test_images_relative_to_page() {
     // Relative image sources are resolved against <base href> joined with the page URL, else the page URL (#382).
@@ -619,6 +619,17 @@ fn test_images_relative_to_page() {
             "<base href=\"/docs/\">",
             "<p><img src=\"pic.jpg\"/></p>",
             "https://example.org/docs/pic.jpg",
+        ),
+        // images in headings
+        (
+            "",
+            "<h2><img src=\"icon.png\"/>Heading</h2>",
+            "https://example.org/a/b/icon.png",
+        ),
+        (
+            "<base href=\"/docs/\">",
+            "<h2><img src=\"icon.png\"/>Heading</h2>",
+            "https://example.org/docs/icon.png",
         ),
     ];
     for (head, body, expected) in cases {

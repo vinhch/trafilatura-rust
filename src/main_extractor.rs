@@ -130,6 +130,15 @@ pub fn handle_titles(
         // children already consumed by an earlier pass over the same tree
         tree.strip_elements(title, &["done"], true, ctx.call)?;
         rename_done(tree, LiveIter::descendants(tree, element, &[]), ctx.call)?;
+        let mut graphics = LiveIter::new(tree, title, &["graphic"]);
+        let mut visited = 0usize;
+        while let Some(graphic) = graphics.next(tree) {
+            tick(&mut visited, ctx.call)?;
+            if let Some(image) = handle_image(tree, graphic, Some(ctx))? {
+                let attrs = tree.node(image).attrs.clone();
+                tree.node_mut(graphic).attrs = attrs;
+            }
+        }
         Some(title)
     };
     Ok(title.filter(|&title| is_text_element(tree, Some(title))))
