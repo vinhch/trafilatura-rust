@@ -120,8 +120,7 @@ fn test_precision_recall() {
     let html =
         "<html><body><article><aside><p>Here is the text.</p></aside></article></body></html>";
     let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced)).unwrap();
-    // the cleaning would remove every paragraph and leave no text: undone in every mode (2.4.0;
-    // 2.3.0 undid it in recall only)
+    // the cleaning would remove every paragraph and leave no text: undone in every mode
     assert_eq!(result, "Here is the text.");
     let result = extract_tree(html, &Kw::zero().focus(Focus::Recall)).unwrap();
     assert_eq!(result, "Here is the text.");
@@ -468,9 +467,10 @@ fn test_link_density_menu_list_pruned() {
 
 #[test]
 fn test_extract_keeps_pandoc_footnotes() {
-    // end-to-end: both endnote texts appear in the extracted output; upstream runs this with the
-    // default `fast=False`; oracle: extract(_FOOTNOTE_DOC, url="https://example.org/essay") with
-    // fast=True keeps the same three passages (deviation: D-1)
+    // end-to-end: both endnote texts appear in the extracted output
+    // deviation: D-1, upstream runs this with the default `fast=False`
+    // oracle: extract(_FOOTNOTE_DOC, url="https://example.org/essay") with fast=True keeps the same
+    // three passages
     let doc = r##"<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>On Measuring Extraction Quality</title></head>
 <body><main><article>
