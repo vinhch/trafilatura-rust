@@ -375,11 +375,13 @@ fn test_images_lazy_loading() {
     }
 }
 
-// Not ported here: the three sets that need the `<picture>` source (`convert_tags`) and the
-// `<noscript>` fallback (`tree_cleaning`) to reach an `<img>` without a usable `src`.
 #[test]
 fn test_images_picture_noscript_placeholders() {
     let cases = [
+        (
+            r#"<img class="lazy"><noscript><img src="/pic.jpg"></noscript>"#,
+            "![](https://a.b/pic.jpg)",
+        ),
         (
             r#"<img src="/blank.gif" srcset="/pic.jpg 800w">"#,
             "![](https://a.b/pic.jpg)",
