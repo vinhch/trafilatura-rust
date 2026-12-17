@@ -14,7 +14,7 @@ use crate::xml::delete_element;
 
 use super::{
     ALTERNATE_CONTENT, PRESERVE_IMG_CLEANING, UNDO_MAX_WORDS, char_len, collect_tagged, prune_html,
-    recover_math,
+    recover_math, tick,
 };
 
 /// Removes the first `item` from `list`, like a set's `discard`; false when it is not there.
@@ -85,15 +85,13 @@ fn retag_head_cells(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
             .filter(|&row| tree.tag(row) == "tr")
             .collect();
         for row in rows {
-            if visited.is_multiple_of(CHECK_INTERVAL) {
-                call.check()?;
-            }
-            visited = visited.saturating_add(1);
+            tick(&mut visited, call)?;
             let cells: Vec<NodeId> = tree
                 .children(row)
                 .filter(|&cell| tree.tag(cell) == "td")
                 .collect();
             for cell in cells {
+                tick(&mut visited, call)?;
                 tree.set_name(cell, "th");
             }
         }

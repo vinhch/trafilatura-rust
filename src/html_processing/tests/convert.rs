@@ -488,3 +488,28 @@ fn permalink_removal_stops_at_the_heading() {
         assert_eq!(converted(source, |_| {}), expected, "{source}");
     }
 }
+
+#[test]
+fn permalink_removal_checks_the_call_every_interval() {
+    // regression pin of the check count: the difference holds the parse and collecting walks over
+    // the extra nodes (12 checks) and 2 more anchor-loop ticks (anchors 0, 256 and 512, against
+    // anchor 0 alone); deleting the loop tick moves it
+    let checks = |anchors: usize| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                r##"<div><h2>{}</h2></div>"##,
+                r##"<a class="headerlink" href="#x">¶</a>"##.repeat(anchors)
+            );
+            let mut tree = parse_fragment(&page, &ParseLimits::default(), call)?;
+            let root = tree.children(tree.root()).next().unwrap();
+            let options = options();
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            convert_tags(&mut tree, root, &ctx, None)
+        })
+    };
+    assert_eq!(checks(3 * CHECK_INTERVAL) - checks(1), 14);
+}
