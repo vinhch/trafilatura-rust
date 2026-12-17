@@ -31,7 +31,6 @@ pub(super) const CONVERSION_TAGS: &[&str] = &[
     "hr",
     "blockquote",
     "pre",
-    "q",
     "del",
     "s",
     "strike",
@@ -72,7 +71,7 @@ pub fn convert_lists(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(
     Ok(())
 }
 
-/// Converts `blockquote`, `pre` and `q` to `quote`, or to `code` for a `pre` that wraps a single
+/// Converts `blockquote` and `pre` to `quote`, or to `code` for a `pre` that wraps a single
 /// `span`, carries highlight.js spans (their attributes are cleared) or has code-like text. Checks
 /// `call` about every `CHECK_INTERVAL` nodes.
 // upstream: htmlprocessing.py::convert_quotes
@@ -159,7 +158,7 @@ fn convert(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), Extract
             convert_line_breaks(tree, elem);
             Ok(())
         }
-        "blockquote" | "pre" | "q" => convert_quotes(tree, elem, call),
+        "blockquote" | "pre" => convert_quotes(tree, elem, call),
         "del" | "s" | "strike" => {
             convert_deletions(tree, elem);
             Ok(())
@@ -368,6 +367,9 @@ pub fn convert_tags(
     } else {
         tree.strip_tags(root, &rend_tags);
     }
+
+    // <q> is an inline quotation: unwrapped, it stays in its sentence
+    tree.strip_tags(root, &["q"]);
 
     // iterate over all concerned elements
     call.check()?;

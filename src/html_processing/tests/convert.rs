@@ -277,7 +277,7 @@ fn convert_tags_dispatches_every_conversion() {
     let expected = concat!(
         r#"<div><head rend="h1">1</head><head rend="h2">2</head><head rend="h3">3</head>"#,
         r#"<head rend="h4">4</head><head rend="h5">5</head><head rend="h6">6</head>"#,
-        "a<lb/>b<lb/>c<quote>bq</quote><quote>pre</quote><quote>q</quote>",
+        "a<lb/>b<lb/>c<quote>bq</quote><quote>pre</quote>q",
         r#"<del rend="overstrike">s</del><del rend="overstrike">st</del><del rend="overstrike">d</del>"#,
         "<div><head>sum</head>det</div>",
         r#"<list rend="ul"><item>a<list rend="ol"><item>b</item></list></item></list>"#,
