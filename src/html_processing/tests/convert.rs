@@ -386,3 +386,64 @@ fn formatting_maps_every_rend_tag() {
         )
     );
 }
+
+#[test]
+fn picture_source_reaches_images_after_it() {
+    let set = |options: &mut Extractor| options.images = true;
+    // oracle: convert_tags(html.fromstring(source), Extractor(images=True)); a second source gives
+    // the images after it its own set, a non-source sibling between images changes nothing
+    let sources = [
+        (
+            r#"<div><picture><source srcset="/a.webp" /><img><img><br><img><source srcset="/b.webp" /><img><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp"/><graphic srcset="/a.webp"/><graphic srcset="/a.webp"/><lb/><graphic srcset="/a.webp"/><source srcset="/b.webp"/><graphic srcset="/b.webp"/><graphic srcset="/b.webp"/></picture></div>"#,
+        ),
+        // oracle: the same call; the nearest source has no srcset, so the image gets nothing and
+        // the earlier source is not consulted
+        (
+            r#"<div><picture><source srcset="/a.webp" /><img><span></span><img><source /><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp"/><graphic srcset="/a.webp"/><span/><graphic srcset="/a.webp"/><source/><graphic/></picture></div>"#,
+        ),
+        // oracle: the same call; an image with a src keeps it and takes no source set
+        (
+            r#"<div><picture><source srcset="/a.webp" data-srcset="/d.webp" /><img src="/k.jpg"><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp" data-srcset="/d.webp"/><graphic src="/k.jpg"/><graphic srcset="/a.webp" data-srcset="/d.webp"/></picture></div>"#,
+        ),
+        // oracle: the same call; an img nested in a source takes that source
+        (
+            r#"<div><picture><source srcset="/a.webp"><img><img><p></p><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp"><graphic srcset="/a.webp"/><graphic srcset="/a.webp"/><p/><graphic srcset="/a.webp"/></source></picture></div>"#,
+        ),
+    ];
+    for (source, expected) in sources {
+        assert_eq!(converted(source, set), expected, "{source}");
+    }
+}
+
+// A hang guard: the sibling walk of one parent is linear, so the most images the node cap
+// allows finish far inside the bound, where a scan per image takes minutes.
+#[test]
+fn picture_source_walk_is_linear_in_siblings() {
+    let count = 400_000;
+    let source = format!(
+        r#"<div><source srcset="/a.webp" />{}</div>"#,
+        "<img>".repeat(count)
+    );
+    let started = std::time::Instant::now();
+    let (mut tree, root) = fragment(&source);
+    let mut options = options();
+    options.images = true;
+    let call = Call::default();
+    let ctx = Ctx {
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    convert_tags(&mut tree, root, &ctx, None).unwrap();
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    let with_set = tree
+        .children(root)
+        .filter(|&child| {
+            tree.tag(child) == "graphic" && tree.get(child, "srcset") == Some("/a.webp")
+        })
+        .count();
+    assert_eq!(with_set, count);
+}
