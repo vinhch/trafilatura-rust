@@ -17,13 +17,17 @@ use crate::dom::{NodeId, Tree};
 use crate::error::ExtractError;
 
 /// Counts visited nodes and checks the `Call` every `CHECK_INTERVAL` of them.
-struct Ticker<'c, 'a> {
+pub(crate) struct Ticker<'c, 'a> {
     call: &'c Call<'a>,
     visited: usize,
 }
 
-impl Ticker<'_, '_> {
-    fn tick(&mut self) -> Result<(), ExtractError> {
+impl<'c, 'a> Ticker<'c, 'a> {
+    pub(crate) fn new(call: &'c Call<'a>) -> Self {
+        Self { call, visited: 0 }
+    }
+
+    pub(crate) fn tick(&mut self) -> Result<(), ExtractError> {
         if self.visited.is_multiple_of(CHECK_INTERVAL) {
             self.call.check()?;
         }

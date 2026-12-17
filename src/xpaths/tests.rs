@@ -273,7 +273,13 @@ fn ported() -> Vec<(String, Selector)> {
         ("TAGS_XPATHS", TAGS_XPATHS),
         ("TITLE_XPATHS", TITLE_XPATHS),
     ];
-    let single = ("BASIC_CLEAN_XPATH".to_string(), BASIC_CLEAN_XPATH);
+    let single = [
+        ("BASIC_CLEAN_XPATH".to_string(), BASIC_CLEAN_XPATH),
+        (
+            "COMMENTS_DIV_TEXT_XPATH".to_string(),
+            COMMENTS_DIV_TEXT_XPATH,
+        ),
+    ];
     lists
         .iter()
         .flat_map(|(name, list)| {
@@ -281,7 +287,7 @@ fn ported() -> Vec<(String, Selector)> {
                 .enumerate()
                 .map(move |(i, &selector)| (format!("{name}[{i}]"), selector))
         })
-        .chain([single])
+        .chain(single)
         .collect()
 }
 

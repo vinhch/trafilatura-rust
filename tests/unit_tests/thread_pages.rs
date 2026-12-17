@@ -25,62 +25,148 @@ fn long_opening_post() -> String {
         .collect()
 }
 
-/// `_thread_doc` with `jsonld=_DFP_JSONLD`, `wrap=True` and `p` replies: an article intro plus 8
-/// replies in a comments-classed container.
-fn forum_thread_doc(intro: &str) -> String {
+/// One id of `test_thread_page_reply_count`: the `_thread_doc` arguments, the options and `replies`.
+struct ThreadPage {
+    id: &'static str,
+    jsonld: bool,
+    reply_tag: &'static str,
+    long_intro: bool,
+    wrap: bool,
+    focus: Focus,
+    replies: usize,
+}
+
+/// `_thread_doc`: an article intro plus 8 replies in a comments-classed container.
+fn thread_doc(page: &ThreadPage, intro: &str) -> String {
+    // `_DFP_JSONLD`
+    let jsonld = if page.jsonld {
+        concat!(
+            r#"<script type="application/ld+json">{"@context":"https://schema.org","#,
+            r#""@type":"DiscussionForumPosting","headline":"Test thread"}</script>"#
+        )
+    } else {
+        ""
+    };
+    let tag = page.reply_tag;
     let replies: String = (0..8)
         .map(|i| {
             format!(
-                "<p class='comment-body'>Reply number {i} contains substantial discussion \
+                "<{tag} class='comment-body'>Reply number {i} contains substantial discussion \
                  content with plenty of genuine words and enough length to be recognized as real text \
                  by a paragraph density classifier, not boilerplate at all today, said the \
-                 commenter.</p>"
+                 commenter.</{tag}>"
             )
         })
         .collect();
-    let jsonld = concat!(
-        r#"<script type="application/ld+json">{"@context":"https://schema.org","#,
-        r#""@type":"DiscussionForumPosting","headline":"Test thread"}</script>"#
-    );
+    let article = if page.wrap {
+        format!("<article>{intro}</article>")
+    } else {
+        format!("<div>{intro}</div>")
+    };
     format!(
-        "<html><head>{jsonld}</head><body><article>{intro}</article><div id='comments' class='comments-area'>{replies}</div></body></html>"
+        "<html><head>{jsonld}</head><body>{article}<div id='comments' class='comments-area'>{replies}</div></body></html>"
     )
 }
 
 // upstream: unit_tests.py::test_thread_page_reply_count
 #[test]
 fn test_thread_page_reply_count() {
-    // Only the four ids whose replies are `p` elements; the six ids that depend on the div comment
-    // retag of `extract_comments` (`77c715b`) are ported with 21e. D-1: upstream runs the ids
-    // without `fast` with `fast=False`; fast mode passes every id too.
+    // D-1: upstream runs the ids without `fast` with `fast=False`; fast mode passes every id too.
     // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_thread_page_reply_count"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     assert!(
         oracle_value("test_thread_page_reply_count")
             .lines()
             .all(|line| line.starts_with("PASS "))
     );
+    let base = ThreadPage {
+        id: "",
+        jsonld: false,
+        reply_tag: "div",
+        long_intro: false,
+        wrap: true,
+        focus: Focus::Balanced,
+        replies: 0,
+    };
+    let forum = ThreadPage {
+        jsonld: true,
+        replies: 8,
+        ..base
+    };
+    let pages = [
+        ThreadPage {
+            id: "blog_excludes_comments",
+            ..base
+        },
+        ThreadPage {
+            id: "blog_excludes_comments_fast",
+            ..base
+        },
+        ThreadPage {
+            id: "forum_keeps_posts",
+            ..forum
+        },
+        ThreadPage {
+            id: "blog_comment_leak",
+            wrap: false,
+            ..base
+        },
+        ThreadPage {
+            id: "blog_comment_leak_fast",
+            wrap: false,
+            ..base
+        },
+        ThreadPage {
+            id: "dfp_captured_as_comments",
+            reply_tag: "p",
+            ..forum
+        },
+        ThreadPage {
+            id: "dfp_capture_missed",
+            ..forum
+        },
+        ThreadPage {
+            id: "dfp_long_opening_post",
+            reply_tag: "p",
+            long_intro: true,
+            ..forum
+        },
+        ThreadPage {
+            id: "dfp_precision",
+            reply_tag: "p",
+            focus: Focus::Precision,
+            ..forum
+        },
+        ThreadPage {
+            id: "dfp_fast",
+            reply_tag: "p",
+            ..forum
+        },
+    ];
     let intro = escalation_intro();
     let long_op = long_opening_post();
-    let cases = [
-        ("dfp_captured_as_comments", &intro, Focus::Balanced),
-        ("dfp_long_opening_post", &long_op, Focus::Balanced),
-        ("dfp_precision", &intro, Focus::Precision),
-        ("dfp_fast", &intro, Focus::Balanced),
-    ];
-    for (id, page_intro, focus) in cases {
-        let kw = Kw::new().format(ApiFormat::Xml).comments(true).focus(focus);
-        let result = extract(&forum_thread_doc(page_intro), &kw).unwrap_or_default();
+    for page in pages {
+        let page_intro = if page.long_intro { &long_op } else { &intro };
+        let kw = Kw::new()
+            .format(ApiFormat::Xml)
+            .comments(true)
+            .focus(page.focus);
+        let id = page.id;
+        let result = extract(&thread_doc(&page, page_intro), &kw).unwrap_or_default();
         let (body, comments) = result.split_once("<comments").unwrap_or((&result, ""));
-        let first = if page_intro == &long_op {
+        let first = if page.long_intro {
             "Opening post paragraph"
         } else {
             "Introductory paragraph"
         };
         assert!(body.contains(first), "{id}: {result}");
-        assert_eq!(body.matches("Reply number").count(), 8, "{id}: {result}");
+        assert_eq!(
+            body.matches("Reply number").count(),
+            page.replies,
+            "{id}: {result}"
+        );
         assert_eq!(
             comments.matches("Reply number").count(),
-            0,
+            8 - page.replies,
             "{id}: {result}"
         );
     }
