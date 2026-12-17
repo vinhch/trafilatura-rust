@@ -98,3 +98,26 @@ fn base_budget_bounds_a_long_base_href() {
     assert_eq!(resolved, 1);
     assert_budgeted(&targets, &base, resolved, input_len);
 }
+
+#[test]
+fn base_budget_charges_the_growth_of_a_link_not_its_resolved_length() {
+    // oracle: convert_link(html.fromstring('<a href="p0000">l</a>'), "https://ex.com/dd/") ->
+    // b'<ref target="https://ex.com/dd/p0000">l</ref>'; each link is 21 bytes of input and grows by
+    // the 18 bytes of the base, so the 100 links' growth fits the input length (1,800 of 2,111) while
+    // their resolved lengths (23 bytes each, 2,300) do not: upstream has no budget, so all resolve
+    let base = base_dir(18);
+    let anchors: String = (0..100)
+        .map(|i| format!("<a href=\"p{i:04}\">l</a>"))
+        .collect();
+    let html = format!("<div>{anchors}</div>");
+    let mut tree = parse_fragment(&html, &ParseLimits::default(), &Call::default()).unwrap();
+    let root = tree.children(tree.root()).next().unwrap();
+    let call = Call::default();
+    let mut options = options();
+    options.links = true;
+    let budget = BaseBudget::new(html.len());
+    let ctx = Ctx::with_budget(Cow::Borrowed(&options), &call, &budget);
+    convert_tags(&mut tree, root, &ctx, Some(&base)).unwrap();
+    let expected: Vec<String> = (0..100).map(|i| format!("{base}p{i:04}")).collect();
+    assert_eq!(targets(&tree, root), expected);
+}
