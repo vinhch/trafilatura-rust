@@ -8,10 +8,11 @@ use regex::Regex;
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::courlan::{fix_relative_urls, get_base_url};
 use crate::dom::{NodeId, Tree};
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection};
 use crate::pyjson::{Json, JsonRef, Kind};
 use crate::pystr::{self, PY_SPACE_CLASS, PY_WORD_CLASS, ignore_case_i};
 use crate::pyunicodedata::normalize_nfc;
+use crate::pyurl::urlsplit;
 use crate::settings::Document;
 
 use super::compile;
@@ -486,6 +487,45 @@ pub fn safe_base_url(url: &str) -> String {
 // upstream: utils.py::safe_relative_url
 pub fn safe_relative_url(baseurl: &str, url: &str) -> String {
     fix_relative_urls(baseurl, url).unwrap_or_default()
+}
+
+/// The URL that links and images resolve against: the first `base` element with an `href`, joined
+/// with the page URL (the stripped `href` alone without one), when the result is an http or https
+/// URL with a host; else the page URL. An `href` that `urlsplit` rejects, which only happens
+/// without a page URL, fails with `Rejection::InvalidValue` where upstream's `urlsplit` raises
+/// `ValueError`. Checks `call` about every `CHECK_INTERVAL` nodes.
+// upstream: utils.py::document_base_url
+pub(crate) fn document_base_url(
+    tree: &Tree,
+    root: NodeId,
+    url: Option<&str>,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    for (index, elem) in tree.iter(root, &[]).enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if tree.tag(elem) != "base" {
+            continue;
+        }
+        let Some(href) = tree.get(elem, "href") else {
+            continue;
+        };
+        let href = pystr::strip(href);
+        let base = match url.filter(|url| !url.is_empty()) {
+            Some(url) => safe_relative_url(url, href),
+            None => href.to_owned(),
+        };
+        let parts =
+            urlsplit(&base, "").map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?;
+        let usable = matches!(parts.scheme.as_str(), "http" | "https") && !parts.netloc.is_empty();
+        return Ok(if usable {
+            Some(base)
+        } else {
+            url.map(str::to_owned)
+        });
+    }
+    Ok(url.map(str::to_owned))
 }
 
 /// The elements of a JSON value as a list: none for an absent value or `null`, a list's own items,

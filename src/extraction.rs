@@ -21,7 +21,8 @@ use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
 use crate::settings::{DateParams, Document, Extractor, Field, Focus, Format};
 use crate::utils::{
-    HtmlInput, check_html_lang, clean_copied_tree, language_filter, load_html, normalize_unicode,
+    HtmlInput, check_html_lang, clean_copied_tree, document_base_url, language_filter, load_html,
+    normalize_unicode,
 };
 use crate::xml::{
     build_json_output, control_xml_output, drop_empty_body_elements, meta_items, xml_to_csv,
@@ -598,12 +599,26 @@ fn bare_extraction_pass(
     call.check()?;
 
     // `options.url or document.url`: an empty string is no URL
-    let url = options
+    let page_url = options
         .url
         .as_deref()
         .filter(|url| !url.is_empty())
         .or(document.url.as_deref().filter(|url| !url.is_empty()));
-    let sequence = trafilatura_sequence(&mut tree, root, ctx, url, limits);
+    let base_url = document_base_url(&tree, root, page_url, call)?;
+    // the options are copied with the base URL only when it differs, as upstream does
+    let base_ctx;
+    let sequence_ctx = if base_url.as_deref() == options.url.as_deref() {
+        ctx
+    } else {
+        let mut base_options = (**options).clone();
+        base_options.url.clone_from(&base_url);
+        base_ctx = Ctx {
+            options: Cow::Owned(base_options),
+            call,
+        };
+        &base_ctx
+    };
+    let sequence = trafilatura_sequence(&mut tree, root, sequence_ctx, base_url.as_deref(), limits);
     if tree.needs_script_text && matches!(sequence, Ok(_) | Err(ExtractError::Rejected(_))) {
         // a dropped script or style text reached the text readers: extract again from a full parse,
         // with this run's arena freed first

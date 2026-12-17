@@ -312,7 +312,7 @@ fn every_conversion_tag_changes_under_convert_tags() {
 #[test]
 fn convert_tags_resolves_links_against_the_page_url() {
     // oracle: convert_tags(html.fromstring(source), Extractor(links=True), url) for each url; the base
-    // is the scheme and host (and port) of the page, its path, query and fragment do not count
+    // is the page URL itself, so `z` is relative to the page directory
     let source = concat!(
         r#"<div><p><a href="../x" class="k">1</a><a href="/y">2</a><a href="z">3</a>"#,
         r#"<a href="//cdn.x/a">4</a><a href="">5</a><a>6</a></p></div>"#,
@@ -329,22 +329,22 @@ fn convert_tags_resolves_links_against_the_page_url() {
         convert_tags(&mut tree, root, &ctx, url).unwrap();
         xml(&tree, root)
     };
-    let with_base = |host: &str, cdn: &str| {
+    let with_base = |host: &str, dir: &str, cdn: &str| {
         format!(
             concat!(
                 r#"<div><p><ref target="{0}/x">1</ref><ref target="{0}/y">2</ref>"#,
-                r#"<ref target="{0}/z">3</ref><ref target="{1}">4</ref><ref>5</ref><ref>6</ref></p></div>"#
+                r#"<ref target="{0}{1}z">3</ref><ref target="{2}">4</ref><ref>5</ref><ref>6</ref></p></div>"#
             ),
-            host, cdn
+            host, dir, cdn
         )
     };
     assert_eq!(
         convert(Some("https://ex.com/a/b.html"), true),
-        with_base("https://ex.com", "https://cdn.x/a")
+        with_base("https://ex.com", "/a/", "https://cdn.x/a")
     );
     assert_eq!(
         convert(Some("https://ex.com:8080/p/q.html?a=1#frag"), true),
-        with_base("https://ex.com:8080", "https://cdn.x/a")
+        with_base("https://ex.com:8080", "/p/", "https://cdn.x/a")
     );
     // no usable base (an unparsable url, an empty url, none): targets stay as written
     let raw = concat!(

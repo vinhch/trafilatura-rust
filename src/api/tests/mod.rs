@@ -167,7 +167,7 @@ fn extractor_is_reusable_across_urls_and_threads() {
     });
     for (index, text) in &results {
         assert!(
-            text.contains(&format!("[relative link](https://site{index}.example/x)")),
+            text.contains(&format!("[relative link](https://site{index}.example/d/x)")),
             "{index}: {text}"
         );
     }
@@ -186,7 +186,7 @@ fn extractor_is_reusable_across_urls_and_threads() {
     assert_ne!(with, without);
     assert!(without.contains("[relative link](x)"), "{without}");
     assert!(
-        with.contains("[relative link](https://a.example/x)"),
+        with.contains("[relative link](https://a.example/d/x)"),
         "{with}"
     );
     // the URL of one call leaves the shared options alone
