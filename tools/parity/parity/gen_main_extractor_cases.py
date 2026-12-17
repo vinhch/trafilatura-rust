@@ -1093,7 +1093,7 @@ def comment_cases() -> None:
 
 
 def codehilite_cases() -> None:
-    "9570ef9: a parent class holding codehilite makes a block code, like highlight; the tests of 2.3.1 sit above."
+    "9570ef9: a parent class holding codehilite makes a block code, like highlight; the earlier tests sit above."
     quote = "handle_quotes"
     xml('<wrap><div class="codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
     xml('<div class="a codehilite b"><code>y = 2</code></div>', quote, target="code")

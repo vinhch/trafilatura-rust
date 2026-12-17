@@ -875,7 +875,7 @@ def snippets() -> list[Snippet]:
         Snippet(page('<div>\n  <span>x</span>\n</div>')),
     ]
 
-    # ---- 2.4.0 tree rows: the h2 of an infinite-scroll shell (5675d19), comment containers holding an h1
+    # ---- tree rows, appended last: the h2 of an infinite-scroll shell (5675d19), comment containers holding an h1
     # (80e5340) and divs of comment text (77c715b)
     shell = lambda inner, cls="infinite-scroll": f'<div class="{cls}">{inner}</div>'  # noqa: E731
     out += [

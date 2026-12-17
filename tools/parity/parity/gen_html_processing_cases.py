@@ -535,11 +535,11 @@ def conversion_cases() -> None:
     case(page('<math><mrow><mi>x</mi></mrow></math><p>t</p>'), conv, changes=False)
 
 
-# ---------------------------------------------------------------- the 2.4.0 tree rows (appended after the sections above)
+# ---------------------------------------------------------------- the tree rows (appended after the sections above)
 
 
 def tree_2_4_cases() -> None:
-    "Inputs of the upstream changes between 2.3.1 and 2.4.0 that the cleaning, link density and conversion rows port."
+    "Inputs of the upstream changes of the tree rows that the cleaning, link density and conversion rows port."
     clean = "tree_cleaning"
     conv = "convert_tags"
 
