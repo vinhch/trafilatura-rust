@@ -34,7 +34,7 @@ fn sequence(html: &str, options: &Extractor) -> Run {
 }
 
 /// A forum page's JSON-LD head: the page type that makes the forum branch run.
-fn forum_head() -> &'static str {
+pub(super) fn forum_head() -> &'static str {
     "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\
         \"@type\":\"DiscussionForumPosting\",\"headline\":\"T\"}</script>"
 }

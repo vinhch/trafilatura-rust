@@ -2,6 +2,7 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use super::sequence::forum_head;
 use super::*;
 use crate::context::BaseBudget;
 use crate::utils::{clean_copied_tree, load_html_counted};
@@ -218,4 +219,47 @@ fn base_budget_of_a_caller_tree_is_its_text_and_attribute_bytes() {
         "the page exercises both outcomes"
     );
     assert_resolved_up_to(&targets, &base, resolved);
+}
+
+#[test]
+fn base_budget_is_fresh_for_the_forum_re_conversion() {
+    // the links sit in the article, which the re-converted tree extracts; the captured replies do not
+    // carry links
+    let html = full_page(
+        &format!(
+            "<article><p>{}{}</p></article><div id=\"comments\"><p>One comment here</p><p>Second reply here</p></div>",
+            prose("Main", 5),
+            links(4)
+        ),
+        forum_head(),
+    );
+    let (_, input_len) = load_html_counted(
+        HtmlInput::Str(&html),
+        MAX_FILE_SIZE,
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    // each conversion adds 0.7 of the input, so one fits and the two together do not
+    let base = base_dir(input_len * 7 / 10 / 4);
+    let added = 4 * base.len();
+    assert!(
+        added <= input_len && input_len < 2 * added,
+        "{added} of {input_len}"
+    );
+    let mut tree = load(&html);
+    let root = tree.root();
+    let mut options = cascade_options(false, false, true);
+    options.links = true;
+    let call = Call::default();
+    let budget = BaseBudget::new(input_len);
+    let ctx = Ctx::with_budget(Cow::Borrowed(&options), &call, &budget);
+    let (body, text, _, comments) =
+        trafilatura_sequence(&mut tree, root, &ctx, Some(&base), &ParseLimits::default()).unwrap();
+    // only the forum branch moves the captured comments out of the comments output
+    assert_eq!(comments, "");
+    assert!(text.contains("Second reply here"), "{text}");
+    let targets = targets(&tree, body);
+    assert_eq!(targets.len(), 4);
+    assert_resolved_up_to(&targets, &base, 4);
 }

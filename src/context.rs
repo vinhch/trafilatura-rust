@@ -57,7 +57,8 @@ impl BaseBudget {
 
 /// The options of one extraction and the `Call` that can stop it. Where upstream copies and edits
 /// its options (`r_options = copy(options)`), the port clones the `Extractor` into `Cow::Owned` and
-/// builds a new `Ctx` around the same `Call`.
+/// builds a new `Ctx` around the same `Call`. A `Ctx` belongs to one pass and is
+/// not shared across threads.
 #[derive(Clone, Debug)]
 pub struct Ctx<'a> {
     /// The options of this call.
@@ -85,10 +86,20 @@ impl<'a> Ctx<'a> {
         call: &'a Call<'a>,
         budget: &'a BaseBudget,
     ) -> Self {
+        Self::with_optional_budget(options, call, Some(budget))
+    }
+
+    /// A context whose targets are charged to `budget`, or to none when it is `None`; for a pass that
+    /// renews the budget of the pass it follows.
+    pub(crate) fn with_optional_budget(
+        options: Cow<'a, Extractor>,
+        call: &'a Call<'a>,
+        budget: Option<&'a BaseBudget>,
+    ) -> Self {
         Self {
             options,
             call,
-            base_budget: Some(budget),
+            base_budget: budget,
         }
     }
 

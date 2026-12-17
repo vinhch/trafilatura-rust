@@ -290,11 +290,7 @@ fn escalate(
     r_options.focus = Focus::Recall;
     // the retry is a new conversion pass: it starts with a fresh base budget
     let r_budget = ctx.base_budget.map(BaseBudget::renewed);
-    let r_ctx = Ctx {
-        options: Cow::Owned(r_options),
-        call,
-        base_budget: r_budget.as_ref(),
-    };
+    let r_ctx = Ctx::with_optional_budget(Cow::Owned(r_options), call, r_budget.as_ref());
     let esc_root = if is_forum || !ctx.options.comments {
         raw_root
     } else {
@@ -390,6 +386,15 @@ pub fn trafilatura_sequence(
         (tree.new_element("body"), String::new())
     };
     let mut forum_posts = None;
+    // the forum re-conversion below is a pass of its own: the first conversion's targets are discarded
+    // with its tree, so its spending is not the re-conversion's
+    let reconversion_budget = ctx.base_budget.map(BaseBudget::renewed);
+    let reconversion_ctx = Ctx::with_optional_budget(
+        Cow::Borrowed(&*ctx.options),
+        call,
+        reconversion_budget.as_ref(),
+    );
+    let mut ctx = ctx;
     if !temp_comments.is_empty()
         && is_forum
         && let Some(backup) = backup
@@ -400,6 +405,7 @@ pub fn trafilatura_sequence(
         comments_body = tree.new_element("body");
         temp_comments = String::new();
         cleaned = tree.copy(backup, call)?;
+        ctx = &reconversion_ctx;
         convert_tags(tree, cleaned, ctx, url)?;
     }
     if options.focus == Focus::Precision && !is_forum {
