@@ -151,7 +151,8 @@ fn test_thread_page_reply_count() {
             .comments(true)
             .focus(page.focus);
         let id = page.id;
-        let result = extract(&thread_doc(&page, page_intro), &kw).unwrap_or_default();
+        let result = extract(&thread_doc(&page, page_intro), &kw)
+            .unwrap_or_else(|| panic!("{id}: rejected"));
         let (body, comments) = result.split_once("<comments").unwrap_or((&result, ""));
         let first = if page.long_intro {
             "Opening post paragraph"
