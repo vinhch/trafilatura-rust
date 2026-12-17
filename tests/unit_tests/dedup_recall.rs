@@ -304,7 +304,8 @@ fn test_recover_wild_text_list_after_colon() {
             ApiFormat::Json,
             ApiFormat::XmlTei,
         ] {
-            let result = extract(page, &Kw::zero().format(format)).unwrap_or_default();
+            let result = extract(page, &Kw::zero().format(format))
+                .unwrap_or_else(|| panic!("{format:?}: rejected"));
             assert!(!result.contains("deferred"), "{format:?}");
         }
     }
