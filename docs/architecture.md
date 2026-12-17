@@ -149,7 +149,7 @@ difference below cites its D-n.
   (`ATTRIBUTES_PER_NODE` per allowed node) are budgeted from `max_nodes` and lifted with it (D-5); the parse stops at the crossing.
   Table construction is bounded by the cells
   it mints: it fails with `Rejection::TreeTooLarge(TreeLimit::TableCells)` once it has minted `MAX_OUTPUT_NODES` of them in
-  one tree (D-9). The bytes the document base adds to link and image targets are bounded per conversion pass by the input length (D-38): a `BaseBudget` (`context.rs`) in the `Ctx` of the pass, one `Cell` on the stack of one pass and never shared across threads, the only interior mutability in the crate's own code. The XML and XML-TEI outputs fail with `TreeLimit::XmlDepth` past 256 nested elements, libxml2's parser limit, as upstream's reparse does. Recursion only where `MAX_DEPTH` bounds its depth: every recursive walk carries its step count and fails with
+  one tree (D-9). The bytes the document base adds to link and image targets are bounded per conversion pass by the input length (D-38): a `BaseBudget` (`context.rs`) in the `Ctx` of the pass, one `Cell` on the stack of one pass and never shared across threads, the only `Cell` in the crate's own code (`Call`, the duplicate cache and the batch workers use atomics and mutexes). The XML and XML-TEI outputs fail with `TreeLimit::XmlDepth` past 256 nested elements, libxml2's parser limit, as upstream's reparse does. Recursion only where `MAX_DEPTH` bounds its depth: every recursive walk carries its step count and fails with
   `TreeLimit::RecursionDepth` before it passes `MAX_DEPTH` (D-32), and each has a stack
   test in the list in `scripts/test.sh`. The stack bound those tests prove is stated in the
   [README](../README.md#scope-and-limitations).
