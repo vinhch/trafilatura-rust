@@ -129,6 +129,7 @@ pub fn tree_cleaning(tree: &mut Tree, root: NodeId, ctx: &Ctx<'_>) -> Result<Nod
     tree_cleaning_with(tree, root, ctx, MANUALLY_CLEANED, MANUALLY_STRIPPED)
 }
 
+/// Deletes the empty elements of `CUT_EMPTY_ELEMS` below `root` to save space and processing time;
 /// their tails stay, except for the `Precision` focus. Checks `call` about every `CHECK_INTERVAL`
 /// nodes.
 // upstream: htmlprocessing.py::prune_html
