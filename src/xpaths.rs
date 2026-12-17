@@ -5,6 +5,7 @@
 
 pub(crate) mod select;
 
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -14,8 +15,8 @@ use crate::dom::{NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pystr::PY_SPACE_CLASS;
 use select::{
-    attr, descendants, first_among_siblings, first_attr, first_descendant, has_attr, is_html,
-    re_test, self_and_descendants, subtree, translate, union,
+    Ticker, attr, descendants, first_among_siblings, first_attr, first_descendant, has_attr,
+    is_html, re_test, self_and_descendants, subtree, translate, union,
 };
 
 /// Evaluates one XPath expression against a context node: the matches in document order. An
@@ -253,6 +254,79 @@ fn comments_xpath_3(
             && (attr(tree, id, "id").starts_with("social")
                 || attr(tree, id, "class").contains("comment"))
     })
+}
+
+/// Code points of normalized text a `div` needs to count as a comment of its own.
+const COMMENT_DIV_MIN_CHARS: usize = 80;
+
+/// Comment text held directly in `div`s: `.//div[not(.//div or .//p or .//list)]` whose
+/// `normalize-space()` has at least 80 code points.
+// upstream: xpaths.py::COMMENTS_DIV_TEXT_XPATH
+pub const COMMENTS_DIV_TEXT_XPATH: Selector = comments_div_text_xpath;
+
+// upstream: xpaths.py::COMMENTS_DIV_TEXT_XPATH
+fn comments_div_text_xpath(
+    tree: &Tree,
+    ctx: NodeId,
+    call: &Call<'_>,
+) -> Result<Vec<NodeId>, ExtractError> {
+    let blocks = descendants(tree, ctx, call, |tree, id| {
+        is_html(tree, id, &["div", "p", "list"])
+    })?;
+    let mut ticker = Ticker::new(call);
+    // Every block marks its ancestors below `ctx`. A climb stops at a marked ancestor, whose own
+    // ancestors are marked already, so the climbs add up to one pass over the tree.
+    let mut holds_block: HashSet<NodeId> = HashSet::new();
+    for &block in &blocks {
+        let mut up = tree.node(block).parent();
+        while let Some(ancestor) = up.filter(|&node| node != ctx) {
+            ticker.tick()?;
+            if !holds_block.insert(ancestor) {
+                break;
+            }
+            up = tree.node(ancestor).parent();
+        }
+    }
+    let mut found = Vec::new();
+    for div in blocks {
+        if tree.tag(div) == "div"
+            && !holds_block.contains(&div)
+            && is_long_enough(tree, div, &mut ticker)?
+        {
+            found.push(div);
+        }
+    }
+    Ok(found)
+}
+
+/// Whether `string-length(normalize-space(id))` reaches `COMMENT_DIV_MIN_CHARS`: the code points of
+/// the text with each run of space, tab, CR and LF cut to one space and both ends trimmed. Walks the
+/// text pieces, no joined string, and stops at the minimum.
+fn is_long_enough(
+    tree: &Tree,
+    id: NodeId,
+    ticker: &mut Ticker<'_, '_>,
+) -> Result<bool, ExtractError> {
+    let mut len = 0usize;
+    let mut after_space = false;
+    for piece in tree.itertext(id) {
+        ticker.tick()?;
+        for c in piece.chars() {
+            if matches!(c, ' ' | '\t' | '\r' | '\n') {
+                after_space = len > 0;
+                continue;
+            }
+            if after_space {
+                len = len.saturating_add(1);
+                after_space = false;
+            }
+            len = len.saturating_add(1);
+            if len >= COMMENT_DIV_MIN_CHARS {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 // upstream: xpaths.py::_COMMENTS_ID

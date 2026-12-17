@@ -458,6 +458,32 @@ fn comments_subtree_is_deleted_and_inline_tags_stripped() {
 }
 
 #[test]
+fn div_comment_text_threshold() {
+    // oracle: extract_comments(tree_cleaning(convert_tags(...))) with Extractor(fast=True) on
+    // <html><body><div id='comments'><div>"a" * n</div></div></body></html>: n = 79 gives the body
+    // `<body/>` and leaves the page as it was; n = 80 gives `<body><p>a * 80</p></body>` and empties it
+    let page = |n: usize| {
+        format!(
+            "<html><body><div id='comments'><div>{}</div></div></body></html>",
+            "a".repeat(n)
+        )
+    };
+    let (body, text, left) = comments_of(&page(79), &options());
+    assert_eq!((body.as_str(), text.as_str()), ("<body/>", ""));
+    assert_eq!(
+        left,
+        format!(
+            "<html><body><div id=\"comments\"><div>{}</div></div></body></html>",
+            "a".repeat(79)
+        )
+    );
+    let (body, text, left) = comments_of(&page(80), &options());
+    assert_eq!(body, format!("<body><p>{}</p></body>", "a".repeat(80)));
+    assert_eq!(text, "a".repeat(80));
+    assert_eq!(left, "<html><body/></html>");
+}
+
+#[test]
 fn extract_entry_points_check_cancellation() {
     let options = options();
     let token = CancelToken::new();

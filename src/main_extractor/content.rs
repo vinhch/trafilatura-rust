@@ -18,8 +18,8 @@ use crate::utils::{SPACING_PROTECTED, text_chars_test, trim_owned};
 use crate::xml::delete_element;
 use crate::xpaths::select;
 use crate::xpaths::{
-    BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_XPATH, DISCARD_IMAGE_ELEMENTS,
-    OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
+    BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_DIV_TEXT_XPATH, COMMENTS_XPATH,
+    DISCARD_IMAGE_ELEMENTS, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
 };
 
 use super::{DEFERRED_ATTR, NOT_AT_THE_END, REBUILT_BLOCKS, elem_text, handle_textelem, in_tags};
@@ -613,6 +613,9 @@ pub fn extract_comments(
         };
         prune_unwanted_nodes(tree, subtree, COMMENTS_DISCARD_XPATH, false, call)?;
         tree.strip_tags(subtree, &["ref", "span"]);
+        for div in COMMENTS_DIV_TEXT_XPATH(tree, subtree, call)? {
+            tree.set_name(div, "p");
+        }
         // collected first: an element moved into the body leaves its place in the section
         let mut visited = 0usize;
         for elem in select::descendants(tree, subtree, call, |_, _| true)? {

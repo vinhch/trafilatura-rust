@@ -65,6 +65,7 @@ mod trees;
 use trees::{ctx_for, lxml_fromstring, xml_tree};
 
 mod basics;
+mod comments;
 mod config_html;
 mod dedup_recall;
 mod file_cases;
