@@ -353,10 +353,11 @@ fn extract_cases(c: &mut Checks<'_>, formatting: bool, xml: bool) {
     c.has("Warum wird das Erdöl knapp?");
     c.lacks("Die Natur ist aus chemischen Elementen aufgebaut");
     c.load("https://www.rnz.de/nachrichten_artikel,-zz-dpa-Schlaglichter-Frank-Witzel-erhaelt-Deutschen-Buchpreis-2015-_arid,133484.html");
-    // D-1: the slow default (fast=False) keeps both sentences, fast mode drops them
-    // oracle: extract(page, url, fast=True) contains "Für einen Roman" -> False, "Auszeichnung der Branche." -> False
-    c.lacks("Für einen Roman");
-    c.lacks("Auszeichnung der Branche.");
+    // oracle: extract(page, url=url, fast=True) with no options, include_formatting=True and
+    // output_format="xml" contains "Für einen Roman" and "Auszeichnung der Branche." (the cleaning
+    // that removes every paragraph is undone; 2.3.0 returned neither in fast mode)
+    c.has("Für einen Roman");
+    c.has("Auszeichnung der Branche.");
     c.load("https://buchperlen.wordpress.com/2013/10/20/leandra-lou-der-etwas-andere-modeblog-jetzt-auch-zwischen-buchdeckeln/");
     if !xml {
         c.has("Dann sollten Sie erst recht");

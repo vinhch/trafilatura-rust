@@ -100,10 +100,15 @@ fn cleaning_keeps_a_root_that_is_the_only_match() {
     };
     let document = tree.root();
     let aside = tree.find(document, "aside").unwrap();
-    tree_cleaning_with(&mut tree, aside, &ctx, &["aside"], &[]).unwrap();
+    let returned = tree_cleaning_with(&mut tree, aside, &ctx, &["aside"], &[]).unwrap();
     // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = []; d = html.fromstring(html);
-    // tree_cleaning(d.find(".//aside"), Extractor()); etree.tostring(d) -> the input unchanged: the
-    // root of the call is never removed (the returned root is Task 4's copy, not asserted here)
+    // r = tree_cleaning(d.find(".//aside"), Extractor()); etree.tostring(d) -> the input unchanged:
+    // the root of the call is never removed; r is not d.find(".//aside") and
+    // etree.tostring(r) -> b'<aside><p>x</p></aside>', the restored copy
+    assert_ne!(returned, aside);
+    assert_eq!(tree.tag(returned), "aside");
+    assert_eq!(tree.text_content(returned), "x");
+    assert_eq!(tree.iter(returned, &["p"]).count(), 1);
     let expected =
         "html\n  body\n    aside\n      p\n        #text \"x\"\n    p\n      #text \"keep\"\n";
     assert_eq!(dump(&tree), expected);

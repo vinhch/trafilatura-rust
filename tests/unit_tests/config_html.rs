@@ -130,7 +130,8 @@ fn test_html_conversion_metadata_lines() {
 
 #[test]
 fn test_tree_cleaning_recall_keeps_paragraphs() {
-    // Recall undoes the deletions when they would remove every paragraph.
+    // The deletions are undone when they would remove every paragraph, outside recall only if
+    // almost no text is left.
     let call = Call::default();
     let mut options = default_options();
     let has_paragraph = |options: &Extractor, doc: &str, cleaned: &[&str]| {
@@ -139,14 +140,113 @@ fn test_tree_cleaning_recall_keeps_paragraphs() {
         let root = tree_cleaning_with(&mut tree, root, &ctx, cleaned, MANUALLY_STRIPPED).unwrap();
         tree.find(root, "p").is_some()
     };
-    let doc = "<html><body><aside><p>only text</p></aside></body></html>";
-    assert!(!has_paragraph(&options, doc, MANUALLY_CLEANED));
+    let words = "word ".repeat(60);
+    // (page, restored under balanced, restored under recall)
+    let page_shapes = [
+        // a page swallowed by an unclosed aside or button
+        (
+            "<html><body><aside><p>only text</p></aside></body></html>".to_string(),
+            true,
+            true,
+        ),
+        (
+            "<html><body><button>Menu<div><p>only text</p><p>more text</p></div></button></body></html>"
+                .to_string(),
+            true,
+            true,
+        ),
+        // fallback copy: its paragraphs do not count as removed content
+        (
+            "<html><body><noscript><p>only text</p></noscript></body></html>".to_string(),
+            false,
+            false,
+        ),
+        (
+            "<html><body><noscript><p>Enable JS</p></noscript><aside><p>only text</p></aside></body></html>"
+                .to_string(),
+            true,
+            true,
+        ),
+        // enough text survives outside the paragraphs
+        (
+            format!("<html><body><div>{words}</div><aside><p>only text</p></aside></body></html>"),
+            false,
+            true,
+        ),
+    ];
+    for (doc, balanced, recall) in &page_shapes {
+        options.focus = Focus::Balanced;
+        assert_eq!(
+            has_paragraph(&options, doc, MANUALLY_CLEANED),
+            *balanced,
+            "balanced: {doc}"
+        );
+        options.focus = Focus::Recall;
+        assert_eq!(
+            has_paragraph(&options, doc, MANUALLY_CLEANED),
+            *recall,
+            "recall: {doc}"
+        );
+    }
     options.focus = Focus::Recall;
-    assert!(has_paragraph(&options, doc, MANUALLY_CLEANED));
+    // a later paragraph survives: nothing to undo
+    let doc = "<html><body><aside><p>only text</p></aside><p>kept</p></body></html>";
+    let (mut tree, root) = lxml_fromstring(doc);
+    let ctx = ctx_for(&options, &call);
+    let root =
+        tree_cleaning_with(&mut tree, root, &ctx, MANUALLY_CLEANED, MANUALLY_STRIPPED).unwrap();
+    assert!(tree.find(root, "aside").is_none());
     // a user-added "p" deletes the paragraphs themselves
     // (upstream monkeypatches MANUALLY_CLEANED to ["p"])
     let doc = "<html><body><div><p>only text</p></div></body></html>";
     assert!(has_paragraph(&options, doc, &["p"]));
+}
+
+#[test]
+fn test_tree_cleaning_undo_without_tables() {
+    // Outside recall, the restored copy keeps the cell paragraphs but not the table markup.
+    let call = Call::default();
+    let doc = "<html><body><table><tr><td><p>cell one</p></td><td><p>cell two</p></td></tr></table></body></html>";
+    for (focus, tables_kept) in [
+        (Focus::Balanced, 0),
+        (Focus::Precision, 0),
+        (Focus::Recall, 1),
+    ] {
+        let mut options = default_options();
+        options.tables = false;
+        options.focus = focus;
+        let (mut tree, root) = lxml_fromstring(doc);
+        let ctx = ctx_for(&options, &call);
+        let root =
+            tree_cleaning_with(&mut tree, root, &ctx, MANUALLY_CLEANED, MANUALLY_STRIPPED).unwrap();
+        assert_eq!(tree.iter(root, &["p"]).count(), 2, "{focus:?}");
+        assert_eq!(
+            tree.iter(root, &["table"]).count(),
+            tables_kept,
+            "{focus:?}"
+        );
+    }
+}
+
+#[test]
+fn undo_word_count_boundary() {
+    // The undo needs fewer than 50 words left after the deletions. oracle:
+    // len(" ".join(tree_cleaning(html.fromstring(doc), Extractor()).itertext()).split()) for
+    // "<html><body><div>" + "w " * n + "</div><aside><p>only text</p></aside></body></html>":
+    // the paragraph is restored for n = 49 and not for n = 50
+    let call = Call::default();
+    let options = default_options();
+    for (words, restored) in [(49, true), (50, false)] {
+        let doc = format!(
+            "<html><body><div>{}</div><aside><p>only text</p></aside></body></html>",
+            "w ".repeat(words)
+        );
+        let (mut tree, root) = lxml_fromstring(&doc);
+        let ctx = ctx_for(&options, &call);
+        let root =
+            tree_cleaning_with(&mut tree, root, &ctx, MANUALLY_CLEANED, MANUALLY_STRIPPED).unwrap();
+        assert_eq!(tree.find(root, "p").is_some(), restored, "{words} words");
+    }
 }
 
 #[test]
