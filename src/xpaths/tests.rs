@@ -419,3 +419,62 @@ fn cookie_consent_folds_like_python() {
         assert_eq!(re_test(input, &COOKIE_CONSENT), expected, "on {input:?}");
     }
 }
+
+/// The `id` of each node.
+fn ids(tree: &Tree, nodes: &[NodeId]) -> Vec<String> {
+    nodes
+        .iter()
+        .map(|&node| attr(tree, node, "id").to_owned())
+        .collect()
+}
+
+#[test]
+fn author_selectors_walk_the_context_and_its_descendants_only() {
+    // every element carries the attributes that all four selectors match
+    // oracle: html.fromstring(source) with the ctx element found by id; [e.get("id") for e in f(ctx)]
+    // for f in xpaths._author_specific, _author_generic, _author_any and _author_discard is
+    // ["ctx", "in"] in both sources below
+    const MARKED: &str = r#"class="sidebar" itemprop="author name""#;
+    let selectors: [(&str, Selector); 4] = [
+        ("specific", author_xpaths_0),
+        ("generic", author_xpaths_1),
+        ("any", author_xpaths_2),
+        ("discard", author_discard_xpaths_0),
+    ];
+    let call = Call::default();
+
+    // a context inside a document: the siblings before and after it are not walked
+    let page = format!(
+        r#"<html><body><span id="pre" {MARKED}></span><div id="ctx" {MARKED}><span id="in" {MARKED}></span></div><span id="post" {MARKED}></span></body></html>"#
+    );
+    let tree = parse(&page);
+    let ctx = by_id(&tree, "ctx");
+    for (name, select) in selectors {
+        let found = select(&tree, ctx, &call).unwrap();
+        assert_eq!(ids(&tree, &found), ["ctx", "in"], "{name} in a page");
+    }
+
+    // a context below a detached root that matches too, beside a matching sibling
+    let mut tree = parse("<p></p>");
+    let root = tree.new_element("div");
+    let ctx = tree.new_element("div");
+    let inner = tree.new_element("span");
+    let sibling = tree.new_element("span");
+    tree.append(root, ctx);
+    tree.append(ctx, inner);
+    tree.append(root, sibling);
+    for (node, id) in [
+        (root, "root"),
+        (ctx, "ctx"),
+        (inner, "in"),
+        (sibling, "sib"),
+    ] {
+        tree.set(node, "id", id);
+        tree.set(node, "class", "sidebar");
+        tree.set(node, "itemprop", "author name");
+    }
+    for (name, select) in selectors {
+        let found = select(&tree, ctx, &call).unwrap();
+        assert_eq!(ids(&tree, &found), ["ctx", "in"], "{name} below a root");
+    }
+}
