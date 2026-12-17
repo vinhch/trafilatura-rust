@@ -450,6 +450,27 @@ fn test_link_density_footnote_list_kept() {
 }
 
 #[test]
+fn test_link_density_two_percent_floor_is_exclusive() {
+    // oracle: link_density_test(html.fromstring(page)) for page = "<list><item>" + "a" * na +
+    // '<ref target="/1">' + l1 + "</ref></item><item>" + "b" * 49 + '<ref target="/2">y</ref>
+    // </item></list>", text length 100 -> (False, True) for na = 49, l1 = "x" (link text 2 =
+    // 2% of 100) and (True, True) for na = 48, l1 = "xx" (link text 3)
+    let call = Call::default();
+    for (leading, first_link, dense) in [(49, "x", false), (48, "xx", true)] {
+        let (tree, element) = lxml_fromstring(&format!(
+            r#"<list><item>{}<ref target="/1">{first_link}</ref></item><item>{}<ref target="/2">y</ref></item></list>"#,
+            "a".repeat(leading),
+            "b".repeat(49)
+        ));
+        assert_eq!(
+            link_density_test(&tree, element, false, &call).unwrap(),
+            (dense, true),
+            "first link {first_link:?}"
+        );
+    }
+}
+
+#[test]
 fn test_link_density_menu_list_pruned() {
     // a list whose items are only short links is still pruned
     let call = Call::default();
