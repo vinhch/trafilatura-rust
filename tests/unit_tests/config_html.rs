@@ -98,6 +98,19 @@ fn test_html_conversion() {
     let out = extract(doc, &Kw::zero().html().images(true)).unwrap();
     assert!(out.contains(r#"<img src="pic.jpg" alt="a"/>"#));
     assert!(!out.contains("<graphic"));
+
+    // ordered lists stay ordered in HTML output
+    let list_xml = r#"<body><list rend="ol"><item>a</item></list><list rend="ul"><item>b</item></list></body>"#;
+    let mut tree = xml_tree(list_xml);
+    let root = tree.root();
+    let html_tree = convert_to_html(&mut tree, root, &Call::default()).unwrap();
+    assert_eq!(
+        tree.tostring(html_tree, false, false),
+        "<html><body><ol><li>a</li></ol><ul><li>b</li></ul></body></html>"
+    );
+    let doc = "<html><body><article><p>Body text here.</p><ol><li>first</li><li>second</li></ol></article></body></html>";
+    let out = extract(doc, &Kw::zero().html()).unwrap();
+    assert!(out.contains("<ol>\n      <li>first</li>\n      <li>second</li>\n    </ol>"));
 }
 
 // The metadata lines of `test_html_conversion`.
