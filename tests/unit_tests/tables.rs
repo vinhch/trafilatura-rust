@@ -515,3 +515,25 @@ fn test_table_cell_keeps_nested_formatting() {
         );
     }
 }
+
+#[test]
+fn test_table_footer_after_body() {
+    // A <tfoot> written before <tbody> is shown below it, so its rows come last.
+    let result = table_txt(concat!(
+        "<table><thead><tr><th>Item</th><th>Qty</th></tr></thead>",
+        "<tfoot><tr><td>Total</td><td>19</td></tr></tfoot>",
+        "<tbody><tr><td>Cable</td><td>12</td></tr><tr><td>Hub</td><td>7</td></tr></tbody></table>"
+    ))
+    .unwrap();
+    let at = |row: &str| {
+        result
+            .find(row)
+            .unwrap_or_else(|| panic!("{row} in {result:?}"))
+    };
+    assert!(
+        at("| Item | Qty |") < at("| Cable | 12 |")
+            && at("| Cable | 12 |") < at("| Hub | 7 |")
+            && at("| Hub | 7 |") < at("| Total | 19 |"),
+        "{result:?}"
+    );
+}
