@@ -233,8 +233,9 @@ fn drop_permalink_anchors(
 
 /// The `source` that holds the image URLs of an `img`: the nearest ancestor `source` (lxml nests
 /// the `img` in the `source` it follows), else the nearest preceding sibling `source` (a closed
-/// `<source />`). `earlier` maps a node to the nearest `source` among its preceding siblings, so
-/// the walks of many images in one parent stay linear. Serves `convert_tags`; it matches no
+/// `<source />`). `earlier` maps a node to the nearest `source` among its preceding siblings; a
+/// walk records every sibling it passes, so a later image of the same parent stops at the first one
+/// already known. Serves `convert_tags`; it matches no
 /// single upstream function.
 fn picture_source(
     tree: &Tree,

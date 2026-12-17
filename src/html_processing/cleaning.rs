@@ -137,8 +137,8 @@ fn image_sources_outside_noscript(
 
 /// Moves the images of each `noscript` below `root` in front of it, the fallback of lazy loading,
 /// except an image without a source, a tracking pixel (`width` of `1`) and a copy of an image
-/// already in the same parent. A parent's sources are collected once, whatever the number of its
-/// `noscript` children. Checks `call` per `noscript` and about every `CHECK_INTERVAL` nodes of
+/// already in the same parent. The sources present in a parent are kept per parent, and each lifted
+/// image joins them. Checks `call` per `noscript` and about every `CHECK_INTERVAL` nodes of
 /// the walks it makes.
 /// Serves the noscript step of `tree_cleaning`, which lifts the same images.
 fn lift_noscript_images(

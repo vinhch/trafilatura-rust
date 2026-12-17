@@ -365,7 +365,7 @@ fn cleaned_with_images(body: &str) -> String {
 }
 
 #[test]
-fn noscript_images_are_collected_once_per_parent() {
+fn noscript_images_are_keyed_per_parent_and_inserted_into_it() {
     // the second noscript under the first div sees the image lifted before it; the other div has
     // its own set
     // oracle: etree.tostring(tree_cleaning(html.fromstring(page), Extractor(images=True))) for
