@@ -231,6 +231,86 @@ fn test_recover_wild_text_dedup_scan_cap() {
 }
 
 #[test]
+fn test_recover_wild_text_list_after_colon() {
+    // regression #431: a list introduced by a paragraph ending in a colon is recovered in the
+    // default mode. deviation: D-1, upstream runs every call here with the default `fast=False`;
+    // oracle: the test passes with fast=True too, so the assertions are upstream's.
+    let intro = "The personal information we collect about you may be used to:";
+    let items: String = ["provide services as requested", "conduct data analysis"]
+        .iter()
+        .map(|text| format!("<item><span>{text}</span></item>"))
+        .collect();
+    let other = "<list><item>Home</item><item>Contact</item></list>";
+    let page = format!(
+        "<body><div><p>{intro}</p><list>{items}</list><p>Unrelated closing paragraph.</p>{other}</div></body>"
+    );
+    let recovered = |page: &str, precision: bool| {
+        let options = extractor(
+            Format::Python,
+            precision,
+            false,
+            None,
+            (false, false),
+            &[],
+            &[],
+        );
+        let call = Call::default();
+        let (mut tree, root) = lxml_fromstring(page);
+        let body = tree.new_element("body");
+        recover_wild_text(&mut tree, root, body, &ctx_for(&options, &call), None, None).unwrap();
+        tree.itertext(body).collect::<String>()
+    };
+    let text = recovered(&page, false);
+    assert!(text.contains(intro));
+    assert!(text.contains("conduct data analysis"));
+    // a list without such an introduction is still left out
+    assert!(!text.contains("Contact"));
+    // precision mode is unchanged
+    assert!(!recovered(&page, true).contains("conduct data analysis"));
+
+    let options = default_options();
+    let call = Call::default();
+    let content = |page: &str| {
+        let (mut tree, root) = lxml_fromstring(page);
+        let (body, text) = extract_content(&mut tree, root, &ctx_for(&options, &call)).unwrap();
+        (tree.itertext(body).collect::<String>(), text)
+    };
+    // the rest of the text is short: the recovered list counts toward the rescue lengths
+    let (_, text) = content(&page);
+    assert!(text.contains(intro));
+    assert!(text.contains("conduct data analysis"));
+
+    // the rest is long enough on its own: the list is left out of the length that gates the later rescues
+    let closing = format!(
+        "Unrelated closing paragraph. {}",
+        "Some more words here. ".repeat(12)
+    );
+    let long_page = page.replace("Unrelated closing paragraph.", &closing);
+    let (body_text, text) = content(&long_page);
+    assert!(body_text.contains("conduct data analysis"));
+    assert!(text.contains(intro));
+    assert!(!text.contains("conduct data analysis"));
+
+    // once the cascade has chosen, the list is counted and the marker is gone
+    for page in [&page, &long_page] {
+        let result = extract(page, &Kw::zero().format(ApiFormat::Xml)).unwrap();
+        assert!(result.contains("conduct data analysis"));
+        assert!(!result.contains("deferred"));
+        // the marker reaches no other output either
+        for format in [
+            ApiFormat::Txt,
+            ApiFormat::Markdown,
+            ApiFormat::Html,
+            ApiFormat::Json,
+            ApiFormat::XmlTei,
+        ] {
+            let result = extract(page, &Kw::zero().format(format)).unwrap_or_default();
+            assert!(!result.contains("deferred"), "{format:?}");
+        }
+    }
+}
+
+#[test]
 fn test_prune_boilerplate_table_after_nested() {
     // prune_unwanted_sections must not skip a boilerplate table that follows a deleted table
     // containing a nested one.
