@@ -452,6 +452,51 @@ fn test_infinite_scroll_container_with_h1_kept() {
 }
 
 #[test]
+fn test_infinite_scroll_container_with_primary_h2_kept() {
+    // Regression (#961): the primary article may use an h2 inside an infinite-scroll shell.
+    // deviation: D-1, upstream's default and `favor_precision` arms run with `fast=False`; the
+    // values are the fast-mode ones of `oracle_fast_cases.rs`, where all three arms PASS. The
+    // `fast=True` arm of upstream is the default here.
+    let paragraphs: Vec<String> = (0..4)
+        .map(|i| {
+            format!(
+                "Workshop paragraph {i}: volunteers repaired bicycles and recorded the spare parts needed. Organizers demonstrated the tools and explained safe maintenance procedures to visitors."
+            )
+        })
+        .collect();
+    let body: String = paragraphs
+        .iter()
+        .map(|text| format!("<p>{text}</p>"))
+        .collect();
+    let doc = format!(
+        "<html><body><div class='infinite-scroll'><nav><a href='/'>Home</a></nav><div class='article'><h2>Community workshop</h2><div id='content'>{body}</div></div></div></body></html>"
+    );
+    for kw in [Kw::new(), Kw::new().focus(Focus::Precision)] {
+        let result = extract(&doc, &kw).unwrap_or_default();
+        for text in &paragraphs {
+            assert!(result.contains(text.as_str()), "{text}");
+        }
+        assert!(!result.contains("Home"));
+    }
+}
+
+#[test]
+fn test_infinite_scroll_h2_preview_before_h1_pruned() {
+    // The no-h1 condition must inspect the whole document, including a later real article.
+    let (tree, root) = lxml_fromstring(
+        "<html><body><div class='infinite-scroll'><h2>Preview</h2></div><article><h1>Real title</h1></article></body></html>",
+    );
+    let divs: Vec<NodeId> = tree
+        .iterdescendants(root, &[])
+        .filter(|&id| tree.tag(id) == "div")
+        .collect();
+    assert_eq!(
+        RAW_TREE_PRUNE_XPATH[0](&tree, root, &Call::default()).unwrap(),
+        divs
+    );
+}
+
+#[test]
 fn test_markdown_inline_rendering() {
     // Inline markers, links and list markers in markdown (regressions #843, A5, marker
     // composition).
