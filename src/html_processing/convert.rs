@@ -38,6 +38,10 @@ pub(super) const CONVERSION_TAGS: &[&str] = &[
     "details",
 ];
 
+/// The classes that mark a documentation permalink anchor (Sphinx `headerlink`, rustdoc `doc-anchor`).
+// upstream: htmlprocessing.py::PERMALINK_CLASSES
+const PERMALINK_CLASSES: &[&str] = &["headerlink", "doc-anchor"];
+
 /// Converts `ul`, `ol` and `dl` to `list` and the `li`, `dd` and `dt` below to `item`; `dd` and
 /// `dt` keep their kind and the number of their `dt`/`dd` pair in `rend`. Checks `call` about every
 /// `CHECK_INTERVAL` matched elements; the live walk itself takes no `Call`.
@@ -185,6 +189,43 @@ pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str) {
     tree.set(elem, "target", &target);
 }
 
+/// Whether an `a` inside a heading is a documentation permalink: a same-page fragment target
+/// longer than `#` and one of `PERMALINK_CLASSES` among its classes.
+// upstream: htmlprocessing.py::_is_permalink_anchor
+fn is_permalink_anchor(tree: &Tree, element: NodeId) -> bool {
+    tree.get(element, "href")
+        .is_some_and(|target| target.starts_with('#') && target.len() > 1)
+        && pystr::split_whitespace(tree.get(element, "class").unwrap_or(""))
+            .any(|class| PERMALINK_CLASSES.contains(&class))
+}
+
+/// Deletes the permalink anchors inside the heading `heading`, keeping their tails, and each
+/// wrapper an anchor leaves with no text and no child, up to but excluding the heading. Serves
+/// `convert_tags`; it matches no single upstream function.
+fn drop_permalink_anchors(
+    tree: &mut Tree,
+    heading: NodeId,
+    call: &Call<'_>,
+) -> Result<(), ExtractError> {
+    for anchor in collect_tagged(tree, call, tree.iter(heading, &[]), &["a"])? {
+        if !is_permalink_anchor(tree, anchor) {
+            continue;
+        }
+        let mut parent = tree.node(anchor).parent();
+        delete_element(tree, anchor, true);
+        // an emptied formatting wrapper must not survive and swallow its tail
+        while let Some(wrapper) = parent.filter(|&wrapper| {
+            wrapper != heading
+                && !has_content(tree.node(wrapper).text.as_deref())
+                && tree.child_count(wrapper) == 0
+        }) {
+            parent = tree.node(wrapper).parent();
+            delete_element(tree, wrapper, true);
+        }
+    }
+    Ok(())
+}
+
 /// The `source` that holds the image URLs of an `img`: the nearest ancestor `source` (lxml nests
 /// the `img` in the `source` it follows), else the nearest preceding sibling `source` (a closed
 /// `<source />`). `earlier` maps a node to the nearest `source` among its preceding siblings, so
@@ -234,6 +275,14 @@ pub fn convert_tags(
     let options = &ctx.options;
     call.check()?;
     // upstream edits inside `tree.iter(...)` in each loop below, hence the live walks
+    // documentation permalinks are decoration: dropped before the link pass, while their classes exist
+    let headings = ["h1", "h2", "h3", "h4", "h5", "h6"];
+    let mut walk = LiveIter::new(tree, root, &headings);
+    let mut visited = 0usize;
+    while let Some(heading) = walk.next(tree) {
+        tick(&mut visited, call)?;
+        drop_permalink_anchors(tree, heading, call)?;
+    }
     if !options.links {
         // delete links for faster processing
         let containers: &[&str] = if options.tables {
