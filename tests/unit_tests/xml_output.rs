@@ -833,6 +833,19 @@ for name and age:</p>
     assert!(testresult.contains(expected), "{testresult}");
     assert!(!testresult.contains("quote"), "{testresult}");
 
+    // Python-Markdown's codehilite extension wraps Pygments output in div.codehilite
+    let codehilite = "<div><p>Code:</p>\n\
+        <div class=\"codehilite\"><pre><span class=\"kn\">import</span> <span class=\"nn\">os</span>\n\
+        <span class=\"n\">base_dir</span> <span class=\"o\">=</span> <span class=\"n\">os</span><span class=\"o\">.</span><span class=\"n\">getcwd</span><span class=\"p\">()</span></pre></div></div>";
+    let testresult = extract(codehilite, &xml).unwrap();
+    assert!(
+        testresult.contains("<code>import os\nbase_dir = os.getcwd()</code>"),
+        "{testresult}"
+    );
+    assert!(!testresult.contains("quote"), "{testresult}");
+    let markdown = extract(codehilite, &Kw::zero().format(ApiFormat::Markdown)).unwrap();
+    assert!(markdown.contains("base_dir = os.getcwd()"), "{markdown}");
+
     let code_el = "<div><p>Code:</p>\n    <pre><code><span>my code</span></code></pre>";
     let expected = "<code>my code</code>";
     let testresult = extract(code_el, &xml).unwrap();
