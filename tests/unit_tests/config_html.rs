@@ -100,6 +100,7 @@ fn test_html_conversion() {
     assert!(!out.contains("<graphic"));
 
     // ordered lists stay ordered in HTML output
+    // oracle: etree.tostring(convert_to_html(etree.fromstring(list_xml))) -> the string asserted below
     let list_xml = r#"<body><list rend="ol"><item>a</item></list><list rend="ul"><item>b</item></list></body>"#;
     let mut tree = xml_tree(list_xml);
     let root = tree.root();
@@ -108,6 +109,8 @@ fn test_html_conversion() {
         tree.tostring(html_tree, false, false),
         "<html><body><ol><li>a</li></ol><ul><li>b</li></ul></body></html>"
     );
+    // oracle: extract(doc, output_format="html", config=zero_config, fast=True) -> the <ol> block asserted
+    // below inside <p>Body text here.</p>
     let doc = "<html><body><article><p>Body text here.</p><ol><li>first</li><li>second</li></ol></article></body></html>";
     let out = extract(doc, &Kw::zero().html()).unwrap();
     assert!(out.contains("<ol>\n      <li>first</li>\n      <li>second</li>\n    </ol>"));
@@ -178,6 +181,9 @@ fn test_tree_cleaning_recall_keeps_paragraphs() {
     };
     let words = "word ".repeat(60);
     // (page, restored under balanced, restored under recall)
+    // oracle: tree_cleaning(html.fromstring(page), Extractor(**kw)).find(".//p") is not None for each
+    // page, kw = {} (balanced) and {"recall": True}, with `words` = "word " * 60: True/True,
+    // True/True, False/False, True/True, False/True in the order below
     let page_shapes = [
         // a page swallowed by an unclosed aside or button
         (
@@ -226,6 +232,7 @@ fn test_tree_cleaning_recall_keeps_paragraphs() {
     }
     options.focus = Focus::Recall;
     // a later paragraph survives: nothing to undo
+    // oracle: tree_cleaning(html.fromstring(doc), Extractor(recall=True)).find(".//aside") is None
     let doc = "<html><body><aside><p>only text</p></aside><p>kept</p></body></html>";
     let (mut tree, root) = lxml_fromstring(doc);
     let ctx = ctx_for(&options, &call);
@@ -234,6 +241,8 @@ fn test_tree_cleaning_recall_keeps_paragraphs() {
     assert!(tree.find(root, "aside").is_none());
     // a user-added "p" deletes the paragraphs themselves
     // (upstream monkeypatches MANUALLY_CLEANED to ["p"])
+    // oracle: htmlprocessing.MANUALLY_CLEANED = ["p"]; tree_cleaning(html.fromstring(doc),
+    // Extractor(recall=True)).find(".//p") is not None -> True
     let doc = "<html><body><div><p>only text</p></div></body></html>";
     assert!(has_paragraph(&options, doc, &["p"]));
 }
@@ -241,6 +250,8 @@ fn test_tree_cleaning_recall_keeps_paragraphs() {
 #[test]
 fn test_tree_cleaning_undo_without_tables() {
     // Outside recall, the restored copy keeps the cell paragraphs but not the table markup.
+    // oracle: r = tree_cleaning(html.fromstring(doc), Extractor(tables=False, **kw)); the counts of
+    // r.iter("p") and r.iter("table") are 2 and 0 for balanced and precision, 2 and 1 for recall
     let call = Call::default();
     let doc = "<html><body><table><tr><td><p>cell one</p></td><td><p>cell two</p></td></tr></table></body></html>";
     for (focus, tables_kept) in [

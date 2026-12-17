@@ -231,3 +231,154 @@ fn template_with_empty_shadowroot_attribute_kept() {
         assert_eq!(dump(&tree), expected, "attribute {attr:?}");
     }
 }
+
+/// Whether the undo rule of `tree_cleaning_with(["aside"], [])` restores the `aside` of
+/// `<html><body><aside><p>x</p></aside><div>{div}</div></body></html>`: cleaning removes the only
+/// paragraph, so the words left in the `div` decide.
+fn undo_restores_aside(div: &str) -> bool {
+    let page = format!("<html><body><aside><p>x</p></aside><div>{div}</div></body></html>");
+    let call = Call::default();
+    let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
+    let options = options();
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let returned = tree_cleaning_with(&mut tree, root, &ctx, &["aside"], &[]).unwrap();
+    tree.find(returned, "aside").is_some()
+}
+
+#[test]
+fn undo_counts_a_word_split_across_text_pieces_twice() {
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = []; r = tree_cleaning(
+    // html.fromstring(page), Extractor()); b"<aside>" in etree.tostring(r) for page =
+    // "<html><body><aside><p>x</p></aside><div>" + "a<b>b</b> " * n + "</div></body></html>"
+    // -> True for n = 24 and False for n = 25: each repeat is 2 words (pieces "a", "b", " ")
+    for (repeats, restored) in [(24, true), (25, false)] {
+        assert_eq!(
+            undo_restores_aside(&"a<b>b</b> ".repeat(repeats)),
+            restored,
+            "{repeats} repeats"
+        );
+    }
+}
+
+#[test]
+fn undo_stops_counting_at_fifty_words() {
+    // oracle: same call with the div text "w " * n -> True for n = 49, False for n = 50 and 200
+    for (words, restored) in [(49, true), (50, false), (200, false)] {
+        assert_eq!(
+            undo_restores_aside(&"w ".repeat(words)),
+            restored,
+            "{words} words"
+        );
+    }
+}
+
+#[test]
+fn undo_splits_words_on_python_whitespace() {
+    // oracle: same call with the div text separator * n, "w" + separator per word -> True for
+    // n = 49 and False for n = 50, for U+00A0 and for U+001C (both split `str.split()`)
+    for separator in ["\u{a0}", "\u{1c}"] {
+        for (words, restored) in [(49, true), (50, false)] {
+            assert_eq!(
+                undo_restores_aside(&format!("w{separator}").repeat(words)),
+                restored,
+                "{words} words split by {separator:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn undo_word_count_checks_the_call_every_interval() {
+    // `3 * CHECK_INTERVAL` whitespace-only pieces leave 0 words, so balanced and recall both
+    // restore; balanced alone runs the word count, which checks at pieces 0, 256 and 512
+    let checks = |focus: Focus| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                "<html><body><aside><p>x</p></aside><div>{}</div></body></html>",
+                "<b> </b>".repeat(3 * CHECK_INTERVAL)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), call)?;
+            let mut options = options();
+            options.focus = focus;
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            let root = tree.root();
+            tree_cleaning_with(&mut tree, root, &ctx, &["aside"], &[])
+        })
+    };
+    assert_eq!(checks(Focus::Balanced) - checks(Focus::Recall), 3);
+}
+
+/// The markup of `<html><body>{body}</body></html>` after `tree_cleaning` with `images` on.
+fn cleaned_with_images(body: &str) -> String {
+    let call = Call::default();
+    let mut tree = parse_document(
+        &format!("<html><body>{body}</body></html>"),
+        &ParseLimits::default(),
+        &call,
+    )
+    .unwrap();
+    let mut options = options();
+    options.images = true;
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let returned = tree_cleaning(&mut tree, root, &ctx).unwrap();
+    tree.tostring(returned, false, false)
+}
+
+#[test]
+fn noscript_images_are_collected_once_per_parent() {
+    // the second noscript under the first div sees the image lifted before it; the other div has
+    // its own set
+    // oracle: etree.tostring(tree_cleaning(html.fromstring(page), Extractor(images=True))) for
+    // page = "<html><body><div><noscript><img src=\"a.jpg\"></noscript><noscript><img
+    // src=\"a.jpg\"></noscript><noscript><img src=\"b.jpg\"></noscript></div><div><noscript><img
+    // src=\"a.jpg\"></noscript></div><p>t</p></body></html>"
+    let body = concat!(
+        r#"<div><noscript><img src="a.jpg"></noscript><noscript><img src="a.jpg"></noscript>"#,
+        r#"<noscript><img src="b.jpg"></noscript></div>"#,
+        r#"<div><noscript><img src="a.jpg"></noscript></div><p>t</p>"#
+    );
+    assert_eq!(
+        cleaned_with_images(body),
+        r#"<html><body><div><img src="a.jpg"/><img src="b.jpg"/></div><div><img src="a.jpg"/></div><p>t</p></body></html>"#
+    );
+}
+
+#[test]
+fn noscript_lifting_checks_the_call_in_each_walk() {
+    // derived from the walk sizes: with `images` on, the lift adds the noscript walk (html, body,
+    // noscript, img and the 600 `i`: 3 checks), 1 check for the one noscript, the walk of its
+    // parent's images (body and below: 3 checks) and the walk of its own images (1 check)
+    let checks = |images: bool| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                r#"<html><body><noscript><img src="a.jpg"></noscript>{}</body></html>"#,
+                "<i>x</i>".repeat(600)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), call)?;
+            let mut options = options();
+            options.images = images;
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            let root = tree.root();
+            tree_cleaning(&mut tree, root, &ctx)
+        })
+    };
+    assert_eq!(checks(true) - checks(false), 8);
+}
