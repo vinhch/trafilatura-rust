@@ -6,7 +6,7 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
 
 Two kinds of case, each with three outputs: `xmltotxt(tree, False)` (TXT), `xmltotxt(tree, True)` (Markdown)
 and the HTML output (`convert_to_html` on a deepcopy, then `tostring(pretty_print=True,
-encoding="unicode")` stripped, which is what `build_html_output` returns without metadata). An output is
+encoding="unicode")` stripped). An output is
 `Ok(text)`, or `Err("ValueError")` / `Err("KeyError")` for the exception upstream raises; the crate has one
 error for both. Every `Extractor` is built with `fast=True` (deviation D-1).
 
@@ -901,7 +901,7 @@ def attempt(compute) -> tuple[str, str]:
 
 
 def outputs(element) -> tuple[tuple[str, str], tuple[str, str], tuple[str, str]]:
-    "TXT, Markdown and HTML output of one tree, as `build_html_output` and `xmltotxt` give them."
+    "TXT, Markdown and HTML output of one tree: `xmltotxt`, and `convert_to_html` on a deep copy."
     from lxml import etree
     from trafilatura import htmlprocessing
     from trafilatura.xml import xmltotxt
