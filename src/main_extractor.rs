@@ -140,7 +140,7 @@ pub fn handle_titles(
         while let Some(graphic) = graphics.next(tree) {
             tick(&mut visited, ctx.call)?;
             if let Some(image) = handle_image(tree, graphic, Some(ctx))? {
-                let attrs = tree.node(image).attrs.clone();
+                let attrs = std::mem::take(&mut tree.node_mut(image).attrs);
                 tree.node_mut(graphic).attrs = attrs;
             }
         }
