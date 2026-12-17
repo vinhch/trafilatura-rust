@@ -302,3 +302,31 @@ fn paragraph_graphic_is_rebuilt_by_handle_image() {
     assert_eq!(processed, "<p>a<graphic src=\"x.jpg\"/>b</p>");
     assert_eq!(source, "<done>a<done src=\"x.jpg\" class=\"c\"/>b</done>");
 }
+
+#[test]
+fn titles_leave_a_graphic_that_handle_image_rejects() {
+    // oracle: handle_titles(etree.fromstring('<head><graphic src="{src}" alt="" title="t"/>x</head>'),
+    // Extractor()) serialized with etree.tostring for each src: a source with no image extension is
+    // filtered out and its graphic is kept as it is; an accepted one takes the processed attributes
+    let options = options();
+    let call = Call::default();
+    for (src, expected) in [
+        (
+            "a.txt",
+            r#"<head><graphic src="a.txt" alt="" title="t"/>x</head>"#,
+        ),
+        (
+            "//h/a.jpg",
+            r#"<head><graphic src="http://h/a.jpg" title="t"/>x</head>"#,
+        ),
+    ] {
+        let mut tree = xml(&format!(
+            r#"<head><graphic src="{src}" alt="" title="t"/>x</head>"#
+        ));
+        let root = tree.root();
+        let title = handle_titles(&mut tree, root, &ctx_for(&options, &call))
+            .unwrap()
+            .unwrap();
+        assert_eq!(show(&tree, title), expected, "{src}");
+    }
+}

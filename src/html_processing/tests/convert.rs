@@ -464,3 +464,27 @@ fn picture_source_walk_is_linear_in_siblings() {
         .count();
     assert_eq!(with_set, count);
 }
+
+#[test]
+fn permalink_removal_stops_at_the_heading() {
+    // the wrapper walk starts at the heading, which stays even with nothing left in it; a wrapper
+    // holding a space stays too
+    // oracle: convert_tags(html.fromstring(source), Extractor()) serialized with
+    // etree.tostring(with_tail=False) for each source
+    for (source, expected) in [
+        (
+            r##"<div><h2><a class="headerlink" href="#x">¶</a></h2></div>"##,
+            r#"<div><head rend="h2"/></div>"#,
+        ),
+        (
+            r##"<div><h2><span> </span><a class="headerlink" href="#x">¶</a></h2></div>"##,
+            r#"<div><head rend="h2"><span> </span></head></div>"#,
+        ),
+        (
+            r##"<h2><a class="headerlink" href="#x">¶</a></h2>"##,
+            r#"<head rend="h2"/>"#,
+        ),
+    ] {
+        assert_eq!(converted(source, |_| {}), expected, "{source}");
+    }
+}
