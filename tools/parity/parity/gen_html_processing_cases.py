@@ -510,7 +510,7 @@ def conversion_cases() -> None:
             case(page(f"<p>a<{tag} class='k' id='i'>b<br>c</{tag}>d</p>"), conv, formatting=formatting, changes=True)
         case(page("<p><b>a<i>b</i><u>c</u></b><em><strong>d</strong></em></p>"), conv, formatting=formatting, changes=True)
 
-    # images: img becomes graphic; with links on they leave the link, in reverse order of the loop
+    # images: img becomes graphic; with links on they leave the link in document order, and the text after one stays before the rest of the link
     for links_on in (False, True):
         for images in (False, True):
             case(page("<p>a<img src='a.png' alt='x'>b</p>"), conv, images=images, links=links_on)
@@ -533,6 +533,171 @@ def conversion_cases() -> None:
     case(page('<p>a <svg><image href="a.png"></image><img src="b.png"></svg></p>'), conv, images=True, changes=None)
     case(page('<svg><br><h1>x</h1><ul><li>a</li></ul></svg><p>t</p>'), conv, changes=None)
     case(page('<math><mrow><mi>x</mi></mrow></math><p>t</p>'), conv, changes=False)
+
+
+# ---------------------------------------------------------------- the 2.4.0 tree rows (appended after the sections above)
+
+
+def tree_2_4_cases() -> None:
+    "Inputs of the upstream changes between 2.3.1 and 2.4.0 that the cleaning, link density and conversion rows port."
+    clean = "tree_cleaning"
+    conv = "convert_tags"
+
+    def delete(tag: str, *, backtracking: bool = False, precision: bool = False) -> str:
+        return f"delete_by_link_density:{tag}:{str(backtracking).lower()}:{str(precision).lower()}"
+
+    # c37e77b: a prefixed tag is stripped with its text kept, in a paragraph, a list, a pre and nested
+    case(page("<p>a<o:p>b</o:p>c</p>"), clean, changes=True)
+    case(page("<div>x <o:p>y</o:p> z</div>"), clean, changes=True)
+    case(page("<ul><li>one<fb:like>two<b>three</b></fb:like>four</li></ul>"), clean, changes=True)
+    case(page("<pre>x<o:p>y</o:p>z</pre>"), clean, changes=True)
+    case(page("<p>a<o:p>b<o:p>c</o:p>d</o:p>e</p>"), clean, changes=True)
+    case(page("<p>a<o:p></o:p>b</p><p>c<fb:like>d</fb:like></p>"), clean, changes=True)
+    case(page("<p>a<o:p>b</o:p>c</p>"), clean, tables=False, focus="recall", changes=True)
+
+    # de19532: a tfoot written before the tbody moves last when tables are kept; a tfoot already last
+    # stays, and with tables off the table markup goes whole
+    tfoot = "<tfoot><tr><td>Total</td><td>19</td></tr></tfoot>"
+    thead = "<thead><tr><th>Item</th><th>Qty</th></tr></thead>"
+    tbody = "<tbody><tr><td>Cable</td><td>12</td></tr><tr><td>Hub</td><td>7</td></tr></tbody>"
+    case(page(f"<table>{thead}{tfoot}{tbody}</table>"), clean, changes=True)
+    case(page(f"<table>{thead}{tfoot}{tbody}</table>"), clean, tables=False, changes=True)
+    case(page(f"<table>{thead}{tbody}{tfoot}</table>"), clean, changes=True)
+    case(page(f"<table>{tfoot}{tbody}</table><p>after</p>"), clean, changes=True)
+    case(page(f"<table>{tfoot}<tr><td>row</td></tr></table>"), clean, changes=True)
+    case(page(f"<table>{tfoot}{tbody}</table><table>{tfoot}{tbody}</table>"), clean, changes=True)
+    case(page(f"<table><tbody><tr><td><table>{tfoot}{tbody}</table></td></tr></tbody></table>"), clean, changes=True)
+    # 3b6adcc: the cells of a thead row become th before the strip
+    case(page("<table><thead><tr><td>Item</td><td>Qty</td></tr></thead><tbody><tr><td>Cable</td><td>12</td></tr></tbody></table>"), clean, changes=True)
+    case(page("<table><thead><tr><td>Item</td></tr><tr><td>Qty</td></tr></thead><tbody><tr><td>c</td></tr></tbody></table>"), clean, changes=True)
+
+    # e617268/1: an image of a noscript goes before it unless its src is already in the parent or it is a
+    # tracking pixel; the placeholder of a lazy image is not its src
+    lazy = "<img class='lazy' src='data:image/gif;base64,R0lGODlhAQABAAAAACw=' data-src='real.jpg'>"
+    case(page(f"<div>{lazy}<noscript><img src='real.jpg'></noscript></div>"), clean, images=True, changes=True)
+    case(page(f"<div>{lazy}<noscript><img src='real.jpg'></noscript></div>"), clean, images=False, changes=True)
+    case(page("<div><p>t</p><noscript><img src='a.png'></noscript>tail</div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img src='px.gif' width='1'></noscript><p>t</p></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img src='a.png' width='2'></noscript><p>t</p></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img src='a.png'></noscript><noscript><img src='a.png'></noscript></div>"), clean, images=True, changes=True)
+    case(page("<div><img src='a.png'><noscript><img src='a.png'></noscript></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img src='a.png'><img src='a.png'><img src='b.png'></noscript></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img src=''></noscript><p>t</p></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img alt='none'></noscript><p>t</p></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img data-src='lazy.jpg'></noscript><p>t</p></div>"), clean, images=True, changes=True)
+    case(page("<div><span><img src='a.png'></span><noscript><img src='a.png'></noscript></div>"), clean, images=True, changes=True)
+    case(page("<div><p><img src='a.png'></p><noscript><img src='a.png'></noscript></div><div><noscript><img src='a.png'></noscript></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><picture><img src='a.png'></picture></noscript></div>"), clean, images=True, changes=True)
+    case(page("<noscript><img src='a.png'></noscript><p>t</p>"), clean, images=True, changes=True)
+    case(page("<div><noscript><noscript><img src='a.png'></noscript></noscript><img src='b.png'></div>"), clean, images=True, changes=True)
+    case(page("<div><noscript><img src='a.png'>tail</noscript>after</div>"), clean, images=True, changes=True)
+
+
+    # ed9b8fa: a footnote list of short backlinks is no farm, a menu of short links still is; the clause
+    # needs link text above 2% of the element text
+    footnotes = (
+        "<list>"
+        "<item><p>The corpus used here excludes paywalled pages, so the results "
+        'say nothing about extraction behind login walls.<ref target="#fnref1">&#8617;</ref></p></item>'
+        "<item><p>In one case the footnote contained the only statement of the "
+        'sample size, which the headline result depended on.<ref target="#fnref2">&#8617;</ref></p></item>'
+        "</list>"
+    )
+    menu = (
+        "<list>"
+        '<item><ref target="/">Home</ref></item>'
+        '<item><ref target="/archive">Archive</ref></item>'
+        '<item><ref target="/about">About</ref></item>'
+        '<item><ref target="/rss">RSS feed</ref></item>'
+        "</list>"
+    )
+    for precision in (False, True):
+        case(page(footnotes), delete("list", precision=precision))
+        case(page(menu), delete("list", precision=precision))
+        case(page(footnotes + "<p>after</p>"), delete("list", precision=precision))
+        case(page(menu + "<p>after</p>"), delete("list", precision=precision))
+    case(page(footnotes), delete("list", backtracking=True))
+    case(page(menu), delete("list", backtracking=True))
+
+    # two backlinks of one character: 2 > 0.02 * 100 is false, 2 > 0.02 * 98 is true
+    def backlinks(each: int) -> str:
+        return "<list>" + "".join(f"<item><p>{filler(each)}<ref>x</ref></p></item>" for _ in range(2)) + "</list>"
+
+    case(page(backlinks(49)), delete("list"), changes=False)
+    case(page(backlinks(48)), delete("list"), changes=True)
+    case(page(backlinks(49)), delete("list", precision=True), changes=False)
+    case(page(backlinks(48)), delete("list", precision=True), changes=True)
+    # a single short link is not tested by the clause, a link of text above 0.8 of the element still goes
+    case(page(f"<list><item><p>{filler(60)}<ref>x</ref></p></item></list>"), delete("list"), changes=False)
+    case(page("<list><item><ref>Home</ref></item></list>"), delete("list"), changes=True)
+
+
+    # e617268/2: an img with no src takes the srcset of the source around it (an ancestor: the source is
+    # left open and holds the img) or before it (a sibling: the source is closed), the nearest ancestor first
+    case(page("<picture><source srcset='a.webp 1x'><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp 1x'/><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp 1x'/><img alt='x'></picture>"), conv, images=False, changes=False)
+    case(page("<picture><source data-srcset='b.webp 1x'><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source data-srcset='b.webp 1x'/><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp 1x' data-srcset='b.webp 1x'><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset=''><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source type='image/webp'><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'><source srcset='b.webp'><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'/><source srcset='b.webp'/><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'/><source srcset='b.webp'><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'><source srcset='b.webp'/><img alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'/><img src='real.png' alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'><img src='real.png' alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'><img data-src='lazy.png' alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'><img src='' alt='x'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'/><img alt='x'><img alt='y'></picture>"), conv, images=True, changes=True)
+    case(page("<picture><source srcset='a.webp'/></picture><img alt='x'>"), conv, images=True, changes=True)
+    case(page("<video><source src='a.mp4'><img alt='x'></video>"), conv, images=True, changes=True)
+    case(page("<p><a href='u'><picture><source srcset='a.webp'/><img alt='x'></picture></a></p>"), conv, images=True, links=True, changes=True)
+
+    # 9c27981: a heading anchor to a same-page fragment with a permalink class goes, with the wrappers it
+    # empties; a wrapper left holding text, even one space, stays with its tail
+    permalink = "<a class='headerlink' href='#install' title='Link'>&#182;</a>"
+    for links_on in (False, True):
+        case(page(f"<h2>Install{permalink}</h2><p>t</p>"), conv, links=links_on, changes=True)
+        case(page("<h2>Install<a class='doc-anchor' href='#install'>&#167;</a></h2>"), conv, links=links_on, changes=True)
+        case(page("<h3>Install<a class='x headerlink y' href='#install'>&#182;</a>ation</h3>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<em>{permalink}</em>ation</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<em> {permalink}</em>ation</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<em>x{permalink}</em>ation</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<em><b>{permalink}</b></em>ation</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<em><b>{permalink}</b> </em>ation</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<em><b> </b>{permalink}</em>ation</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2><em>{permalink}</em></h2><p>t</p>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install{permalink}{permalink}</h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<span><i>{permalink}</i></span></h2>"), conv, links=links_on, changes=True)
+        case(page(f"<h2>Install<a href='/other'>other</a>{permalink}</h2>"), conv, links=links_on, changes=True)
+        # kept: an empty or cross-page target, no class, another class, outside a heading
+        for href in ("#", "", "/page#install", "page.html"):
+            case(page(f"<h2>Install<a class='headerlink' href='{href}'>&#182;</a></h2>"), conv, links=links_on, changes=True)
+        case(page("<h2>Install<a class='headerlink'>&#182;</a></h2>"), conv, links=links_on, changes=True)
+        case(page("<h2>Install<a href='#install'>&#182;</a></h2>"), conv, links=links_on, changes=True)
+        case(page("<h2>Install<a class='headerlinks' href='#install'>&#182;</a></h2>"), conv, links=links_on, changes=True)
+        case(page(f"<p>Install{permalink}</p>"), conv, links=links_on, changes=True)
+        case(page(f"<div><h4>a{permalink}</h4><h5>b{permalink}</h5><h6>c{permalink}</h6></div>"), conv, links=links_on, changes=True)
+    case(page(f"<h2>Install{permalink}</h2><p>t</p>"), conv, images=True, links=True, formatting=True, changes=True)
+    case(page(f"<h2 id='r'>Install<em>{permalink}</em>ation</h2>"), conv, scope="h2", changes=True)
+
+    # 84e92f6: the image of a link goes before it in document order, the text that followed it stays
+    # before the rest of the link, the link goes when no text is left
+    for images in (False, True):
+        case(page("<p>See <a href='/u'><img src='a.png' alt='A'> linked words</a> after.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'>words <img src='a.png' alt='A'> more words</a> after.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><b><img src='a.png' alt='A'> in b</b> rest</a> after.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><b>q</b><img src='a.png' alt='A'> after the b</a> end.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><img src='a.png'> one <img src='b.png'> two <img src='c.png'> three</a> end.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><img src='a.png'><img src='b.png'> two</a> end.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><b>x<img src='a.png'> y</b><img src='b.png'> z</a> end.</p>"), conv, images=images, links=True)
+        case(page("<p><a href='/u'><img src='a.png'> </a>tail</p>"), conv, images=images, links=True)
+        case(page("<p><a href='/u'><img src='a.png'>t</a><a href='/v'><img src='b.png'> u</a></p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><span><img src='a.png'>x</span></a> and <a href='/v'>plain</a> ok.</p>"), conv, images=images, links=True)
+        case(page("<p>See <a href='/u'><a href='/w'><img src='a.png'> inner</a> outer</a> after.</p>"), conv, images=images, links=True)
+    case(page("<p>See <a href='/u'><img src='a.png' alt='A'> linked words</a> after.</p>"), conv, images=True, links=True, formatting=True, changes=True)
 
 
 # ---------------------------------------------------------------- output
@@ -594,7 +759,7 @@ def rust_bool(value: bool) -> str:
 def main() -> None:
     from parity.generate import check_libxml2
     check_libxml2()
-    for build in (cleaning_cases, prune_html_cases, pruning_cases, density_cases, conversion_cases):
+    for build in (cleaning_cases, prune_html_cases, pruning_cases, density_cases, conversion_cases, tree_2_4_cases):
         build()
     out = [
         "// @generated by tools/parity/parity/gen_html_processing_cases.py. Do not edit. Regenerate from the repository root with:",

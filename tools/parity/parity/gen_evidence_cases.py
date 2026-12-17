@@ -55,6 +55,16 @@ REGISTRY: list[EvidenceCase] = [
         ),
         kwargs={"include_comments": True},
     ),
+    EvidenceCase(
+        row="65eac05/2",
+        name="heading_image_data_src_resolved_against_page",
+        html=(
+            '<html><body><article><h2>Section title <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" '
+            'data-src="icons/real.png" alt="icon"></h2><p>The paragraph under the heading is long enough to be kept '
+            "as the main text of the page, with a few more words to be safe.</p></article></body></html>"
+        ),
+        kwargs={"output_format": "markdown", "include_images": True, "url": "https://example.org/a/b/page.html"},
+    ),
 ]
 
 HEADER = """\

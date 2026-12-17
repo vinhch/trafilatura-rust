@@ -14,3 +14,7 @@ fn evidence_harness_plain_paragraph() { check("<html><body><p>Evidence harness p
 #[rustfmt::skip]
 #[test]
 fn evidence_80e5340_1_rescue_keeps_captured_comments_out() { check("<html><body><div id=\"main\"><p>Short main text of the page.</p></div><div id=\"comments\"><div class=\"comment-list\"><p>A captured comment that is long enough to count as a comment of its own on this page.</p></div></div></body></html>", &[("include_comments", "true")], Some("Short main text of the page.\nA captured comment that is long enough to count as a comment of its own on this page.")); }
+
+#[rustfmt::skip]
+#[test]
+fn evidence_65eac05_2_heading_image_data_src_resolved_against_page() { check("<html><body><article><h2>Section title <img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" data-src=\"icons/real.png\" alt=\"icon\"></h2><p>The paragraph under the heading is long enough to be kept as the main text of the page, with a few more words to be safe.</p></article></body></html>", &[("output_format", "markdown"), ("include_images", "true"), ("url", "https://example.org/a/b/page.html")], Some("## Section title ![icon](https://example.org/a/b/icons/real.png)\n\n\nThe paragraph under the heading is long enough to be kept as the main text of the page, with a few more words to be safe.")); }
