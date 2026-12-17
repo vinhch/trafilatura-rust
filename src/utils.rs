@@ -358,18 +358,18 @@ fn has_invalid_xml_char(html: &str) -> bool {
 /// `load_html` does for a string. The caller copies the tree first, at each call site. The Rust
 /// tree has no comment or processing-instruction nodes, so there is nothing to strip for upstream's
 /// `strip_tags(Comment, ProcessingInstruction)`. Checks `call` about every `CHECK_INTERVAL`
-/// elements.
+/// elements. Returns the bytes of text, tails and attribute values left in the subtree, the input
+/// length of the budget a conversion pass gets (D-38).
 // upstream: utils.py::copy_clean_tree
 pub(crate) fn clean_copied_tree(
     tree: &mut Tree,
     root: NodeId,
     call: &Call<'_>,
-) -> Result<(), ExtractError> {
-    let Some(invalid) = INVALID_XML_CHARS.as_ref() else {
-        return Ok(());
-    };
+) -> Result<usize, ExtractError> {
+    let invalid = INVALID_XML_CHARS.as_ref();
     let mut node = root;
     let mut visited = 0usize;
+    let mut bytes = 0usize;
     loop {
         if visited.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
@@ -377,12 +377,17 @@ pub(crate) fn clean_copied_tree(
         visited += 1;
         let data = tree.node_mut(node);
         for slot in [&mut data.text, &mut data.tail] {
-            if let Some(text) = slot.as_deref()
+            if let Some(invalid) = invalid
+                && let Some(text) = slot.as_deref()
                 && has_invalid_xml_char(text)
             {
                 let cleaned = invalid.replace_all(text, "");
                 *slot = Some(cleaned.as_ref().into());
             }
+            bytes = bytes.saturating_add(slot.as_deref().map_or(0, str::len));
+        }
+        for (_, value) in &data.attrs {
+            bytes = bytes.saturating_add(value.len());
         }
         node = match tree.first_child(node) {
             Some(child) => child,
@@ -391,14 +396,14 @@ pub(crate) fn clean_copied_tree(
                 let mut up = node;
                 loop {
                     if up == root {
-                        return Ok(());
+                        return Ok(bytes);
                     }
                     if let Some(next) = tree.node(up).next_sibling() {
                         break next;
                     }
                     match tree.node(up).parent() {
                         Some(parent) => up = parent,
-                        None => return Ok(()),
+                        None => return Ok(bytes),
                     }
                 }
             }
@@ -643,6 +648,18 @@ pub fn load_html(
     limits: &ParseLimits,
     call: &Call<'_>,
 ) -> Result<Tree, ExtractError> {
+    load_html_counted(input, max_size, limits, call).map(|(tree, _)| tree)
+}
+
+/// `load_html` and the length in bytes of the decoded string the parser reads, the input length of
+/// the budget a conversion pass gets (D-38). Serves `bare_extraction`; it matches no single
+/// upstream function.
+pub(crate) fn load_html_counted(
+    input: HtmlInput<'_>,
+    max_size: usize,
+    limits: &ParseLimits,
+    call: &Call<'_>,
+) -> Result<(Tree, usize), ExtractError> {
     // deviation: D-11
     let input_len = match input {
         HtmlInput::Bytes(bytes) => bytes.len(),
@@ -676,12 +693,13 @@ pub fn load_html(
     }
     // One parse of the decoded string covers upstream's string pass and its bytes retry
     // (`fromstring_bytes`): the parser has no encoding declaration to refuse, so both give this tree.
+    let decoded_len = html.len();
     let mut tree = parse_document(&html, limits, call)?;
     if check_flag && tree.children(tree.root()).count() < 2 {
         return Err(ExtractError::Rejected(Rejection::EmptyTree));
     }
     relocate_head_content(&mut tree, call)?;
-    Ok(tree)
+    Ok((tree, decoded_len))
 }
 
 mod text;

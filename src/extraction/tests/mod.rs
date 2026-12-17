@@ -1,3 +1,4 @@
+mod base_budget;
 mod caller_tree;
 mod dedup;
 mod escalate;
@@ -119,6 +120,7 @@ fn bare_with(
     limits: &ParseLimits,
 ) -> Result<Document, ExtractError> {
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call,
     };
@@ -136,6 +138,7 @@ fn internal_page(
 ) -> Result<Document, ExtractError> {
     let call = Call::default().max_date(FIXED_DATE);
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call: &call,
     };

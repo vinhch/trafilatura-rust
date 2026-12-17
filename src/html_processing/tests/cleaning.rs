@@ -34,6 +34,7 @@ fn cleaned_paragraph(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str)
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -74,6 +75,7 @@ fn cleaning_removes_every_match_like_strip_elements() {
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -95,6 +97,7 @@ fn cleaning_keeps_a_root_that_is_the_only_match() {
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -211,6 +214,7 @@ fn template_with_empty_shadowroot_attribute_kept() {
         let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
         let options = options();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };

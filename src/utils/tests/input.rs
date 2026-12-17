@@ -448,6 +448,7 @@ fn cleaned_text(mut tree: Tree) -> String {
     );
     let call = Call::default();
     let ctx = crate::context::Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -659,4 +660,20 @@ fn clean_copied_tree_stops_when_cancelled() {
         clean_copied_tree(&mut tree, root, call)
     });
     assert!(checks >= 2, "{checks}");
+}
+
+#[test]
+fn clean_copied_tree_counts_the_bytes_of_text_tails_and_attribute_values() {
+    // the counted bytes are those left after cleaning: a, bb (with its tail), the attribute values of
+    // the div and the p, and the root tail; the page's own text outside the subtree is not counted
+    let mut tree = parse_document(
+        "<html><body><div id=\"d1\" class=\"cc\">a\x0b<p title=\"ttt\">bb\u{fffe}</p>ccc\u{ffff}</div>dddd\x0b<p>eeeee</p></body></html>",
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let div = tree.find(tree.root(), "div").unwrap();
+    // text a (1), the p's text bb (2), the p's tail ccc (3), the div's tail dddd (4), the attribute
+    // values d1, cc and ttt (2 + 2 + 3)
+    assert_eq!(clean_copied_tree(&mut tree, div, &Call::default()), Ok(17));
 }

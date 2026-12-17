@@ -25,6 +25,7 @@ fn run_escalate(
     let root = tree.root();
     let body = tree.new_element("body");
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call,
     };
@@ -198,6 +199,7 @@ fn escalate_input_follows_forum_and_comments() {
         let options = cascade_options(false, false, comments);
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };

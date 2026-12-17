@@ -154,7 +154,8 @@ fn image(src: &str, url: Option<&str>) -> Result<Option<String>, ExtractError> {
     tree.node_mut(root).tail = Some("tl".into());
     let mut options = options();
     options.url = url.map(str::to_string);
-    let processed = handle_image(&mut tree, root, Some(&options))?;
+    let call = Call::default();
+    let processed = handle_image(&mut tree, root, Some(&ctx_for(&options, &call)))?;
     Ok(processed.map(|id| {
         format!(
             "{}{}",

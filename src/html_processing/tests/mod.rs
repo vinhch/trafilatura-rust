@@ -1,3 +1,4 @@
+mod base_budget;
 mod cleaning;
 mod convert;
 mod html_output;

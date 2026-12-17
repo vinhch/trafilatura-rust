@@ -123,10 +123,7 @@ pub fn lxml_fromstring(html: &str) -> (Tree, NodeId) {
 
 /// A context over `options` and `call`, as `Ctx` is made where upstream passes `options`.
 pub fn ctx_for<'a>(options: &'a Extractor, call: &'a Call<'a>) -> Ctx<'a> {
-    Ctx {
-        options: Cow::Borrowed(options),
-        call,
-    }
+    Ctx::new(Cow::Borrowed(options), call)
 }
 
 /// The `Extractor` fields a generated case sets; the others keep their defaults.

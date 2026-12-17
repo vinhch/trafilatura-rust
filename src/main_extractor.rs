@@ -13,7 +13,7 @@ use crate::error::{ExtractError, Rejection};
 use crate::html_processing::{handle_textnode, has_content, process_node, tick};
 use crate::pystr;
 use crate::pyurl::urljoin;
-use crate::settings::{DEFAULT_MAX_NODES, Extractor, INLINE_CARRIED, INLINE_CONSUMING};
+use crate::settings::{DEFAULT_MAX_NODES, INLINE_CARRIED, INLINE_CONSUMING};
 use crate::utils::{FORMATTING_PROTECTED, image_src, text_chars_test, trim_owned};
 use crate::xml::delete_element;
 
@@ -280,7 +280,7 @@ fn carry_nested_element(
         let processed = handle_paragraphs_at(tree, subelem, QUOTE_TAGS, ctx, depth)?;
         append_block(tree, new_child_elem, processed, subelem);
     } else if tag == "graphic" {
-        let processed = handle_image(tree, subelem, Some(&ctx.options))?;
+        let processed = handle_image(tree, subelem, Some(ctx))?;
         append_block(tree, new_child_elem, processed, subelem);
     } else if in_tags(tree, subelem, INLINE_CARRIED) {
         define_newelem(tree, Some(subelem), new_child_elem, true, ctx.call, depth)?;
@@ -631,7 +631,7 @@ fn handle_paragraphs_at(
             node.tail = tail;
 
             if tree.tag(processed_child) == "graphic"
-                && let Some(image) = handle_image(tree, processed_child, Some(&ctx.options))?
+                && let Some(image) = handle_image(tree, processed_child, Some(ctx))?
             {
                 newsub = image;
             }
@@ -652,20 +652,32 @@ fn handle_paragraphs_at(
 
 /// Processes an image element and its relevant attributes. Without `options.url` a leading `//`
 /// becomes `http://`; with it the source is joined to the page URL, which fails with
-/// `Rejection::InvalidValue` where upstream's `urljoin` raises `ValueError`.
+/// `Rejection::InvalidValue` where upstream's `urljoin` raises `ValueError`. A joined
+/// source the pass's base budget cannot cover keeps the form it has without a URL (D-38).
 // upstream: main_extractor.py::handle_image
 pub fn handle_image(
     tree: &mut Tree,
     element: NodeId,
-    options: Option<&Extractor>,
+    ctx: Option<&Ctx<'_>>,
 ) -> Result<Option<NodeId>, ExtractError> {
     let Some(link) = image_src(tree, element) else {
         return Ok(None);
     };
+    let url = ctx.and_then(|ctx| ctx.options.url.as_deref());
+    // a spent budget stays spent: the later joins would be wasted work
+    let resolved = match url {
+        Some(url) if !link.starts_with("http") && !ctx.is_some_and(Ctx::base_exhausted) => {
+            Some(urljoin(url, link).map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?)
+        }
+        _ => None,
+    };
     let link = if link.starts_with("http") {
         link.to_string()
-    } else if let Some(url) = options.and_then(|options| options.url.as_deref()) {
-        urljoin(url, link).map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?
+    } else if let Some(resolved) = resolved
+        // deviation: D-38 (a target the base budget cannot cover stays as it is without a base)
+        && ctx.is_some_and(|ctx| ctx.spend_base(resolved.len().saturating_sub(link.len())))
+    {
+        resolved
     } else {
         match link.strip_prefix("//") {
             Some(rest) => format!("http://{rest}"),
@@ -719,7 +731,7 @@ pub fn handle_textelem(
     } else if tree.tag(element) == "table" && potential_tags.contains(&"table") {
         handle_table(tree, element, potential_tags, ctx)
     } else if tree.tag(element) == "graphic" && potential_tags.contains(&"graphic") {
-        handle_image(tree, element, Some(&ctx.options))
+        handle_image(tree, element, Some(ctx))
     } else {
         handle_other_elements(tree, element, potential_tags, ctx)
     }
