@@ -316,3 +316,45 @@ fn test_template_content_dropped() {
             .contains("Hidden template row")
     );
 }
+
+#[test]
+fn test_prefixed_tag_unwrapped() {
+    // A prefixed tag such as Word's <o:p> is unwrapped and its text kept instead of losing the
+    // document (#1010).
+    for (body, unwrapped) in [
+        (
+            "<ul><li>x <o:p>y</o:p> z</li></ul>",
+            "<ul><li>x y z</li></ul>",
+        ),
+        (
+            "<blockquote>x <o:p>y</o:p> z</blockquote>",
+            "<blockquote>x y z</blockquote>",
+        ),
+        ("<pre>x <fb:like>y</fb:like> z</pre>", "<pre>x y z</pre>"),
+    ] {
+        for format in [ApiFormat::Txt, ApiFormat::Xml, ApiFormat::Markdown] {
+            let kw = Kw::zero().format(format);
+            let result = extract_doc(body, true, &kw);
+            assert!(result.is_some(), "{body} as {format:?}");
+            assert_eq!(
+                result,
+                extract_doc(unwrapped, true, &kw),
+                "{body} as {format:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_prefixed_tag_in_paragraph_xml_output() {
+    // A prefixed tag kept in a paragraph made the XML output check fail on its undeclared namespace.
+    let text = "Some article text. ".repeat(30);
+    let result = extract(
+        &format!(
+            "<html><body><article><p>{text}</p><div>x <o:p>y</o:p> z</div></article></body></html>"
+        ),
+        &Kw::new().format(ApiFormat::Xml),
+    )
+    .unwrap();
+    assert!(result.contains("<p>x y z</p>"), "{result}");
+}

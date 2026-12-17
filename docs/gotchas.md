@@ -106,9 +106,10 @@ function.
 - lxml checks a new tag against the document of its parent. An HTML parser keeps `o:p`, and
   `SubElement` under an HTML parent accepts it, but `Element(tag)` and `SubElement` under a
   parser-less parent refuse a name that is not an XML Name or holds a colon (`ValueError`).
-  `define_newelem` builds under such a parent, so a Word `<o:p>` on the fallback branch of
-  `process_nested_elements` makes `bare_extraction` return `None`. `Tree::try_new_element_like`
-  carries the rule; the constant-tag sites keep `new_element_like`.
+  `define_newelem` builds under such a parent, so a prefixed tag that reached the fallback branch of
+  `process_nested_elements` would make `bare_extraction` return `None`; `tree_cleaning` strips every
+  tag with a colon first, so a Word `<o:p>` never gets there. `Tree::try_new_element_like` carries
+  the rule; the constant-tag sites keep `new_element_like`.
 
 ## Python regex and string semantics
 
