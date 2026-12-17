@@ -358,3 +358,36 @@ fn test_prefixed_tag_in_paragraph_xml_output() {
     .unwrap();
     assert!(result.contains("<p>x y z</p>"), "{result}");
 }
+
+#[test]
+fn nested_templates_deleted_with_their_content() {
+    // oracle: etree.tostring(tree_cleaning(load_html(page), Extractor())) for each page
+    let call = Call::default();
+    let options = Kw::zero().settings();
+    for (page, expected) in [
+        (
+            "<p>lead</p><template><template>a</template>b</template>tail",
+            "<div><p>lead</p>tail</div>",
+        ),
+        (
+            "<div><template>x<template>y</template>z</template>after</div><p>text that is long enough to survive</p>",
+            "<div><div>after</div><p>text that is long enough to survive</p></div>",
+        ),
+        // a template inside a tfoot, with tables on
+        (
+            "<table><tbody><tr><td>c</td></tr></tbody><tfoot><tr><td><template>t</template>f</td></tr></tfoot></table>",
+            "<table><tr><td>c</td></tr><tr><td>f</td></tr></table>",
+        ),
+    ] {
+        let mut tree = load_html(
+            HtmlInput::Str(page),
+            MAX_FILE_SIZE,
+            &ParseLimits::default(),
+            &call,
+        )
+        .unwrap();
+        let root = tree.root();
+        let cleaned = tree_cleaning(&mut tree, root, &ctx_for(&options, &call)).unwrap();
+        assert_eq!(tree.tostring(cleaned, false, false), expected, "{page}");
+    }
+}
