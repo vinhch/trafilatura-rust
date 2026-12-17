@@ -366,17 +366,17 @@ fn every_sequence_check_stops_the_call() {
     // them. Update one only when a check is added or removed on purpose.
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&baseline, &options, call)),
-        101,
+        105,
         "f6"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&escalation, &options, call)),
-        87,
+        95,
         "e1"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&salvage, &options, call)),
-        70,
+        74,
         "f1"
     );
 }

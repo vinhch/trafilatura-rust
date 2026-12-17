@@ -116,6 +116,26 @@ fn delete_templates(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<()
     Ok(())
 }
 
+/// Strips every element below `root` whose tag name holds a colon, keeping its text. Checks `call`
+/// about every `CHECK_INTERVAL` nodes.
+// upstream: htmlprocessing.py::tree_cleaning
+fn strip_prefixed_tags(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
+    let mut prefixed = false;
+    for (index, node) in tree.iter(root, &[]).enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if tree.tag(node).contains(':') {
+            prefixed = true;
+            break;
+        }
+    }
+    if prefixed {
+        tree.strip_tags_where(root, |tree, node| tree.tag(node).contains(':'));
+    }
+    Ok(())
+}
+
 /// `tree_cleaning` over the given lists in place of `MANUALLY_CLEANED` and `MANUALLY_STRIPPED`,
 /// which users mutate upstream. A list without `form` keeps its forms, and one without `img` is
 /// fine with `images` on, as upstream's `discard`. Checks `ctx.call` about every `CHECK_INTERVAL`
@@ -192,6 +212,9 @@ pub fn tree_cleaning_with(
             tree.strip_tags(root, &["table", "tr", "td", "th"]);
         }
     }
+
+    // prefixed tags like Word's <o:p> or <fb:like> are not valid element names in the output
+    strip_prefixed_tags(tree, root, call)?;
 
     // the readers from here on would see a script or style without its text; `bare_extraction`
     // then runs again on a full parse, so the output stays upstream's
