@@ -158,3 +158,87 @@ fn test_paragraph_text_threshold() {
         }
     }
 }
+
+/// The text `extract_content` returns for `page` parsed as `html.fromstring` does,
+/// in balanced focus with `min_extracted_size` set to 60.
+fn rescued_text(page: &str) -> String {
+    let mut tree = parse_document(page, &ParseLimits::default(), &Call::default()).unwrap();
+    let root = tree.root();
+    let mut options = options();
+    options.min_extracted_size = 60;
+    let call = Call::default();
+    let (_, text) = extract_content(&mut tree, root, &ctx_for(&options, &call)).unwrap();
+    text
+}
+
+const COLON_INTRO: &str = "We collect the following:";
+const COLON_LIST: &str = "<list><item>apple one</item><item>pear two</item></list>";
+
+#[test]
+fn colon_intro_ends_at_xpath_whitespace_only() {
+    // oracle: extract_content(html.fromstring(page), o)[1] with o = Extractor(fast=True) and
+    // o.min_extracted_size = 60, for page = "<body><div><p>We collect the following:" + sep +
+    // "</p><list><item>apple one</item><item>pear two</item></list><p>short close</p></div></body>"
+    // -> 'We collect the following: apple one pear two short close' for sep = " " and
+    // 'We collect the following: short close' for sep = "&nbsp;" and "&#8195;": normalize-space
+    // trims space, tab, CR and LF only, so the list after a no-break space is not recovered
+    for (separator, expected) in [
+        (
+            " ",
+            "We collect the following: apple one pear two short close",
+        ),
+        ("&nbsp;", "We collect the following: short close"),
+        ("&#8195;", "We collect the following: short close"),
+    ] {
+        let page = format!(
+            "<body><div><p>{COLON_INTRO}{separator}</p>{COLON_LIST}<p>short close</p></div></body>"
+        );
+        assert_eq!(rescued_text(&page), expected, "separator {separator:?}");
+    }
+}
+
+#[test]
+fn rescue_lists_count_once_the_rest_reaches_the_minimum_size() {
+    // oracle: same call for page = "<body><div><p>We collect the following:</p>" + list + "<p>" +
+    // "c" * n + "</p></div></body>" -> the text with the list for n = 33 (the rest is 25 + 1 + 33 =
+    // 59 code points) and without it for n = 34 (60 = min_extracted_size)
+    let rescued = |n: usize| {
+        rescued_text(&format!(
+            "<body><div><p>{COLON_INTRO}</p>{COLON_LIST}<p>{}</p></div></body>",
+            "c".repeat(n)
+        ))
+    };
+    assert_eq!(
+        rescued(33),
+        format!(
+            "We collect the following: apple one pear two {}",
+            "c".repeat(33)
+        )
+    );
+    assert_eq!(
+        rescued(34),
+        format!("We collect the following: {}", "c".repeat(34))
+    );
+}
+
+#[test]
+fn rescue_length_counts_the_tail_of_an_unmarked_block() {
+    // oracle: same call for page = "<body><div><p>We collect the following:</p>" + list + "<p>" +
+    // "c" * 19 + "</p>" + tail + "</div></body>" -> 'We collect the following: apple one pear two
+    // ccccccccccccccccccc' for tail = "" (45 code points outside the list) and 'We collect the
+    // following: ccccccccccccccccccc ten chars here' for tail = " ten chars here" (45 + 1 + 14)
+    let cs = "c".repeat(19);
+    let rescued = |tail: &str| {
+        rescued_text(&format!(
+            "<body><div><p>{COLON_INTRO}</p>{COLON_LIST}<p>{cs}</p>{tail}</div></body>"
+        ))
+    };
+    assert_eq!(
+        rescued(""),
+        format!("We collect the following: apple one pear two {cs}")
+    );
+    assert_eq!(
+        rescued(" ten chars here"),
+        format!("We collect the following: {cs} ten chars here")
+    );
+}
