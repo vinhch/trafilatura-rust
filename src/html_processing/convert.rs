@@ -1,13 +1,14 @@
 //! The tag conversions of upstream `htmlprocessing.py`: lists, quotes, code, headings, links and the HTML output.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::pystr;
-use crate::utils::{safe_base_url, safe_relative_url};
+use crate::utils::{image_src, safe_base_url, safe_relative_url};
 use crate::xml::delete_element;
 
 use super::{
@@ -184,6 +185,40 @@ pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str) {
     tree.set(elem, "target", &target);
 }
 
+/// The `source` that holds the image URLs of an `img`: the nearest ancestor `source` (lxml nests
+/// the `img` in the `source` it follows), else the nearest preceding sibling `source` (a closed
+/// `<source />`). `earlier` maps a node to the nearest `source` among its preceding siblings, so
+/// the walks of many images in one parent stay linear. Serves `convert_tags`; it matches no
+/// single upstream function.
+fn picture_source(
+    tree: &Tree,
+    img: NodeId,
+    earlier: &mut HashMap<NodeId, Option<NodeId>>,
+) -> Option<NodeId> {
+    if let Some(ancestor) = tree.iterancestors(img, &["source"]).next() {
+        return Some(ancestor);
+    }
+    let mut walked = vec![img];
+    let mut previous = tree.node(img).prev_sibling();
+    let found = loop {
+        let Some(node) = previous else {
+            break None;
+        };
+        if tree.tag(node) == "source" {
+            break Some(node);
+        }
+        if let Some(&known) = earlier.get(&node) {
+            break known;
+        }
+        walked.push(node);
+        previous = tree.node(node).prev_sibling();
+    };
+    for node in walked {
+        earlier.insert(node, found);
+    }
+    found
+}
+
 /// Simplifies the markup below `root` and converts the relevant HTML tags to the XML standard of
 /// the pipeline; `url` resolves relative links. Checks `ctx.call` before each walk and about every
 /// `CHECK_INTERVAL` matched elements of a walk; the live walks themselves take no `Call`, so one
@@ -300,8 +335,20 @@ pub fn convert_tags(
         let tags = ["img"];
         let mut walk = LiveIter::new(tree, root, &tags);
         let mut visited = 0usize;
+        let mut earlier = HashMap::new();
         while let Some(elem) = walk.next(tree) {
             tick(&mut visited, call)?;
+            // <picture>: an image without a usable source takes the URLs of its <source>
+            if image_src(tree, elem).is_none()
+                && let Some(source) = picture_source(tree, elem, &mut earlier)
+            {
+                for attr in ["srcset", "data-srcset"] {
+                    let value = tree.get(source, attr).filter(|value| !value.is_empty());
+                    if let Some(value) = value.map(str::to_owned) {
+                        tree.set(elem, attr, &value);
+                    }
+                }
+            }
             tree.set_name(elem, "graphic");
         }
         // move images out of links to prevent duplication/loss

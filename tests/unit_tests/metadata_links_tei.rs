@@ -379,6 +379,15 @@ fn test_images_lazy_loading() {
 fn test_images_picture_noscript_placeholders() {
     let cases = [
         (
+            r#"<picture><source srcset="/pic.webp"><img></picture>"#,
+            "![](https://a.b/pic.webp)",
+        ),
+        // a closed <source /> makes the <img> its sibling, not its child
+        (
+            r#"<picture><source srcset="/pic.webp" /><img></picture>"#,
+            "![](https://a.b/pic.webp)",
+        ),
+        (
             r#"<img class="lazy"><noscript><img src="/pic.jpg"></noscript>"#,
             "![](https://a.b/pic.jpg)",
         ),
