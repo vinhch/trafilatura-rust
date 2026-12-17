@@ -883,6 +883,8 @@ def snippets() -> list[Snippet]:
         Snippet(page(shell("<h2>t</h2>")), miss=(p0,)),
         Snippet(page(shell("<section><h2>t</h2></section>")), miss=(p0,)),
         Snippet(page(shell("<h2>a</h2><h2>b</h2>")), miss=(p0,)),
+        # a shell inside an h2: preceding:: skips ancestors, so the inner h2 is still the first one (5675d19)
+        Snippet(page('<h2>a<div class="infinite-scroll"><h2>b</h2><p>t</p></div></h2><p>x</p>'), miss=(p0,)),
         Snippet(page(shell("<h2>a</h2>") + shell("<h2>b</h2>")), hit=(p0,)),
         Snippet(page("<h2>a</h2>" + shell("<h2>b</h2>")), hit=(p0,)),
         Snippet(page(shell("<p>t</p>")), hit=(p0,)),

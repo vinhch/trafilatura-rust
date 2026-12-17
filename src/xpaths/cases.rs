@@ -8692,6 +8692,12 @@ pub(super) const CASES: &[Case] = &[
         hits: &[],
     },
     Case {
+        html: "<html><body><h2>a<div class=\"infinite-scroll\"><h2>b</h2><p>t</p></div></h2><p>x</p></body></html>",
+        dump: "html\n  body\n    h2\n      #text \"a\"\n      div class=\"infinite-scroll\"\n        h2\n          #text \"b\"\n        p\n          #text \"t\"\n    p\n      #text \"x\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
         html: "<html><body><div class=\"infinite-scroll\"><h2>a</h2></div><div class=\"infinite-scroll\"><h2>b</h2></div></body></html>",
         dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h2\n        #text \"a\"\n    div class=\"infinite-scroll\"\n      h2\n        #text \"b\"\n",
         context: 0,
