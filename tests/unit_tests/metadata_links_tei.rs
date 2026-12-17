@@ -542,6 +542,101 @@ fn test_links_xml_output() {
     );
 }
 
+/// `"Some text. " * 30`, the paragraph that keeps the permalink documents above the size limits.
+fn permalink_paragraph() -> String {
+    "Some text. ".repeat(30)
+}
+
+// upstream: unit_tests.py::test_heading_permalink_symbols
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_heading_permalink_symbols() {
+    // Decorative documentation permalinks carry no heading content, but their tails do.
+    for links in [false, true] {
+        for heading in [
+            "Install<a class=\"headerlink\" href=\"#install\">\u{B6}</a>ation",
+            "<a class=\"doc-anchor\" href=\"#installation\">\u{A7}</a>Installation",
+            "Install<a class=\"extra headerlink extra\" href=\"#install\"> \u{B6} </a>ation",
+            "Install<span><a class=\"headerlink\" href=\"#install\">\u{B6}</a></span>ation",
+            "<span><a class=\"doc-anchor\" href=\"#installation\">\u{A7}</a>Install</span>ation",
+            "Install<em><a class=\"extra headerlink\" href=\"#install\"> \u{B6} </a></em>ation",
+            "Install<em><span><a class=\"headerlink\" href=\"#install\">\u{B6}</a></span></em>ation",
+        ] {
+            let document = format!(
+                "<html><body><article><h2>{heading}</h2><p>{}</p></article></body></html>",
+                permalink_paragraph()
+            );
+            let kw = Kw::new().links(links);
+            let markdown = extract(&document, &kw.clone().markdown()).unwrap();
+            assert!(
+                markdown.starts_with("## Installation\n"),
+                "{heading}: {markdown}"
+            );
+            let txt = extract(&document, &kw.clone()).unwrap();
+            assert!(txt.starts_with("Installation\n"), "{heading}: {txt}");
+            let xml = extract(&document, &kw.format(ApiFormat::Xml)).unwrap();
+            assert!(
+                xml.contains("<head rend=\"h2\">Installation</head>"),
+                "{heading}: {xml}"
+            );
+        }
+    }
+}
+
+// upstream: unit_tests.py::test_heading_permalink_symbols_preserve_content
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols_preserve_content"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_heading_permalink_symbols_preserve_content() {
+    // Meaningful links, ordinary symbols and non-heading links must survive.
+    for links in [false, true] {
+        for content in [
+            "<h2>Read<a class=\"headerlink\" href=\"https://example.org/#section\">\u{A7}</a></h2>",
+            "<h2>Read<a class=\"not-headerlink\" href=\"#section\">\u{B6}</a></h2>",
+            "<h2>Read<a href=\"#section\">\u{A7}</a></h2>",
+            "<h2>Read<a class=\"headerlink\" href=\"\">\u{B6}</a></h2>",
+            "<h2>Read<a class=\"headerlink\" href=\"#\">\u{A7}</a></h2>",
+            "<h2>Literal \u{B6} and \u{A7}</h2>",
+            "<p>Prose<a class=\"headerlink\" href=\"#section\">\u{B6}</a> and \u{A7}</p>",
+            "<h2>Read<span><a class=\"headerlink\" href=\"https://example.org/#section\">\u{A7}</a></span></h2>",
+            "<h2>Read<span><a class=\"not-headerlink\" href=\"#section\">\u{B6}</a></span></h2>",
+            "<p>Prose<span><a class=\"headerlink\" href=\"#section\">\u{B6}</a></span> and \u{A7}</p>",
+        ] {
+            let document = format!(
+                "<html><body><article>{content}<p>{}</p></article></body></html>",
+                permalink_paragraph()
+            );
+            let result =
+                extract(&document, &Kw::new().format(ApiFormat::Xml).links(links)).unwrap();
+            let (expected_tree, expected_root) = lxml_fromstring(content);
+            let output = xml_tree(&result);
+            let output_root = output.root();
+            let expected = expected_tree.text_content(expected_root);
+            assert!(
+                output.text_content(output_root).contains(&expected),
+                "{content}: {result}"
+            );
+        }
+    }
+}
+
+// upstream: unit_tests.py::test_heading_permalink_symbols_preserve_wrapper_whitespace
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols_preserve_wrapper_whitespace"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_heading_permalink_symbols_preserve_wrapper_whitespace() {
+    // Removing an empty wrapper must preserve its whitespace and following text.
+    for links in [false, true] {
+        let document = format!(
+            "<html><body><article><h2>Install<em> <a class=\"headerlink\" href=\"#install\">\u{B6}</a></em>ation</h2><p>{}</p></article></body></html>",
+            permalink_paragraph()
+        );
+        let result = extract(&document, &Kw::new().markdown().links(links)).unwrap();
+        assert!(result.starts_with("## Install ation\n"), "{result}");
+    }
+}
+
 // Upstream's `test_tei`: its extract lines are in `test_tei_tree`, its `validate_tei` lines
 // in `test_tei_validation` (D-27).
 #[test]
