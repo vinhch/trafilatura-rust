@@ -76,6 +76,7 @@ mod options_discard;
 mod oracle_fast_cases;
 mod serializer;
 mod tables;
+mod thread_pages;
 mod xml_output;
 
 fn extractor(
