@@ -281,10 +281,17 @@ fn follows_colon(tree: &Tree, list: NodeId, call: &Call<'_>) -> Result<bool, Ext
 }
 
 /// The lists recovered after a colon, still marked with `DEFERRED_ATTR`: direct children of `body`.
-fn deferred_lists(tree: &Tree, body: NodeId) -> Vec<NodeId> {
-    tree.children(body)
-        .filter(|&child| tree.tag(child) == "list" && tree.get(child, DEFERRED_ATTR).is_some())
-        .collect()
+/// Checks `call` about every `CHECK_INTERVAL` children.
+fn deferred_lists(tree: &Tree, body: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
+    let mut visited = 0usize;
+    let mut lists = Vec::new();
+    for child in tree.children(body) {
+        tick(&mut visited, call)?;
+        if tree.tag(child) == "list" && tree.get(child, DEFERRED_ATTR).is_some() {
+            lists.push(child);
+        }
+    }
+    Ok(lists)
 }
 
 /// The text pieces of `body` outside the marked lists and their tails.
@@ -336,7 +343,7 @@ fn rescue_text(
     min_extracted_size: usize,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
-    let deferred = deferred_lists(tree, body);
+    let deferred = deferred_lists(tree, body, call)?;
     if deferred.is_empty() {
         return Ok(joined_text(tree, body));
     }
@@ -350,17 +357,22 @@ fn rescue_text(
 }
 
 /// Takes the mark off the lists recovered after a colon, which the cascade has now chosen with the
-/// body; returns the body text recounted with them, `None` when no list carried the mark.
+/// body; returns the body text recounted with them, `None` when no list carried the mark. Checks
+/// `call` about every `CHECK_INTERVAL` children of `body`.
 /// Serves the `deferred` step of `trafilatura_sequence`, which makes the same change to the body.
-pub fn release_deferred(tree: &mut Tree, body: NodeId) -> Option<String> {
-    let deferred = deferred_lists(tree, body);
+pub fn release_deferred(
+    tree: &mut Tree,
+    body: NodeId,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let deferred = deferred_lists(tree, body, call)?;
     if deferred.is_empty() {
-        return None;
+        return Ok(None);
     }
     for list in deferred {
         tree.remove_attr(list, DEFERRED_ATTR);
     }
-    Some(joined_text(tree, body))
+    Ok(Some(joined_text(tree, body)))
 }
 
 /// The input of the threshold of `_has_enough_paragraph_text`: whether the text nodes of the
