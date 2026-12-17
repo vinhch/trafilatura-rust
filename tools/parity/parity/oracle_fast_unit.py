@@ -130,6 +130,11 @@ def _run_unit_test(
     lines = []
     for kw in _parameter_sets(f):
         label = f"{name} {kw}"
+        if file_name == "deduplication_tests.py":
+            # upstream's autouse fixture `_restore_lru_test` calls reset_caches() after every run
+            from trafilatura.meta import reset_caches
+
+            reset_caches()
         try:
             f(**kw)
         except Exception as e:  # noqa: BLE001 - every failure is reported with its type
@@ -244,8 +249,11 @@ def run_realworld(case: str) -> str:
 # sub-phases whose extraction call takes the default `fast=False` and that `run` does not cover
 # (`bare_extraction` is not forced there).
 FILE_CASES = {
-    "deduplication_tests.py": ["test_dedup_counted_once_per_extraction"],
-    "unit_tests.py": ["test_url_with_options"],
+    "deduplication_tests.py": [
+        "test_dedup_counted_once_per_extraction",
+        "test_dedup_wrapper_div",
+    ],
+    "unit_tests.py": ["test_url_with_options", "test_comments_preserve_nested_inline_text"],
 }
 
 
@@ -299,6 +307,22 @@ RUN_CASES = [
     "test_nested_list_first_item_not_duplicated",
     "test_code_blocks",
     "test_thread_page_reply_count",
+    "test_prefixed_tag_unwrapped",
+    "test_prefixed_tag_in_paragraph_xml_output",
+    "test_extract_keeps_pandoc_footnotes",
+    "test_template_content_dropped",
+    "test_image_in_link_tail_stays_in_place",
+    "test_image_in_link_keeps_order",
+    "test_inline_quotation_stays_in_its_paragraph",
+    "test_heading_permalink_symbols",
+    "test_heading_permalink_symbols_preserve_content",
+    "test_heading_permalink_symbols_preserve_wrapper_whitespace",
+    "test_html_output_comments_option",
+    "test_infinite_scroll_container_with_primary_h2_kept",
+    "test_recover_wild_text_list_after_colon",
+    "test_comments_keep_inline_formatting_in_paragraph",
+    "test_comments_without_formatting_still_preserve_text",
+    "test_div_text_comments_captured",
 ]
 REALWORLD_CASES = ["test_extract"]
 

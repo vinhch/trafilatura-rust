@@ -1092,12 +1092,35 @@ def comment_cases() -> None:
     html(page(f'<div id="comments">{one}</div><p>{prose(223, 100)}</p>'), op=comments)
 
 
+def codehilite_cases() -> None:
+    "9570ef9: a parent class holding codehilite makes a block code, like highlight; the tests of 2.3.1 sit above."
+    quote = "handle_quotes"
+    xml('<wrap><div class="codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<div class="a codehilite b"><code>y = 2</code></div>', quote, target="code")
+    xml('<wrap><div class="codehilite highlight"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="x-codehilite-y"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="Codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="codehilit"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div id="codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="wrapper"><div class="codehilite"><p>x</p></div><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    codehilite = (
+        '<div><p>Code:</p>\n<div class="codehilite"><pre><span class="kn">import</span> <span class="nn">os</span>\n'
+        '<span class="n">base_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span>'
+        '<span class="n">getcwd</span><span class="p">()</span></pre></div></div>'
+    )
+    html(page(codehilite))
+    html(page(f"<article>{para(230)}{codehilite}{para(231)}</article>"))
+    html(page(f'<article>{para(230)}<div class="codehilite"><pre>highlighted code</pre></div>{para(231)}</article>'))
+    html(page(f'<article>{para(230)}<div class="codehilite"><pre>a\n  b</pre></div>{para(231)}</article>'))
+
+
 def build() -> None:
     for builder in (table_cases, list_cases, quote_cases, paragraph_cases, title_cases, formatting_cases,
                     textelem_cases):
         builder()
     for builder in (frame_cases, single_run_cases, rebuilt_block_cases, dedup_cases, recovery_cases, document_text_cases,
-                    foreign_cases, table_pipeline_cases, list_pipeline_cases, prune_cases, comment_cases):
+                    foreign_cases, table_pipeline_cases, list_pipeline_cases, prune_cases, comment_cases,
+                    codehilite_cases):
         builder()
 
 
