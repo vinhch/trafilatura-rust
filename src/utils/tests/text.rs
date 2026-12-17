@@ -760,6 +760,20 @@ fn sanitize_tree_stops_when_cancelled() {
     );
 }
 
+#[test]
+fn document_base_url_stops_when_cancelled() {
+    // the walk checks at its first node, so a cancelled token stops it before any `base` is read
+    let token = crate::cancel::CancelToken::new();
+    token.cancel();
+    let call = Call::default().cancel(&token);
+    let tree = tree("<html><head><base href=\"/docs/\"></head><body></body></html>");
+    let root = tree.root();
+    assert_eq!(
+        document_base_url(&tree, root, Some(PAGE), &call),
+        Err(ExtractError::Cancelled)
+    );
+}
+
 const PAGE: &str = "https://example.org/a/b/page.html";
 
 /// A head markup, a page URL and the expected result.

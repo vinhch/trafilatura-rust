@@ -312,3 +312,30 @@ fn wrong_html_lang_rejected() {
         }
     }
 }
+
+#[test]
+fn unparsable_base_href_rejects_the_page_without_a_url() {
+    // oracle: extract(page, fast=True) is None for page = '<html><head><title>T</title><base
+    // href="http://["></head><body><article><p>Another long sentence follows here with enough words
+    // to pass the size filters easily today.</p></article></body></html>' (also bare_extraction
+    // with output_format="txt"), and not None with href="http://example.org/"
+    let options = bare_options(Format::Txt, true);
+    let article = "<article><p>Another long sentence follows here with enough words to pass the size filters easily today.</p></article>";
+    assert_eq!(
+        internal_page(
+            &full_page(article, r#"<base href="http://[">"#),
+            None,
+            &options
+        )
+        .unwrap_err(),
+        rejected(Rejection::InvalidValue)
+    );
+    assert!(
+        internal_page(
+            &full_page(article, r#"<base href="http://example.org/">"#),
+            None,
+            &options
+        )
+        .is_ok()
+    );
+}
