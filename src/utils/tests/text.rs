@@ -759,3 +759,119 @@ fn sanitize_tree_stops_when_cancelled() {
         Err(ExtractError::Cancelled)
     );
 }
+
+const PAGE: &str = "https://example.org/a/b/page.html";
+
+/// A head markup, a page URL and the expected result.
+type BaseCase<'a> = (
+    &'a str,
+    Option<&'a str>,
+    Result<Option<&'a str>, ExtractError>,
+);
+
+#[test]
+fn document_base_url_matches_python() {
+    let rejected = Err(ExtractError::Rejected(Rejection::InvalidValue));
+    // (head markup, page URL, result)
+    let cases: Vec<BaseCase> = vec![
+        // oracle: document_base_url(fromstring('<html><head><base href="/docs/">...'), "https://example.org/a/b/page.html")
+        (
+            "<base href=\"/docs/\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/docs/")),
+        ),
+        // oracle: same call with `<base href="../">`
+        (
+            "<base href=\"../\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/a/")),
+        ),
+        // oracle: same call with `<base href="https://cdn.example.net/docs/">`
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            Some(PAGE),
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with `<base href="//cdn.example.net/x/">`
+        (
+            "<base href=\"//cdn.example.net/x/\">",
+            Some(PAGE),
+            Ok(Some("https://cdn.example.net/x/")),
+        ),
+        // oracle: same markup, url None
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            None,
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with `<base href="  https://cdn.example.net/docs/  ">`, url None
+        (
+            "<base href=\"  https://cdn.example.net/docs/  \">",
+            None,
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with a no-break space before the URL, url None (`str.strip` removes it)
+        (
+            "<base href=\"\u{a0}https://cdn.example.net/docs/\">",
+            None,
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with `<base href="http://cdn.example.net">`, url None
+        (
+            "<base href=\"http://cdn.example.net\">",
+            None,
+            Ok(Some("http://cdn.example.net")),
+        ),
+        // oracle: same call with `<base href="/docs/">`, url None: no host, so no URL
+        ("<base href=\"/docs/\">", None, Ok(None)),
+        // oracle: same call with `<base href="javascript:void(0)">`
+        (
+            "<base href=\"javascript:void(0)\">",
+            Some(PAGE),
+            Ok(Some(PAGE)),
+        ),
+        ("<base href=\"javascript:void(0)\">", None, Ok(None)),
+        // oracle: same call with `<base href="ftp://x.org/">`
+        ("<base href=\"ftp://x.org/\">", Some(PAGE), Ok(Some(PAGE))),
+        // oracle: same call with `<base href="http:///x">`: no host
+        ("<base href=\"http:///x\">", Some(PAGE), Ok(Some(PAGE))),
+        ("<base href=\"http:///x\">", None, Ok(None)),
+        // oracle: same call with `<base href="">`
+        ("<base href=\"\">", Some(PAGE), Ok(Some(PAGE))),
+        ("<base href=\"\">", None, Ok(None)),
+        // oracle: same call with `<base href="http://[">` and `<base href="http://[zz]/">`, url None: ValueError
+        ("<base href=\"http://[\">", None, rejected.clone()),
+        ("<base href=\"http://[zz]/\">", None, rejected),
+        // oracle: same call with `<base href="http://[">` and a page URL: the page URL
+        ("<base href=\"http://[\">", Some(PAGE), Ok(Some(PAGE))),
+        // oracle: same call with `<base target="_blank">`
+        ("<base target=\"_blank\">", Some(PAGE), Ok(Some(PAGE))),
+        // oracle: same call with `<base target="_blank"><base href="/docs/">`
+        (
+            "<base target=\"_blank\"><base href=\"/docs/\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/docs/")),
+        ),
+        // oracle: same call with `<base href="/first/"><base href="/second/">`: the first wins
+        (
+            "<base href=\"/first/\"><base href=\"/second/\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/first/")),
+        ),
+        // oracle: same call with no base: the page URL, or None, or "" for ""
+        ("", Some(PAGE), Ok(Some(PAGE))),
+        ("", None, Ok(None)),
+        ("", Some(""), Ok(Some(""))),
+    ];
+    for (head, url, expected) in cases {
+        let tree = tree(&format!(
+            "<html><head>{head}</head><body><p>x</p></body></html>"
+        ));
+        let result = document_base_url(&tree, tree.root(), url, &Call::default());
+        assert_eq!(
+            result,
+            expected.map(|base| base.map(str::to_owned)),
+            "{head} with {url:?}"
+        );
+    }
+}

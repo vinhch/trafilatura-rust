@@ -686,13 +686,13 @@ pub fn load_html(
 
 mod text;
 
-pub(crate) use text::trim_owned;
 pub use text::{
     FORMATTING_PROTECTED, LINK_FARM_RATIO, SPACING_PROTECTED, as_list, check_html_lang, image_src,
     language_filter, line_processing, normalize_unicode, remove_control_characters,
     return_printables_and_spaces, safe_base_url, safe_relative_url, sanitize, sanitize_tree,
     text_chars_test, textfilter, trim,
 };
+pub(crate) use text::{document_base_url, trim_owned};
 
 #[cfg(test)]
 mod tests;

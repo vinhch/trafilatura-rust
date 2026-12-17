@@ -10,7 +10,7 @@ use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::pystr;
-use crate::utils::{image_src, safe_base_url, safe_relative_url};
+use crate::utils::{image_src, safe_relative_url};
 use crate::xml::{delete_element, remove_empty_elements};
 
 use super::{
@@ -286,9 +286,9 @@ fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
 }
 
 /// Simplifies the markup below `root` and converts the relevant HTML tags to the XML standard of
-/// the pipeline; `url` resolves relative links. Checks `ctx.call` before each walk and about every
-/// `CHECK_INTERVAL` matched elements of a walk; the live walks themselves take no `Call`, so one
-/// walk runs unchecked, bounded by `max_nodes`.
+/// the pipeline; `url` is the document base URL that relative links resolve against. Checks
+/// `ctx.call` before each walk and about every `CHECK_INTERVAL` matched elements of a walk; the
+/// live walks themselves take no `Call`, so one walk runs unchecked, bounded by `max_nodes`.
 // upstream: htmlprocessing.py::convert_tags
 pub fn convert_tags(
     tree: &mut Tree,
@@ -332,14 +332,13 @@ pub fn convert_tags(
         // strip the rest
         tree.strip_tags(root, &["a"]);
     } else {
-        // get base URL for converting relative URLs
-        let base_url = url.map(safe_base_url).unwrap_or_default();
+        let base_url = url.unwrap_or_default();
         let tags = ["a", "ref"];
         let mut walk = LiveIter::new(tree, root, &tags);
         let mut visited = 0usize;
         while let Some(elem) = walk.next(tree) {
             tick(&mut visited, call)?;
-            convert_link(tree, elem, &base_url);
+            convert_link(tree, elem, base_url);
         }
     }
 

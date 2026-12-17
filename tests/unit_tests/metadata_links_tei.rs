@@ -542,6 +542,129 @@ fn test_links_xml_output() {
     );
 }
 
+// upstream: unit_tests.py::test_links_relative_to_page
+// D-1: upstream passes fast=True; the values are the upstream test's own.
+#[test]
+fn test_links_relative_to_page() {
+    // Relative links are resolved against <base href> joined with the page URL, else the page URL (#382).
+    let cases = [
+        // relative to the page, not to the host
+        ("", "sibling.html", "https://example.org/a/b/sibling.html"),
+        ("", "../up.html", "https://example.org/a/up.html"),
+        ("", "#part", "https://example.org/a/b/page.html#part"),
+        ("", "/root.html", "https://example.org/root.html"),
+        (
+            "<base target=\"_blank\">",
+            "sibling.html",
+            "https://example.org/a/b/sibling.html",
+        ),
+        // <base href>, absolute or relative to the page
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            "file.html",
+            "https://cdn.example.net/docs/file.html",
+        ),
+        (
+            "<base href=\"/docs/\">",
+            "file.html",
+            "https://example.org/docs/file.html",
+        ),
+        (
+            "<base href=\"../\">",
+            "file.html",
+            "https://example.org/a/file.html",
+        ),
+        // unusable <base href>: the page URL is used
+        (
+            "<base href=\"javascript:void(0)\">",
+            "file.html",
+            "https://example.org/a/b/file.html",
+        ),
+        (
+            "<base href=\"ftp://x.org/\">",
+            "file.html",
+            "https://example.org/a/b/file.html",
+        ),
+    ];
+    for (head, href, expected) in cases {
+        let html = format!(
+            "<html><head>{head}</head><body><p><a href=\"{href}\">Test link text.</a> \
+             This part of the text has to be long enough.</p></body></html>"
+        );
+        let kw = Kw::zero()
+            .url("https://example.org/a/b/page.html")
+            .links(true);
+        let result = extract(&html, &kw).unwrap();
+        assert!(
+            result.contains(&format!(
+                "[Test link text.]({expected}) This part of the text has to be long enough."
+            )),
+            "{head} {href}: {result}"
+        );
+    }
+}
+
+// upstream: unit_tests.py::test_images_relative_to_page
+// D-1: upstream passes fast=True. The two heading parameters wait for the heading-image port.
+#[test]
+fn test_images_relative_to_page() {
+    // Relative image sources are resolved against <base href> joined with the page URL, else the page URL (#382).
+    let cases = [
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            "<p><img src=\"pic.jpg\"/></p>",
+            "https://cdn.example.net/docs/pic.jpg",
+        ),
+        (
+            "<base href=\"/docs/\">",
+            "<p><img src=\"pic.jpg\"/></p>",
+            "https://example.org/docs/pic.jpg",
+        ),
+    ];
+    for (head, body, expected) in cases {
+        let html = format!(
+            "<html><head>{head}</head><body><article>{body}\
+             <p>This part of the text has to be long enough.</p></article></body></html>"
+        );
+        let kw = Kw::zero()
+            .url("https://example.org/a/b/page.html")
+            .images(true);
+        let result = extract(&html, &kw).unwrap();
+        assert!(
+            result.contains(&format!("![]({expected})")),
+            "{head}: {result}"
+        );
+    }
+}
+
+// upstream: unit_tests.py::test_links_relative_to_base_without_page_url
+// D-1: upstream passes fast=True and with_metadata=False; the crate's default is no metadata.
+#[test]
+fn test_links_relative_to_base_without_page_url() {
+    // Without a page URL, links are resolved against an absolute <base href> only (#382).
+    let cases = [
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            "https://cdn.example.net/docs/file.html",
+        ),
+        ("<base href=\"/docs/\">", "file.html"),
+        ("", "file.html"),
+    ];
+    for (head, expected) in cases {
+        let html = format!(
+            "<html><head>{head}</head><body><p><a href=\"file.html\">Test link text.</a> \
+             This part of the text has to be long enough.</p></body></html>"
+        );
+        let result = extract(&html, &Kw::zero().links(true)).unwrap();
+        assert!(
+            result.contains(&format!(
+                "[Test link text.]({expected}) This part of the text has to be long enough."
+            )),
+            "{head}: {result}"
+        );
+    }
+}
+
 /// `"Some text. " * 30`, the paragraph that keeps the permalink documents above the size limits.
 fn permalink_paragraph() -> String {
     "Some text. ".repeat(30)
