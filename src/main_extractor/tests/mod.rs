@@ -12,7 +12,9 @@ use super::*;
 use crate::cancel::CancelToken;
 use crate::dom::{ParseLimits, dump, dump_from, parse_document};
 use crate::html_processing::{convert_tags, tree_cleaning};
-use crate::main_extractor::content::{extract_body, prune_unwanted_sections, recover_wild_text};
+use crate::main_extractor::content::{
+    extract_body, paragraph_text, prune_unwanted_sections, recover_wild_text,
+};
 use crate::main_extractor::tables::{handle_table_limited, span};
 use crate::settings::{
     Config, DEDUPE_SCAN_CAP, DEFAULT_MAX_NODES, Extractor, Format, MIN_DUPLICATE_LENGTH,

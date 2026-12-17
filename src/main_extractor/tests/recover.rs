@@ -113,3 +113,47 @@ fn recover_recall_selects_lb_list_code_and_div() {
         )
     );
 }
+
+#[test]
+fn test_paragraph_text_threshold() {
+    // The markups and minimums follow upstream test_paragraph_text_threshold; the pair is
+    // oracle: (bool(texts), len("".join(texts))) with texts = etree.fromstring(markup).xpath("//p//text()")
+    // for each markup below. The comment and the processing instruction of the seventh markup are
+    // not nodes of this crate's tree, so its three text pieces are one piece of the same length.
+    let cases = [
+        ("<root/>", (false, 0)),
+        ("<root><p/></root>", (false, 0)),
+        ("<root><p>abc</p><p>def</p></root>", (true, 6)),
+        (
+            "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>",
+            (true, 5),
+        ),
+        ("<root><p>α中🙂</p><p>text</p></root>", (true, 7)),
+        (
+            "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>",
+            (true, 6),
+        ),
+        ("<root><p>ABC</p></root>", (true, 3)),
+        (
+            "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>",
+            (true, 22),
+        ),
+    ];
+    let call = Call::default();
+    for (markup, expected) in cases {
+        let tree = xml(markup);
+        let root = tree.root();
+        for subtree in std::iter::once(root).chain(tree.children(root).last()) {
+            let pair = paragraph_text(&tree, tree.root_of(subtree), &call).unwrap();
+            assert_eq!(pair, expected, "{markup}");
+            for minimum in [0, 1, 3, 5, 6, 7, 8, 20, 100] {
+                let (found, length) = pair;
+                assert_eq!(
+                    found && length >= minimum,
+                    expected.0 && expected.1 >= minimum,
+                    "{markup} at {minimum}"
+                );
+            }
+        }
+    }
+}
