@@ -14,15 +14,19 @@ use crate::pystr;
 use crate::settings::{
     DEDUPE_SCAN_CAP, Focus, INLINE_FORMATTABLE, MIN_DUPLICATE_LENGTH, TAG_CATALOG,
 };
+use crate::utils::sanitize_tree;
 use crate::utils::{SPACING_PROTECTED, text_chars_test, trim_owned};
-use crate::xml::delete_element;
+use crate::xml::{delete_element, strip_block_whitespace};
 use crate::xpaths::select;
 use crate::xpaths::{
     BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_DIV_TEXT_XPATH, COMMENTS_XPATH,
     DISCARD_IMAGE_ELEMENTS, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
 };
 
-use super::{DEFERRED_ATTR, NOT_AT_THE_END, REBUILT_BLOCKS, elem_text, handle_textelem, in_tags};
+use super::{
+    DEFERRED_ATTR, NOT_AT_THE_END, REBUILT_BLOCKS, elem_text, handle_paragraphs, handle_textelem,
+    in_tags,
+};
 
 /// Rule-based deletion of targeted document sections below `root`, in place; `keep_teasers`
 /// spares the teaser-class blocks, which some sites wrap around real content.
@@ -620,10 +624,22 @@ pub fn extract_comments(
         let mut visited = 0usize;
         for elem in select::descendants(tree, subtree, call, |_, _| true)? {
             tick(&mut visited, call)?;
-            if !in_tags(tree, elem, TAG_CATALOG) {
+            // descendants of a block already appended belong to the output
+            if !in_tags(tree, elem, TAG_CATALOG)
+                || tree.iterancestors(elem, &[]).any(|up| up == comments_body)
+            {
                 continue;
             }
-            if let Some(processed) = handle_textnode(tree, elem, ctx, true, false) {
+            let processed = if tree.tag(elem) == "p" && tree.child_count(elem) > 0 {
+                let processed = handle_paragraphs(tree, elem, TAG_CATALOG, ctx)?;
+                if let Some(processed) = processed {
+                    tree.node_mut(processed).tail = tree.node(elem).tail.clone();
+                }
+                processed
+            } else {
+                handle_textnode(tree, elem, ctx, true, false)
+            };
+            if let Some(processed) = processed {
                 tree.clear_attrs(processed);
                 tree.append(comments_body, processed);
             }
@@ -633,6 +649,9 @@ pub fn extract_comments(
             break;
         }
     }
+    sanitize_tree(tree, comments_body, call)?;
+    let mut visited = 0usize;
+    strip_block_whitespace(tree, comments_body, call, &mut visited)?;
     let text = joined_text(tree, comments_body);
     Ok((comments_body, text))
 }

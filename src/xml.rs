@@ -662,7 +662,7 @@ fn merge_run(tree: &mut Tree, run: &[NodeId]) {
 ///
 /// Ticks `visited` per element.
 // upstream: xml.py::_strip_block_whitespace
-fn strip_block_whitespace(
+pub(crate) fn strip_block_whitespace(
     tree: &mut Tree,
     root: NodeId,
     call: &Call<'_>,
