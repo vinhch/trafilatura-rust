@@ -68,6 +68,35 @@ fn move_footers_last(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
     Ok(())
 }
 
+/// Renames the `td` of every `.//thead/tr/td` to `th`: the cells of a head row group are header
+/// cells even when written as `td`, which can no longer be told once `thead` is stripped. Checks
+/// `call` about every `CHECK_INTERVAL` nodes.
+// upstream: htmlprocessing.py::tree_cleaning
+fn retag_head_cells(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
+    let heads = collect_tagged(tree, call, tree.iterdescendants(root, &[]), &["thead"])?;
+    let mut visited = 0usize;
+    for head in heads {
+        let rows: Vec<NodeId> = tree
+            .children(head)
+            .filter(|&row| tree.tag(row) == "tr")
+            .collect();
+        for row in rows {
+            if visited.is_multiple_of(CHECK_INTERVAL) {
+                call.check()?;
+            }
+            visited = visited.saturating_add(1);
+            let cells: Vec<NodeId> = tree
+                .children(row)
+                .filter(|&cell| tree.tag(cell) == "td")
+                .collect();
+            for cell in cells {
+                tree.set_name(cell, "th");
+            }
+        }
+    }
+    Ok(())
+}
+
 /// `tree_cleaning` over the given lists in place of `MANUALLY_CLEANED` and `MANUALLY_STRIPPED`,
 /// which users mutate upstream. A list without `form` keeps its forms, and one without `img` is
 /// fine with `images` on, as upstream's `discard`. Checks `ctx.call` about every `CHECK_INTERVAL`
@@ -112,6 +141,7 @@ pub fn tree_cleaning_with(
             }
         }
         move_footers_last(tree, root, call)?;
+        retag_head_cells(tree, root, call)?;
     }
     if ctx.options.images {
         // many websites have <img> inside <figure> or <picture> or <source> tag

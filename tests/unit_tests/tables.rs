@@ -537,3 +537,19 @@ fn test_table_footer_after_body() {
         "{result:?}"
     );
 }
+
+#[test]
+fn test_table_head_td_cells() {
+    // Cells of a <thead> row are header cells even when written as <td>.
+    let table = |open: &str, close: &str| {
+        format!(
+            "<table><thead><tr>{open}Item{close}{open}Qty{close}</tr></thead><tbody><tr><td>Cable</td><td>12</td></tr></tbody></table>"
+        )
+    };
+    let result = table_txt(&table("<td>", "</td>")).unwrap();
+    assert!(
+        result.contains("| Item | Qty | \n|---|---|\n| Cable | 12 |"),
+        "{result:?}"
+    );
+    assert_eq!(result, table_txt(&table("<th>", "</th>")).unwrap());
+}
