@@ -36,6 +36,16 @@ not when it looks similar or scores well on a benchmark.
   input, shown by an oracle item: a ported upstream test, a generated case or the corpus. Keep
   upstream's order of steps where the output depends on it (the extraction pipeline mutates one tree);
   elsewhere the code takes the shape that fits this crate.
+- Before porting an upstream change (a fix, an optimization, a refactor or a new behavior), check what
+  this crate does today on the input the change concerns, and act on the outcome:
+  - The crate has the old output (the same bug, or the behavior is missing): port the change in output.
+  - The crate already gives the new output (fixed earlier, or its structure never had the problem): no
+    code change; the ported upstream test, or a case that pins the output, is the evidence.
+  - The change has no effect on output (speed, typing, logging, an exception path this crate never
+    takes): not ported. An upstream optimization is weighed against this crate's own measured cost
+    (`docs/architecture.md`, Performance and memory), not copied.
+  - The crate gives a third output, even one that looks better than upstream's: parity decides, so it
+    is a bug to fix unless a `docs/deviations.md` row records it (Port upstream bugs as they are).
 - A function is ported only if a call chain from a public API item reaches it.
   - Chains. The roots are the items public at the crate root without the `__internals` feature, with
     the pub methods, fields and trait impls they have when that feature is off (`docs/architecture.md`,
