@@ -165,6 +165,9 @@ fn extractor_is_reusable_across_urls_and_threads() {
             .map(|handle| handle.join().unwrap())
             .collect()
     });
+    // oracle: extract(linked_page(f"p{index}"), url=f"https://site{index}.example/d/", fast=True,
+    // output_format="markdown", include_links=True) holds
+    // `[relative link](https://site{index}.example/d/x)`
     for (index, text) in &results {
         assert!(
             text.contains(&format!("[relative link](https://site{index}.example/d/x)")),
