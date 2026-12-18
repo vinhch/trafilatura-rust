@@ -229,7 +229,7 @@ fn document_with_comments() -> (Tree, NodeId, NodeId) {
 }
 
 #[test]
-fn test_html_output_preserves_document() {
+fn test_html_output_appends_comments_section() {
     for (with_metadata, expected) in [
         // oracle: build_html_output(Document(title="Title", body=etree.fromstring(BODY),
         // commentsbody=etree.fromstring(COMMENTS)), with_metadata=False)
@@ -244,10 +244,6 @@ fn test_html_output_preserves_document() {
         ),
     ] {
         let (mut tree, body, comments) = document_with_comments();
-        let before = (
-            tree.tostring(body, false, false),
-            tree.tostring(comments, false, false),
-        );
         let meta: &[(&str, &str)] = &[("title", "Title")];
         let call = Call::default();
         let result = build_html_output(
@@ -261,25 +257,6 @@ fn test_html_output_preserves_document() {
             result.as_deref(),
             Ok(expected),
             "with_metadata {with_metadata}"
-        );
-        assert_eq!(
-            (
-                tree.tostring(body, false, false),
-                tree.tostring(comments, false, false)
-            ),
-            before,
-            "the document is left as it was"
-        );
-        assert_eq!(
-            build_html_output(
-                &mut tree,
-                body,
-                Some(comments),
-                with_metadata.then_some(meta),
-                &call
-            ),
-            result,
-            "a second call gives the same string"
         );
     }
 }

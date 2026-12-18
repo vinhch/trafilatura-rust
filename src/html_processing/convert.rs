@@ -534,10 +534,11 @@ pub fn convert_to_html(
     Ok(html)
 }
 
-/// Converts a copy of the tree below `body` to HTML and returns it indented, without the line
-/// break after the root; `tree` keeps `body` and `comments` as they are. Empty elements are removed
-/// from the copies first. A `comments` copy that keeps a child or text other than whitespace
-/// becomes the last child of the body copy, as a `section` with the class `comments`. With `meta`,
+/// Converts the tree below `body` to HTML and returns it indented, without the line break after
+/// the root. Consumes `body` and `comments`: they are changed in place, so a caller must not read
+/// them afterwards. Empty elements are removed from both first. A `comments` that keeps a child or
+/// text other than whitespace is moved to the end of `body`, as a `section` with the class
+/// `comments`. With `meta`,
 /// a `head` first in `html` holds one `meta` element per `(name, content)` pair, and is empty for
 /// an empty slice. Fails with `InvalidValue` where [`convert_to_html`] does; checks `call` before
 /// it serializes.
@@ -549,10 +550,8 @@ pub fn build_html_output(
     meta: Option<&[(&str, &str)]>,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
-    let body_copy = tree.copy(body, call)?;
-    remove_empty_elements(tree, body_copy, call)?;
-    if let Some(comments) = comments {
-        let section = tree.copy(comments, call)?;
+    remove_empty_elements(tree, body, call)?;
+    if let Some(section) = comments {
         remove_empty_elements(tree, section, call)?;
         let has_text = tree
             .node(section)
@@ -562,10 +561,10 @@ pub fn build_html_output(
         if tree.first_child(section).is_some() || has_text {
             tree.set_name(section, "section");
             tree.set(section, "class", "comments");
-            tree.append(body_copy, section);
+            tree.append(body, section);
         }
     }
-    let html = convert_to_html(tree, body_copy, call)?;
+    let html = convert_to_html(tree, body, call)?;
     if let Some(items) = meta {
         let head = tree.new_element("head");
         for (name, content) in items {

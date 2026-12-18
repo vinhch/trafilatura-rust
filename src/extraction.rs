@@ -100,6 +100,8 @@ fn metadata_header(doc: &Document) -> String {
 
 /// Converts the body of `doc` to the output format of `options`, as a string in Unicode normal
 /// form NFC. Fails with `Rejection::InvalidValue` where `xml_to_text` and `build_html_output` do.
+/// The XML and HTML formats change `doc.body` in place, and HTML also `doc.comments_body`, so the
+/// caller must not read them afterwards.
 // upstream: core.py::determine_returnstring
 pub fn determine_returnstring(
     doc: &mut Document,
