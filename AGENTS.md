@@ -120,12 +120,17 @@ not when it looks similar or scores well on a benchmark.
   keeps `// upstream: lxml/html/__init__.py::fn`.
 - Record a difference from upstream, deliberate or forced, as a row in `docs/deviations.md` with an
   id, and put `// deviation: D-n` at the spot in the code, when it is in what the public API returns,
-  in what a ported test or a generated table observes, or in a limit or memory bound, an error kind,
-  the API surface or the concurrency semantics. Cancellation points are the crate's own contract and
-  take no row. An unrecorded difference of these kinds is a bug; a difference of internal logic with
-  equal output takes no row. A row stays while the difference it records exists, whatever its kind.
+  in what a ported test or a generated table observes of an output, or in a limit, a memory bound, an
+  error kind, the API surface or the concurrency semantics. A difference of mechanism takes no row
+  when it is an optimization, a clean-up or a fix of something upstream does unreasonably (this crate
+  changes a tree in place where upstream deep-copies it) and no input can change the output; it takes
+  a row only when it is so large that it may change the output on some input. A ported upstream test
+  that observes such a mechanism (a document left unchanged after a call) is ported without that
+  assertion, with a one-line comment saying why, and keeps its upstream name. Cancellation points are
+  the crate's own contract and take no row. An unrecorded difference of the recorded kinds is a bug. A
+  row stays while the difference it records exists, whatever its kind.
 - Port upstream bugs as they are, unless a row in `docs/deviations.md` says otherwise. Parity comes
-  first; a fix belongs upstream.
+  first; a fix belongs upstream. A bug fixed on purpose changes the output, so it takes a row.
 - A named upstream constant keeps its upstream name and lives in the Rust module of the upstream file
   that defines it (`ESCALATION_MAX_LENGTH` in `extraction.rs`); `settings.cfg` values go in
   `settings.rs`. Never inline one at its use.
