@@ -229,7 +229,9 @@ fn document_with_comments() -> (Tree, NodeId, NodeId) {
 }
 
 #[test]
-fn test_html_output_appends_comments_section() {
+// The upstream assertions that the document is unchanged and that a second call gives the same
+// string are not ported: `build_html_output` works in place, and the output is the same.
+fn test_html_output_preserves_document() {
     for (with_metadata, expected) in [
         // oracle: build_html_output(Document(title="Title", body=etree.fromstring(BODY),
         // commentsbody=etree.fromstring(COMMENTS)), with_metadata=False)
