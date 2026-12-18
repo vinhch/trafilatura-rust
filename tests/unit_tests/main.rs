@@ -41,10 +41,10 @@ use std::collections::HashSet;
 use trafilatura_rust::__internals::{
     BODY_XPATH, Config, DEDUPE_SCAN_CAP, Extractor, Focus, Format, HtmlInput, LiveIter,
     MANUALLY_CLEANED, MANUALLY_STRIPPED, MAX_FILE_SIZE, MIN_DUPLICATE_LENGTH, NodeId,
-    OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, ParseLimits, Selector, Source, TAG_CATALOG,
-    Tree, alt, baseline, baseline_tree, convert_tags, convert_to_html, delete_by_link_density,
-    delete_element, dump, extract_content, handle_formatting, handle_image, handle_lists,
-    handle_paragraphs, handle_quotes, handle_table, handle_textelem, handle_textnode,
+    OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, ParseLimits, RAW_TREE_PRUNE_XPATH, Selector,
+    Source, TAG_CATALOG, Tree, alt, baseline, baseline_tree, convert_tags, convert_to_html,
+    delete_by_link_density, delete_element, dump, extract_content, handle_formatting, handle_image,
+    handle_lists, handle_paragraphs, handle_quotes, handle_table, handle_textelem, handle_textnode,
     handle_titles, html2txt_tree, internal_extraction, link_density_test, link_density_test_tables,
     load_html, md_link, merge_with_parent, normalize_unicode, parse_document, parse_fragment,
     process_node, prune_html, prune_unwanted_nodes, prune_unwanted_sections, recover_wild_text,
@@ -65,8 +65,10 @@ mod trees;
 use trees::{ctx_for, lxml_fromstring, xml_tree};
 
 mod basics;
+mod comments;
 mod config_html;
 mod dedup_recall;
+mod file_cases;
 mod htmlprocessing;
 mod markdown_math;
 mod metadata_links_tei;
@@ -75,6 +77,7 @@ mod options_discard;
 mod oracle_fast_cases;
 mod serializer;
 mod tables;
+mod thread_pages;
 mod xml_output;
 
 fn extractor(

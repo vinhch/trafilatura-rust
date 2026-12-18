@@ -34,6 +34,7 @@ fn cleaned_paragraph(math_attrs: &[(&str, &str)], tex: Option<&str>, tail: &str)
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -64,7 +65,7 @@ fn recover_math_on_plain_math() {
 }
 
 #[test]
-fn cleaning_loop_skips_like_lxml() {
+fn cleaning_removes_every_match_like_strip_elements() {
     let mut tree = parse_document(
         "<aside><aside>in</aside></aside><aside>after</aside><p>x</p>",
         &ParseLimits::default(),
@@ -74,19 +75,19 @@ fn cleaning_loop_skips_like_lxml() {
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
     let root = tree.root();
     tree_cleaning(&mut tree, root, &ctx).unwrap();
-    // oracle: dump_tree(tree_cleaning(fromstring(html), Extractor())): the body is the root, and the walk
-    // leaves the second aside as the first is deleted, so the inner one is never visited
-    let expected = "div\n  aside\n    #text \"after\"\n  p\n    #text \"x\"\n";
+    // oracle: etree.tostring(tree_cleaning(html.fromstring(html), Extractor())) -> b'<div><p>x</p></div>'
+    let expected = "div\n  p\n    #text \"x\"\n";
     assert_eq!(dump(&tree), expected);
 }
 
 #[test]
-fn cleaning_deletes_a_root_that_is_the_only_match() {
+fn cleaning_keeps_a_root_that_is_the_only_match() {
     let mut tree = parse_document(
         "<html><body><aside><p>x</p></aside><p>keep</p></body></html>",
         &ParseLimits::default(),
@@ -96,14 +97,23 @@ fn cleaning_deletes_a_root_that_is_the_only_match() {
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
     let document = tree.root();
     let aside = tree.find(document, "aside").unwrap();
-    tree_cleaning_with(&mut tree, aside, &ctx, &["aside"], &[]).unwrap();
-    // the walk includes its start node, so the only aside is `root` itself and still goes
-    let expected = "html\n  body\n    p\n      #text \"keep\"\n";
+    let returned = tree_cleaning_with(&mut tree, aside, &ctx, &["aside"], &[]).unwrap();
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = []; d = html.fromstring(html);
+    // r = tree_cleaning(d.find(".//aside"), Extractor()); etree.tostring(d) -> the input unchanged:
+    // the root of the call is never removed; r is not d.find(".//aside") and
+    // etree.tostring(r) -> b'<aside><p>x</p></aside>', the restored copy
+    assert_ne!(returned, aside);
+    assert_eq!(tree.tag(returned), "aside");
+    assert_eq!(tree.text_content(returned), "x");
+    assert_eq!(tree.iter(returned, &["p"]).count(), 1);
+    let expected =
+        "html\n  body\n    aside\n      p\n        #text \"x\"\n    p\n      #text \"keep\"\n";
     assert_eq!(dump(&tree), expected);
 }
 
@@ -182,4 +192,281 @@ fn backup_counts_nested_match_once() {
     prune_unwanted_nodes(&mut tree, body, &[widget_divs], true, &call).unwrap();
     assert_eq!(tree.text_content(body), "keep keep");
     assert!(tree.find(body, "div").is_none());
+}
+
+#[test]
+fn template_with_empty_shadowroot_attribute_kept() {
+    // an attribute counts as present when its value is empty; only a bare template is deleted
+    // oracle: tree_cleaning(load_html(page), Extractor()) with page =
+    // "<html><body><div><p>lead</p><template{attr}><p>inner</p></template>tail</div></body></html>"
+    // -> `<div><p>lead</p>tail</div>` for no attribute and `<div><p>lead</p><p>inner</p>tail</div>`
+    // for shadowrootmode="", shadowroot="" and shadowrootmode="open"
+    for (attr, kept) in [
+        ("", false),
+        (" shadowrootmode=\"\"", true),
+        (" shadowroot=\"\"", true),
+        (" shadowrootmode=\"open\"", true),
+    ] {
+        let page = format!(
+            "<html><body><div><p>lead</p><template{attr}><p>inner</p></template>tail</div></body></html>"
+        );
+        let call = Call::default();
+        let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
+        let options = options();
+        let ctx = Ctx {
+            base_budget: None,
+            options: Cow::Borrowed(&options),
+            call: &call,
+        };
+        let root = tree.root();
+        tree_cleaning(&mut tree, root, &ctx).unwrap();
+        let inner = if kept {
+            "      p\n        #text \"inner\"\n"
+        } else {
+            ""
+        };
+        let expected = format!(
+            "html\n  body\n    div\n      p\n        #text \"lead\"\n{inner}      #text \"tail\"\n"
+        );
+        assert_eq!(dump(&tree), expected, "attribute {attr:?}");
+    }
+}
+
+/// Whether the undo rule of `tree_cleaning_with(["aside"], [])` restores the `aside` of
+/// `<html><body><aside><p>x</p></aside><div>{div}</div></body></html>`: cleaning removes the only
+/// paragraph, so the words left in the `div` decide.
+fn undo_restores_aside(div: &str) -> bool {
+    let page = format!("<html><body><aside><p>x</p></aside><div>{div}</div></body></html>");
+    let call = Call::default();
+    let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
+    let options = options();
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let returned = tree_cleaning_with(&mut tree, root, &ctx, &["aside"], &[]).unwrap();
+    tree.find(returned, "aside").is_some()
+}
+
+#[test]
+fn undo_counts_a_word_split_across_text_pieces_twice() {
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = []; r = tree_cleaning(
+    // html.fromstring(page), Extractor()); b"<aside>" in etree.tostring(r) for page =
+    // "<html><body><aside><p>x</p></aside><div>" + "a<b>b</b> " * n + "</div></body></html>"
+    // -> True for n = 24 and False for n = 25: each repeat is 2 words (pieces "a", "b", " ")
+    for (repeats, restored) in [(24, true), (25, false)] {
+        assert_eq!(
+            undo_restores_aside(&"a<b>b</b> ".repeat(repeats)),
+            restored,
+            "{repeats} repeats"
+        );
+    }
+}
+
+#[test]
+fn undo_stops_counting_at_fifty_words() {
+    // oracle: same call with the div text "w " * n -> True for n = 49, False for n = 50 and 200
+    for (words, restored) in [(49, true), (50, false), (200, false)] {
+        assert_eq!(
+            undo_restores_aside(&"w ".repeat(words)),
+            restored,
+            "{words} words"
+        );
+    }
+}
+
+#[test]
+fn undo_splits_words_on_python_whitespace() {
+    // oracle: same call with the div text separator * n, "w" + separator per word -> True for
+    // n = 49 and False for n = 50, for U+00A0 and for U+001C (both split `str.split()`)
+    for separator in ["\u{a0}", "\u{1c}"] {
+        for (words, restored) in [(49, true), (50, false)] {
+            assert_eq!(
+                undo_restores_aside(&format!("w{separator}").repeat(words)),
+                restored,
+                "{words} words split by {separator:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn undo_word_count_checks_the_call_every_interval() {
+    // `3 * CHECK_INTERVAL` whitespace-only pieces leave 0 words, so balanced and recall both
+    // restore; balanced alone runs the word count, which checks at pieces 0, 256 and 512
+    let checks = |focus: Focus| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                "<html><body><aside><p>x</p></aside><div>{}</div></body></html>",
+                "<b> </b>".repeat(3 * CHECK_INTERVAL)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), call)?;
+            let mut options = options();
+            options.focus = focus;
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            let root = tree.root();
+            tree_cleaning_with(&mut tree, root, &ctx, &["aside"], &[])
+        })
+    };
+    assert_eq!(checks(Focus::Balanced) - checks(Focus::Recall), 3);
+}
+
+#[test]
+fn head_cell_retagging_checks_the_call_every_interval() {
+    // `3 * CHECK_INTERVAL` `td` of one head row are retagged, and the same count of `th` are not, so
+    // the totals differ by the cell ticks only: the cells take the visited counts 1 to 768 after the
+    // row's own tick, which checks at 256, 512 and 768
+    let checks = |cell: &str| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                "<html><body><table><thead><tr>{}</tr></thead></table></body></html>",
+                format!("<{cell}>x</{cell}>").repeat(3 * CHECK_INTERVAL)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), call)?;
+            let mut options = options();
+            options.tables = true;
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            let root = tree.root();
+            tree_cleaning(&mut tree, root, &ctx)
+        })
+    };
+    assert_eq!(checks("td") - checks("th"), 3);
+}
+
+/// The markup of `<html><body>{body}</body></html>` after `tree_cleaning` with `images` on.
+fn cleaned_with_images(body: &str) -> String {
+    let call = Call::default();
+    let mut tree = parse_document(
+        &format!("<html><body>{body}</body></html>"),
+        &ParseLimits::default(),
+        &call,
+    )
+    .unwrap();
+    let mut options = options();
+    options.images = true;
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let returned = tree_cleaning(&mut tree, root, &ctx).unwrap();
+    tree.tostring(returned, false, false)
+}
+
+#[test]
+fn noscript_images_are_keyed_per_parent_and_inserted_into_it() {
+    // the second noscript under the first div sees the image lifted before it; the other div has
+    // its own set
+    // oracle: etree.tostring(tree_cleaning(html.fromstring(page), Extractor(images=True))) for
+    // page = "<html><body><div><noscript><img src=\"a.jpg\"></noscript><noscript><img
+    // src=\"a.jpg\"></noscript><noscript><img src=\"b.jpg\"></noscript></div><div><noscript><img
+    // src=\"a.jpg\"></noscript></div><p>t</p></body></html>"
+    let body = concat!(
+        r#"<div><noscript><img src="a.jpg"></noscript><noscript><img src="a.jpg"></noscript>"#,
+        r#"<noscript><img src="b.jpg"></noscript></div>"#,
+        r#"<div><noscript><img src="a.jpg"></noscript></div><p>t</p>"#
+    );
+    assert_eq!(
+        cleaned_with_images(body),
+        r#"<html><body><div><img src="a.jpg"/><img src="b.jpg"/></div><div><img src="a.jpg"/></div><p>t</p></body></html>"#
+    );
+}
+
+#[test]
+fn noscript_lifting_checks_the_call_in_each_walk() {
+    // derived from the walk sizes: with `images` on, the lift adds the noscript walk (html, body,
+    // noscript, img and the 600 `i`: 3 checks), 1 check for the one noscript, the walk of its
+    // parent's images (body and below: 3 checks) and the walk of its own images (1 check)
+    let checks = |images: bool| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                r#"<html><body><noscript><img src="a.jpg"></noscript>{}</body></html>"#,
+                "<i>x</i>".repeat(600)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), call)?;
+            let mut options = options();
+            options.images = images;
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            let root = tree.root();
+            tree_cleaning(&mut tree, root, &ctx)
+        })
+    };
+    assert_eq!(checks(true) - checks(false), 8);
+}
+
+#[test]
+fn noscript_image_loses_its_tail_when_lifted() {
+    // oracle: etree.tostring(tree_cleaning(html.fromstring(page), Extractor(images=True))) for
+    // page = "<html><body><div><p>a</p><noscript><img src=\"a.png\">caption</noscript></div>
+    // </body></html>" -> b'<html><body><div><p>a</p><img src="a.png"/></div></body></html>'
+    assert_eq!(
+        cleaned_with_images(r#"<div><p>a</p><noscript><img src="a.png">caption</noscript></div>"#),
+        r#"<html><body><div><p>a</p><img src="a.png"/></div></body></html>"#
+    );
+}
+
+/// The markup of `page` after `tree_cleaning_with` over the given lists, `tables` on or off.
+fn cleaned_with_lists(page: &str, cleaned: &[&str], stripped: &[&str], tables: bool) -> String {
+    let call = Call::default();
+    let mut tree = parse_document(page, &ParseLimits::default(), &call).unwrap();
+    let mut options = options();
+    options.tables = tables;
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let returned = tree_cleaning_with(&mut tree, root, &ctx, cleaned, stripped).unwrap();
+    tree.tostring(returned, false, false)
+}
+
+#[test]
+fn undo_restores_a_copy_with_the_stripped_tags_gone() {
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = ["font"]; etree.tostring(
+    // tree_cleaning(html.fromstring(page), Extractor())) for page = "<html><body><aside><p>short
+    // <font>x</font> text</p></aside></body></html>"
+    // -> b'<html><body><aside><p>short x text</p></aside></body></html>'
+    assert_eq!(
+        cleaned_with_lists(
+            "<html><body><aside><p>short <font>x</font> text</p></aside></body></html>",
+            &["aside"],
+            &["font"],
+            false
+        ),
+        "<html><body><aside><p>short x text</p></aside></body></html>"
+    );
+}
+
+#[test]
+fn head_cells_are_renamed_only_below_a_head_row() {
+    // oracle: MANUALLY_CLEANED = ["aside"]; MANUALLY_STRIPPED = ["thead"]; etree.tostring(
+    // tree_cleaning(html.fromstring(page), Extractor(tables=True))) for page = "<html><body><table>
+    // <thead><div><td>x</td></div></thead><tbody><tr><td>y</td></tr></tbody></table></body></html>"
+    // -> b'<html><body><table><div><td>x</td></div><tbody><tr><td>y</td></tr></tbody></table>
+    // </body></html>'; libxml2 keeps the div between thead and td
+    assert_eq!(
+        cleaned_with_lists(
+            "<html><body><table><thead><div><td>x</td></div></thead><tbody><tr><td>y</td></tr></tbody></table></body></html>",
+            &["aside"],
+            &["thead"],
+            true
+        ),
+        "<html><body><table><div><td>x</td></div><tbody><tr><td>y</td></tr></tbody></table></body></html>"
+    );
 }

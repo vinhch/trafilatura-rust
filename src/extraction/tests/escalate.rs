@@ -25,6 +25,7 @@ fn run_escalate(
     let root = tree.root();
     let body = tree.new_element("body");
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call,
     };
@@ -198,6 +199,7 @@ fn escalate_input_follows_forum_and_comments() {
         let options = cascade_options(false, false, comments);
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };
@@ -261,5 +263,5 @@ fn escalate_retry_counts_in_the_same_scope() {
         result
     });
     assert!(result.is_ok(), "{result:?}");
-    assert_eq!(cache.get(&text), Some(2));
+    assert_eq!(cache.get(&text), Some(1));
 }

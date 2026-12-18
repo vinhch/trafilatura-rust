@@ -8,8 +8,8 @@ use charset_norm::codecs::{Errors, decode};
 use charset_norm::from_bytes;
 use regex::Regex;
 
-use crate::cancel::Call;
-use crate::dom::{ParseLimits, Tree, parse_document};
+use crate::cancel::{CHECK_INTERVAL, Call};
+use crate::dom::{NodeId, ParseLimits, Tree, parse_document};
 use crate::error::{ExtractError, InputLimit, Rejection};
 use crate::pystr;
 
@@ -354,7 +354,150 @@ fn has_invalid_xml_char(html: &str) -> bool {
         || html.contains(['\u{fffe}', '\u{ffff}'])
 }
 
-/// Strips XML-illegal characters, a doctype libxml2 mishandles and a self-closing `<html/>`.
+/// Removes `INVALID_XML_CHARS` from the text and tail of `root` and of every element under it, as
+/// `load_html` does for a string. The caller copies the tree first, at each call site. The Rust
+/// tree has no comment or processing-instruction nodes, so there is nothing to strip for upstream's
+/// `strip_tags(Comment, ProcessingInstruction)`. Checks `call` about every `CHECK_INTERVAL`
+/// elements. Returns the bytes of text, tails and attribute values left in the subtree, the input
+/// length of the budget a conversion pass gets (D-38).
+// upstream: utils.py::copy_clean_tree
+pub(crate) fn clean_copied_tree(
+    tree: &mut Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<usize, ExtractError> {
+    let invalid = INVALID_XML_CHARS.as_ref();
+    let mut node = root;
+    let mut visited = 0usize;
+    let mut bytes = 0usize;
+    loop {
+        if visited.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        visited += 1;
+        let data = tree.node_mut(node);
+        for slot in [&mut data.text, &mut data.tail] {
+            if let Some(invalid) = invalid
+                && let Some(text) = slot.as_deref()
+                && has_invalid_xml_char(text)
+            {
+                let cleaned = invalid.replace_all(text, "");
+                *slot = Some(cleaned.as_ref().into());
+            }
+            bytes = bytes.saturating_add(slot.as_deref().map_or(0, str::len));
+        }
+        for (_, value) in &data.attrs {
+            bytes = bytes.saturating_add(value.len());
+        }
+        node = match tree.first_child(node) {
+            Some(child) => child,
+            None => {
+                // Next element in document order, never leaving the subtree of `root`.
+                let mut up = node;
+                loop {
+                    if up == root {
+                        return Ok(bytes);
+                    }
+                    if let Some(next) = tree.node(up).next_sibling() {
+                        break next;
+                    }
+                    match tree.node(up).parent() {
+                        Some(parent) => up = parent,
+                        None => return Ok(bytes),
+                    }
+                }
+            }
+        };
+    }
+}
+
+/// Deletes the numeric references `INVALID_XML_CHARREFS` matches, the closing semicolon included:
+/// libxml2 decodes them to the characters `INVALID_XML_CHARS` strips and lxml then refuses to store
+/// them. Written by hand because the `regex` crate has no lookaround.
+// upstream: utils.py::INVALID_XML_CHARREFS
+fn strip_invalid_xml_charrefs(html: &str) -> Cow<'_, str> {
+    let mut stripped: Option<String> = None;
+    let mut copied = 0;
+    // A char pattern uses std's memchr scan; a `&str` pattern runs the slower two-way searcher.
+    for (start, _) in html.match_indices('&') {
+        if html.as_bytes().get(start + 1) != Some(&b'#') {
+            continue;
+        }
+        let Some(len) = html
+            .as_bytes()
+            .get(start + 2..)
+            .and_then(invalid_charref_len)
+        else {
+            continue;
+        };
+        let kept = html.get(copied..start).unwrap_or_default();
+        stripped
+            .get_or_insert_with(|| String::with_capacity(html.len()))
+            .push_str(kept);
+        copied = start + 2 + len;
+    }
+    match stripped {
+        Some(mut out) => {
+            out.push_str(html.get(copied..).unwrap_or_default());
+            Cow::Owned(out)
+        }
+        None => Cow::Borrowed(html),
+    }
+}
+
+/// The length behind `&#` of an XML-illegal numeric reference, or `None`. The digit run is taken
+/// whole (the regex's lookahead forbids a following digit) and judged without its leading zeros.
+fn invalid_charref_len(after: &[u8]) -> Option<usize> {
+    let hex = matches!(after.first(), Some(b'x' | b'X'));
+    let prefix = usize::from(hex);
+    let body = after.get(prefix..)?;
+    let run = body
+        .iter()
+        .take_while(|byte| {
+            if hex {
+                byte.is_ascii_hexdigit()
+            } else {
+                byte.is_ascii_digit()
+            }
+        })
+        .count();
+    let digits = body.get(..run)?;
+    let zeros = digits.iter().take_while(|&&byte| byte == b'0').count();
+    let value = match digits.get(zeros..)? {
+        [] if run > 0 => b"0".as_slice(),
+        trimmed => trimmed,
+    };
+    let illegal = if hex {
+        match value {
+            [byte] => matches!(
+                byte,
+                b'0'..=b'8' | b'b' | b'B' | b'c' | b'C' | b'e' | b'E' | b'f' | b'F'
+            ),
+            [b'1', digit] => digit.is_ascii_hexdigit(),
+            [
+                b'f' | b'F',
+                b'f' | b'F',
+                b'f' | b'F',
+                b'e' | b'E' | b'f' | b'F',
+            ] => true,
+            _ => false,
+        }
+    } else {
+        match value {
+            [byte] => matches!(byte, b'0'..=b'8'),
+            [b'1', b'1' | b'2' | b'4'..=b'9'] | [b'2', b'0'..=b'9'] | [b'3', b'0' | b'1'] => true,
+            _ => value == b"65534" || value == b"65535",
+        }
+    };
+    if !illegal {
+        return None;
+    }
+    let end = prefix + run;
+    Some(end + usize::from(after.get(end) == Some(&b';')))
+}
+
+/// Strips XML-illegal characters and numeric references to them, a doctype libxml2 mishandles and
+/// a self-closing `<html/>`.
 // upstream: utils.py::repair_faulty_html
 pub fn repair_faulty_html<'a>(html: &'a str, beginning: &str) -> Cow<'a, str> {
     // The pre-scan only gates the regex: it matches exactly when `replace_all` would change `html`.
@@ -362,6 +505,13 @@ pub fn repair_faulty_html<'a>(html: &'a str, beginning: &str) -> Cow<'a, str> {
         Some(invalid) if has_invalid_xml_char(html) => invalid.replace_all(html, ""),
         _ => Cow::Borrowed(html),
     };
+    let stripped = match strip_invalid_xml_charrefs(&html) {
+        Cow::Owned(stripped) => Some(stripped),
+        Cow::Borrowed(_) => None,
+    };
+    if let Some(stripped) = stripped {
+        html = Cow::Owned(stripped);
+    }
     // libxml2/LXML issue: https://bugs.launchpad.net/lxml/+bug/1955915
     if beginning.contains("doctype") {
         let split = html.split_once('\n');
@@ -416,6 +566,69 @@ fn leading_lines(text: &str, max_chars: usize, max_lines: usize) -> Vec<&str> {
     lines
 }
 
+/// Elements that belong in `head`: metadata content and the containers a parser may leave there.
+const HEAD_CONTENT_TAGS: [&str; 8] = [
+    "base", "link", "meta", "noscript", "script", "style", "template", "title",
+];
+
+/// Moves the element children of `head` that are not head content to the front of `body`, in
+/// document order with their subtrees and tails; creates `body` when absent. libxml2 keeps an
+/// implied head open across HTML5 sectioning elements, and `tree_cleaning` deletes `head` whole.
+/// The text libxml2 made the body's leading text followed those elements in the source, so it goes
+/// after them. Checks `call` about every `CHECK_INTERVAL` head children gathered and about every
+/// `CHECK_INTERVAL` moved, and not at all on a head of fewer children when nothing moves.
+// upstream: utils.py::_relocate_head_content
+fn relocate_head_content(tree: &mut Tree, call: &Call<'_>) -> Result<(), ExtractError> {
+    let root = tree.root();
+    let child_named = |tree: &Tree, name: &str| {
+        tree.children(root)
+            .find(|&child| &*tree.node(child).name == name)
+    };
+    let Some(head) = child_named(tree, "head") else {
+        return Ok(());
+    };
+    let mut moved = Vec::new();
+    for (index, child) in tree.children(head).enumerate() {
+        if index > 0 && index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if !HEAD_CONTENT_TAGS.contains(&&*tree.node(child).name) {
+            moved.push(child);
+        }
+    }
+    let Some(&last) = moved.last() else {
+        return Ok(());
+    };
+    let body = child_named(tree, "body").unwrap_or_else(|| {
+        let body = tree.new_element("body");
+        tree.append(root, body);
+        body
+    });
+    if let Some(text) = tree
+        .node_mut(body)
+        .text
+        .take()
+        .filter(|text| !text.is_empty())
+    {
+        let tail = &mut tree.node_mut(last).tail;
+        match tail {
+            Some(tail) => tail.push_str(&text),
+            None => *tail = Some(text),
+        }
+    }
+    let first_in_body = tree.first_child(body);
+    for (index, child) in moved.into_iter().enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        match first_in_body {
+            Some(first) => tree.add_previous(first, child),
+            None => tree.append(body, child),
+        }
+    }
+    Ok(())
+}
+
 /// Decodes, repairs and parses `input`; rejects with `Rejection::EmptyTree` what upstream
 /// returns `None` for, and byte input with a binary magic prefix (below). `max_size` caps the
 /// decompression of byte input: gzip or zstd output past it is rejected with
@@ -435,6 +648,18 @@ pub fn load_html(
     limits: &ParseLimits,
     call: &Call<'_>,
 ) -> Result<Tree, ExtractError> {
+    load_html_counted(input, max_size, limits, call).map(|(tree, _)| tree)
+}
+
+/// `load_html` and the length in bytes of the decoded string the parser reads, the input length of
+/// the budget a conversion pass gets (D-38). Serves `bare_extraction`; it matches no single
+/// upstream function.
+pub(crate) fn load_html_counted(
+    input: HtmlInput<'_>,
+    max_size: usize,
+    limits: &ParseLimits,
+    call: &Call<'_>,
+) -> Result<(Tree, usize), ExtractError> {
     // deviation: D-11
     let input_len = match input {
         HtmlInput::Bytes(bytes) => bytes.len(),
@@ -468,22 +693,24 @@ pub fn load_html(
     }
     // One parse of the decoded string covers upstream's string pass and its bytes retry
     // (`fromstring_bytes`): the parser has no encoding declaration to refuse, so both give this tree.
-    let tree = parse_document(&html, limits, call)?;
+    let decoded_len = html.len();
+    let mut tree = parse_document(&html, limits, call)?;
     if check_flag && tree.children(tree.root()).count() < 2 {
         return Err(ExtractError::Rejected(Rejection::EmptyTree));
     }
-    Ok(tree)
+    relocate_head_content(&mut tree, call)?;
+    Ok((tree, decoded_len))
 }
 
 mod text;
 
-pub(crate) use text::trim_owned;
 pub use text::{
     FORMATTING_PROTECTED, LINK_FARM_RATIO, SPACING_PROTECTED, as_list, check_html_lang, image_src,
     language_filter, line_processing, normalize_unicode, remove_control_characters,
     return_printables_and_spaces, safe_base_url, safe_relative_url, sanitize, sanitize_tree,
     text_chars_test, textfilter, trim,
 };
+pub(crate) use text::{document_base_url, trim_owned};
 
 #[cfg(test)]
 mod tests;

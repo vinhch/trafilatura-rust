@@ -8,7 +8,10 @@ that no code implements yet.
 ## Module map
 
 Python module (under upstream `trafilatura/`) to Rust module (under `src/`), one per upstream file, a
-file or a directory (Porting rules in `AGENTS.md`). The status column says what
+file or a directory (Porting rules in `AGENTS.md`). A row ports the functions of its upstream file that
+a public API item reaches; the rest is not ported, except what `AGENTS.md` (Kept anyway) keeps
+(functions older than the rule stay until F-112 in
+`phase-plan.md`). The status column says what
 exists today; phases are in `phase-plan.md`.
 
 | Upstream | Rust | Status | Scope |
@@ -16,22 +19,22 @@ exists today; phases are in `phase-plan.md`.
 | `core.py` | `extraction.rs` (`core` would shadow the `core` crate) | exists: `determine_returnstring`, `trafilatura_sequence`, `bare_extraction` and `internal_extraction` (upstream's `_internal_extraction`, which `extract` wraps), both taking a `Source` (a page or a caller's tree); the XML branch of `determine_returnstring` runs the empty-element cleaning loop (`drop_empty_body_elements` in `xml/control.rs`), then `control_xml_output` | the extraction cascade in fast mode, `bare_extraction`, `extract` and the output step |
 | `settings.py`, `settings.cfg` | `settings.rs` | partial: `Extractor`, `Config` (the extraction keys of `settings.cfg`), `Focus`, `Format`, `Document` (with `clean_and_trim`), `set_date_params`, the element lists, `BASIC_CLEAN_XPATH` and `DEFAULT_MAX_NODES` exist | `Extractor` options, `Document` (the result: metadata fields, texts and an owned compact tree of the body and comments body), the `settings.cfg` defaults and the shared tag lists |
 | `main_extractor.py` | `main_extractor.rs`, `main_extractor/tables.rs`, `main_extractor/content.rs` | exists: every constant, helper and handler, `prune_unwanted_sections`, `recover_wild_text`, `extract_content` and `extract_comments`; `extract_body` is upstream's `_extract`, private because `extract` names the public entry point | content and comment extraction, the element handlers |
-| `htmlprocessing.py` | `html_processing.rs`, `html_processing/convert.rs` | exists: tree cleaning, pruning, link density, `handle_textnode`, `process_node`, the conversions, `convert_tags` and the HTML output (`HTML_TAG_MAPPING`, `HTML_CONVERSIONS` as `html_conversion`, `convert_to_html`, `build_html_output`) | tree cleaning, pruning, link density, text-node handling, `convert_tags`, HTML output |
+| `htmlprocessing.py` | `html_processing.rs`, `html_processing/cleaning.rs`, `html_processing/convert.rs` | exists: tree cleaning (`cleaning.rs`), pruning, link density, `handle_textnode`, `process_node`, the conversions, `convert_tags` and the HTML output (`HTML_TAG_MAPPING`, `HTML_CONVERSIONS` as `html_conversion`, `convert_to_html`, `build_html_output`) | tree cleaning, pruning, link density, text-node handling, `convert_tags`, HTML output |
 | `xpaths.py` | `xpaths.rs`, `xpaths/discard.rs`, `xpaths/select.rs` | exists: the content, comment, discard and metadata selectors (`AUTHOR_XPATHS`, `AUTHOR_DISCARD_XPATHS`, `CATEGORIES_XPATHS`, `TAGS_XPATHS`, `TITLE_XPATHS`) | the content, comment, discard and metadata selectors |
 | `baseline.py` | `baseline.rs`, `baseline/page_len.rs` | exists: `baseline`, `baseline_tree`, `html2txt`, `html2txt_tree`, `basic_cleaning`, `build_body`, `block_text` and the JSON-LD readers; `page_len.rs` holds `html2txt_len`, the read-only page measure (Performance and memory); only `html2txt` is public (`api.rs`) | `baseline`, `html2txt` |
 | `external.py`, `readability_lxml.py` | none | not ported | the readability and jusText fallbacks run only when `fast=False` (D-1) |
 | `metadata.py` | `metadata.rs`, `metadata/page.rs` | exists: `extract_metadata` and the meta tag, JSON-LD, title, author, URL, sitename, category, tag and license readers; the date comes from `find_date` (`htmldate/core.rs`) | metadata from meta tags and the tree |
 | `json_metadata.py` | `json_metadata.rs`, `json_metadata/author.rs` | exists: `extract_json`, `process_parent`, `extract_json_parse_error`, `extract_json_author`, `normalize_json`, `normalize_authors`, `is_plausible_sitename` and the author, publisher and type patterns; an upstream exception becomes `JsonFailure::Raised`, which the caller treats as `extract_metadata`'s `except Exception` does (D-19 for a value that is no string) | metadata from JSON-LD |
 | `deduplication.py` | `deduplication.rs`, `deduplication/cache.rs` | exists: `content_fingerprint`, `sample_tokens`, `Simhash` (`validate`, `similarity`), `generate_bow_hash`, `duplicate_test` and the caller-owned `DedupCache` (D-22 to D-26); `is_similar_domain` is not ported, its callers in `feeds.py` and `sitemaps.py` are out of the port | the duplicate test, simhash, content fingerprint and the duplicate cache |
-| `utils.py` | `utils.rs`, `utils/text.rs` | partial: decoding and HTML loading, the text helpers (`trim`, `sanitize`, `textfilter`, `line_processing` and the rest), `image_src`, `is_image_file` and `check_html_lang` exist; `safe_base_url` and `safe_relative_url` (over `courlan`) exist, `language_filter` calls `language_classifier`, a stub (OI-4), `normalize_unicode` (NFC, over `pyunicodedata`) and `as_list` (over `pyjson`) exist | text normalization, trimming, language checks, decoding and HTML loading |
+| `utils.py` | `utils.rs`, `utils/text.rs` | partial: decoding and HTML loading, the text helpers (`trim`, `sanitize`, `textfilter`, `line_processing` and the rest), `image_src`, `is_image_file` and `check_html_lang` exist; `safe_base_url` and `safe_relative_url` (over `courlan`) exist (`safe_base_url` stays until 21g removes it; only `metadata/page.rs` calls it), `document_base_url` (`utils/text.rs`) joins the first `base[href]` with the page URL, `language_filter` calls `language_classifier`, a stub (OI-4), `normalize_unicode` (NFC, over `pyunicodedata`) and `as_list` (over `pyjson`) exist | text normalization, trimming, language checks, decoding and HTML loading |
 | `xml.py` | `xml.rs`, `xml/markdown.rs`, `xml/to_text.rs`, `xml/control.rs`, `xml/tei.rs`, `xml/formats.rs` | exists: the tree helpers (`delete_element`, `separates_inline`, `remove_empty_elements`, `keeps_empty`, `is_padding_cell`, `merge_with_parent`, `strip_double_tags`) and the TXT and Markdown output (`replace_element_text`, `xml_to_text`; the escaping, math and link helpers are in `xml/markdown.rs`) exist; `META_ATTRIBUTES` and `meta_items` exist; the XML output (`control_xml_output`), the XML-TEI output (`build_tei_output`, `check_tei`) and the JSON and CSV output (`build_json_output`, `xml_to_csv`) exist; `validate_tei`, the TEI DTD check, is not ported (D-27) | tree helpers and output formats |
 | `meta.py` | none | not needed | `reset_caches` clears module-global caches here and in htmldate and courlan; this crate has no global caches (Runtime contract; one gated exception, `charset-norm`, and the dependency state of F-108) |
 | `downloads.py`, `feeds.py`, `sitemaps.py`, `spider.py`, `cli.py`, `cli_utils.py` | none | out of scope | fetching and crawling belong to the caller |
 | none | `dom/` (`mod.rs`, `parse.rs`, `parse/builder.rs`, `parse/emitter.rs`, `parse/fromstring.rs`, `parse/reader.rs`, `parse/tables.rs`, `mutate.rs`, `walk.rs`, `serialize.rs`, `dump.rs`) | exists | infrastructure upstream gets from lxml: the arena tree with many roots, the libxml2 tree builder and its emitter (`dom/parse/builder.rs`, `dom/parse/emitter.rs`), whose tokens carry libxml2's name and attribute rules (D-5), the byte-counting reader under html5gum's tokenizer that checks `Call` inside a token-less run (`parse/reader.rs`), the root choice of `lxml.html.fromstring` (`parse/fromstring.rs`) and the tables generated from libxml2 2.14.6 (`parse/tables.rs`); the lxml-semantics edits (`mutate.rs`: moves, `remove`, `strip_tags`, `strip_elements`), the walks and `copy` (`walk.rs`), the serializer (`serialize.rs`: `Tree::tostring`, lxml's `etree.tostring` with `pretty_print` and `with_tail`, one iterative walk that indents two spaces a level up to 60 spaces and writes an element by its local name), the tree dump the parity harness compares |
-| none | `pyurl.rs`, `pyurl/` | exists | CPython's `urllib.parse` (`urlsplit`, `urlunsplit`, `urljoin`, `SplitResult.hostname` and `port`, `quote`, `quote_plus`, `parse_qs`, `urlencode` with `doseq`) and `html.unescape`, which the URL helpers of `courlan` call; `unescape` calls `pyhtml::unescape`, mapping its error to `UrlError`; `pyurl/tables.rs` (the NFKC netloc breakers) is generated by `tools/parity/parity/gen_url.py` |
-| none | `pyidna.rs`, `pyidna/` | exists | CPython's `idna` codec, decode direction for one label (`decode_label`, `ToUnicode` over `punycode`), which `courlan`'s `decode_punycode` calls; nameprep is left out (D-16). Its cases are in `pyurl/cases.rs`, generated by `tools/parity/parity/gen_url.py` |
-| none | `pyhtml.rs` | exists | CPython's `html.unescape` (`unescape`) over the entity table of `web_atoms`, which the output calls; a decimal reference of more than `MAX_STR_DIGITS` digits fails with `Rejection::InvalidValue`. `pyurl::unescape` calls it |
-| none | `pystr.rs` | exists | Python `str` semantics Rust lacks: `isspace`, `split`, `strip`, `lstrip`, `rstrip`, `splitlines`, `isprintable`, `lower` (final sigma included), `title`, `isupper` (`is_upper`), `isalnum` (`is_alnum`), punctuation (`is_punctuation`, the `P*` categories), the `unicode_escape` decode (`unicode_escape`, D-20), `isdecimal` (`is_decimal`), `isdigit` (`is_digit`), `unicodedata.decimal` (`decimal_value`), `int(str)` as its canonical decimal string (`int_str`) and the `\w` class, plus `MAX_STR_DIGITS`, the digit limit of `int()`; its tables (`pystr/printable.rs`, `pystr/alpha.rs`, `pystr/alnum.rs`, `pystr/lower.rs`, the lowercase mapping and the two classes of its final-sigma rule, `pystr/title.rs`, and `pystr/decimal.rs`, the run starts of the `Nd` digits and the `isdigit` ranges) are generated by `tools/parity/parity/gen_printable.py` and `gen_decimal.py` |
+| none | `pyurl.rs`, `pyurl/` | exists | CPython's `urllib.parse` (`urlsplit`, `urlunsplit`, `urljoin`, `SplitResult.hostname`, `quote`, `quote_plus`, `parse_qsl`), which the URL helpers of `courlan` call; `pyurl/tables.rs` (the NFKC netloc breakers) is generated by `tools/parity/parity/gen_url.py` |
+| none | `pyidna.rs`, `pyidna/` | exists | CPython's `punycode` codec and the `ToASCII` step of its `idna` codec (`punycode_decode`, `punycode_encode`, `to_ascii`), which `courlan`'s `_unicode_host` and `_ascii_label` call; nameprep is left out (D-16) |
+| none | `pyhtml.rs` | exists | CPython's `html.unescape` (`unescape`) over the entity table of `web_atoms`, which the output calls; a decimal reference of more than `MAX_STR_DIGITS` digits fails with `Rejection::InvalidValue` |
+| none | `pystr.rs` | exists | Python `str` semantics Rust lacks: `isspace`, `split`, `strip`, `lstrip`, `rstrip`, `splitlines`, `isprintable`, `lower` (final sigma included), `title`, `isupper` (`is_upper`), `isalnum` (`is_alnum`), punctuation (`is_punctuation`, the `P*` categories), combining marks (`is_mark`, the `M*` categories), the `unicode_escape` decode (`unicode_escape`, D-20), `isdecimal` (`is_decimal`), `isdigit` (`is_digit`), `unicodedata.decimal` (`decimal_value`), `int(str)` as its canonical decimal string (`int_str`) and the `\w` class, plus `MAX_STR_DIGITS`, the digit limit of `int()`; its tables (`pystr/printable.rs`, `pystr/alpha.rs`, `pystr/alnum.rs`, `pystr/lower.rs`, the lowercase mapping and the two classes of its final-sigma rule, `pystr/title.rs`, and `pystr/decimal.rs`, the run starts of the `Nd` digits and the `isdigit` ranges) are generated by `tools/parity/parity/gen_printable.py` and `gen_decimal.py` |
 | none | `pydatetime.rs`, `pydatetime/` | exists | CPython's `datetime` and `strptime` pieces htmldate calls: `DateTime::new`, `from_isoformat` (the C parser, which `_pydatetime` does not match), `strptime_ymd`, `from_timestamp_utc` (the Linux range), `timestamp_micros` (a naive value read as UTC, D-21), `strftime_ymd` and `strftime_reference`; the table `pydatetime/cases.rs` is generated by `tools/parity/parity/gen_htmldate_cases.py` |
 | `htmldate/settings.py` | `htmldate/settings.rs` | exists | `MIN_DATE` (1995-01-01, naive), the candidate and segment bounds, and `CLEANING_LIST`; `CACHE_SIZE` and `MAX_FILE_SIZE` belong to the lru caches and the download, which the port does not have |
 | `htmldate/utils.py` | `htmldate/utils.rs` | exists | `Extractor`, `trim_text`, `clean_html` (a live walk, `LiveIter`, that keeps tails), `remove_if_attached`, and `Pattern` with Python's `findall` and `search`; `NotAfter` stands in for a lookbehind, which `regex` lacks; the decoding and loading helpers are not on the path |
@@ -41,7 +44,7 @@ exists today; phases are in `phase-plan.md`.
 | none | `api.rs`, `api/batch.rs` | exists | the public API (Public API): `Options`, `Extractor`, `Input`, `Format` and `html2txt` over `extraction.rs` and `baseline.rs`; `batch.rs` holds `Extractor::extract_batch` |
 | none | `pyjson.rs` | exists | Python's `json.loads` (with and without `strict`) over a flat document (`try_loads` tells a `JSONDecodeError` from the other exceptions of the parse; `Json::is_truthy` is Python's truthiness of a node), and `dumps_str`, the string part of `json.dumps(ensure_ascii=False)`; written in the crate because `serde_json` differs from CPython's decoder where it changes which JSON-LD scripts parse |
 | none | `pyunicodedata.rs`, `pyunicodedata/` | exists | `unicodedata.normalize("NFC")` (`normalize_nfc`); `pyunicodedata/nfc.rs` is generated by `tools/parity/parity/gen_nfc.py` |
-| none | `context.rs` | exists | `Ctx`, the per-call context ported functions take where upstream passes `options` (Runtime contract) |
+| none | `context.rs` | exists | `Ctx`, the per-call context ported functions take where upstream passes `options`, and `BaseBudget`, the bytes the document base may add to targets in one pass (Runtime contract, D-38) |
 | none | `cancel.rs`, `error.rs` | exists | `CancelToken` and `Call` (its optional `DedupCache`, set by `Call::dedup`, D-22), `ExtractError` and `Rejection` |
 | none | `async_api.rs` | planned | `extract_async` (feature `tokio`) |
 
@@ -87,15 +90,16 @@ Upstream's own dependencies carry extraction logic, so the parts trafilatura cal
 | Package | Handling | Status |
 | --- | --- | --- |
 | `htmldate` (date extraction) | ported as a module named `htmldate` | exists: `find_date` (`htmldate/core.rs`) runs upstream's stages on a copy of the tree; its inputs are `DateParams` (`max_date` from the caller) and the D-21 clock |
-| `courlan` (URL normalization and filtering) | ported as a module named `courlan` | partial: `get_base_url`, `fix_relative_urls`, `get_tldinfo` and `extract_domain` (`courlan.rs`), `validate_url` and `is_valid_url` (`courlan/filters.rs`) and `normalize_url` (`courlan/clean.rs`) exist; `tld`'s `get_tld` is `courlan/tld.rs` over the `psl` crate, with `courlan/tld_tables.rs` generated; the other courlan functions are not ported |
+| `courlan` (URL normalization and filtering) | ported as a module named `courlan` | partial: `get_base_url`, `fix_relative_urls` and `extract_domain` (`courlan.rs`), `validate_url` and `is_valid_url` (`courlan/filters.rs`), `normalize_url` (`courlan/clean.rs`) and the host helpers `canonical_ip`, `split_port` and `get_registrable_domain`, the last over the `psl` crate (`courlan/hosts.rs`), exist; the other courlan functions are not ported |
 | `charset_normalizer` | replaced by the `charset-norm` crate behind a parity gate (`dependencies.md`) | done: `detect_encoding` and `decode_file` (`utils.rs`) return what upstream's return |
 | `justext` | not ported: only the `fast=False` fallbacks use it | not ported |
 | `py3langid` (language check, optional upstream) | open item OI-4 in `phase-plan.md` | undecided |
 
 ## Runtime contract
 
-These hold for the whole crate. They change no output of a completed run, so they are not deviations;
-upstream has no equivalent.
+These hold for the whole crate; upstream has no equivalent. Cancellation points take no row in
+`deviations.md` (`AGENTS.md`, Porting rules); a limit, memory bound, error kind or concurrency
+difference below cites its D-n.
 
 - Synchronous and CPU-bound. The pipeline never uses `async`: there is nothing to await, and async
   would change every signature on the way down. The optional `tokio` feature (planned) adds
@@ -108,10 +112,10 @@ upstream has no equivalent.
   travels inside the per-call context (`Ctx`, `context.rs`: the `Extractor` as a `Cow`, so a ported
   function that edits a copy of upstream's options clones it, plus `&Call`) passed where upstream
   passes `options`, and is checked at stage
-  boundaries and inside every loop over nodes; a ported function that checks it returns `Result`.
+  boundaries and inside every loop over nodes; a function that checks it returns `Result`.
   The `dom` primitives (edits, walks, `tostring`) are linear in the subtree and take no `Call`, except `copy`,
-  `copy_into` and `holds_dropped_text`, which take a `&Call` and check it in their loops.
-  A ported function that loops over nodes checks it itself, and `convert_tags`, which runs several walks in a
+  `copy_into`, `holds_dropped_text` and `strip_elements`, which take a `&Call` and check it in their loops.
+  A function that loops over nodes checks it itself, and `convert_tags`, which runs several walks in a
   row, checks it before each one. A single `dom` walk runs unchecked; its bound is `max_nodes` (D-5). The
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
   (`dom/parse/reader.rs`) checks after every `READ_CHECK_BYTES` (256 KiB) bytes it hands out, so a run that
@@ -119,7 +123,7 @@ upstream has no equivalent.
   byte-by-byte paths alike. `load_html` checks before each `from_bytes` call (the head and tail sample, then the
   whole input when the sample matches nothing), before each decode guess and before `repair_faulty_html`; the
   longest stretch left without a check there is one opaque charset-norm call or one whole-input decode or
-  repair. The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six East Asian
+  repair (character sub, numeric-reference pass). The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six East Asian
   encodings (release, docker linux/x86_64); the decode and repair stretches are not measured.
   The handle is `Call` (`cancel.rs`): an optional borrowed `CancelToken` (`Arc<AtomicBool>`, no
   dependency) and an optional deadline `Instant`. Loops check both about every 256 nodes
@@ -145,7 +149,7 @@ upstream has no equivalent.
   (`ATTRIBUTES_PER_NODE` per allowed node) are budgeted from `max_nodes` and lifted with it (D-5); the parse stops at the crossing.
   Table construction is bounded by the cells
   it mints: it fails with `Rejection::TreeTooLarge(TreeLimit::TableCells)` once it has minted `MAX_OUTPUT_NODES` of them in
-  one tree (D-9). The XML and XML-TEI outputs fail with `TreeLimit::XmlDepth` past 256 nested elements, libxml2's parser limit, as upstream's reparse does. Recursion only where `MAX_DEPTH` bounds its depth: every recursive walk carries its step count and fails with
+  one tree (D-9). The bytes the document base adds to link and image targets are bounded per conversion pass by the input length (D-38): a `BaseBudget` (`context.rs`) in the `Ctx` of the pass, one `Cell` on the stack of one pass and never shared across threads, the only `Cell` in the crate's own code (`Call`, the duplicate cache and the batch workers use atomics and mutexes). The XML and XML-TEI outputs fail with `TreeLimit::XmlDepth` past 256 nested elements, libxml2's parser limit, as upstream's reparse does. Recursion only where `MAX_DEPTH` bounds its depth: every recursive walk carries its step count and fails with
   `TreeLimit::RecursionDepth` before it passes `MAX_DEPTH` (D-32), and each has a stack
   test in the list in `scripts/test.sh`. The stack bound those tests prove is stated in the
   [README](../README.md#scope-and-limitations).
@@ -182,7 +186,7 @@ upstream has no equivalent.
 ## Public API
 
 The public API is this crate's own and mirrors upstream's `extract` and `bare_extraction`; the pipeline
-under it follows upstream function by function. It lives in `api.rs` and is re-exported at the crate
+under it matches upstream's output. It lives in `api.rs` and is re-exported at the crate
 root with `Call`, `CancelToken`, `ExtractError`, `Rejection`, `Config`, `Focus`, `Document`, `DedupCache`,
 `DedupError`, `BatchOptions`, `BatchEnd`, `BatchError` and `Skipped`.
 
@@ -232,27 +236,33 @@ These API types never leak into ported functions beyond the context they pass do
 ## Performance and memory
 
 CPU time and peak memory per page matter: the crate runs many pages at once inside services that
-budget both. Order of priority: parity, then code that maps onto upstream, then speed and memory.
+budget both. Order of priority: parity, then speed and memory.
 An optimization is worth doing when a measurement shows it, and it never changes output; one that
-would is a deviation and needs the user's approval before it lands.
+would is a deviation and needs the maintainer's approval before it lands. An upstream speed change
+is not ported as code: it is a candidate only when this crate has the same cost, measured here.
 
 - Measure, do not guess: time, peak heap and allocation count per page on the parity corpus
   (`scripts/measure.sh`, see `parity-harness.md`). An optimization lands with its numbers in the
   commit message.
 - Optimize in the shared layers first (tree, text buffers, selectors, decoding), where it costs the
-  ported functions nothing. Keep upstream's function boundaries: do not merge, split or inline ported
-  functions for speed, so an upstream diff still lands on one Rust function. One exception: a ported function on a recursion path
-  may move its non-recursive branches into `#[inline(never)]` helpers in the same module, to keep its frame
-  small under the `MAX_DEPTH` stack proof; each helper's doc names the ported function it belongs to and the helper
-  carries no `// upstream:` trace. `handle_lists` and `process_nested_elements` are that case. A second exception, a
-  closed list: where a call site reads only a measure of a ported function's output, not the output itself, the measure
-  may be a read-only twin that computes it without the copies and mutations. Each twin is listed here and needs the
-  user's approval; speed alone never qualifies. The twin's doc names the ported functions it replays and it carries no
-  `// upstream:` trace; the ported functions keep their shape and point at it; a test compares the twin with the
-  ported path on unit cases and on the corpus. List: `html2txt_len` (`baseline/page_len.rs`), the recall-escalation
-  page measure `len(html2txt(tree))`. Inside a ported function,
-  keep upstream's steps and their order; a reshape there carries a comment saying what it does and why
-  it is equivalent.
+  ported functions nothing. A function that a public API item reaches and that a ported upstream test or
+  a generated table also calls keeps an entry point with the upstream function's inputs and outputs.
+  Any other function may be
+  merged, split or inlined when the full test suite and the output digests stay equal (the Protected structures
+  subsection says how that is read during a sync). Keep upstream's order of steps where the output
+  depends on it (the pipeline mutates one tree); a reshape there carries a comment saying what it does
+  and why it is equivalent. A function on a recursion path may move its non-recursive branches into
+  `#[inline(never)]` helpers in the same module, to keep its frame small under the `MAX_DEPTH` stack
+  proof; each helper's doc names the function it belongs to and the helper carries no `// upstream:`
+  trace. `handle_lists` and `process_nested_elements` are that case. Where a call site reads only a
+  measure of a function's output, not the output itself, the measure may be a read-only twin that
+  computes it without the copies and mutations. Adding or removing a recursion-path helper or a twin
+  needs the maintainer's approval, and speed alone never qualifies. Each twin is listed in this
+  bullet (the `Twin:` entry at its end is the whole list). The twin's doc names the functions it replays
+  and it carries no `// upstream:` trace; the replayed functions point at it; a test compares the twin
+  with the original path on unit cases and on the corpus; the original path stays even when only that
+  test calls it (`AGENTS.md`, Porting rules). Twin: `html2txt_len` (`baseline/page_len.rs`),
+  the recall-escalation page measure `len(html2txt(tree))`.
 - Upstream deep-copies trees (`copy(tree)`, the cleaned backup). Port each copy with the same
   semantics, but a copy that is only read afterwards may be a borrow. A real copy is `Tree::copy`:
   one iterative walk of the subtree that appends its nodes to the arena as one contiguous block in
@@ -270,6 +280,38 @@ would is a deviation and needs the user's approval before it lands.
   dump, `html2txt` and fragment parses keep that text.
   When such an element survives `tree_cleaning`, `bare_extraction` runs again on a full parse.
 
+### Protected structures
+
+Places where a measured win lives. A change to a place listed here lands with before and after numbers from `scripts/measure.sh` in the commit message, which also names the row, output digests equal on the pages it touches, and for a twin its comparison test green. While a sync port changes the output of a behavior row on purpose, the digests must stay equal on the pages that row does not change, and no test outside the work list of `docs/upstream-sync.md` step 3 may fail.
+
+| Place | Win | Numbers | Guard | Phase |
+| --- | --- | --- | --- | --- |
+| `baseline/page_len.rs`: `html2txt_len` | the escalation gate counts the page without copying the tree | page-measure site Ir -44.5% and -43.8%, whole Ir -1.4% to -4.5%, dhat blocks -17% to -26%, peak -14% to -24% (short_txt and the 11-page sets) | the `len_*` unit cases of `src/baseline/tests.rs` and the corpus cross-check against `html2txt_tree` | 19, `7bf5ef0` |
+| `main_extractor.rs`: `handle_lists`, `process_nested_elements` and their `#[inline(never)]` helpers | a list step keeps a small stack frame | 2,320 to 1,072 bytes per list step (dev build); a 256-step chain overflows at 579 KiB before, 260 KiB after | the `stack_tests` of `scripts/test.sh` (`list_chain_fits_512k_stack` and its siblings) | 18, `75b9b2d` |
+| `html_processing.rs`: `char_len` | counts characters without building the text | TXT peak -0.19%, allocations -0.21% over 1,044 pages | `char_len_matches_text_content` and `tests/resource_guards.rs` | 13, `44239cf` |
+| `html_processing.rs`: `link_density_test`, `link_density_test_tables`, `delete_by_link_density` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
+| `html_processing/cleaning.rs`: `handle_forms` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
+| `html_processing/cleaning.rs`: `tree_cleaning_with` | one `strip_elements` pass over the whole cleaning list, no presence walk | an early-exit presence walk before the pass costs more: Ir +0.01% txt and +0.03% synthetic whole_ir, same heap; the pass alone against 21d: extract alloc count -0.24%, peak -0.13%, Ir outside parse -0.14% txt and +0.37% synthetic | `cleaning_removes_every_match_like_strip_elements`, `test_tree_cleaning_same_tag_after_nested`, `strip_elements_checks_the_call`; measure set: `scripts/measure.sh --docker` digests | 21e, 6096de4 |
+| `html_processing/cleaning.rs`: `tree_cleaning_with` undo copy | the tree is copied only when a counted `p` (outside `noscript` and `fencedframe`) exists and none survives the cleaning list, found by one early-exit walk before the strip; the word count walks text pieces and stops at 50, no joined string | over the 1,044 digest-equal pages: extract alloc count +0.10%, peak +0.23%; rich_md +0.05% and +0.15%; rich_html +0.05% and +0.15%; load 0.00%; whole Ir +0.07% txt and +0.06% synthetic, parse Ir -0.04% and -0.03% | `test_tree_cleaning_recall_keeps_paragraphs`, `test_tree_cleaning_undo_without_tables`, `undo_word_count_boundary`; measure set: `--compare-full --matching-digests`, `--callgrind` | 21e, bf01e14 |
+| `main_extractor.rs`: `append_block` | moves the parent text or last tail instead of cloning | rich_md and rich_html allocations -60 each | measure set: `scripts/measure.sh --docker` heap (`rich_md` and `rich_html` alloc_count) and digests | 16, `1500002` |
+| `utils/text.rs`: `trim` | borrows trimmed text (`Cow`), builds the result in one string | allocations extract -2.87% (Phase 8), then -0.85% (Phase 16), rich_md -0.42%, tei -1.10% | `trim_borrows_clean_input`, `trim_collapses_every_whitespace_run` | 16, `db7336f`; 8, `e3fbfbd` |
+| `htmldate/extractors.rs`: `idiosyncrasies_search` | no rescan after the 1,000-core cap is exhausted | `inline_script_20m_meta` whole Ir 4,283,693,412 to 3,526,510,878 (-17.7%) | measure set: `scripts/measure.sh --callgrind --only synthetic:inline_script_20m_meta` | 16, `925cafd` |
+| `htmldate/core/search.rs`: `examine_text_pieces` | reads the first 52 code points of a candidate's text | `examine_elements` 9,409,575,910 to 2,502,117 Ir on `date_candidates` | `examine_text_pieces_reads_no_more_pieces_than_the_segment_needs` | 16, `f587ca3` |
+| `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `scripts/measure.sh --callgrind` (arc `copy_grow_calls` of `tools/parity/parity/measure_ir.py`); measure set: peak of `scripts/measure.sh --docker --only '@sample'` | 16 |
+| `dom/mod.rs`: `Node` layout | `NonZeroU32` ids, boxed attributes, `CompactString` text | `Node` 120 to 96 bytes; peak -16.5% to -20.1%, allocations -5.9% to -23.8%, whole Ir -1.3% to -3.9% (cumulative, from the Phase 17 row) | `size_of::<Node>()` test in `src/dom/tests/nodes.rs`; measure set: `--compare-full`, `--callgrind` | 17, `f5de5da`, `7cab22f`, `58265e9` |
+| `dom/mod.rs`: `Tree::add_text_owned` | parsed text moves into the tree | `data_table_20m` peak 2104.2 to 1871.6 MiB, `cell_budget` 505.1 to 405.3 MiB | `add_text_owned_moves_into_empty_target` | 8, `ae598a9` |
+| `extraction.rs`: `prepare_tree` | the backup copy is made only where it is read | `large_page` peak 1394.6 to 849.0 MiB, `data_table_20m` 1871.6 to 959.3 MiB | `prepare_tree_copies_backup_only_when_asked` | 8, `0400519` |
+| `api.rs`: `drop_script_text` | the parse drops unread script and style text | `inline_script_20m` peak 60.4 to 0.4 MiB, `inline_script_50m` 150.0 to 0.0 MiB | `build_drops_script_text`, `recall_revert_reruns_with_script_text` | 8, `5cdcc3e` |
+| `xml/to_text.rs`: `list_marker` | running item count, no sibling recount | `ordered_list_200k` 100.8 s to 0.78 s | `ordered_list_numbering_is_linear` | 8, `a4364b7` |
+| `xml.rs`: `merge_adjacent_hi` | one pass per run of adjacent `hi` | 400k elements 50.79 s to 23.9 ms (release) | `adjacent_hi_merge_is_linear` | 8, `0666a78` |
+| `xml.rs`: `is_padding_cell`, `merge_with_parent` | one row read per pass, in-place append | 10,000 cells with text 288-507 ms to 0.35-0.53 ms | `is_padding_cell_wide_row`, `merge_with_parent_keeps_empty_tail_rule` | 8, `151bff3` |
+| `xml/markdown.rs`: `escape_and_convert_math` | skips the scan on text without a math delimiter | `ordered_list_200k` 0.778 s to 0.724 s (near noise) | `escape_and_convert_math_borrows_math_free_text` | 8, `36ed344` |
+| `pystr.rs`: `is_space`, `is_printable` | ASCII range match before the Python tables | extract time -5.44% (band 1.07%) | `ascii_fast_paths_match_tables` | 8, `19e6aee` |
+| `pyhtml.rs`: `push_named` | tries at most `LEGACY_NAME_MAX_CHARS` prefix characters | extract time -1.47% (inside the band) | `legacy_name_bound_matches_the_table` | 8, `0f4b4a0` |
+| `utils/text.rs`: `sanitize`, `line_processing` | one output string, entities replaced only on lines with `&` | extract allocations -0.84% | the sanitize oracle cases of `src/utils/tests/text.rs` | 8, `d3cd716` |
+| `utils.rs`: `repair_faulty_html` | regex and doctype rebuild only when needed | load time -2.89% (band 1.10%) | `has_invalid_xml_char_matches_the_regex` | 8, `8753d2c` |
+| `extraction.rs`: `determine_returnstring` | strips the output string in place | about two allocations per page | `returnstring_strips_both_ends` | 8, `0e90e4d` |
+
 ### Threads
 
 The library starts no thread except in `Extractor::extract_batch`. Its workers are scoped: each takes
@@ -283,7 +325,7 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 ### Measurement
 
 - Output digests: each row of the time file carries a Blake2b digest of its output, for TXT, rich
-  Markdown, rich HTML and each synthetic page. A change keeps them equal on the corpus (1,044 pages) and
+  Markdown, rich HTML and each synthetic page. A change keeps them equal on the corpus (1,047 pages) and
   the synthetic pages (36), checked by `parity.measure --check-digests` (`parity-harness.md`).
 - Summed medians: time is the summed 5-run median per option set. Two full runs of one commit on the
   Windows host differed by about 2.5% in summed time, and one run was faster in every option set. The

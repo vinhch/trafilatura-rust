@@ -40,6 +40,7 @@ fn run_case(case: &Case, tree: &mut Tree) -> NodeId {
     options.focus = focus;
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };

@@ -320,6 +320,117 @@ fn test_images_xml_output() {
     }
 }
 
+/// `_extract_doc(f"<p>{img}</p>", intro=False, include_images=True, fast=True, url="https://a.b/c.html")`.
+fn extract_image_doc(img: &str) -> Option<String> {
+    extract_doc(
+        &format!("<p>{img}</p>"),
+        false,
+        &Kw::zero().images(true).url("https://a.b/c.html"),
+    )
+}
+
+#[test]
+fn test_images_lazy_loading() {
+    let cases = [
+        (
+            r#"<img src="/blank.gif" data-lazy-src="/pic.jpg">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img src="/blank.gif" data-original="/pic.jpg">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img src="/blank.gif" data-lazy-src=" /pic.jpg ">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img data-srcset="/pic.jpg 800w, /pic-2x.jpg 1600w">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img srcset="/pic.jpg 800w, /pic-2x.jpg 1600w">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img srcset="/pic.jpg, /pic-2x.jpg 2x">"#,
+            "https://a.b/pic.jpg",
+        ),
+        (
+            r#"<img srcset="/w_115,h_115/pic.jpg 115w, /w_230,h_230/pic.jpg 230w">"#,
+            "https://a.b/w_115,h_115/pic.jpg",
+        ),
+        // a real src wins over srcset candidates
+        (
+            r#"<img src="/main.jpg" srcset="/pic.jpg 800w, /pic-2x.jpg 1600w">"#,
+            "https://a.b/main.jpg",
+        ),
+    ];
+    for (img, expected) in cases {
+        assert_eq!(
+            extract_image_doc(img).as_deref(),
+            Some(format!("![]({expected})").as_str()),
+            "{img}"
+        );
+    }
+}
+
+#[test]
+fn test_images_picture_noscript_placeholders() {
+    let cases = [
+        (
+            r#"<picture><source srcset="/pic.webp"><img></picture>"#,
+            "![](https://a.b/pic.webp)",
+        ),
+        // a closed <source /> makes the <img> its sibling, not its child
+        (
+            r#"<picture><source srcset="/pic.webp" /><img></picture>"#,
+            "![](https://a.b/pic.webp)",
+        ),
+        (
+            r#"<img class="lazy"><noscript><img src="/pic.jpg"></noscript>"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        (
+            r#"<img src="/blank.gif" srcset="/pic.jpg 800w">"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        (
+            r#"<img data-srcset-webp="/pic.webp 1x, /pic-2x.webp 2x">"#,
+            "![](https://a.b/pic.webp)",
+        ),
+        // a lazy-loaded image is not repeated by its <noscript> copy
+        (
+            r#"<img data-src="/pic.jpg"><noscript><img src="/pic.jpg"></noscript>"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        // also when the lazy-loaded image is wrapped in another element
+        (
+            r#"<span><img data-src="/pic.jpg"></span><noscript><img src="/pic.jpg"></noscript>"#,
+            "![](https://a.b/pic.jpg)",
+        ),
+        // a tracking pixel stays out
+        (
+            r#"<noscript><img src="/track.gif" width="1" height="1"></noscript>"#,
+            "",
+        ),
+        // a <picture> with a real src keeps it
+        (
+            r#"<picture><source srcset="/pic.webp"><img src="/main.jpg"></picture>"#,
+            "![](https://a.b/main.jpg)",
+        ),
+        // only file names starting with a placeholder word count, and they stay a last resort
+        (
+            r#"<img src="/track-spacer.jpg">"#,
+            "![](https://a.b/track-spacer.jpg)",
+        ),
+        (r#"<img src="/blank.gif">"#, "![](https://a.b/blank.gif)"),
+    ];
+    for (img, expected) in cases {
+        assert_eq!(extract_image_doc(img).as_deref(), Some(expected), "{img}");
+    }
+}
+
 #[test]
 fn test_links() {
     let options = default_options();
@@ -429,6 +540,235 @@ fn test_links_xml_output() {
             .unwrap()
             .contains(r#"license="CC BY-SA license""#)
     );
+}
+
+// upstream: unit_tests.py::test_links_relative_to_page
+// D-1: upstream passes fast=True; the values are the upstream test's own.
+#[test]
+fn test_links_relative_to_page() {
+    // Relative links are resolved against <base href> joined with the page URL, else the page URL (#382).
+    let cases = [
+        // relative to the page, not to the host
+        ("", "sibling.html", "https://example.org/a/b/sibling.html"),
+        ("", "../up.html", "https://example.org/a/up.html"),
+        ("", "#part", "https://example.org/a/b/page.html#part"),
+        ("", "/root.html", "https://example.org/root.html"),
+        (
+            "<base target=\"_blank\">",
+            "sibling.html",
+            "https://example.org/a/b/sibling.html",
+        ),
+        // <base href>, absolute or relative to the page
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            "file.html",
+            "https://cdn.example.net/docs/file.html",
+        ),
+        (
+            "<base href=\"/docs/\">",
+            "file.html",
+            "https://example.org/docs/file.html",
+        ),
+        (
+            "<base href=\"../\">",
+            "file.html",
+            "https://example.org/a/file.html",
+        ),
+        // unusable <base href>: the page URL is used
+        (
+            "<base href=\"javascript:void(0)\">",
+            "file.html",
+            "https://example.org/a/b/file.html",
+        ),
+        (
+            "<base href=\"ftp://x.org/\">",
+            "file.html",
+            "https://example.org/a/b/file.html",
+        ),
+    ];
+    for (head, href, expected) in cases {
+        let html = format!(
+            "<html><head>{head}</head><body><p><a href=\"{href}\">Test link text.</a> \
+             This part of the text has to be long enough.</p></body></html>"
+        );
+        let kw = Kw::zero()
+            .url("https://example.org/a/b/page.html")
+            .links(true);
+        let result = extract(&html, &kw).unwrap();
+        assert!(
+            result.contains(&format!(
+                "[Test link text.]({expected}) This part of the text has to be long enough."
+            )),
+            "{head} {href}: {result}"
+        );
+    }
+}
+
+// upstream: unit_tests.py::test_images_relative_to_page
+// D-1: upstream passes fast=True.
+#[test]
+fn test_images_relative_to_page() {
+    // Relative image sources are resolved against <base href> joined with the page URL, else the page URL (#382).
+    let cases = [
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            "<p><img src=\"pic.jpg\"/></p>",
+            "https://cdn.example.net/docs/pic.jpg",
+        ),
+        (
+            "<base href=\"/docs/\">",
+            "<p><img src=\"pic.jpg\"/></p>",
+            "https://example.org/docs/pic.jpg",
+        ),
+        // images in headings
+        (
+            "",
+            "<h2><img src=\"icon.png\"/>Heading</h2>",
+            "https://example.org/a/b/icon.png",
+        ),
+        (
+            "<base href=\"/docs/\">",
+            "<h2><img src=\"icon.png\"/>Heading</h2>",
+            "https://example.org/docs/icon.png",
+        ),
+    ];
+    for (head, body, expected) in cases {
+        let html = format!(
+            "<html><head>{head}</head><body><article>{body}\
+             <p>This part of the text has to be long enough.</p></article></body></html>"
+        );
+        let kw = Kw::zero()
+            .url("https://example.org/a/b/page.html")
+            .images(true);
+        let result = extract(&html, &kw).unwrap();
+        assert!(
+            result.contains(&format!("![]({expected})")),
+            "{head}: {result}"
+        );
+    }
+}
+
+// upstream: unit_tests.py::test_links_relative_to_base_without_page_url
+// D-1: upstream passes fast=True and with_metadata=False; the crate's default is no metadata.
+#[test]
+fn test_links_relative_to_base_without_page_url() {
+    // Without a page URL, links are resolved against an absolute <base href> only (#382).
+    let cases = [
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            "https://cdn.example.net/docs/file.html",
+        ),
+        ("<base href=\"/docs/\">", "file.html"),
+        ("", "file.html"),
+    ];
+    for (head, expected) in cases {
+        let html = format!(
+            "<html><head>{head}</head><body><p><a href=\"file.html\">Test link text.</a> \
+             This part of the text has to be long enough.</p></body></html>"
+        );
+        let result = extract(&html, &Kw::zero().links(true)).unwrap();
+        assert!(
+            result.contains(&format!(
+                "[Test link text.]({expected}) This part of the text has to be long enough."
+            )),
+            "{head}: {result}"
+        );
+    }
+}
+
+/// `"Some text. " * 30`, the paragraph that keeps the permalink documents above the size limits.
+fn permalink_paragraph() -> String {
+    "Some text. ".repeat(30)
+}
+
+// upstream: unit_tests.py::test_heading_permalink_symbols
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_heading_permalink_symbols() {
+    // Decorative documentation permalinks carry no heading content, but their tails do.
+    for links in [false, true] {
+        for heading in [
+            "Install<a class=\"headerlink\" href=\"#install\">\u{B6}</a>ation",
+            "<a class=\"doc-anchor\" href=\"#installation\">\u{A7}</a>Installation",
+            "Install<a class=\"extra headerlink extra\" href=\"#install\"> \u{B6} </a>ation",
+            "Install<span><a class=\"headerlink\" href=\"#install\">\u{B6}</a></span>ation",
+            "<span><a class=\"doc-anchor\" href=\"#installation\">\u{A7}</a>Install</span>ation",
+            "Install<em><a class=\"extra headerlink\" href=\"#install\"> \u{B6} </a></em>ation",
+            "Install<em><span><a class=\"headerlink\" href=\"#install\">\u{B6}</a></span></em>ation",
+        ] {
+            let document = format!(
+                "<html><body><article><h2>{heading}</h2><p>{}</p></article></body></html>",
+                permalink_paragraph()
+            );
+            let kw = Kw::new().links(links);
+            let markdown = extract(&document, &kw.clone().markdown()).unwrap();
+            assert!(
+                markdown.starts_with("## Installation\n"),
+                "{heading}: {markdown}"
+            );
+            let txt = extract(&document, &kw.clone()).unwrap();
+            assert!(txt.starts_with("Installation\n"), "{heading}: {txt}");
+            let xml = extract(&document, &kw.format(ApiFormat::Xml)).unwrap();
+            assert!(
+                xml.contains("<head rend=\"h2\">Installation</head>"),
+                "{heading}: {xml}"
+            );
+        }
+    }
+}
+
+// upstream: unit_tests.py::test_heading_permalink_symbols_preserve_content
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols_preserve_content"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_heading_permalink_symbols_preserve_content() {
+    // Meaningful links, ordinary symbols and non-heading links must survive.
+    for links in [false, true] {
+        for content in [
+            "<h2>Read<a class=\"headerlink\" href=\"https://example.org/#section\">\u{A7}</a></h2>",
+            "<h2>Read<a class=\"not-headerlink\" href=\"#section\">\u{B6}</a></h2>",
+            "<h2>Read<a href=\"#section\">\u{A7}</a></h2>",
+            "<h2>Read<a class=\"headerlink\" href=\"\">\u{B6}</a></h2>",
+            "<h2>Read<a class=\"headerlink\" href=\"#\">\u{A7}</a></h2>",
+            "<h2>Literal \u{B6} and \u{A7}</h2>",
+            "<p>Prose<a class=\"headerlink\" href=\"#section\">\u{B6}</a> and \u{A7}</p>",
+            "<h2>Read<span><a class=\"headerlink\" href=\"https://example.org/#section\">\u{A7}</a></span></h2>",
+            "<h2>Read<span><a class=\"not-headerlink\" href=\"#section\">\u{B6}</a></span></h2>",
+            "<p>Prose<span><a class=\"headerlink\" href=\"#section\">\u{B6}</a></span> and \u{A7}</p>",
+        ] {
+            let document = format!(
+                "<html><body><article>{content}<p>{}</p></article></body></html>",
+                permalink_paragraph()
+            );
+            let result =
+                extract(&document, &Kw::new().format(ApiFormat::Xml).links(links)).unwrap();
+            let (expected_tree, expected_root) = lxml_fromstring(content);
+            let output = xml_tree(&result);
+            let output_root = output.root();
+            let expected = expected_tree.text_content(expected_root);
+            assert!(
+                output.text_content(output_root).contains(&expected),
+                "{content}: {result}"
+            );
+        }
+    }
+}
+
+// upstream: unit_tests.py::test_heading_permalink_symbols_preserve_wrapper_whitespace
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols_preserve_wrapper_whitespace"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_heading_permalink_symbols_preserve_wrapper_whitespace() {
+    // Removing an empty wrapper must preserve its whitespace and following text.
+    for links in [false, true] {
+        let document = format!(
+            "<html><body><article><h2>Install<em> <a class=\"headerlink\" href=\"#install\">\u{B6}</a></em>ation</h2><p>{}</p></article></body></html>",
+            permalink_paragraph()
+        );
+        let result = extract(&document, &Kw::new().markdown().links(links)).unwrap();
+        assert!(result.starts_with("## Install ation\n"), "{result}");
+    }
 }
 
 // Upstream's `test_tei`: its extract lines are in `test_tei_tree`, its `validate_tei` lines

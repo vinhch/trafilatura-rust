@@ -185,27 +185,33 @@ fn baseline_cases_match_upstream() {
 }
 
 #[test]
-fn utf8_page_raises_invalid_tag() {
-    // oracle: extract(read("tests/resources/utf8.html"), options=Extractor(output_format=fmt,
-    //   fast=True)) is None for txt, markdown and html: define_newelem raises
-    //   ValueError("Invalid tag name 'http:'"), which bare_extraction catches
+fn utf8_page_is_extracted_with_its_prefixed_tag_unwrapped() {
+    // oracle: len(extract(read("tests/resources/utf8.html"), options=Extractor(output_format=fmt,
+    //   fast=True))) -> 7607 for txt, 7617 for markdown and 7722 for html: tree_cleaning strips the
+    //   `http:` element the page holds, so define_newelem has no colon tag to refuse
     let Some(root) = common::upstream_root() else {
         assert!(
             !common::require_fixtures(),
             "PARITY_REQUIRE_FIXTURES is set but the upstream checkout is missing"
         );
-        eprintln!("extraction_cases: no upstream checkout, skipping utf8_page_raises_invalid_tag");
+        eprintln!(
+            "extraction_cases: no upstream checkout, skipping utf8_page_is_extracted_with_its_prefixed_tag_unwrapped"
+        );
         return;
     };
     let bytes = std::fs::read(root.join("tests/resources/utf8.html")).unwrap();
-    for format in [Format::Txt, Format::Markdown, Format::Html] {
+    for (format, chars) in [
+        (Format::Txt, 7607),
+        (Format::Markdown, 7617),
+        (Format::Html, 7722),
+    ] {
         let result = Options::new()
             .format(format)
             .build()
             .extract(&Input::bytes(&bytes), &Call::default());
         assert_eq!(
-            result,
-            Err(ExtractError::Rejected(Rejection::InvalidValue)),
+            result.map(|text| text.chars().count()),
+            Ok(chars),
             "{format:?}"
         );
     }

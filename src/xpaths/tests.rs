@@ -69,25 +69,6 @@ fn translate_maps_listed_chars_only() {
 }
 
 #[test]
-fn author_rel_me_is_the_whole_string_value_of_a_rel_child() {
-    // oracle: len(AUTHOR_XPATHS[0](html.fromstring(page))) for each page
-    let long = format!("<a><rel>{}</rel></a>", "x".repeat(3000));
-    let cases = [
-        ("<a><rel>me</rel></a>", 1),
-        ("<a><rel>m<b>e</b></rel></a>", 1),
-        ("<a><rel>m</rel><rel>me</rel></a>", 1),
-        ("<a><rel>me </rel></a>", 0),
-        ("<a><rel>me<b>xyz</b></rel></a>", 0),
-        (long.as_str(), 0),
-    ];
-    for (page, hits) in cases {
-        let tree = parse(page);
-        let found = author_xpaths_0(&tree, tree.root(), &Call::default()).unwrap();
-        assert_eq!(found.len(), hits, "{page}");
-    }
-}
-
-#[test]
 fn is_html_takes_svg_as_html() {
     // libxml2 has no foreign content: the svg element is an HTML element named `svg`
     let tree = parse("<svg></svg><p></p>");
@@ -292,7 +273,13 @@ fn ported() -> Vec<(String, Selector)> {
         ("TAGS_XPATHS", TAGS_XPATHS),
         ("TITLE_XPATHS", TITLE_XPATHS),
     ];
-    let single = ("BASIC_CLEAN_XPATH".to_string(), BASIC_CLEAN_XPATH);
+    let single = [
+        ("BASIC_CLEAN_XPATH".to_string(), BASIC_CLEAN_XPATH),
+        (
+            "COMMENTS_DIV_TEXT_XPATH".to_string(),
+            COMMENTS_DIV_TEXT_XPATH,
+        ),
+    ];
     lists
         .iter()
         .flat_map(|(name, list)| {
@@ -300,7 +287,7 @@ fn ported() -> Vec<(String, Selector)> {
                 .enumerate()
                 .map(move |(i, &selector)| (format!("{name}[{i}]"), selector))
         })
-        .chain([single])
+        .chain(single)
         .collect()
 }
 
@@ -369,11 +356,11 @@ fn every_pattern_compiles() {
         &COMMENTS_DISCARD_CLASS,
         &COMMENTS_DISCARD_REPLY,
         &COOKIE_CONSENT,
-        &AUTHOR_NAME_CLASS,
-        &AUTHOR_LOOSE_ID,
-        &AUTHOR_LOOSE_CLASS,
-        &AUTHOR_ANY_ID,
-        &AUTHOR_ANY_CLASS,
+        &AUTHOR_CLASS_SPECIFIC,
+        &AUTHOR_ID_GENERIC,
+        &AUTHOR_CLASS_GENERIC,
+        &AUTHOR_ID_ANY,
+        &AUTHOR_CLASS_ANY,
         &AUTHOR_DISCARD_ID,
         &AUTHOR_DISCARD_CLASS,
         &CATEGORIES_DIV_CLASS,
@@ -430,5 +417,64 @@ fn cookie_consent_folds_like_python() {
     ];
     for (input, expected) in table {
         assert_eq!(re_test(input, &COOKIE_CONSENT), expected, "on {input:?}");
+    }
+}
+
+/// The `id` of each node.
+fn ids(tree: &Tree, nodes: &[NodeId]) -> Vec<String> {
+    nodes
+        .iter()
+        .map(|&node| attr(tree, node, "id").to_owned())
+        .collect()
+}
+
+#[test]
+fn author_selectors_walk_the_context_and_its_descendants_only() {
+    // every element carries the attributes that all four selectors match
+    // oracle: html.fromstring(source) with the ctx element found by id; [e.get("id") for e in f(ctx)]
+    // for f in xpaths._author_specific, _author_generic, _author_any and _author_discard is
+    // ["ctx", "in"] in both sources below
+    const MARKED: &str = r#"class="sidebar" itemprop="author name""#;
+    let selectors: [(&str, Selector); 4] = [
+        ("specific", author_xpaths_0),
+        ("generic", author_xpaths_1),
+        ("any", author_xpaths_2),
+        ("discard", author_discard_xpaths_0),
+    ];
+    let call = Call::default();
+
+    // a context inside a document: the siblings before and after it are not walked
+    let page = format!(
+        r#"<html><body><span id="pre" {MARKED}></span><div id="ctx" {MARKED}><span id="in" {MARKED}></span></div><span id="post" {MARKED}></span></body></html>"#
+    );
+    let tree = parse(&page);
+    let ctx = by_id(&tree, "ctx");
+    for (name, select) in selectors {
+        let found = select(&tree, ctx, &call).unwrap();
+        assert_eq!(ids(&tree, &found), ["ctx", "in"], "{name} in a page");
+    }
+
+    // a context below a detached root that matches too, beside a matching sibling
+    let mut tree = parse("<p></p>");
+    let root = tree.new_element("div");
+    let ctx = tree.new_element("div");
+    let inner = tree.new_element("span");
+    let sibling = tree.new_element("span");
+    tree.append(root, ctx);
+    tree.append(ctx, inner);
+    tree.append(root, sibling);
+    for (node, id) in [
+        (root, "root"),
+        (ctx, "ctx"),
+        (inner, "in"),
+        (sibling, "sib"),
+    ] {
+        tree.set(node, "id", id);
+        tree.set(node, "class", "sidebar");
+        tree.set(node, "itemprop", "author name");
+    }
+    for (name, select) in selectors {
+        let found = select(&tree, ctx, &call).unwrap();
+        assert_eq!(ids(&tree, &found), ["ctx", "in"], "{name} below a root");
     }
 }

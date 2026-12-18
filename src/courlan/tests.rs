@@ -1,8 +1,10 @@
-use super::tld::get_tld;
-use super::{DOMAIN_REGEX, clean, extract_domain, is_valid_url, normalize_url, validate_url};
+use super::{
+    NUMERIC_AMP, clean, extract_domain, fix_relative_urls, is_valid_url, normalize_url,
+    validate_url,
+};
 use crate::pyurl::cases::{
     CLEAN_QUERY_CASES, COURLAN_CASES, DECODE_PUNYCODE_CASES, EXTRACT_DOMAIN_CASES,
-    NORMALIZE_URL_CASES, TLD_CASES, VALIDATE_URL_CASES,
+    NORMALIZE_URL_CASES, VALIDATE_URL_CASES,
 };
 use crate::pyurl::urlsplit;
 use crate::utils::{safe_base_url, safe_relative_url};
@@ -17,8 +19,13 @@ fn courlan_matches_upstream() {
             "safe_base_url({shown:?}..)"
         );
         assert_eq!(
-            safe_relative_url(baseurl, url),
+            fix_relative_urls(baseurl, url).ok().as_deref(),
             relative_expected,
+            "fix_relative_urls({baseurl:?}, {shown:?}..)"
+        );
+        assert_eq!(
+            safe_relative_url(baseurl, url),
+            relative_expected.unwrap_or(""),
             "safe_relative_url({baseurl:?}, {shown:?}..)"
         );
     }
@@ -94,20 +101,6 @@ fn decode_punycode_matches_upstream() {
 }
 
 #[test]
-fn tld_matches_upstream() {
-    assert!(!TLD_CASES.is_empty());
-    for &(url, expected) in TLD_CASES {
-        let expected = expected.map(|(domain, fld)| (domain.to_owned(), fld.to_owned()));
-        assert_eq!(
-            get_tld(url).map(|found| (found.domain, found.fld)),
-            expected,
-            "get_tld({:?}..)",
-            shown(url)
-        );
-    }
-}
-
-#[test]
 fn extract_domain_matches_upstream() {
     assert!(!EXTRACT_DOMAIN_CASES.is_empty());
     for &(url, expected) in EXTRACT_DOMAIN_CASES {
@@ -121,6 +114,22 @@ fn extract_domain_matches_upstream() {
 }
 
 #[test]
-fn domain_regex_compiles() {
-    assert!(DOMAIN_REGEX.is_some());
+fn numeric_amp_regex_compiles() {
+    assert!(NUMERIC_AMP.is_some());
+}
+
+// deviation: D-36
+#[test]
+fn normalize_url_port_over_the_python_digit_limit_is_normalized() {
+    let zeros = "0".repeat(4299);
+    for (port, expected) in [
+        ("80", "http://example.org"),
+        ("81", "http://example.org:81"),
+    ] {
+        let url = format!("http://example.org:{zeros}{port}");
+        let Ok(parsed) = urlsplit(&url, "") else {
+            panic!("urlsplit raises for a port of {} digits", zeros.len() + 2);
+        };
+        assert_eq!(normalize_url(&parsed), expected, "port {zeros}{port}");
+    }
 }

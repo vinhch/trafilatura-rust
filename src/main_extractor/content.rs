@@ -14,15 +14,19 @@ use crate::pystr;
 use crate::settings::{
     DEDUPE_SCAN_CAP, Focus, INLINE_FORMATTABLE, MIN_DUPLICATE_LENGTH, TAG_CATALOG,
 };
+use crate::utils::sanitize_tree;
 use crate::utils::{SPACING_PROTECTED, text_chars_test, trim_owned};
-use crate::xml::delete_element;
+use crate::xml::{delete_element, strip_block_whitespace};
 use crate::xpaths::select;
 use crate::xpaths::{
-    BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_XPATH, DISCARD_IMAGE_ELEMENTS,
-    OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
+    BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_DIV_TEXT_XPATH, COMMENTS_XPATH,
+    DISCARD_IMAGE_ELEMENTS, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
 };
 
-use super::{NOT_AT_THE_END, REBUILT_BLOCKS, elem_text, handle_textelem, in_tags};
+use super::{
+    DEFERRED_ATTR, NOT_AT_THE_END, REBUILT_BLOCKS, elem_text, handle_paragraphs, handle_textelem,
+    in_tags,
+};
 
 /// Rule-based deletion of targeted document sections below `root`, in place; `keep_teasers`
 /// spares the teaser-class blocks, which some sites wrap around real content.
@@ -135,16 +139,36 @@ pub fn recover_wild_text(
     // deviation: D-1, keep_teasers is options.fast, which is true here
     prune_unwanted_sections(tree, root, &potential_tags, ctx, true)?;
     // `.//code|.//p|.//quote|.//table|.//div[contains(@class, 'w3-code')]`, plus
-    // `|.//div|.//lb|.//list` in recall: one walk in document order
-    let subelems = select::descendants(tree, root, call, |tree, node| match tree.tag(node) {
+    // `|.//div|.//lb|.//list` in recall, or in balanced focus
+    // `|.//list[preceding-sibling::*[1][self::p][<its text ends with a colon>]]` (#431): one
+    // walk in document order
+    let balanced = ctx.options.focus == Focus::Balanced;
+    let candidates = select::descendants(tree, root, call, |tree, node| match tree.tag(node) {
         "code" | "p" | "quote" | "table" => true,
         "div" => recall || select::attr(tree, node, "class").contains("w3-code"),
-        "lb" | "list" => recall,
+        "lb" => recall,
+        "list" => {
+            recall
+                || (balanced
+                    && tree
+                        .node(node)
+                        .prev_sibling()
+                        .is_some_and(|previous| tree.tag(previous) == "p"))
+        }
         _ => false,
     })?;
+    // the colon test reads the paragraphs before any of them is processed, as the selection does
+    let mut visited = 0usize;
+    let mut subelems = Vec::with_capacity(candidates.len());
+    for candidate in candidates {
+        tick(&mut visited, call)?;
+        if balanced && tree.tag(candidate) == "list" && !follows_colon(tree, candidate, call)? {
+            continue;
+        }
+        subelems.push(candidate);
+    }
     // dedup against the snapshot taken before this pass: exact match, or a length-gated
     // substring (a paragraph folded into its list container)
-    let mut visited = 0usize;
     let mut elem_texts: Vec<String> = Vec::new();
     for element in tree.children(result_body) {
         tick(&mut visited, call)?;
@@ -205,6 +229,10 @@ pub fn recover_wild_text(
         {
             continue;
         }
+        // in balanced focus only the colon rule adds lists here
+        if balanced && tree.tag(processed) == "list" {
+            tree.set(processed, DEFERRED_ATTR, "1");
+        }
         tree.append(result_body, processed);
         if under_cap {
             let added = if fragment.is_empty() {
@@ -226,14 +254,131 @@ pub fn recover_wild_text(
 /// `" ".join(element.itertext()).strip()`: lxml's empty text nodes count as pieces, so two adjacent
 /// separators can leave a double space.
 fn joined_text(tree: &Tree, element: NodeId) -> String {
-    let pieces: Vec<&str> = tree.itertext_lxml(element).collect();
+    join_pieces(tree.itertext_lxml(element))
+}
+
+fn join_pieces<'t>(pieces: impl Iterator<Item = &'t str>) -> String {
+    let pieces: Vec<&str> = pieces.collect();
     pystr::strip(&pieces.join(" ")).to_string()
 }
 
-/// `subtree.xpath("//p//text()")`: whether the text nodes of the paragraphs of the whole document
-/// exist at all (an empty one counts), and their joined length in code points. A paragraph inside
-/// another is read once, with the outer one.
-fn paragraph_text(
+/// Whether the text of the paragraph before `list` ends with a colon once XPath's
+/// `normalize-space` has trimmed it (space, tab, CR and LF only).
+fn follows_colon(tree: &Tree, list: NodeId, call: &Call<'_>) -> Result<bool, ExtractError> {
+    let Some(paragraph) = tree.node(list).prev_sibling() else {
+        return Ok(false);
+    };
+    let mut visited = 0usize;
+    let mut last = None;
+    for piece in tree.itertext_lxml(paragraph) {
+        tick(&mut visited, call)?;
+        last = piece
+            .chars()
+            .rfind(|c| !matches!(c, ' ' | '\t' | '\r' | '\n'))
+            .or(last);
+    }
+    Ok(last == Some(':'))
+}
+
+/// The lists recovered after a colon, still marked with `DEFERRED_ATTR`: direct children of `body`.
+/// Checks `call` about every `CHECK_INTERVAL` children.
+fn deferred_lists(tree: &Tree, body: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
+    let mut visited = 0usize;
+    let mut lists = Vec::new();
+    for child in tree.children(body) {
+        tick(&mut visited, call)?;
+        if tree.tag(child) == "list" && tree.get(child, DEFERRED_ATTR).is_some() {
+            lists.push(child);
+        }
+    }
+    Ok(lists)
+}
+
+/// The text pieces of `body` outside the marked lists and their tails.
+fn pieces_outside_deferred(tree: &Tree, body: NodeId) -> impl Iterator<Item = &str> {
+    let own = tree.node(body).text.as_deref();
+    let children = tree.children(body).flat_map(move |child| {
+        let marked = tree.tag(child) == "list" && tree.get(child, DEFERRED_ATTR).is_some();
+        let pieces = tree
+            .itertext_lxml(child)
+            .chain(tree.node(child).tail.as_deref());
+        (!marked).then_some(pieces).into_iter().flatten()
+    });
+    own.into_iter().chain(children)
+}
+
+/// `len(" ".join(pieces).strip())` in code points, counted without building the string.
+fn stripped_joined_len<'t>(
+    pieces: impl Iterator<Item = &'t str>,
+    call: &Call<'_>,
+) -> Result<usize, ExtractError> {
+    let mut visited = 0usize;
+    let (mut count, mut trailing_spaces, mut leading) = (0usize, 0usize, true);
+    for (index, piece) in pieces.enumerate() {
+        tick(&mut visited, call)?;
+        let separator = (index > 0).then_some(' ');
+        for c in separator.into_iter().chain(piece.chars()) {
+            let is_space = pystr::is_space(c);
+            if leading && is_space {
+                continue;
+            }
+            leading = false;
+            count = count.saturating_add(1);
+            trailing_spaces = if is_space {
+                trailing_spaces.saturating_add(1)
+            } else {
+                0
+            };
+        }
+    }
+    Ok(count.saturating_sub(trailing_spaces))
+}
+
+/// The text of the rescued body for the rescue lengths: the lists recovered after a colon count
+/// only when the rest of the text reaches `min_extracted_size` on its own, else they lose their mark.
+/// Serves the rescue branch of `extract_content`, which makes the same choice on the same text.
+fn rescue_text(
+    tree: &mut Tree,
+    body: NodeId,
+    min_extracted_size: usize,
+    call: &Call<'_>,
+) -> Result<String, ExtractError> {
+    let deferred = deferred_lists(tree, body, call)?;
+    if deferred.is_empty() {
+        return Ok(joined_text(tree, body));
+    }
+    if stripped_joined_len(pieces_outside_deferred(tree, body), call)? >= min_extracted_size {
+        return Ok(join_pieces(pieces_outside_deferred(tree, body)));
+    }
+    for list in deferred {
+        tree.remove_attr(list, DEFERRED_ATTR);
+    }
+    Ok(joined_text(tree, body))
+}
+
+/// Takes the mark off the lists recovered after a colon, which the cascade has now chosen with the
+/// body; returns the body text recounted with them, `None` when no list carried the mark. Checks
+/// `call` about every `CHECK_INTERVAL` children of `body`.
+/// Serves the `deferred` step of `trafilatura_sequence`, which makes the same change to the body.
+pub fn release_deferred(
+    tree: &mut Tree,
+    body: NodeId,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let deferred = deferred_lists(tree, body, call)?;
+    if deferred.is_empty() {
+        return Ok(None);
+    }
+    for list in deferred {
+        tree.remove_attr(list, DEFERRED_ATTR);
+    }
+    Ok(Some(joined_text(tree, body)))
+}
+
+/// The input of the threshold of `_has_enough_paragraph_text`: whether the text nodes of the
+/// paragraphs of the whole document exist at all (an empty one counts), and their joined length in
+/// code points. A paragraph inside another is read once, with the outer one.
+pub(super) fn paragraph_text(
     tree: &Tree,
     document: NodeId,
     call: &Call<'_>,
@@ -423,7 +568,7 @@ pub fn extract_content(
             Some(potential_tags.as_slice()),
             Some(&consumed),
         )?;
-        temp_text = joined_text(tree, result_body);
+        temp_text = rescue_text(tree, result_body, ctx.options.min_extracted_size, call)?;
     }
     // drop substantial elements repeating the previous one (overlapping-candidate or recovery
     // artifact); length-gated so short genuine repeats stay for the dedup and the tree-size guards
@@ -441,7 +586,7 @@ pub fn extract_content(
             previous = Some(current);
         }
     }
-    tree.strip_elements(result_body, &["done"], true);
+    tree.strip_elements(result_body, &["done"], true, call)?;
     tree.strip_tags(result_body, &["div"]);
     // stripping the divs merges their indentation into the preceding lb's tail, so an lb that only
     // separated pruned blocks ends up carrying a run of whitespace. Inside code that whitespace is
@@ -484,14 +629,29 @@ pub fn extract_comments(
         };
         prune_unwanted_nodes(tree, subtree, COMMENTS_DISCARD_XPATH, false, call)?;
         tree.strip_tags(subtree, &["ref", "span"]);
+        for div in COMMENTS_DIV_TEXT_XPATH(tree, subtree, call)? {
+            tree.set_name(div, "p");
+        }
         // collected first: an element moved into the body leaves its place in the section
         let mut visited = 0usize;
         for elem in select::descendants(tree, subtree, call, |_, _| true)? {
             tick(&mut visited, call)?;
-            if !in_tags(tree, elem, TAG_CATALOG) {
+            // descendants of a block already appended belong to the output
+            if !in_tags(tree, elem, TAG_CATALOG)
+                || tree.iterancestors(elem, &[]).any(|up| up == comments_body)
+            {
                 continue;
             }
-            if let Some(processed) = handle_textnode(tree, elem, ctx, true, false) {
+            let processed = if tree.tag(elem) == "p" && tree.child_count(elem) > 0 {
+                let processed = handle_paragraphs(tree, elem, TAG_CATALOG, ctx)?;
+                if let Some(processed) = processed {
+                    tree.node_mut(processed).tail = tree.node(elem).tail.clone();
+                }
+                processed
+            } else {
+                handle_textnode(tree, elem, ctx, true, false)
+            };
+            if let Some(processed) = processed {
                 tree.clear_attrs(processed);
                 tree.append(comments_body, processed);
             }
@@ -501,6 +661,9 @@ pub fn extract_comments(
             break;
         }
     }
+    sanitize_tree(tree, comments_body, call)?;
+    let mut visited = 0usize;
+    strip_block_whitespace(tree, comments_body, call, &mut visited)?;
     let text = joined_text(tree, comments_body);
     Ok((comments_body, text))
 }

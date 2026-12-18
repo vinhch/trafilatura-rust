@@ -59,13 +59,13 @@ function.
   outside `potential_tags` and `done`, and builds copies with `new_element_like`. The port's tree has no
   namespace at all: every element is one of these plain elements.
 - The parser is libxml2's. Upstream parses with `lxml.html.HTMLParser` (libxml2), configured in `utils.py`
-  (`HTML_PARSER`: comments and processing instructions removed). The crate tokenizes with html5gum and applies
+  (`get_html_parser()`: comments and processing instructions removed). The crate tokenizes with html5gum and applies
   libxml2 2.14.6's rules (`dom/parse/`): no implied `tbody`, no adoption agency, misnested and stray tags handled
   as libxml2 handles them. Its tree matches lxml 6.1.3's on every valid-UTF-8 page of the pinned corpus
   (`docs/parity-harness.md`).
   lxml wheels bundle libxml2, and the Windows wheels bundle an older one than the Linux and macOS wheels, so
   upstream itself differs by platform: fixtures come from Linux. The generated headers name the libxml2 version
-  each run used. Upstream may switch parsers (checked in `upstream-sync.md`, step 5).
+  each run used. Upstream may switch parsers (checked in `upstream-sync.md`, step 2).
 - The token loop stops at the first limit: the emitter queues one `Token::Abort` and nothing after it
   (`dom/parse/emitter.rs`), and the builder stops at the depth cut (D-5), keeping the partial tree. A run of text,
   comment or attribute value has no cancellation check inside it (`docs/architecture.md`, Runtime contract).
@@ -81,7 +81,7 @@ function.
   reads `defer="defer"`), and the empty string otherwise. The HTML method writes a valueless attribute bare, and
   `a=""` keeps its quotes.
 - Void elements are the 13 whose `empty` column is set in libxml2's `html40ElementTable` (`dom/parse/tables.rs`).
-  `source`, `track`, `embed` and `wbr` are not void in libxml2 2.14.6; 2.15 makes `source` and `track` void (`upstream-sync.md`, step 5).
+  `source`, `track`, `embed` and `wbr` are not void in libxml2 2.14.6; 2.15 makes `source` and `track` void (`upstream-sync.md`, step 2).
 - Decode strictly, with CPython's codecs. Upstream tries each guessed codec on the whole input and falls
   back to UTF-8 with replacement only when all fail, so a guess that decodes the first 5000 bytes but not
   a later one moves on to the next guess (`charset_norm::codecs::decode` with `Errors::Strict`). A codec
@@ -106,9 +106,10 @@ function.
 - lxml checks a new tag against the document of its parent. An HTML parser keeps `o:p`, and
   `SubElement` under an HTML parent accepts it, but `Element(tag)` and `SubElement` under a
   parser-less parent refuse a name that is not an XML Name or holds a colon (`ValueError`).
-  `define_newelem` builds under such a parent, so a Word `<o:p>` on the fallback branch of
-  `process_nested_elements` makes `bare_extraction` return `None`. `Tree::try_new_element_like`
-  carries the rule; the constant-tag sites keep `new_element_like`.
+  `define_newelem` builds under such a parent, so a prefixed tag that reached the fallback branch of
+  `process_nested_elements` would make `bare_extraction` return `None`; `tree_cleaning` strips every
+  tag with a colon first, so a Word `<o:p>` never gets there. `Tree::try_new_element_like` carries
+  the rule; the constant-tag sites keep `new_element_like`.
 
 ## Python regex and string semantics
 
@@ -235,14 +236,17 @@ function.
 
 ## html.unescape and URL parsing
 
-- `urllib.parse` is not WHATWG. `courlan` builds on Python's `urlsplit`, `urlunsplit`, `urljoin` and
-  `html.unescape`, which differ from the `url` crate on dot segments, schemes outside `uses_relative`,
-  backslashes and what they reject, so the crate never uses the `url` crate; `pyurl.rs` ports CPython.
-  Two behaviors a port misses: `html.unescape` raises `ValueError` on a long decimal character
-  reference (next bullet), and `urlsplit` raises when the NFKC form of a netloc holds one of `/?#@:`
-  (`_checknetloc`), so `safe_base_url` and `safe_relative_url` return `""` for both. Python 3.13 patch
-  releases and 3.14 differ (`_check_bracketed_netloc`, `urljoin`): the oracle image's Python is the
-  reference, a local interpreter is not.
+- `urllib.parse` is not WHATWG. `courlan` builds on Python's `urlsplit`, `urlunsplit` and `urljoin`,
+  which differ from the `url` crate on dot segments, schemes outside `uses_relative`, backslashes and
+  what they reject, so the crate never uses the `url` crate; `pyurl.rs` ports CPython. A port misses
+  that `urlsplit` raises when the NFKC form of a netloc holds one of `/?#@:` (`_checknetloc`).
+  `_parse` unescapes only `&amp;` and the numeric forms of `&` (`&#0*38;`, `&#[xX]0*26;`), not the
+  other references, and turns every `ValueError` of `urlsplit` into empty parts (the NFKC netloc case
+  above, and a malformed bracketed netloc such as `http://[::1`), so `get_base_url` and
+  `safe_base_url` never raise; `fix_relative_urls` lets it through and `safe_relative_url` returns `""`.
+  `safe_base_url` stays here until 21g removes it. Python 3.13 patch releases and 3.14 differ
+  (`_check_bracketed_netloc`, `urljoin`): the oracle image's Python is the reference, a local
+  interpreter is not.
 - `html.unescape` is not a table lookup. A name missing from the table falls back to its longest
   prefix that is in it, which only a legacy name without `;` can be: `&ampx` gives `&x`, `&notin`
   gives `¬in`. A decimal reference of more than 4300 digits raises `ValueError`, leading zeros

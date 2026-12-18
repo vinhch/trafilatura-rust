@@ -306,7 +306,7 @@ The [roadmap](https://github.com/vinhch/trafilatura-rust/blob/main/docs/phase-pl
 
 Other Rust ports exist, but most translate the Go port, which follows an older Python release. This one ports Python directly:
 
-- Upstream tracking: one Rust module per Python module, each function names its Python source, and `scripts/upstream.sh` lists upstream changes since the pinned release.
+- Upstream tracking: one Rust module per Python module, a function that carries upstream behavior names its Python source, and `scripts/upstream.sh` lists upstream changes since the pinned release.
 - Parity: output is compared with upstream Python output, not a benchmark score; intended differences are listed in `docs/deviations.md`.
 - Production safety: cancellation, deadlines and input limits in the API, no panics, few dependencies.
 
@@ -320,7 +320,7 @@ Is it better? `scripts/measure` times `extract` per page on both sides and print
 - [`docs/upstream-sync.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/upstream-sync.md): how to move to a new upstream release.
 - [`docs/parity-harness.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/parity-harness.md): fixtures, mismatch classes, measurement.
 - [`docs/dependencies.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/dependencies.md): the dependency policy and why each dependency is there.
-- [`docs/deviations.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md): every departure from upstream behavior.
+- [`docs/deviations.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md): every difference from upstream of the kinds `AGENTS.md` lists (Porting rules): output, limits, error kinds, API surface and concurrency.
 - [`docs/development.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/development.md): prerequisites, scripts, CI and releasing.
 
 ## Development

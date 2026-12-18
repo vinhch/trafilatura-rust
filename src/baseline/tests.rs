@@ -146,22 +146,19 @@ fn serde_json_string(s: &str) -> String {
 }
 
 #[test]
-fn discourse_posts_not_iterable_is_invalid_value() {
-    // oracle: baseline(page) raises TypeError for posts null, 5, true, 1.5 and false (extract
-    // gives None); for "ab", {"a": 1} and [] it returns the paragraph text
-    for posts in ["null", "5", "true", "1.5", "false"] {
-        let result = baseline(
-            HtmlInput::Str(&discourse_page(posts)),
-            &ParseLimits::default(),
-            &Call::default(),
-        );
-        assert_eq!(
-            result.map(|found| found.2),
-            Err(ExtractError::Rejected(Rejection::InvalidValue)),
-            "posts {posts}"
-        );
-    }
-    for posts in [r#""ab""#, r#"{"a": 1}"#, "[]"] {
+fn discourse_posts_that_are_not_a_list_skip_the_topic() {
+    // oracle: baseline(page)[1] returns the paragraph text for posts null, 5, true, 1.5, false,
+    // "ab", {"a": 1} and []
+    for posts in [
+        "null",
+        "5",
+        "true",
+        "1.5",
+        "false",
+        r#""ab""#,
+        r#"{"a": 1}"#,
+        "[]",
+    ] {
         assert_eq!(text_of(&discourse_page(posts)), PARA, "posts {posts}");
     }
 }
@@ -230,6 +227,27 @@ fn html_markup_folds_like_python() {
     ];
     for (raw, expected) in rows {
         assert_eq!(has_markup(&raw), expected, "{raw:?}");
+    }
+}
+
+#[test]
+fn test_html_markup_detection() {
+    for (text, expected) in [
+        ("<p>", true),
+        ("</div>", true),
+        ("<br/>", true),
+        ("<BR>", true),
+        ("<p class='x'>", true),
+        ("<img src=x/>", true),
+        ("<p\nid=x>", true),
+        ("a<p>b", true),
+        ("<p class>", false),
+        ("<pa>", false),
+        ("<custom>", false),
+        ("a < b and c > d", false),
+        ("x = <b", false),
+    ] {
+        assert_eq!(has_markup(text), expected, "{text:?}");
     }
 }
 
@@ -540,7 +558,35 @@ fn baseline_json_over_cap_is_absent() {
 fn page_len(doc: &str) -> usize {
     let mut tree = parse_document(doc, &ParseLimits::default(), &Call::default()).unwrap();
     let root = tree.root();
+    // `html2txt` cleans the tree it is given; `html2txt_len` runs on trees `load_html` cleaned.
+    clean_copied_tree(&mut tree, root, &Call::default()).unwrap();
     measured_len(&mut tree, root)
+}
+
+/// A tree parsed without `load_html` keeps the control character; the tree entry points clean their copy,
+/// so the text equals the string entry points' (upstream `copy_clean_tree` in `baseline` and `html2txt`).
+#[test]
+fn tree_entry_points_clean_a_caller_tree_like_a_string() {
+    let page = "<html><body><article><p>Some te\x0bxt in a paragraph.</p></article></body></html>";
+    let limits = ParseLimits::default();
+    let call = Call::default();
+    let mut tree = parse_document(page, &limits, &call).unwrap();
+    let root = tree.root();
+
+    let from_string = html2txt(HtmlInput::Str(page), true, &limits, &call).unwrap();
+    assert!(from_string.contains("Some text in"), "{from_string:?}");
+    assert_eq!(
+        html2txt_tree(&mut tree, root, true, &call).unwrap(),
+        from_string
+    );
+
+    let (_, _, baseline_string, _) = baseline(HtmlInput::Str(page), &limits, &call).unwrap();
+    assert!(
+        baseline_string.contains("Some text in"),
+        "{baseline_string:?}"
+    );
+    let (_, baseline_text, _) = baseline_tree(&mut tree, root, &limits, &call).unwrap();
+    assert_eq!(baseline_text, baseline_string);
 }
 
 fn measured_len(tree: &mut Tree, root: NodeId) -> usize {
@@ -621,7 +667,7 @@ fn len_space_controls_inline_vs_block() {
     // oracle: len(html2txt(fromstring("<body><span>\x1ca\x1c\x1cb\x85\x85c\x1f</span><p>d\x85\x85e</p></body>")))
     let nel = c1(0x85);
     let doc = format!("<body><span>\x1ca\x1c\x1cb{nel}{nel}c\x1f</span><p>d{nel}{nel}e</p></body>");
-    assert_eq!(page_len(&doc), 9);
+    assert_eq!(page_len(&doc), 8);
 }
 
 #[test]

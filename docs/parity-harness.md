@@ -55,7 +55,7 @@ Generating takes about 10 minutes, so the set is packed (zstd level 19, about 23
 - After a change to the generator, delete the archive and `.temp/fixtures/<version>`, run
   `scripts/fixtures.sh --generate --pack`, and commit the new archive. A `uv.lock` change needs the
   same only when it can alter upstream's output: a bump of `lxml`, `htmldate`, `courlan`, `justext`,
-  `charset_normalizer`, or of a package they depend on (`dateparser`, `babel`, `tld`). A
+  `charset_normalizer`, or of a package they depend on (`dateparser`). A
   security bump of anything else does not. A bump that can alter upstream's output, and a change of
   the oracle image's Python, also mean rerunning every generator of the generated test data below
   (each one runs upstream, lxml or the image's Python) and committing the files that
@@ -151,11 +151,24 @@ prints their paths.
   `N` counts valid-UTF-8 pages with a `port-bug` class, `M` counts every page with one; `M` is the
   gate, `N` shows how many of them decode as UTF-8. The output report has one such line per format. `known-metadata`,
   `known`, `upstream-error` and `decompress` pages are reported apart.
-- The gate: zero `port-bug` pages among all 1,044, the non-UTF-8 ones included, each of which
+- The gate: zero `port-bug` pages among all 1,047, the non-UTF-8 ones included, each of which
   `corpus_encoding_matches_charset_normalizer` first proves decodes as upstream's does.
   `LXML_ACCEPTED` (page id, format or `tree`/`metadata`, deviation id) lists the pages whose difference is accepted; a listed page with a `port-bug` is classed
   `accepted`. More than `LXML_CAP` (10) accepted pages in one format fails, and so does an entry whose page
   is not `accepted` in that format any more (stale).
+- The reports print the first 20 pages and 10 hunks. Each also writes `hunks-tree.tsv`, `hunks-output.tsv`
+  or `hunks-metadata.tsv` beside it, collected before those caps: one line per difference, tab separated,
+  sorted, no header, columns `format page class hunk`. The tree report uses format `html`, the metadata
+  report `metadata`.
+  - `hunk` of a tree or output difference is `-a,b#xxxxxxxx`: the fixture-side range of the `@@` header and
+    8 hex digits of FNV-1a over the removed and inserted lines joined with newlines. The crate-side range
+    is left out, so fixing one hunk moves no other entry of the page. For metadata it is the field name.
+  - A page or output that differs without a hunk list (a side missing, a final newline only, a rejection,
+    the metadata `whole` pair) has one `whole` entry per class, so a whole-page `port-bug` shows in a
+    set comparison.
+  - A checkpoint joins the three files, and a corpus change compares two checkpoints as sets:
+    `for r in tree output metadata; do sed "s/^/$r\t/" hunks-$r.tsv; done | sort > hunks.tsv`, then
+    `comm -3 old/hunks.tsv new/hunks.tsv`.
 
 ## Test and measurement
 
@@ -212,18 +225,21 @@ prints their paths.
   as a whole normalized path (trailing hash, generic argument lists and the `<Path>::m` brackets dropped);
   no substring or suffix matches, and a recursion level (`name'2`) is its own symbol. `MissingSite` fires when
   a site's sum over a set listed in `REACHES` is zero, and per page for the named pages of `PAGE_REACHES`
-  (`html2txt_len`, the recall-escalation page measure, on the `short_txt` group, `examine_elements` on `date_candidates`). A partial run (a
+  (`html2txt_len`, the recall-escalation page measure, on the `short_txt` group in the `txt` set only, because the oracle TXT length chooses the group and a page of another set need not reach it; `examine_elements` on `date_candidates` in every set it is in). A partial run (a
   non-empty `only` in the manifest, the `--only` value) runs the per-page checks on its rows and skips the
   per-set checks and the `copy_grow_calls` check, because a subset of a set need not reach every site of it. A site absent from a page where
   it does not run counts 0. A site with no `fn=` record in any dump of its set is inlined and measures its
   fallback symbol instead: a callee fallback is a lower bound, a caller fallback an upper bound. Measured on
   the full pass: `parse` (`parse_document`, inlined) counts `build_document` (lower bound; decode excluded,
   `load_html` never); `uri_escape` (inlined) counts its caller `push_html_attribute` (upper bound);
-  `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `normalize_nfc`, `fix_relative_urls`,
-  `examine_elements` and `html2txt_len` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
+  `text_bodies` (inlined) counts its caller `check_tei` (upper bound). `fix_relative_urls` (inlined through
+  `safe_relative_url`) counts its caller `convert_link` (upper bound). `normalize_nfc`, `examine_elements` and
+  `html2txt_len` have `fn=` records. `image_urljoin` is the `urljoin` arcs from
   `handle_image` only. The arc `copy_grow_calls` sums `calls=` on arcs from `Tree::copy` and `Tree::copy_into`
   to `do_reserve_and_handle` or `finish_grow` (the copy reallocations, which dhat charges to the
-  block's first allocation site); the counts are in the Findings of `architecture.md`.
+  block's first allocation site); the counts are in the Findings of `architecture.md`. `normalize_url` and
+  `domain_lookup` are the courlan checkpoint sites, in no `REACHES` set: `normalize_url` is `courlan::clean::normalize_url`,
+  and `domain_lookup` is the inclusive cost of `courlan::extract_domain`, the URL parse plus the suffix lookup it calls.
 - Comparing Ir across commits: the whole Ir of a page can move by several percent from an edit that never touches
   the code it measures, because the edit changes code generation (the `reserve_exact` experiment, Findings in `architecture.md`).
   An Ir comparison across commits
@@ -327,6 +343,18 @@ prints their paths.
   one `*-rust-heap.json` (the full file; `-sample` and `-optin` files are not read): the summed `alloc_count`
   and `peak_bytes` of the extract set, `rich_md`, `rich_html` and the load over the pages on both sides, exit 1
   when any sum grows by more than 1%, no page is common, or a file is missing or malformed.
+- Matching digests: `--matching-digests` with `--compare-full` or `--compare-optin` (an error with any other
+  mode) sums only the pages whose output did not change, so a change that alters some outputs on purpose is
+  still gated on the rest. `--compare-full` reads the `*-rust-time.json` file beside the heap file in each
+  directory and keeps the pages present in both whose `*_digest` keys all agree (the definition
+  `--check-digests` uses); `--compare-optin` keeps, per set, the pages whose `<set>_digest` agrees in the two
+  opt-in files, so a page excluded from one set stays in another. Each sum prints
+  `<set>: summed N of M common pages; K excluded, digest differs` (`full` for `--compare-full`). A set with
+  N 0 is printed and does not fail by itself: after a pin move the `tei` set matches only the pages rejected
+  on both sides, because an `Ok` TEI output carries the upstream version and a rejection's digest does not.
+  The run exits 1 when no set has a page (for `--compare-full`, when the sum has none), since a comparison
+  over no pages proves nothing. The checkpoint of a sub-phase that moves outputs uses the flag (Performance
+  guard); the tolerance of the gate is unchanged.
 - Heap profile: `TRAFILATURA_MEASURE_DHAT=1` with `--only` makes `measure_heap` write one dhat profile per
   profiled call to `<dhat dir>/<page>-<run>.json` (the dhat dir is `.temp/measure/dhat`, or
   `$TRAFILATURA_MEASURE_DHAT_DIR` under the repository), `run` being `load`, `extract`, `rich-md`, `rich-html`
@@ -438,7 +466,10 @@ Rust test files that hold values from upstream Python are written by generators 
 `tools/parity/parity/`, run through `scripts/oracle.sh`: upstream at the pinned commit (the script
 refuses another one), the packages of `uv.lock` and the oracle image's Python. Each file carries an
 `@generated` header with its regenerate command and is never edited by hand; a rerun on the same pin
-writes it byte for byte.
+writes it byte for byte. A generator section and its test table exist for a function that a public API
+item reaches through production calls, or that the transition rule of `AGENTS.md` keeps until F-112;
+when the function is deleted (`AGENTS.md`, Porting rules), the section, the table and the test that
+reads them go with it, except what Kept anyway keeps.
 
 | Generator | Writes | Holds |
 | --- | --- | --- |
@@ -447,38 +478,40 @@ writes it byte for byte.
 | `gen_htmldate_cases.py` | `src/pydatetime/cases.rs` | `datetime.fromisoformat`, `datetime.strptime(s, "%Y-%m-%d")`, `datetime.fromtimestamp(s, tz=utc)`, `datetime(y, m, d)` and `strftime` on fixed inputs and a seeded sample of strings, under UTC with the two htmldate calls of D-13 turned off |
 | `gen_htmldate_cases.py` (`validator_cases`) | `src/htmldate/validator_cases.rs` | htmldate's validators on fixed inputs under UTC with D-13 off: `is_valid_date` on date strings against `MIN_DATE` and a `max_date` of 2024-01-31, `compare_values` with naive, aware and tied references and both `original` values, `filter_ymd_candidate` with `copyear` below, at and above the year, and `check_date_input` |
 | `gen_htmldate_cases.py` (`extractor_cases`) | `src/htmldate/extractor_cases.rs` | htmldate's string extractors under UTC with D-13 off, `min_date` 1995-01-01 and `max_date` 2024-01-31: `try_date_expr` on text segments, in both output formats, with `extensive_search` on and off; `regex_parse`; `extract_url_date`; `idiosyncrasies_search` on single cues, cue windows, non-ASCII text and 1,500 date cores; `pattern_search` with `JSON_PUBLISHED` and `JSON_MODIFIED` |
-| `gen_htmldate_cases.py` (`examine_cases`) | `src/htmldate/examine_cases.rs` | htmldate's tree examiners on fixed pages parsed by lxml.html.fromstring with HTML_PARSER, under UTC with D-13 off, `min_date` 1995-01-01 and `max_date` 2024-01-31: `examine_header` on name, property, itemprop, pubdate and http-equiv metas, the copyright year and `og:url`; `json_search` on JSON-LD and settings scripts; `examine_abbr_elements` and `examine_time_elements` on `data-utime` bounds, shortcut and bare-text forms, the window bound, equal wall clocks and 1,000 and 1,001 elements; `date_candidates` with `examine_elements` on the id, class and itemprop cues, with `extensive_search` on and off; the `title` and `h1` elements; `FREE_TEXT_EXPRESSIONS`; `img_search`. Each examiner runs with both values of `original` where it reads them |
+| `gen_htmldate_cases.py` (`examine_cases`) | `src/htmldate/examine_cases.rs` | htmldate's tree examiners on fixed pages parsed by lxml.html.fromstring with `get_html_parser()`, under UTC with D-13 off, `min_date` 1995-01-01 and `max_date` 2024-01-31: `examine_header` on name, property, itemprop, pubdate and http-equiv metas, the copyright year and `og:url`; `json_search` on JSON-LD and settings scripts; `examine_abbr_elements` and `examine_time_elements` on `data-utime` bounds, shortcut and bare-text forms, the window bound, equal wall clocks and 1,000 and 1,001 elements; `date_candidates` with `examine_elements` on the id, class and itemprop cues, with `extensive_search` on and off; the `title` and `h1` elements; `FREE_TEXT_EXPRESSIONS`; `img_search`. Each examiner runs with both values of `original` where it reads them |
 | `gen_htmldate_cases.py` (`find_date_cases`) | `src/htmldate/find_date_cases.rs` | htmldate's `find_date` on 30 fixed pages, each in the four `original` and `extensive` combinations, under UTC with D-13 off and `max_date` 2024-01-31: the URL argument and the canonical link probe, and a page for each return (header, JSON-LD, abbr, candidates, `title` and `h1`, `time`, the timestamp in an attribute, `og:image`, idiosyncrasies, the fast-mode loose timestamp, a script date, the free text, `search_page`); the two `object` pages (lxml's live iteration in `clean_html`, and an `svg` element, which libxml2 builds as an HTML element that a plain name finds); a surviving `svg` with a year-only footer; a copyright year in the tail of a child of a `svg` `style`; non-ASCII digits; no date |
 | `gen_htmldate_cases.py` (`search_cases`) | `src/htmldate/search_cases.rs` | htmldate's `search_page` and `examine_text` under UTC with D-13 off, `min_date` 1995-01-01 and `max_date` 2024-01-31 (one table at 2045-12-31): each stage of the page-text search on fixed pages (copyright forms and gaps, the three-, two- and one-component patterns, the `w3.org` lookbehind, the copyright floor), the runner-up rules with both values of `original`, text segments of 6 to 52 code points, and `search_page` on 20,000 `w3.org/2020/` runs; each page string passed unparsed to `search_page`, which searches its text with regular expressions |
-| `gen_htmldate_cases.py` (`serialize_cases`) | `src/dom/html_cases.rs` | `lxml.html.tostring` (method html, libxml2 as the header names) on whole HTML pages parsed by lxml.html.fromstring with HTML_PARSER, on elements built with `etree.Element`, and on the first `p` with and without its tail; the tails of children of `svg` `style` and `script` elements are raw |
+| `gen_htmldate_cases.py` (`serialize_cases`) | `src/dom/html_cases.rs` | `lxml.html.tostring` (method html, libxml2 as the header names) on whole HTML pages parsed by lxml.html.fromstring with `get_html_parser()`, on elements built with `etree.Element`, and on the first `p` with and without its tail; the tails of children of `svg` `style` and `script` elements are raw |
 | `gen_printable.py` (`alpha`) | `src/pystr/alpha.rs` | the `str.isalpha` ranges of the image's Python |
 | `gen_printable.py` (`lower`) | `src/pystr/lower.rs` | the `str.lower` one-character mappings and the Cased and Case_Ignorable classes of its final-sigma rule, read off the image's Python |
 | `gen_printable.py` (`title`) | `src/pystr/title.rs` | the `str.title` full title mappings, the Cased class its rule reads, the `str.isupper` ranges and the cases of the title test, read off the image's Python |
-| `gen_printable.py` (`alnum`) | `src/pystr/alnum.rs` | the `str.isalnum` ranges and the general category `P` ranges of the image's Python |
+| `gen_printable.py` (`alnum`) | `src/pystr/alnum.rs` | the `str.isalnum` ranges and the general category `P` and `M` ranges of the image's Python |
 | `gen_dedup_cases.py` | `src/deduplication/cases.rs` | `sample_tokens` and `content_fingerprint` on fixed inputs (the threshold edges, the punctuation fallback, decomposed and non-ASCII digits, a long paragraph) and seeded random strings; `Simhash.validate` on strings and integers (the `int(s, 16)` rules, the 18 to 22 digit decimal branch) at two lengths; `generate_bow_hash` on fixed texts at several digest lengths |
 | `gen_nfc.py` (`tables`) | `src/pyunicodedata/nfc.rs` | decompositions, combining classes, composition pairs and the quick-check sets behind `unicodedata.normalize("NFC", ...)` of the image's Python |
 | `gen_nfc.py` (`cases`) | `src/pyunicodedata/cases.rs` | NFC of every character with a decomposition or combining class (alone and between `a` and U+0301), of every composition pair and of two Hangul jamo sequences |
 | `gen_metadata_cases.py` (`json_cases`) | `src/json_metadata/cases.rs` | `extract_json` on the JSON-LD scripts of upstream's `json_metadata_tests.py` and on shapes of every branch of `process_parent` (wrappers, `@context` forms, author, publisher, type, `articleSection`, title values), `extract_json_parse_error` on truncated scripts and text shapes, `normalize_authors` and `normalize_json`; the document is built with deviation D-19 applied, and a row says when it was (`d19`); a script with a lone surrogate is left out because a Rust string cannot hold one, and page text decoded from bytes cannot carry one |
 | `gen_metadata_cases.py` (`cases`) | `tests/metadata_cases/cases.rs` | `extract_metadata` on pages for each branch (author without a space, the author blacklist before and after `extract_author`, the URL from the meta tags, the canonical link and the default URL, the hostname by regex and by suffix list, the sitename forms and the URL fallback, categories and tags from JSON-LD and from markup, long and entity-laden text, a JSON-LD script that raises after setting the author, the license), on upstream's own parse, with `date` compared (`find_date` under the D-13 patch) and `filedate` not compared (it is the config's `max_date`) |
-| `oracle_fast_unit.py` (`main`) | `tests/unit_tests/oracle_fast_cases.rs` | the fast-mode output of the 17 oracle cases the unit and realworld tests cite (`RUN_CASES`, `REALWORLD_CASES`), from upstream's test code with `extract` forced to fast mode. Command: `scripts/oracle.sh 'from parity.oracle_fast_unit import main; main()' > tests/unit_tests/oracle_fast_cases.rs`. `tools/parity/tests/test_oracle_fast_unit.py` regenerates it on every PR and fails on a difference |
+| `oracle_fast_unit.py` (`main`) | `tests/unit_tests/oracle_fast_cases.rs` | the fast-mode output of the 34 oracle cases the unit and realworld tests cite (`RUN_CASES`, `REALWORLD_CASES`), from upstream's test code with `extract` forced to fast mode; `run_file` runs the listed tests of `deduplication_tests.py` and `unit_tests.py` (`FILE_CASES`) with `extract`, `bare_extraction` and `extract_with_metadata` forced (and `reset_caches()` before each parameter set of `deduplication_tests.py`, as that file's autouse fixture does), and its `FileCase` table is printed beside `OracleCase`. Command: `scripts/oracle.sh 'from parity.oracle_fast_unit import main; main()' > tests/unit_tests/oracle_fast_cases.rs`. `tools/parity/tests/test_oracle_fast_unit.py` regenerates it on every PR and fails on a difference |
+| `gen_evidence_cases.py` | `tests/evidence_cases/cases.rs` | one test per evidence case: `extract(fast=True)` with the pinned `max_date` on a page and options that no ported upstream test observes. Each case names its matrix row and is registered in `REGISTRY` by the sub-phase that owns the row; a case never goes into the table of another generator. `render` accepts only the kwargs `output_format`, `include_links`, `include_images`, `include_comments`, `include_tables`, `with_metadata` and `url`, so a case cannot silently ignore an option. `deduplicate` is not one of them: upstream's cache is process-global, so cases would depend on their order, and a case that needs it adds it with its own cache. The one case of row `harness` proves the path end to end |
 | `gen_xpath_cases.py` | `src/xpaths/cases.rs` | the matches of every upstream selector (content, comment, discard and metadata lists) on HTML snippets |
 | `gen_url.py` (`tables`) | `src/pyurl/tables.rs` | the NFKC netloc breakers of the image's Python |
-| `gen_url.py` (`cases`) | `src/pyurl/cases.rs` | `html.unescape`, `urlsplit`, `urlunsplit`, `urljoin`, `hostname` and `port`, `quote`, `quote_plus`, `parse_qs`, `urlencode`, the two `courlan` helpers on URL strings, `validate_url`, `normalize_url`, `clean_query` and `decode_punycode`, and tld's `get_tld` and courlan's `extract_domain` (`TLD_CASES`, `EXTRACT_DOMAIN_CASES`) |
-| `gen_url.py` (`tld_tables`) | `src/courlan/tld_tables.rs` | the nodes tld's trie marks as suffixes for an exception rule (`ck` for `!www.ck`) and its rules with an `xn--` label below the top level, read off tld's own trie |
+| `gen_url.py` (`cases`) | `src/pyurl/cases.rs` | `urlsplit`, `urlunsplit`, `urljoin`, `hostname`, `quote`, `quote_plus`, courlan's `get_base_url` and `fix_relative_urls` on URL strings, `validate_url`, `normalize_url`, `clean_query`, `decode_punycode` (`DECODE_PUNYCODE_CASES`; `DECODE_PUNYCODE_NAMEPREP_CASES`, `DECODE_PUNYCODE_SHRINK_CASES` and `DECODE_PUNYCODE_RAISES` hold the inputs of D-16 and D-17), `extract_domain` (`EXTRACT_DOMAIN_CASES`) and `get_registrable_domain` (`REGISTRABLE_CASES`) |
 | `gen_html_processing_cases.py` | `src/html_processing/cases.rs` | the tree upstream leaves after `tree_cleaning`, `prune_html`, `convert_tags`, `prune_unwanted_nodes` and `delete_by_link_density` on HTML snippets, with the options each case sets |
 | `gen_main_extractor_cases.py` | `tests/main_extractor_cases/cases.rs` | the seven element handlers on `etree.fromstring` snippets, and `extract_content` or `extract_comments` then `extract_content` on HTML snippets, each with the options it sets and built with `fast=True` (D-1); results are tree dumps and texts |
 | `gen_xml_output_cases.py` | `tests/xml_output_cases/cases.rs` | the TXT, Markdown and HTML output of `etree.fromstring` snippets and of the bodies the html snippets of `gen_main_extractor_cases` extract (imported, not copied), built with `fast=True` (D-1); an output is the text or the exception upstream raises |
-| `gen_output_format_cases.py` | `tests/output_format_cases/cases.rs` | the blank removal of `etree.fromstring` snippets through upstream's `CONTROL_PARSER` round trip (`BLANK_CASES`), and `extract` in XML, XML-TEI, JSON with and without metadata and CSV on pages built with `fast=True` (D-1) on upstream's own parse (`DOC_CASES`); a probe of the parse buffer (`BUFFER_SPLIT_KEPT`) |
+| `gen_output_format_cases.py` | `tests/output_format_cases/cases.rs` | the blank removal of `etree.fromstring` snippets through upstream's `XMLParser(remove_blank_text=True)` round trip (`BLANK_CASES`), and `extract` in XML, XML-TEI, JSON with and without metadata and CSV on pages built with `fast=True` (D-1) on upstream's own parse (`DOC_CASES`); a probe of the parse buffer (`BUFFER_SPLIT_KEPT`) |
 | `gen_extraction_cases.py` | `tests/extraction_cases/cases.rs` | `extract` in TXT, Markdown and HTML on the html snippets of `gen_main_extractor_cases` (imported) and on pages for each branch of the cascade, and `baseline` with `html2txt` on JSON-LD and Discourse pages, built with `fast=True` (D-1) and `dedup=False` on upstream's own parse; results are the text, `None` or the class of an exception raised below `bare_extraction`'s own checks, caught or escaping |
 | `gen_repeated_output_cases.py` | `tests/repeated_output_tests/cases.rs` | the sets of upstream's `repeated_output_tests.py` re-derived with `fast=True` (D-1) on upstream's own parse: the keys of `test_no_repeated_words` whose result is `None` or repeats a word (upstream's reason kept for a key it lists too), and the comment-list triples that repeat; the file is imported by path from the checkout, and the generation fails when one of the three plain upstream assertions does not hold in fast mode |
 | `gen_libxml2_tables.py` | `src/dom/parse/tables.rs` | libxml2 2.14.6's `html40ElementTable` (the `empty` and `dataMode` columns), `htmlStartClose`, `htmlEndPriority` and `htmlBooleanAttrs`, fetched from the tag and checked by sha256; it runs under plain `uv` (no lxml), so it does not go through `scripts/oracle.sh` |
-| `gen_encoding_cases.py` (`synthetic`) | `src/utils/tests/encoding_cases.rs` | `detect_encoding` and `decode_file` on 23 fixed byte inputs (single-byte code pages, CJK, UTF-16 and UTF-32, short inputs, mostly UTF-8 with stray bytes, an input over 10,000 bytes whose head and tail give no match, a byte undefined in the guessed code page past the first 5,000 bytes, the replacement fallback), with charset_normalizer 3.5.2 |
+| `gen_encoding_cases.py` (`synthetic`) | `src/utils/tests/encoding_cases.rs` | `detect_encoding` and `decode_file` on 23 fixed byte inputs (single-byte code pages, CJK, UTF-16 and UTF-32, short inputs, mostly UTF-8 with stray bytes, an input over 10,000 bytes whose head and tail give no match, a byte undefined in the guessed code page past the first 5,000 bytes, the replacement fallback), with charset_normalizer 3.5.3 |
 | `gen_encoding_cases.py` (`corpus`) | `tests/parity/encoding_cases.rs` | `detect_encoding` and a length and blake2b digest of `decode_file` for each of the 27 corpus pages that are not valid UTF-8 (digests, not text: the pages are third-party content) |
-| `gen_tree_cases.py` | `src/dom/parse/tree_cases.rs` | the tree `lxml.html.document_fromstring` builds with `HTML_PARSER` on one snippet per libxml2 parser behavior (`PARSER_CASES`) and the tree-rule and `fromstring` shape cases (`RULE_CASES`), with the other elements on the document node (`others`), and the element `lxml.html.fromstring` returns (`fromstring`) and the `div` `fragment_fromstring(create_parent="div")` returns (`fragment`) |
+| `gen_tree_cases.py` | `src/dom/parse/tree_cases.rs` | the tree `lxml.html.document_fromstring` builds with `get_html_parser()` on one snippet per libxml2 parser behavior (`PARSER_CASES`) and the tree-rule and `fromstring` shape cases (`RULE_CASES`), with the other elements on the document node (`others`), and the element `lxml.html.fromstring` returns (`fromstring`) and the `div` `fragment_fromstring(create_parent="div")` returns (`fragment`) |
+
+`gen_xml_output_cases.py` and `gen_extraction_cases.py` also run the cases of `gen_main_extractor_cases.py`: a change to those cases regenerates all three tables.
 
 Regenerate one with `scripts/oracle.sh 'from parity.<generator> import main; main()' > <file>`;
-`gen_metadata_cases` takes `json_cases` or `cases` in place of `main`, `gen_url` and `gen_nfc` take `tables` or `cases` in place of `main` (`gen_url` also `tld_tables`), `gen_printable` `alpha` for `alpha.rs`, `lower` for `lower.rs`, `title` for `title.rs` and `alnum` for `alnum.rs`, `gen_dedup_cases` takes `cases` in place of `main`, and `gen_encoding_cases` takes `synthetic` or `corpus`. The files that hold HTML snippets carry the `treedump` of the libxml2 tree (`lxml.html.fromstring` with
-`HTML_PARSER`) next to each snippet, and their tests first check that the crate's parse dumps the same: a
+`gen_metadata_cases` takes `json_cases` or `cases` in place of `main`, `gen_url` and `gen_nfc` take `tables` or `cases` in place of `main`, `gen_printable` `alpha` for `alpha.rs`, `lower` for `lower.rs`, `title` for `title.rs` and `alnum` for `alnum.rs`, `gen_dedup_cases` takes `cases` in place of `main`, and `gen_encoding_cases` takes `synthetic` or `corpus`. The files that hold HTML snippets carry the `treedump` of the libxml2 tree (`lxml.html.fromstring` with
+`get_html_parser()`) next to each snippet, and their tests first check that the crate's parse dumps the same: a
 snippet whose crate tree differs from lxml's is a port bug to fix in the builder, never a changed expectation.
 `cases_match_upstream` of `html_processing` then runs the operation and compares `dump_from` of the result
 with the dump upstream wrote. A case there may state that its operation must change
@@ -498,8 +531,8 @@ The cases of `xml_output_cases` run as an integration test too, `tests/xml_outpu
 `xml_cases_match_upstream` builds each snippet with `xml_tree` and `html_cases_match_upstream` builds
 the bodies with `run_pipeline`, the html pipeline `tests/trees` shares with `tests/main_extractor_cases.rs`
 (`tree_cleaning`, `convert_tags`, then `extract_content` or `extract_comments` and `extract_content`).
-Each tree gives three outputs: `xml_to_text` without and with formatting, and `build_html_output` on a
-copy (`Tree::tostring` with `pretty_print`, stripped). The crate has one error, `Rejection::InvalidValue`,
+Each tree gives three outputs: `xml_to_text` without and with formatting, and `convert_to_html` on a
+copy (`Tree::tostring` with `pretty_print`, stripped; the case has no `remove_empty_elements` step, which `build_html_output` adds). The crate has one error, `Rejection::InvalidValue`,
 for the `ValueError` and the `KeyError` upstream raises, so either name in a case matches it. The
 generator rejects an xml snippet that `xml_tree` would read differently from `etree.fromstring`: one
 with `&#`, a carriage return, a tab or newline in an attribute value, or an `svg` or `math` element.
@@ -512,8 +545,7 @@ cases it touched, which is 0 on the libxml2 tree.
 The cases of `extraction_cases` run as an integration test too, `tests/extraction_cases.rs`.
 `extract_cases_match_upstream` runs each case through the public `Extractor::extract` with the format and
 options of the case: `None` (a `None` from one of `bare_extraction`'s own checks) matches any `Rejected` error
-but `InvalidValue`, and a raised exception (one below those checks, whether `bare_extraction` catches it, as for a
-Discourse preload whose `posts` is `null`, or it escapes `extract`) matches `Rejection::InvalidValue`. `baseline_cases_match_upstream` runs the internal `baseline` and `html2txt` with
+but `InvalidValue`, and a raised exception (one below those checks, whether `bare_extraction` catches it or it escapes `extract`) matches `Rejection::InvalidValue`. `baseline_cases_match_upstream` runs the internal `baseline` and `html2txt` with
 cleaning. Every page is a full `<html>` document except the empty load: a fragment such as `"123"` is rejected
 by the `load_html` length check (a root with fewer than two children), so it is a unit test with the
 plain-lxml value. A snippet page runs in the three formats under its own options, then in `txt` with

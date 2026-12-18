@@ -4,8 +4,8 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
 
     scripts/oracle.sh 'from parity.gen_xpath_cases import main; main()' > src/xpaths/cases.rs
 
-Each snippet is parsed with `lxml.html.fromstring(html, parser=HTML_PARSER)`; every `XPath` of the content, comment,
-discard and metadata lists and `BASIC_CLEAN_XPATH` runs on the context element, and the matches are written as
+Each snippet is parsed with `lxml.html.fromstring(html, parser=get_html_parser())`; every `XPath` of the content, comment,
+discard and metadata lists, `BASIC_CLEAN_XPATH` and `COMMENTS_DIV_TEXT_XPATH` run on the context element, and the matches are written as
 positions in `root.iter()` order. A snippet carries the `treedump.dump_tree` of its tree, so the Rust
 test can tell a parser difference from a selector difference.
 
@@ -572,15 +572,17 @@ def snippets() -> list[Snippet]:
     out += plain(a0, "itemprop", ["name author", "author", "Author name", "author  name"], hit=False)
     out += plain(a0, "data-testid", ["AuthorCard", "AuthorURL"])
     out += plain(a0, "data-testid", ["authorcard", "AuthorCard2", "AuthorUrl"], hit=False)
-    out += plain(a0, "class", ["author-name", "authorname", "AuthorName", "authorName", "x-author-name-y", "my-AuthorName"])
-    out += plain(a0, "class", ["author--name", "authorNam", "author name", "Authorname", "author_name"], hit=False)
+    # 9b94ff7: AUTHOR_CLASS_SPECIFIC is `author[- ]?name|AuthorName|authorName`, so "author name" hits
+    out += plain(a0, "class", ["author-name", "authorname", "AuthorName", "authorName", "x-author-name-y", "my-AuthorName",
+                               "author name"])
+    out += plain(a0, "class", ["author--name", "authorNam", "Authorname", "author_name"], hit=False)
     out += [
-        # `rel='me'` is a child element named rel whose string value is 'me', not an attribute
-        Snippet(page("<a><rel>me</rel></a>"), hit=(a0,)),
-        Snippet(page("<div><rel>me</rel><rel>no</rel></div>"), hit=(a0,)),
-        Snippet(page("<div><rel>no</rel><rel>me</rel></div>"), hit=(a0,)),
-        Snippet(page("<span><rel>m<b>e</b></rel></span>"), hit=(a0,)),
-        Snippet(page("<p><rel>me</rel>x</p>"), hit=(a0,)),
+        # 9b94ff7: `_author_specific` does not test the child element `rel` whose string value is 'me'
+        Snippet(page("<a><rel>me</rel></a>"), miss=(a0,)),
+        Snippet(page("<div><rel>me</rel><rel>no</rel></div>"), miss=(a0,)),
+        Snippet(page("<div><rel>no</rel><rel>me</rel></div>"), miss=(a0,)),
+        Snippet(page("<span><rel>m<b>e</b></rel></span>"), miss=(a0,)),
+        Snippet(page("<p><rel>me</rel>x</p>"), miss=(a0,)),
         Snippet(page("<a><rel>Me</rel></a>"), miss=(a0,)),
         Snippet(page("<a><rel> me</rel></a>"), miss=(a0,)),
         Snippet(page("<a><rel>me </rel></a>"), miss=(a0,)),
@@ -652,7 +654,7 @@ def snippets() -> list[Snippet]:
     out += plain(ad0, "data-component", ["figure", "FIGURE", "Fig ure"], hit=False)
     out += by_tag(ad0, "class", "comments", ("a", "div", "section", "span"), ("p", "li", "article", "h3", "svg"))
     out += [
-        # `.//`: the context node is never a match, its descendants are
+        # the callable walks `tree.iter(...)`: the context node is a candidate as well as its descendants
         Snippet(page('<div id="out" class="comments"><span data-context class="comments" id="ctx"><span class="comments" id="in">a</span></span></div>'), hit=(ad0,)),
         Snippet(page('<div id="out" class="comments"><span data-context id="ctx"><p class="comments">a</p></span></div>'), miss=(ad0,)),
         Snippet(page('<div class="comments"><div class="title"><span id="comments">a</span></div></div><a class="date">b</a>'), hit=(ad0,)),
@@ -872,6 +874,70 @@ def snippets() -> list[Snippet]:
         Snippet(page('<div id="a" class="b"><p>x</p></div>'), miss=(b(0), c(1), d0, d1)),
         Snippet(page('<div>\n  <span>x</span>\n</div>')),
     ]
+
+    # ---- tree rows, appended last: the h2 of an infinite-scroll shell (5675d19), comment containers holding an h1
+    # (80e5340) and divs of comment text (77c715b)
+    shell = lambda inner, cls="infinite-scroll": f'<div class="{cls}">{inner}</div>'  # noqa: E731
+    out += [
+        # the first h2 keeps its shell when the document has no h1; any other h2 does not
+        Snippet(page(shell("<h2>t</h2>")), miss=(p0,)),
+        Snippet(page(shell("<section><h2>t</h2></section>")), miss=(p0,)),
+        Snippet(page(shell("<h2>a</h2><h2>b</h2>")), miss=(p0,)),
+        # a shell inside an h2: preceding:: skips ancestors, so the inner h2 is still the first one (5675d19)
+        Snippet(page('<h2>a<div class="infinite-scroll"><h2>b</h2><p>t</p></div></h2><p>x</p>'), miss=(p0,)),
+        Snippet(page(shell("<h2>a</h2>") + shell("<h2>b</h2>")), hit=(p0,)),
+        Snippet(page("<h2>a</h2>" + shell("<h2>b</h2>")), hit=(p0,)),
+        Snippet(page(shell("<p>t</p>")), hit=(p0,)),
+        Snippet(page(shell("<h3>t</h3>")), hit=(p0,)),
+        # the h2 preview before the real h1 is pruned, and any h1 in the document ends the h2 rule
+        Snippet(page(shell("<h2>Preview</h2>") + "<article><h1>Real title</h1></article>"), hit=(p0,)),
+        Snippet(page(shell("<h2>t</h2>") + "<h1>t</h1>"), hit=(p0,)),
+        Snippet(page("<h1>t</h1>" + shell("<h2>t</h2>")), hit=(p0,)),
+        Snippet(page('<section class="infinite-scroll"><h2>t</h2></section>'), miss=(p0,)),
+        Snippet(page('<aside id="infinite-scroll"><h2>t</h2></aside>'), miss=(p0,)),
+        Snippet(page(shell("<h2>t</h2>", "mvp-post-add-box")), hit=(p0,)),
+        Snippet(page(shell("<nav><a href='/'>Home</a></nav><div class='article'><h2>Title</h2><div id='content'><p>x</p></div></div>")),
+                miss=(p0,)),
+    ]
+    out += [
+        # a comment container holding the page h1 is the real page, whatever its tag; the h1 may be deep
+        Snippet(page('<div class="comments-page"><h1>t</h1><p>x</p></div>'), hit=(rc,), miss=(rcl,)),
+        Snippet(page('<section class="post-comments"><h1>t</h1><p>x</p></section>'), hit=(rc,), miss=(rcl,)),
+        Snippet(page('<ul class="comment-list"><li><h1>t</h1><p>x</p></li></ul>'), miss=(rc, rcl)),
+        Snippet(page('<div id="comments"><section><div><h1>t</h1></div></section></div>'), hit=(rc,), miss=(rcl,)),
+        Snippet(page('<div id="comments"><h2>t</h2><p>x</p></div>'), hit=(rc, rcl)),
+        Snippet(page('<div id="comments"><p>x</p></div><h1>t</h1>'), hit=(rc, rcl)),
+        Snippet(page('<ul class="comment-list"><li><h2>t</h2></li></ul>'), hit=(rcl,), miss=(rc,)),
+        Snippet(page('<div id="comments"><h1>t</h1><div class="comments"><p>x</p></div></div>'), hit=(rc, rcl)),
+    ]
+    ten = lambda ch: ch * 10  # noqa: E731
+    eighty = ten("a") * 8
+    seventy_nine = eighty[:-1]
+    dt = "COMMENTS_DIV_TEXT_XPATH"
+    out += [
+        Snippet(page(f"<div>{eighty}</div>"), hit=(dt,)),
+        Snippet(page(f"<div>{seventy_nine}</div>"), miss=(dt,)),
+        # the length is of the normalized text: runs of white space count as one space, the ends are cut
+        Snippet(page(f"<div>{'x' * 39}  {'y' * 40}</div>"), hit=(dt,)),
+        Snippet(page(f"<div>{'x' * 39}   {'y' * 39}</div>"), miss=(dt,)),
+        Snippet(page(f"<div>  \n {eighty} \n </div>"), hit=(dt,)),
+        Snippet(page(f"<div>  \n {seventy_nine} \n </div>"), miss=(dt,)),
+        Snippet(page(f"<div><span>{'a' * 40}</span><span>{'b' * 40}</span></div>"), hit=(dt,)),
+        Snippet(page(f"<div><span>{'a' * 40}</span> <span>{'b' * 39}</span></div>"), hit=(dt,)),
+        Snippet(page(f"<div><span>{'a' * 39}</span> <span>{'b' * 38}</span></div>"), miss=(dt,)),
+        # a div holding a div, p or list is no candidate (its inner div is, when long enough), a ul or a span inside is
+        Snippet(page(f"<div>{eighty}<p>x</p></div>"), miss=(dt,)),
+        Snippet(page(f"<div>{eighty}<list><item>x</item></list></div>"), miss=(dt,)),
+        Snippet(page(f"<div>{eighty}<ul><li>x</li></ul></div>"), hit=(dt,)),
+        Snippet(page(f"<div>{eighty}<span>x</span></div>"), hit=(dt,)),
+        Snippet(page(f"<div><div>{eighty}</div></div>"), hit=(dt,)),
+        Snippet(page(f"<div><div>{seventy_nine}</div>{ten('b')}</div>"), miss=(dt,)),
+        Snippet(page(f"<div>{eighty}<div>x</div></div>"), miss=(dt,)),
+        Snippet(page(f"<div><span><p>{eighty}</p></span></div>"), miss=(dt,)),
+        Snippet(page(f"<section>{eighty}</section><p>{eighty}</p><span>{eighty}</span>"), miss=(dt,)),
+        Snippet(page(f"<div>{eighty}</div><div>{seventy_nine}</div><div>{eighty}</div>"), hit=(dt,)),
+        Snippet(page(f"<div data-context><div>{eighty}</div></div>"), hit=(dt,)),
+    ]
     return out
 
 
@@ -887,7 +953,7 @@ def selectors() -> list[tuple[str, object]]:
         "CATEGORIES_XPATHS", "TAGS_XPATHS", "TITLE_XPATHS",
     )
     found = [(f"{name}[{i}]", xp) for name in names for i, xp in enumerate(getattr(x, name))]
-    return found + [("BASIC_CLEAN_XPATH", BASIC_CLEAN_XPATH)]
+    return found + [("BASIC_CLEAN_XPATH", BASIC_CLEAN_XPATH), ("COMMENTS_DIV_TEXT_XPATH", x.COMMENTS_DIV_TEXT_XPATH)]
 
 
 _ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -905,7 +971,7 @@ def main() -> None:
     from lxml.html import fromstring
 
     from parity import treedump
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
     sels = selectors()
     out = [
@@ -925,7 +991,7 @@ def main() -> None:
         "    pub hits: &'static [(&'static str, &'static [usize])],",
         "}",
         "",
-        "/// Every upstream selector name, `BODY_XPATH[0]` to `BASIC_CLEAN_XPATH`.",
+        "/// Every upstream selector name, `BODY_XPATH[0]` to `COMMENTS_DIV_TEXT_XPATH`.",
         "#[rustfmt::skip]",
         "pub(super) const SELECTOR_NAMES: &[&str] = &[",
         *[f"    {rust_str(name)}," for name, _ in sels],
@@ -943,7 +1009,7 @@ def main() -> None:
             known.miss += snippet.miss
     problems: list[str] = []
     for snippet in unique.values():
-        root = fromstring(snippet.html, parser=HTML_PARSER)
+        root = fromstring(snippet.html, parser=get_html_parser())
         nodes = list(root.iter())
         position = {node: i for i, node in enumerate(nodes)}
         contexts = [node for node in nodes if "data-context" in node.attrib]

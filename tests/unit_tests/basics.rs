@@ -61,6 +61,42 @@ fn test_trim() {
     );
 }
 
+// The asserts on `remove_control_characters` itself are in `src/utils/tests/text.rs`.
+#[test]
+fn test_remove_control_characters() {
+    // end to end, see issue #1056
+    // oracle: extract(page, output_format=fmt, fast=True) contains the Persian word, for txt,
+    // markdown, xml and json
+    let word = "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}";
+    let page = format!(
+        "<html><body><article><p>{}</p></article></body></html>",
+        format!("{word} ").repeat(30)
+    );
+    for format in [
+        ApiFormat::Txt,
+        ApiFormat::Markdown,
+        ApiFormat::Xml,
+        ApiFormat::Json,
+    ] {
+        let result = extract(&page, &Kw::new().format(format)).unwrap();
+        assert!(result.contains(word), "{format:?}");
+    }
+    // oracle: extract(page, output_format="txt" and "xml", fast=True): not None, no line of the
+    // two joiners, the Persian word kept
+    let page = format!(
+        "<html><body><article>\
+         <p>hello world this is a long enough paragraph for extraction to work properly yes</p>\
+         <p>\u{200c}\u{200d}</p><p>{}</p></article></body></html>",
+        format!("{word} ").repeat(20)
+    );
+    let txt = extract(&page, &Kw::new()).unwrap();
+    assert!(!txt.contains("\u{200c}\u{200d}"));
+    assert!(txt.contains(word));
+    let xml = extract(&page, &Kw::new().format(ApiFormat::Xml)).unwrap();
+    assert!(!xml.contains("<p>\u{200c}\u{200d}</p>"));
+    assert!(xml.contains(word));
+}
+
 // Not ported: `load_html(123)` and `extract(None, ...)` (the input is typed), `core.Extractor(source=)`
 // and the `output_format="xyz"` raises (no such option; `Format` is an enum), `_RespLike` (no
 // response objects). The XML line is `test_input_xml_output`. The other lines of upstream's test
@@ -98,6 +134,19 @@ fn test_input() {
     assert_ne!(result, "A\u{308}ffin");
     assert_eq!(result, "Äffin");
 
+    // an XML declaration before the document is not a load failure
+    // oracle: load_html('<?xml version="1.0" encoding="utf-8"?><html><body><p>ABC</p></body></html>') is not None
+    let declared = r#"<?xml version="1.0" encoding="utf-8"?><html><body><p>ABC</p></body></html>"#;
+    assert!(
+        load_html(
+            HtmlInput::Str(declared),
+            options.max_file_size,
+            &ParseLimits::default(),
+            &call
+        )
+        .is_ok()
+    );
+
     // output format
     let document = Options::new()
         .format(ApiFormat::Python)
@@ -116,6 +165,31 @@ fn test_input() {
     let mut tree = xml_tree("<unexpected>text</unexpected>");
     let root = tree.root();
     assert_eq!(handle_textelem(&mut tree, root, &[], &ctx), Ok(None));
+}
+
+// regression #1009: a numeric reference to an XML-illegal character made `extract` return None
+#[test]
+fn test_invalid_charref_does_not_discard_document() {
+    let text = "Some article text. ".repeat(30);
+    for reference in [
+        "&#1;", "&#8;", "&#11;", "&#12;", "&#31;", "&#001;", "&#x1;", "&#X1F;", "&#x0001;",
+        "&#65534;", "&#65535;", "&#xFFFE;", "&#xffff;", "&#1",
+    ] {
+        let page = format!("<html><body><article><p>{text}{reference}</p></article></body></html>");
+        for format in [
+            ApiFormat::Txt,
+            ApiFormat::Xml,
+            ApiFormat::Json,
+            ApiFormat::Markdown,
+        ] {
+            let result = extract(&page, &Kw::new().format(format))
+                .unwrap_or_else(|| panic!("{reference} {format:?}: None"));
+            assert!(
+                result.contains("Some article text."),
+                "{reference} {format:?}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -698,4 +772,53 @@ fn test_markdown_metadata_yaml_safe_lines() {
     // fast=True gives the header lines `title: "COP30: a beginner's guide"` (U+2019 for the
     // apostrophe, as in the title above) and `author: Indu K Murthy`
     assert!(result.contains("author: Indu K Murthy"));
+}
+
+const HEADBITS: &str = r#"<meta charset="utf-8"><title>Some title</title>"#;
+
+#[test]
+fn test_extract_recovers_implied_head_article() {
+    // oracle: parity.oracle_fast_unit.run("test_extract_recovers_implied_head_article") passes in fast mode
+    let doc = format!(
+        "<!DOCTYPE html><html>{HEADBITS}\
+         <main><article><h1>On implied heads</h1>\
+         <p>Documents that omit the head and body tags are valid HTML5, \
+         and hand-written sites in that style are common enough that an \
+         extractor cannot treat the shape as an error.</p>\
+         <div class=\"footnotes\"><ol><li id=\"fn1\"><p>The footnote that \
+         qualifies the claim above and must survive extraction.\
+         </p></li></ol></div>\
+         </article></main>"
+    );
+    let out = extract(&doc, &Kw::new().url("https://example.org/implied")).unwrap_or_default();
+    assert!(out.contains("extractor cannot treat the shape as an error"));
+    assert!(out.contains("qualifies the claim above"));
+}
+
+#[test]
+fn test_extract_recovers_implied_head_article_before_a_list() {
+    // oracle: parity.oracle_fast_unit.run("test_extract_recovers_implied_head_article_before_a_list") passes in fast mode
+    let items: String = (0..3)
+        .map(|number| {
+            format!(
+                "<li><p>Reader comment {number}: I tried this on my own site and saw the same \
+                 behaviour, which surprised me because the page renders fine in every browser.</p></li>"
+            )
+        })
+        .collect();
+    let doc = format!(
+        "<!DOCTYPE html><html>{HEADBITS}\
+         <main><article><h1>On implied heads</h1>\
+         <p>Documents that omit the head and body tags are valid HTML5, and hand-written sites \
+         in that style are common enough that an extractor cannot treat the shape as an error.</p>\
+         <p>The second paragraph carries the argument further with more plain prose about parsing, \
+         so that the article is clearly the main content of the page.</p>\
+         <p>A third paragraph closes the article with a remark about libxml2 and its implied head.</p>\
+         </article></main><ul>{items}</ul>"
+    );
+    // `{}` and `{"fast": True}` are the default options (D-1)
+    for kw in [Kw::new(), Kw::new().focus(Focus::Recall)] {
+        let out = extract(&doc, &kw.url("https://example.org/implied")).unwrap_or_default();
+        assert!(out.contains("extractor cannot treat the shape as an error"));
+    }
 }

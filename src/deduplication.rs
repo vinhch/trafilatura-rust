@@ -1,7 +1,7 @@
 //! Duplicate detection of upstream `deduplication.py`: the content fingerprint, with its token
 //! sampling and Simhash, and the duplicate test over a caller-owned cache.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use blake2::digest::consts::{self, U8};
@@ -18,7 +18,7 @@ use crate::utils::trim_owned;
 mod cache;
 
 pub use cache::{DedupCache, DedupError};
-use cache::{Key, key_of};
+use cache::{Key, Op, key_of};
 
 /// Bits of a simhash, which is also the length upstream's `Simhash` defaults to. Fills a `u64`, the
 /// most a simhash can have.
@@ -54,11 +54,11 @@ pub(crate) struct DedupScope<'a> {
     pending: Mutex<Pending>,
 }
 
-/// The increments a scope has made, in order, and how many it made to each text.
+/// The operations a scope has queued, in order, and the texts it has already counted.
 #[derive(Debug, Default)]
 struct Pending {
-    ops: Vec<Key>,
-    added: HashMap<Key, u64>,
+    ops: Vec<Op>,
+    seen: HashSet<Key>,
 }
 
 impl<'a> DedupScope<'a> {
@@ -69,33 +69,32 @@ impl<'a> DedupScope<'a> {
         }
     }
 
-    /// Upstream's `increment` as the scope sees the cache: the count the cache holds for `key` plus
-    /// the increments this scope made, or `None` when neither has it. Records one increment.
+    /// Upstream's `duplicate_test` count as the scope sees the cache: the count the cache holds for
+    /// `key`, or `None` when it has none. The first sight of a text in the scope queues an increment,
+    /// a repeat queues a touch only, so each text counts once per extraction.
     fn count_and_record(&self, key: Key) -> Option<u64> {
-        let stored = self.cache.peek_key(&key);
+        let previous = self.cache.peek_key(&key);
         let mut pending = self.lock();
-        let added = pending.added.get(&key).copied();
-        let previous = match (stored, added) {
-            (None, None) => None,
-            (stored, added) => Some(stored.unwrap_or(0).saturating_add(added.unwrap_or(0))),
+        let op = if pending.seen.insert(key) {
+            Op::Inc(key)
+        } else {
+            Op::Touch(key)
         };
-        let count = pending.added.entry(key).or_insert(0);
-        *count = count.saturating_add(1);
-        pending.ops.push(key);
+        pending.ops.push(op);
         previous
     }
 
-    /// Applies the buffered increments to the cache, in order, once.
+    /// Applies the queued operations to the cache, in order, once.
     fn commit(&self) {
         let ops = std::mem::take(&mut self.lock().ops);
         self.cache.apply(&ops);
     }
 
-    /// Drops the buffered increments, for the rerun of a pass.
+    /// Drops the queued operations and the seen set, for the rerun of a pass.
     pub(crate) fn reset(&self) {
         let mut pending = self.lock();
         pending.ops.clear();
-        pending.added.clear();
+        pending.seen.clear();
     }
 
     fn lock(&self) -> MutexGuard<'_, Pending> {
@@ -126,7 +125,7 @@ pub(crate) fn run_scoped<T>(
 
 /// Whether the text of `element` repeats too often to keep: it was seen more than `max_repetitions`
 /// times before, and its trimmed text is longer than `min_duplcheck_size` characters. Every call
-/// counts the text, short ones included. Always `false` on a call without a cache. Checks no
+/// counts the text once per extraction, short ones included. Always `false` on a call without a cache. Checks no
 /// cancellation: its one walk is bounded by the element's subtree. Callers check: the node loops that
 /// reach it through `process_node` and `handle_textnode` tick the call, and `bare_extraction_pass`
 /// checks before its body-level call.
@@ -151,21 +150,21 @@ pub fn content_fingerprint(content: &str) -> String {
     Simhash::new(content).to_hex()
 }
 
-/// The tokens of `input` that a simhash is taken over: alphanumeric words, punctuation stripped
-/// from their ends. Falls back to splitting on punctuation for text without spaces, such as
+/// The tokens of `input` that a simhash is taken over: alphanumeric words, combining marks allowed,
+/// punctuation stripped from their ends. Falls back to splitting on punctuation for text without spaces, such as
 /// Chinese. Keeps the tokens longer than the largest of 4, 3, 2 and 1 characters whose survivors
 /// reach half of `length`, and every token when none does.
 // upstream: deduplication.py::sample_tokens
 pub fn sample_tokens(input: &str, length: usize) -> Vec<&str> {
     let mut tokens: Vec<&str> = pystr::split_whitespace(input)
         .map(|token| token.trim_matches(|c: char| c.is_ascii_punctuation()))
-        .filter(|token| is_alnum_token(token))
+        .filter(|token| is_word_token(token))
         .collect();
     if tokens.is_empty() {
         // non-latin punctuation, e.g. mandarin 。
         tokens = input
             .split(|c: char| pystr::is_space(c) || pystr::is_punctuation(c))
-            .filter(|token| is_alnum_token(token))
+            .filter(|token| is_word_token(token))
             .collect();
     }
 
@@ -183,9 +182,25 @@ pub fn sample_tokens(input: &str, length: usize) -> Vec<&str> {
     tokens
 }
 
-/// Python `str.isalnum` on a whole token: false for the empty string.
-fn is_alnum_token(token: &str) -> bool {
-    !token.is_empty() && token.chars().all(pystr::is_alnum)
+/// A token a simhash keeps: alphanumeric (`str.isalnum`, false for the empty string), or a
+/// non-ASCII word written with combining marks, such as Thai or decomposed Latin.
+fn is_word_token(token: &str) -> bool {
+    (!token.is_empty() && token.chars().all(pystr::is_alnum))
+        || (!token.is_ascii() && is_word_with_marks(token))
+}
+
+/// Every character is alphanumeric or a combining mark, and at least one is alphanumeric.
+// upstream: deduplication.py::_is_word_with_marks
+fn is_word_with_marks(token: &str) -> bool {
+    let mut has_alnum = false;
+    for c in token.chars() {
+        if pystr::is_alnum(c) {
+            has_alnum = true;
+        } else if !pystr::is_mark(c) {
+            return false;
+        }
+    }
+    has_alnum
 }
 
 /// The existing hash that [`Simhash::from_parts`] and [`Simhash::validate`] take: an integer, or a

@@ -154,7 +154,8 @@ fn image(src: &str, url: Option<&str>) -> Result<Option<String>, ExtractError> {
     tree.node_mut(root).tail = Some("tl".into());
     let mut options = options();
     options.url = url.map(str::to_string);
-    let processed = handle_image(&mut tree, root, Some(&options))?;
+    let call = Call::default();
+    let processed = handle_image(&mut tree, root, Some(&ctx_for(&options, &call)))?;
     Ok(processed.map(|id| {
         format!(
             "{}{}",
@@ -300,4 +301,32 @@ fn paragraph_graphic_is_rebuilt_by_handle_image() {
     let (processed, source) = paragraph_in("<p>a<graphic src=\"x.jpg\" class=\"c\"/>b</p>", &tags);
     assert_eq!(processed, "<p>a<graphic src=\"x.jpg\"/>b</p>");
     assert_eq!(source, "<done>a<done src=\"x.jpg\" class=\"c\"/>b</done>");
+}
+
+#[test]
+fn titles_leave_a_graphic_that_handle_image_rejects() {
+    // oracle: handle_titles(etree.fromstring('<head><graphic src="{src}" alt="" title="t"/>x</head>'),
+    // Extractor()) serialized with etree.tostring for each src: a source with no image extension is
+    // filtered out and its graphic is kept as it is; an accepted one takes the processed attributes
+    let options = options();
+    let call = Call::default();
+    for (src, expected) in [
+        (
+            "a.txt",
+            r#"<head><graphic src="a.txt" alt="" title="t"/>x</head>"#,
+        ),
+        (
+            "//h/a.jpg",
+            r#"<head><graphic src="http://h/a.jpg" title="t"/>x</head>"#,
+        ),
+    ] {
+        let mut tree = xml(&format!(
+            r#"<head><graphic src="{src}" alt="" title="t"/>x</head>"#
+        ));
+        let root = tree.root();
+        let title = handle_titles(&mut tree, root, &ctx_for(&options, &call))
+            .unwrap()
+            .unwrap();
+        assert_eq!(show(&tree, title), expected, "{src}");
+    }
 }

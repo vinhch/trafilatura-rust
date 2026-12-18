@@ -32,45 +32,6 @@ fn boilerplate_page() -> String {
     )
 }
 
-/// Shared by the recall-escalation tests: long enough to clear the minimum extraction size.
-fn escalation_intro() -> String {
-    format!(
-        "<p>{}</p>",
-        "Introductory paragraph with regular prose content that is moderately long and clearly \
-         meaningful, providing enough text to exceed the minimum extraction size threshold used \
-         by the extractor. "
-            .repeat(2)
-    )
-}
-
-const DFP_JSONLD: &str = concat!(
-    r#"<script type="application/ld+json">{"@context":"https://schema.org","#,
-    r#""@type":"DiscussionForumPosting","headline":"Test thread"}</script>"#
-);
-
-/// `_thread_doc`: article intro plus 8 replies in a comments-classed container. Unwrapped, there is
-/// no article-region marker at all, so body selection stays broad.
-fn thread_doc(jsonld: &str, reply_tag: &str, intro: &str, wrap: bool) -> String {
-    let replies: String = (0..8)
-        .map(|i| {
-            format!(
-                "<{reply_tag} class='comment-body'>Reply number {i} contains substantial discussion \
-                 content with plenty of genuine words and enough length to be recognized as real text \
-                 by a paragraph density classifier, not boilerplate at all today, said the \
-                 commenter.</{reply_tag}>"
-            )
-        })
-        .collect();
-    let article = if wrap {
-        format!("<article>{intro}</article>")
-    } else {
-        format!("<div>{intro}</div>")
-    };
-    format!(
-        "<html><head>{jsonld}</head><body>{article}<div id='comments' class='comments-area'>{replies}</div></body></html>"
-    )
-}
-
 #[test]
 fn test_include_images_does_not_truncate() {
     // Regression #194/#842: a lead image plus one paragraph must not let _extract break early and
@@ -270,6 +231,87 @@ fn test_recover_wild_text_dedup_scan_cap() {
 }
 
 #[test]
+fn test_recover_wild_text_list_after_colon() {
+    // regression #431: a list introduced by a paragraph ending in a colon is recovered in the
+    // default mode. deviation: D-1, upstream runs every call here with the default `fast=False`;
+    // oracle: the test passes with fast=True too, so the assertions are upstream's.
+    let intro = "The personal information we collect about you may be used to:";
+    let items: String = ["provide services as requested", "conduct data analysis"]
+        .iter()
+        .map(|text| format!("<item><span>{text}</span></item>"))
+        .collect();
+    let other = "<list><item>Home</item><item>Contact</item></list>";
+    let page = format!(
+        "<body><div><p>{intro}</p><list>{items}</list><p>Unrelated closing paragraph.</p>{other}</div></body>"
+    );
+    let recovered = |page: &str, precision: bool| {
+        let options = extractor(
+            Format::Python,
+            precision,
+            false,
+            None,
+            (false, false),
+            &[],
+            &[],
+        );
+        let call = Call::default();
+        let (mut tree, root) = lxml_fromstring(page);
+        let body = tree.new_element("body");
+        recover_wild_text(&mut tree, root, body, &ctx_for(&options, &call), None, None).unwrap();
+        tree.itertext(body).collect::<String>()
+    };
+    let text = recovered(&page, false);
+    assert!(text.contains(intro));
+    assert!(text.contains("conduct data analysis"));
+    // a list without such an introduction is still left out
+    assert!(!text.contains("Contact"));
+    // precision mode is unchanged
+    assert!(!recovered(&page, true).contains("conduct data analysis"));
+
+    let options = default_options();
+    let call = Call::default();
+    let content = |page: &str| {
+        let (mut tree, root) = lxml_fromstring(page);
+        let (body, text) = extract_content(&mut tree, root, &ctx_for(&options, &call)).unwrap();
+        (tree.itertext(body).collect::<String>(), text)
+    };
+    // the rest of the text is short: the recovered list counts toward the rescue lengths
+    let (_, text) = content(&page);
+    assert!(text.contains(intro));
+    assert!(text.contains("conduct data analysis"));
+
+    // the rest is long enough on its own: the list is left out of the length that gates the later rescues
+    let closing = format!(
+        "Unrelated closing paragraph. {}",
+        "Some more words here. ".repeat(12)
+    );
+    let long_page = page.replace("Unrelated closing paragraph.", &closing);
+    let (body_text, text) = content(&long_page);
+    assert!(body_text.contains("conduct data analysis"));
+    assert!(text.contains(intro));
+    assert!(!text.contains("conduct data analysis"));
+
+    // once the cascade has chosen, the list is counted and the marker is gone
+    for page in [&page, &long_page] {
+        let result = extract(page, &Kw::zero().format(ApiFormat::Xml)).unwrap();
+        assert!(result.contains("conduct data analysis"));
+        assert!(!result.contains("deferred"));
+        // the marker reaches no other output either
+        for format in [
+            ApiFormat::Txt,
+            ApiFormat::Markdown,
+            ApiFormat::Html,
+            ApiFormat::Json,
+            ApiFormat::XmlTei,
+        ] {
+            let result = extract(page, &Kw::zero().format(format))
+                .unwrap_or_else(|| panic!("{format:?}: rejected"));
+            assert!(!result.contains("deferred"), "{format:?}");
+        }
+    }
+}
+
+#[test]
 fn test_prune_boilerplate_table_after_nested() {
     // prune_unwanted_sections must not skip a boilerplate table that follows a deleted table
     // containing a nested one.
@@ -346,104 +388,6 @@ fn test_recall_escalation() {
     let result = extract(&doc, &Kw::new()).unwrap_or_default();
     assert_eq!(result.matches("Wild paragraph").count(), 3);
     assert_eq!(result.matches("Main content block").count(), 30);
-}
-
-#[test]
-fn test_recall_escalation_justext_comment_scoping() {
-    // Regression: justext has no article-region scoping of its own and will absorb a reader-comments
-    // thread as if it were content (AEB regression: a short article inviting comments, justext
-    // grabbed the replies too): comment containers must be stripped before it runs, UNLESS this is
-    // a thread-forum (schema.org DiscussionForumPosting), where those same containers hold the
-    // actual posts, not boilerplate replies (WCXB regression fixed by _forum_thread_page). The
-    // fast=True case is the rule-based retry alone (justext is skipped in fast mode): it must apply
-    // the same comment-scoping, or a reader-comments thread leaks into the body precisely when the
-    // caller asked to exclude comments.
-    let intro = escalation_intro();
-    let kw = Kw::new().comments(false);
-    // blog_excludes_comments, deviation: D-1, upstream runs it with `fast=False` (the value is the
-    // same in fast mode)
-    let result = extract(&thread_doc("", "div", &intro, true), &kw).unwrap_or_default();
-    assert!(result.contains("Introductory paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 0);
-    // forum_keeps_posts, deviation: D-1, upstream asserts 8 replies with `fast=False`; the rule-based
-    // retry of fast mode keeps none; oracle: extract(doc, output_format="txt",
-    // include_comments=False) with fast=True: result.count("Reply number") == 0
-    let result = extract(&thread_doc(DFP_JSONLD, "div", &intro, true), &kw).unwrap_or_default();
-    assert!(result.contains("Introductory paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 0);
-    // blog_excludes_comments_fast
-    let result = extract(&thread_doc("", "div", &intro, true), &kw).unwrap_or_default();
-    assert!(result.contains("Introductory paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 0);
-}
-
-#[test]
-fn test_recall_escalation_no_comment_doubling() {
-    // Regression: with include_comments=True on a thread-forum page, posts must not appear in both
-    // text and comments (the escalation stage sees the raw tree, whose comment containers
-    // extract_comments already consumed). Policy: comment capture on a DFP page is re-routed into
-    // the body (the 'comments' are the posts); partial captures must not lose the rest of the
-    // thread either (WCXB regression: pruning all containers because a fragment was captured
-    // tanked 3 forum pages). <p> replies are capturable, <div> replies are not (extract_comments
-    // rejects divs).
-    let intro = escalation_intro();
-    // txt output concatenates text and comments: exactly one occurrence per post overall
-    let result =
-        extract(&thread_doc(DFP_JSONLD, "p", &intro, true), &Kw::new()).unwrap_or_default();
-    assert!(result.contains("Introductory paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 8);
-    // capture_missed, deviation: D-1, upstream asserts 8 with `fast=False`; fast mode keeps no reply
-    // of the uncaptured div thread; oracle: extract(doc, output_format="txt",
-    // include_comments=True) with fast=True: result.count("Reply number") == 0
-    let result =
-        extract(&thread_doc(DFP_JSONLD, "div", &intro, true), &Kw::new()).unwrap_or_default();
-    assert!(result.contains("Introductory paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 0);
-}
-
-#[test]
-fn test_dfp_long_opening_post_keeps_replies() {
-    // Regression: the DFP re-route emptied the captured comments betting on the
-    // stage-4 escalation to restore the posts into the body, but the escalation is gated on
-    // len_text < ESCALATION_MAX_LENGTH: a thread whose opening post alone exceeds the gate lost
-    // every reply from both channels. Captured posts must survive regardless of gates.
-    let long_op: String = (0..16)
-        .map(|i| {
-            format!(
-                "<p>Opening post paragraph {i} lays out the question in full detail, with context, \
-                 history and several worked examples that make the thread starter alone longer than \
-                 the escalation length gate, so no rescue pass can be relied upon for the replies.</p>"
-            )
-        })
-        .collect();
-    let result =
-        extract(&thread_doc(DFP_JSONLD, "p", &long_op, true), &Kw::new()).unwrap_or_default();
-    assert!(result.contains("Opening post paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 8);
-}
-
-#[test]
-fn test_dfp_precision_keeps_posts() {
-    // Regression: precision mode pruned REMOVE_COMMENTS_XPATH from the very tree
-    // the forum re-route had just restored the posts into, and precision closes the stage-3/4
-    // rescues, so a DFP page returned no posts at all.
-    let doc = thread_doc(DFP_JSONLD, "p", &escalation_intro(), true);
-    let result = extract(&doc, &Kw::new().focus(Focus::Precision)).unwrap_or_default();
-    assert_eq!(result.matches("Reply number").count(), 8);
-}
-
-#[test]
-fn test_recall_escalation_blog_comment_leak() {
-    // Regression: on a wrapper-less blog layout (broad body selection) with
-    // include_comments=True and an uncapturable div-based reply thread, the recall retry kept the
-    // comment containers (its prune gate checked options.comments, the justext branch checked
-    // len_comments) and emitted the reader comments as main body text.
-    let doc = thread_doc("", "div", &escalation_intro(), false);
-    // deviation: D-1, upstream runs the "full" case with `fast=False` (the value is the same in
-    // fast mode), then the "fast" case, which is this one
-    let result = extract(&doc, &Kw::new()).unwrap_or_default();
-    assert!(result.contains("Introductory paragraph"));
-    assert_eq!(result.matches("Reply number").count(), 0);
 }
 
 #[test]
@@ -560,6 +504,32 @@ fn test_main_pass_excludes_details_wrapped_comments() {
 }
 
 #[test]
+fn test_comment_container_with_h1_kept() {
+    // A comment-named container holding the page h1 is the main content, the comment prune keeps
+    // it. Only the `fast=True` arm of upstream is ported: an arm with explicit `fast=False` is not.
+    let body: String = (0..4)
+        .map(|i| {
+            format!("<p>Article paragraph {i} with enough real prose to be the main text.</p>")
+        })
+        .collect();
+    for (tag, class) in [
+        ("div", "comments-page"),
+        ("section", "post-comments"),
+        ("ul", "comment-list"),
+    ] {
+        let inner = format!("<h1>Page title</h1>{body}");
+        let inner = if tag == "ul" {
+            format!("<li>{inner}</li>")
+        } else {
+            inner
+        };
+        let doc = format!("<html><body><{tag} class='{class}'>{inner}</{tag}></body></html>");
+        let result = extract(&doc, &Kw::new().comments(false)).unwrap_or_default();
+        assert!(result.contains("Article paragraph 2"), "{tag}");
+    }
+}
+
+#[test]
 fn test_infinite_scroll_container_with_h1_kept() {
     // Regression: the #911 prune deleted the real article when the scroll container holds the h1
     // (BGR).
@@ -586,6 +556,51 @@ fn test_infinite_scroll_container_with_h1_kept() {
         assert!(result.contains("Real article paragraph"), "{class}");
         assert!(!result.contains("Appended follow-up"), "{class}");
     }
+}
+
+#[test]
+fn test_infinite_scroll_container_with_primary_h2_kept() {
+    // Regression (#961): the primary article may use an h2 inside an infinite-scroll shell.
+    // deviation: D-1, upstream's default and `favor_precision` arms run with `fast=False`; the
+    // values are the fast-mode ones of `oracle_fast_cases.rs`, where all three arms PASS. The
+    // `fast=True` arm of upstream is the default here.
+    let paragraphs: Vec<String> = (0..4)
+        .map(|i| {
+            format!(
+                "Workshop paragraph {i}: volunteers repaired bicycles and recorded the spare parts needed. Organizers demonstrated the tools and explained safe maintenance procedures to visitors."
+            )
+        })
+        .collect();
+    let body: String = paragraphs
+        .iter()
+        .map(|text| format!("<p>{text}</p>"))
+        .collect();
+    let doc = format!(
+        "<html><body><div class='infinite-scroll'><nav><a href='/'>Home</a></nav><div class='article'><h2>Community workshop</h2><div id='content'>{body}</div></div></div></body></html>"
+    );
+    for kw in [Kw::new(), Kw::new().focus(Focus::Precision)] {
+        let result = extract(&doc, &kw).unwrap_or_default();
+        for text in &paragraphs {
+            assert!(result.contains(text.as_str()), "{text}");
+        }
+        assert!(!result.contains("Home"));
+    }
+}
+
+#[test]
+fn test_infinite_scroll_h2_preview_before_h1_pruned() {
+    // The no-h1 condition must inspect the whole document, including a later real article.
+    let (tree, root) = lxml_fromstring(
+        "<html><body><div class='infinite-scroll'><h2>Preview</h2></div><article><h1>Real title</h1></article></body></html>",
+    );
+    let divs: Vec<NodeId> = tree
+        .iterdescendants(root, &[])
+        .filter(|&id| tree.tag(id) == "div")
+        .collect();
+    assert_eq!(
+        RAW_TREE_PRUNE_XPATH[0](&tree, root, &Call::default()).unwrap(),
+        divs
+    );
 }
 
 #[test]
@@ -820,4 +835,58 @@ fn test_image_tail_not_duplicated() {
     )
     .unwrap();
     assert!(result.ends_with("a ![A](i.jpg) b"));
+}
+
+// upstream: unit_tests.py::test_image_in_link_tail_stays_in_place
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_image_in_link_tail_stays_in_place"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_image_in_link_tail_stays_in_place() {
+    // Text after an image nested in or following markup keeps its position.
+    for (link, expected) in [
+        (
+            "<b>pre</b> <img src='a.png'/> tail",
+            r##"<graphic src="a.png"/><ref target="/u"><hi rend="#b">pre</hi> tail</ref>"##,
+        ),
+        (
+            "<b>x <img src='a.png'/> y</b> z",
+            r##"<graphic src="a.png"/><ref target="/u"><hi rend="#b">x y</hi> z</ref>"##,
+        ),
+        (
+            "<img src='a.png'/>mid<img src='b.png'/>end",
+            r##"<graphic src="a.png"/><graphic src="b.png"/><ref target="/u">midend</ref>"##,
+        ),
+    ] {
+        let body = format!("<p>See <a href='/u'>{link}</a> after.</p>");
+        let result = extract_doc(
+            &body,
+            true,
+            &Kw::zero()
+                .format(ApiFormat::Xml)
+                .links(true)
+                .images(true)
+                .formatting(true),
+        )
+        .unwrap();
+        assert!(result.contains(expected), "{link}: {result}");
+    }
+}
+
+// upstream: unit_tests.py::test_image_in_link_keeps_order
+// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
+// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_image_in_link_keeps_order"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
+#[test]
+fn test_image_in_link_keeps_order() {
+    // An image lifted out of a link stays before the text following the link.
+    let body = "<p>Intro. See <a href='/u'><img src='a.png' alt='A'/> linked words</a> after text. And <a href='/v'>plain</a> ok.</p>";
+    let result = extract_doc(
+        body,
+        true,
+        &Kw::zero().format(ApiFormat::Xml).links(true).images(true),
+    )
+    .unwrap();
+    assert!(
+        result.contains(r#"<p>Intro. See <graphic src="a.png" alt="A"/><ref target="/u"> linked words</ref> after text. And <ref target="/v">plain</ref> ok.</p>"#),
+        "{result}"
+    );
 }

@@ -102,6 +102,7 @@ def alnum() -> None:
         "",
         table("ALNUM", "Code points for which Python's `str.isalnum()` is true.", ranges(str.isalnum)),
         table("PUNCTUATION", "Code points whose general category starts with `P`, as `unicodedata.category` gives them.", ranges(lambda c: unicodedata.category(c)[0] == "P")),
+        table("MARK", "Code points whose general category starts with `M` (combining marks), as `unicodedata.category` gives them.", ranges(lambda c: unicodedata.category(c)[0] == "M")),
     ]
     sys.stdout.write("\n".join(out))
 

@@ -142,13 +142,13 @@ fn convert_to_html_drops_attributes_of_converted_elements() {
     tree.node_mut(item).text = Some("x".into());
     assert_eq!(
         html_of(&mut tree, root).as_deref(),
-        Ok("<html><body><ul><li>x</li></ul></body></html>")
+        Ok("<html><body><ol><li>x</li></ol></body></html>")
     );
 }
 
 #[test]
 fn convert_to_html_renames_any_root_to_body() {
-    // oracle: the same call on <list rend="ol"><item>x</item></list>: the root becomes `ul` and
+    // oracle: the same call on <list rend="ol"><item>x</item></list>: the root becomes `ol` and
     // loses its attribute, then is renamed `body`
     let mut tree = Tree::new(LocalName::from("list"), attrs(&[("rend", "ol")]));
     let root = tree.root();
@@ -178,7 +178,7 @@ fn build_html_output_meta() {
         let list = tree.add_child(root, LocalName::from("list"), Box::default());
         let item = tree.add_child(list, LocalName::from("item"), Box::default());
         tree.node_mut(item).text = Some("x".into());
-        build_html_output(&mut tree, root, meta, &Call::default())
+        build_html_output(&mut tree, root, None, meta, &Call::default())
     };
     // oracle: with BODY = "<xml><p>a &amp; b</p><list><item>x</item></list></xml>" and a Document
     // doc whose body is etree.fromstring(BODY): build_html_output(doc, False)
@@ -204,13 +204,101 @@ fn build_html_output_meta() {
     );
 }
 
+/// `<body><p>Body text.</p><p> </p><list rend="ol"><item>First</item></list></body>` and
+/// `<body><p>A <hi rend="#b">comment</hi>.</p><p> </p></body>` in one arena.
+fn document_with_comments() -> (Tree, NodeId, NodeId) {
+    let mut tree = Tree::new(LocalName::from("body"), Box::default());
+    let body = tree.root();
+    let p = tree.add_child(body, LocalName::from("p"), Box::default());
+    tree.node_mut(p).text = Some("Body text.".into());
+    let blank = tree.add_child(body, LocalName::from("p"), Box::default());
+    tree.node_mut(blank).text = Some(" ".into());
+    let list = tree.add_child(body, LocalName::from("list"), attrs(&[("rend", "ol")]));
+    let item = tree.add_child(list, LocalName::from("item"), Box::default());
+    tree.node_mut(item).text = Some("First".into());
+
+    let comments = tree.new_element("body");
+    let p = tree.add_child(comments, LocalName::from("p"), Box::default());
+    tree.node_mut(p).text = Some("A ".into());
+    let hi = tree.add_child(p, LocalName::from("hi"), attrs(&[("rend", "#b")]));
+    tree.node_mut(hi).text = Some("comment".into());
+    tree.node_mut(hi).tail = Some(".".into());
+    let blank = tree.add_child(comments, LocalName::from("p"), Box::default());
+    tree.node_mut(blank).text = Some(" ".into());
+    (tree, body, comments)
+}
+
+#[test]
+// The upstream assertions that the document is unchanged and that a second call gives the same
+// string are not ported: `build_html_output` works in place, and the output is the same.
+fn test_html_output_preserves_document() {
+    for (with_metadata, expected) in [
+        // oracle: build_html_output(Document(title="Title", body=etree.fromstring(BODY),
+        // commentsbody=etree.fromstring(COMMENTS)), with_metadata=False)
+        (
+            false,
+            "<html>\n  <body>\n    <p>Body text.</p>\n    <ol>\n      <li>First</li>\n    </ol>\n    <section class=\"comments\">\n      <p>A <strong>comment</strong>.</p>\n    </section>\n  </body>\n</html>",
+        ),
+        // oracle: the same call with with_metadata=True
+        (
+            true,
+            "<html>\n  <head>\n    <meta name=\"title\" content=\"Title\"/>\n  </head>\n  <body>\n    <p>Body text.</p>\n    <ol>\n      <li>First</li>\n    </ol>\n    <section class=\"comments\">\n      <p>A <strong>comment</strong>.</p>\n    </section>\n  </body>\n</html>",
+        ),
+    ] {
+        let (mut tree, body, comments) = document_with_comments();
+        let meta: &[(&str, &str)] = &[("title", "Title")];
+        let call = Call::default();
+        let result = build_html_output(
+            &mut tree,
+            body,
+            Some(comments),
+            with_metadata.then_some(meta),
+            &call,
+        );
+        assert_eq!(
+            result.as_deref(),
+            Ok(expected),
+            "with_metadata {with_metadata}"
+        );
+    }
+}
+
+#[test]
+fn build_html_output_comments_section_needs_content() {
+    let build = |comments_text: Option<&str>, comments_child: bool| {
+        let mut tree = Tree::new(LocalName::from("body"), Box::default());
+        let body = tree.root();
+        let p = tree.add_child(body, LocalName::from("p"), Box::default());
+        tree.node_mut(p).text = Some("Body".into());
+        let comments = tree.new_element("body");
+        tree.node_mut(comments).text = comments_text.map(Into::into);
+        if comments_child {
+            let blank = tree.add_child(comments, LocalName::from("p"), Box::default());
+            tree.node_mut(blank).text = Some(" ".into());
+        }
+        build_html_output(&mut tree, body, Some(comments), None, &Call::default())
+    };
+    // oracle: build_html_output(Document(body=<body><p>Body</p></body>, commentsbody=<body> <p> </p></body>))
+    assert_eq!(
+        build(Some(" "), true).as_deref(),
+        Ok("<html>\n  <body>\n    <p>Body</p>\n  </body>\n</html>")
+    );
+    // oracle: the same call with commentsbody=<body>just text</body>
+    assert_eq!(
+        build(Some("just text"), false).as_deref(),
+        Ok(
+            "<html>\n  <body>\n    <p>Body</p>\n    <section class=\"comments\">just text</section>\n  </body>\n</html>"
+        )
+    );
+}
+
 #[test]
 fn build_html_output_stops_when_cancelled() {
     let token = crate::cancel::CancelToken::new();
     token.cancel();
     let (mut tree, root) = xml_with(&[("p", &[], "x")]);
     assert_eq!(
-        build_html_output(&mut tree, root, None, &Call::default().cancel(&token)),
+        build_html_output(&mut tree, root, None, None, &Call::default().cancel(&token)),
         Err(ExtractError::Cancelled)
     );
 }
@@ -244,6 +332,7 @@ fn tree_cleaning_marks_surviving_dropped_text() {
             Default::default(),
         );
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Owned(options),
             call: &Call::default(),
         };

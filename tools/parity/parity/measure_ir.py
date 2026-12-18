@@ -37,12 +37,16 @@ class Arc(NamedTuple):
 SITES = {
     "parse": Site("trafilatura_rust::dom::parse::parse_document", fallback="trafilatura_rust::dom::parse::builder::build_document"),
     "normalize_nfc": Site("trafilatura_rust::pyunicodedata::normalize_nfc"),
-    "fix_relative_urls": Site("trafilatura_rust::courlan::fix_relative_urls"),
+# `fix_relative_urls` is usually inlined into `convert_link` through `safe_relative_url`, so the fallback is the caller's inclusive cost: an upper bound.
+    "fix_relative_urls": Site("trafilatura_rust::courlan::fix_relative_urls", fallback="trafilatura_rust::html_processing::convert::convert_link"),
     "image_urljoin": Site("trafilatura_rust::pyurl::urljoin", caller="trafilatura_rust::main_extractor::handle_image"),
     "uri_escape": Site("trafilatura_rust::dom::serialize::uri_escape", fallback="trafilatura_rust::dom::serialize::push_html_attribute"),
     "examine_elements": Site("trafilatura_rust::htmldate::core::examiners::examine_elements"),
     "text_bodies": Site("trafilatura_rust::xml::tei::text_bodies", fallback="trafilatura_rust::xml::tei::check_tei"),
     "html2txt_len": Site("trafilatura_rust::baseline::page_len::html2txt_len"),
+    "normalize_url": Site("trafilatura_rust::courlan::clean::normalize_url"),
+    # Inclusive cost of the URL parse and the suffix lookup it calls.
+    "domain_lookup": Site("trafilatura_rust::courlan::extract_domain"),
 }
 
 GROW_PATHS = (
@@ -72,6 +76,9 @@ PAGE_REACHES = {
     "html2txt_len": (GROUP_PREFIX + "short_txt",),
     "examine_elements": ("date_candidates",),
 }
+# The sets a PAGE_REACHES entry is checked in; an entry without a key is checked in every set. The group of
+# `html2txt_len` is chosen by the oracle TXT length, so only the `txt` set must reach it on every group page.
+PAGE_REACH_SETS = {"html2txt_len": ("txt",)}
 
 
 class MissingSite(Exception):
@@ -205,7 +212,8 @@ def _check_pages(rows: list[dict], groups: dict[str, list[str]]) -> None:
         for target in targets:
             pages.update(groups.get(target[len(GROUP_PREFIX):], []) if target.startswith(GROUP_PREFIX) else [target])
         for row in rows:
-            if row["page"] in pages and row["sites"].get(name, 0) == 0:
+            in_set = row["set"] in PAGE_REACH_SETS.get(name, (row["set"],))
+            if in_set and row["page"] in pages and row["sites"].get(name, 0) == 0:
                 raise MissingSite(f"{name}: zero instructions on page {row['page']} (set {row['set']})")
 
 

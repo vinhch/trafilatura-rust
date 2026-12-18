@@ -15,7 +15,7 @@ import sys
 
 from parity.gen_xpath_cases import rust_str
 
-CHARSET_NORMALIZER_VERSION = "3.5.2"
+CHARSET_NORMALIZER_VERSION = "3.5.3"
 
 ASCII_HTML = "<html><head><title>Test</title></head><body><p>Hello, world.</p></body></html>"
 CHINESE = "高山云雾出好茶，这是一个用于测试编码检测的中文段落，包含若干常见的汉字和标点符号。" * 3

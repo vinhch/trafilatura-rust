@@ -5,13 +5,13 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
     scripts/oracle.sh 'from parity.gen_output_format_cases import main; main()' > tests/output_format_cases/cases.rs
 
 `BlankCase`: an `etree.fromstring` snippet and the output of upstream's `control_xml_output` parse (`xml.py`,
-`CONTROL_PARSER`) after the text round trip of `xml.py:255`. The inner `tostring` writes text, not character
+`XMLParser(remove_blank_text=True)`) after the text round trip of `xml.py:255`. The inner `tostring` writes text, not character
 references, as upstream does: non-ASCII text reaches libxml2 as text. The snippet follows `check_blank_snippet`
 (the `check_snippet` rules of `gen_xml_output_cases`, but `&#13;` is allowed), and also has no comment and no
 processing instruction, which `tests/trees` does not keep.
 
 `DocCase`: a page through `extract` with `fast=True` (D-1), as XML, XML-TEI, JSON without metadata, JSON with
-metadata and CSV with metadata. The page is parsed by upstream's own parse (lxml's `HTML_PARSER`).
+metadata and CSV with metadata. The page is parsed by upstream's own parse (lxml's `get_html_parser()`).
 
 `BUFFER_SPLIT_KEPT`: a probe of libxml2's parse buffer. A run of blanks between two elements straddles a
 character offset near 4,000, counted in characters and in bytes at the width of the variant's widest character.
@@ -108,10 +108,9 @@ def check_blank_snippet(source: str) -> None:
 def control_parse(xml: str, pretty_print: bool) -> str:
     "Upstream's control parse of `xml` (`xml.py:255`), written back."
     from lxml import etree
-    from trafilatura.xml import CONTROL_PARSER
 
     text = etree.tostring(etree.fromstring(xml), encoding="unicode")
-    tree = etree.fromstring(text, CONTROL_PARSER)
+    tree = etree.fromstring(text, etree.XMLParser(remove_blank_text=True))
     return etree.tostring(tree, pretty_print=pretty_print, encoding="unicode").strip()
 
 
@@ -269,7 +268,7 @@ HEADER = """\
 // Upstream's XML, XML-TEI, JSON and CSV output: blank removal on etree.fromstring snippets, and extract on pages
 // with fast=True.
 
-/// A snippet through upstream's control parse (`CONTROL_PARSER`) after the text round trip, pretty printed.
+/// A snippet through upstream's control parse (`XMLParser(remove_blank_text=True)`) after the text round trip, pretty printed.
 pub(crate) struct BlankCase {
     pub(crate) name: &'static str,
     pub(crate) xml: &'static str,

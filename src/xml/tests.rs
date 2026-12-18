@@ -848,7 +848,8 @@ fn output_deep_nesting_fits_512k_stack() {
                 }
                 let mut tree = chain(levels, level);
                 let root = tree.root();
-                let html = build_html_output(&mut tree, root, None, &Call::default()).unwrap();
+                let html =
+                    build_html_output(&mut tree, root, None, None, &Call::default()).unwrap();
                 assert_eq!(html_counts(&html), expected_html, "{name}, html");
             }
         })

@@ -8,19 +8,22 @@ use regex::Regex;
 
 use crate::baseline::{baseline_tree, html2txt_len};
 use crate::cancel::Call;
-use crate::context::Ctx;
+use crate::context::{BaseBudget, Ctx};
 use crate::deduplication::{content_fingerprint, duplicate_test, run_scoped};
 use crate::dom::{LocalName, NodeId, ParseLimits, Tree};
 use crate::error::{ExtractError, MissingFields, Rejection, TreeLimit, caught};
 use crate::html_processing::{
     build_html_output, convert_tags, prune_unwanted_nodes, tick, tree_cleaning,
 };
-use crate::main_extractor::{elem_text, extract_comments, extract_content};
+use crate::main_extractor::{elem_text, extract_comments, extract_content, release_deferred};
 use crate::metadata::extract_metadata;
 use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
 use crate::settings::{DateParams, Document, Extractor, Field, Focus, Format};
-use crate::utils::{HtmlInput, check_html_lang, language_filter, load_html, normalize_unicode};
+use crate::utils::{
+    HtmlInput, check_html_lang, clean_copied_tree, document_base_url, language_filter,
+    load_html_counted, normalize_unicode,
+};
 use crate::xml::{
     build_json_output, control_xml_output, drop_empty_body_elements, meta_items, xml_to_csv,
     xml_to_text,
@@ -97,6 +100,8 @@ fn metadata_header(doc: &Document) -> String {
 
 /// Converts the body of `doc` to the output format of `options`, as a string in Unicode normal
 /// form NFC. Fails with `Rejection::InvalidValue` where `xml_to_text` and `build_html_output` do.
+/// The XML and HTML formats change `doc.body` in place, and HTML also `doc.comments_body`, so the
+/// caller must not read them afterwards.
 // upstream: core.py::determine_returnstring
 pub fn determine_returnstring(
     doc: &mut Document,
@@ -120,7 +125,13 @@ pub fn determine_returnstring(
                     .map(|(name, value)| (*name, value.as_str()))
                     .collect()
             });
-            build_html_output(&mut doc.tree, doc.body, pairs.as_deref(), call)?
+            build_html_output(
+                &mut doc.tree,
+                doc.body,
+                Some(doc.comments_body),
+                pairs.as_deref(),
+                call,
+            )?
         }
         // Markdown and TXT, which is also upstream's `else` for the Python format
         Format::Markdown | Format::Txt | Format::Python => {
@@ -248,7 +259,7 @@ fn recall_retry(
     ctx: &Ctx<'_>,
     url: Option<&str>,
 ) -> Result<(NodeId, String), ExtractError> {
-    // deviation: D-1 (slow mode's compare_extraction also reads the backup)
+    // deviation: D-1 (slow mode's compare_extraction compares with the raw tree, `core.py::_extract_and_compare`)
     let (cleaned, _) = prepare_tree(tree, esc_root, ctx, url, false)?;
     extract_and_compare(tree, cleaned, ctx)
 }
@@ -279,10 +290,9 @@ fn escalate(
     // a copy, so the caller's options keep their focus
     let mut r_options = (*ctx.options).clone();
     r_options.focus = Focus::Recall;
-    let r_ctx = Ctx {
-        options: Cow::Owned(r_options),
-        call,
-    };
+    // the retry is a new conversion pass: it starts with a fresh base budget
+    let r_budget = ctx.base_budget.map(BaseBudget::renewed);
+    let r_ctx = Ctx::with_optional_budget(Cow::Owned(r_options), call, r_budget.as_ref());
     let esc_root = if is_forum || !ctx.options.comments {
         raw_root
     } else {
@@ -368,7 +378,7 @@ pub fn trafilatura_sequence(
     }
     call.check()?;
     // only the forum branch below reads the backup, and `temp_comments` is empty without comments
-    // deviation: D-1 (slow mode's compare_extraction also reads the backup)
+    // deviation: D-1 (slow mode's compare_extraction compares with the raw tree, `core.py::_extract_and_compare`)
     let (mut cleaned, backup) = prepare_tree(tree, root, ctx, url, options.comments && is_forum)?;
     call.check()?;
 
@@ -378,6 +388,15 @@ pub fn trafilatura_sequence(
         (tree.new_element("body"), String::new())
     };
     let mut forum_posts = None;
+    // the forum re-conversion below is a pass of its own: the first conversion's targets are discarded
+    // with its tree, so its spending is not the re-conversion's
+    let reconversion_budget = ctx.base_budget.map(BaseBudget::renewed);
+    let reconversion_ctx = Ctx::with_optional_budget(
+        Cow::Borrowed(&*ctx.options),
+        call,
+        reconversion_budget.as_ref(),
+    );
+    let mut ctx = ctx;
     if !temp_comments.is_empty()
         && is_forum
         && let Some(backup) = backup
@@ -388,6 +407,7 @@ pub fn trafilatura_sequence(
         comments_body = tree.new_element("body");
         temp_comments = String::new();
         cleaned = tree.copy(backup, call)?;
+        ctx = &reconversion_ctx;
         convert_tags(tree, cleaned, ctx, url)?;
     }
     if options.focus == Focus::Precision && !is_forum {
@@ -401,7 +421,15 @@ pub fn trafilatura_sequence(
 
     // 3. baseline rescue on the raw tree, accepted only when it adds text
     if temp_text.chars().count() < options.min_extracted_size && options.focus != Focus::Precision {
-        let (b_body, b_text, b_len) = baseline_tree(tree, root, limits, call)?;
+        // captured comments are output separately, so the dump skips them
+        let baseline_root = if temp_comments.is_empty() {
+            root
+        } else {
+            let pruned = tree.copy(root, call)?;
+            prune_unwanted_nodes(tree, pruned, REMOVE_COMMENTS_AND_LISTS_XPATH, false, call)?;
+            pruned
+        };
+        let (b_body, b_text, b_len) = baseline_tree(tree, baseline_root, limits, call)?;
         if b_len > temp_text.chars().count() {
             (postbody, temp_text) = (b_body, b_text);
             // the dump saw the whole page: the missing posts are boilerplate, not lost
@@ -411,10 +439,11 @@ pub fn trafilatura_sequence(
     }
 
     // 4. recall escalation: a short extraction covering little of the page is retried in recall mode
+    // deviation: D-1 (upstream's `options.focus == "balanced" or not options.fast` is `balanced` in fast mode)
     let len_text = temp_text.chars().count();
     if options.focus == Focus::Balanced && 0 < len_text && len_text < ESCALATION_MAX_LENGTH {
         // the page measure is only taken when the two cheaper tests hold; it is upstream's
-        // len(html2txt(tree)), counted read-only (docs/architecture.md, function-boundaries exception)
+        // len(html2txt(tree)), counted read-only (docs/architecture.md, Performance and memory, twin of html2txt_tree)
         let page_len = html2txt_len(tree, root, call)?;
         if (len_text as f64) < ESCALATION_PAGE_SHARE * page_len as f64 {
             let current = (postbody, temp_text.clone());
@@ -434,6 +463,11 @@ pub fn trafilatura_sequence(
             }
         }
         call.check()?;
+    }
+
+    // lists recovered after a colon stayed out of the lengths above, count them now
+    if let Some(text) = release_deferred(tree, postbody, call)? {
+        temp_text = text;
     }
 
     if let Some(posts) = forum_posts
@@ -496,10 +530,7 @@ pub fn bare_extraction(
     limits: &ParseLimits,
 ) -> Result<Document, ExtractError> {
     run_scoped(ctx.call, |scoped| {
-        let scoped_ctx = Ctx {
-            options: Cow::Borrowed(&*ctx.options),
-            call: scoped,
-        };
+        let scoped_ctx = Ctx::new(Cow::Borrowed(&*ctx.options), scoped);
         bare_extraction_pass(source, &scoped_ctx, limits)
     })
 }
@@ -512,17 +543,19 @@ fn bare_extraction_pass(
 ) -> Result<Document, ExtractError> {
     let call = ctx.call;
     let options = &ctx.options;
-    let (mut tree, root) = match source {
+    let (mut tree, root, input_len) = match source {
         Source::Input(input) => {
-            let tree = load_html(input, options.max_file_size, limits, call)?;
+            let (tree, input_len) = load_html_counted(input, options.max_file_size, limits, call)?;
             let root = tree.root();
-            (tree, root)
+            (tree, root, input_len)
         }
         Source::Tree(caller, element) => {
             // the cascade prunes and edits the tree it gets
             let mut tree = Tree::new(LocalName::from("html"), Box::default());
+            // deviation: D-37 (the caller's tree arrives through `Source::Tree`, not as an lxml element)
             let root = caller.copy_into(element, &mut tree, call)?;
-            (tree, root)
+            let input_len = clean_copied_tree(&mut tree, root, call)?;
+            (tree, root, input_len)
         }
     };
     call.check()?;
@@ -554,10 +587,10 @@ fn bare_extraction_pass(
             &options.author_blacklist,
             call,
         )?;
-        if document
-            .url
-            .as_ref()
-            .is_some_and(|url| options.url_blacklist.contains(url))
+        if [options.url.as_ref(), document.url.as_ref()]
+            .into_iter()
+            .flatten()
+            .any(|url| options.url_blacklist.contains(url))
         {
             return Err(ExtractError::Rejected(Rejection::BlacklistedUrl));
         }
@@ -579,12 +612,25 @@ fn bare_extraction_pass(
     call.check()?;
 
     // `options.url or document.url`: an empty string is no URL
-    let url = options
+    let page_url = options
         .url
         .as_deref()
         .filter(|url| !url.is_empty())
         .or(document.url.as_deref().filter(|url| !url.is_empty()));
-    let sequence = trafilatura_sequence(&mut tree, root, ctx, url, limits);
+    let base_url = document_base_url(&tree, root, page_url, call)?;
+    // the options are copied with the base URL only when it differs, as upstream does
+    let base_options = if base_url.as_deref() == options.url.as_deref() {
+        Cow::Borrowed(&**options)
+    } else {
+        let mut base_options = (**options).clone();
+        base_options.url.clone_from(&base_url);
+        Cow::Owned(base_options)
+    };
+    // one budget per pass: the rerun below is a new pass and makes its own
+    let budget = BaseBudget::new(input_len);
+    let sequence_ctx = Ctx::with_budget(base_options, call, &budget);
+    let sequence =
+        trafilatura_sequence(&mut tree, root, &sequence_ctx, base_url.as_deref(), limits);
     if tree.needs_script_text && matches!(sequence, Ok(_) | Err(ExtractError::Rejected(_))) {
         // a dropped script or style text reached the text readers: extract again from a full parse,
         // with this run's arena freed first
@@ -622,10 +668,11 @@ fn bare_extraction_pass(
     }
     // todo(OI-4): language (the detected language goes into `document.language`)
     if let Some(lang) = lang
-        && language_filter(&temp_text, &temp_comments, Some(lang))
+        && language_filter(&temp_text, &temp_comments, Some(lang), &mut document)
     {
         return Err(ExtractError::Rejected(Rejection::WrongLanguage));
     }
+    // todo(OI-4): write the detected language when metadata is on (core.py)
     call.check()?;
 
     // outside upstream's `try`: an error here escapes
@@ -673,10 +720,7 @@ pub fn internal_extraction(
 ) -> Result<Document, ExtractError> {
     // the scope opens here, so the counts wait until `determine_returnstring` has run too
     run_scoped(ctx.call, |scoped| {
-        let scoped_ctx = Ctx {
-            options: Cow::Borrowed(&*ctx.options),
-            call: scoped,
-        };
+        let scoped_ctx = Ctx::new(Cow::Borrowed(&*ctx.options), scoped);
         let options = &scoped_ctx.options;
         let mut document = bare_extraction(source, &scoped_ctx, limits)?;
         // the TXT formats show the ID and the fingerprint only in their metadata header

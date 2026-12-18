@@ -76,3 +76,169 @@ fn gate_counts_non_utf8_port_bugs() {
     ];
     assert_eq!(gate_port_bugs(rows.into_iter()), ["first", "mixed"]);
 }
+
+fn text_page(id: &str, hunk_count: usize) -> Page {
+    let expected: String = (0..hunk_count)
+        .map(|k| format!("same{k}\nold{k}\n"))
+        .collect();
+    let actual: String = (0..hunk_count)
+        .map(|k| format!("same{k}\nnew{k}\n"))
+        .collect();
+    let (expected, actual) = (Some(expected), Some(actual));
+    let (classes, hunks) = classify_page("p.html", &expected, &actual);
+    Page {
+        id: id.to_string(),
+        classes,
+        valid_utf8: true,
+        hunks,
+        expected,
+        actual,
+    }
+}
+
+fn entry(format: &str, page: &str, class: &'static str, hunk: &str) -> HunkEntry {
+    HunkEntry {
+        format: format.to_string(),
+        page: page.to_string(),
+        class,
+        hunk: hunk.to_string(),
+    }
+}
+
+fn listing_dir(name: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("parity-hunk-listing-{}-{name}", std::process::id()))
+}
+
+#[test]
+fn hunk_entries_collect_every_hunk_beyond_the_print_caps() {
+    let pages: Vec<Page> = (0..25)
+        .map(|i| text_page(&format!("page{i}"), 12))
+        .collect();
+    assert!(pages.len() > DIFF_PAGES && pages[0].hunks.len() > DIFF_LINES);
+    let entries = tree_entries(&pages);
+    assert_eq!(entries.len(), 300);
+    assert!(
+        entries
+            .iter()
+            .all(|e| e.format == "html" && e.class == "port-bug")
+    );
+}
+
+#[test]
+fn hunk_entries_record_a_whole_page_port_bug() {
+    let expected = Some("html\n".to_string());
+    let (classes, hunks) = classify_page("p.html", &expected, &None);
+    let page = Page {
+        id: "p".to_string(),
+        classes,
+        valid_utf8: true,
+        hunks,
+        expected,
+        actual: None,
+    };
+    let entries = tree_entries(&[page, text_page("same", 0)]);
+    assert_eq!(entries.len(), 1);
+    assert_eq!(
+        (
+            entries[0].page.as_str(),
+            entries[0].class,
+            entries[0].hunk.as_str()
+        ),
+        ("p", "port-bug", "whole")
+    );
+}
+
+#[test]
+fn hunk_identity_survives_a_shift_of_the_crate_side_position() {
+    let expected = ["k", "old"];
+    let early = hunk_identity(
+        &expected,
+        &["k", "new"],
+        &Hunk {
+            expected: 1..2,
+            actual: 1..2,
+        },
+    );
+    let late = hunk_identity(
+        &expected,
+        &["x", "y", "z", "w", "k", "new"],
+        &Hunk {
+            expected: 1..2,
+            actual: 5..6,
+        },
+    );
+    assert_eq!(early, late);
+    let other = hunk_identity(
+        &expected,
+        &["k", "other"],
+        &Hunk {
+            expected: 1..2,
+            actual: 1..2,
+        },
+    );
+    assert_ne!(early, other);
+    assert!(early.starts_with("-2,1#"));
+    assert_eq!(early.len(), "-2,1#".len() + 8);
+}
+
+#[test]
+fn hunk_listing_is_sorted_and_tab_separated() {
+    let dir = listing_dir("sorted");
+    let entries = vec![
+        entry("txt", "b", "port-bug", "-1,1#00000000"),
+        entry("html", "z", "port-bug", "whole"),
+        entry("html", "a", "known", "title"),
+    ];
+    write_hunk_listing("output", entries, &dir).unwrap();
+    let text = std::fs::read_to_string(dir.join("hunks-output.tsv")).unwrap();
+    assert_eq!(
+        text,
+        "html\ta\tknown\ttitle\nhtml\tz\tport-bug\twhole\ntxt\tb\tport-bug\t-1,1#00000000\n"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn hunk_listing_keeps_port_bug_entries_of_each_report() {
+    let dir = listing_dir("reports");
+    let output = OutputResult {
+        id: "o".to_string(),
+        format: "txt",
+        classes: vec!["port-bug"],
+        valid_utf8: true,
+        hunks: vec![],
+        expected: Some("a\n".to_string()),
+        actual: None,
+    };
+    let meta = |id: &str, classes: Vec<&'static str>, fields: Vec<MetaField>| MetaPage {
+        id: id.to_string(),
+        classes,
+        valid_utf8: true,
+        checked: true,
+        fields,
+        whole: None,
+    };
+    let field = MetaField {
+        name: "title".to_string(),
+        expected: json!("a"),
+        actual: json!("b"),
+        class: "port-bug",
+    };
+    let pages = [
+        meta("m", vec!["port-bug"], vec![field]),
+        meta("n", vec!["port-bug"], vec![]),
+        meta("ok", vec!["match"], vec![]),
+    ];
+    write_hunk_listing("tree", tree_entries(&[text_page("t", 1)]), &dir).unwrap();
+    write_hunk_listing("output", output_entries(&[output]), &dir).unwrap();
+    write_hunk_listing("metadata", metadata_entries(&pages), &dir).unwrap();
+    let read =
+        |report: &str| std::fs::read_to_string(dir.join(format!("hunks-{report}.tsv"))).unwrap();
+    assert!(read("tree").starts_with("html\tt\tport-bug\t-2,1#"));
+    assert_eq!(read("output"), "txt\to\tport-bug\twhole\n");
+    assert_eq!(
+        read("metadata"),
+        "metadata\tm\tport-bug\ttitle\nmetadata\tn\tport-bug\twhole\n"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}

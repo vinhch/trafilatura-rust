@@ -458,6 +458,32 @@ fn comments_subtree_is_deleted_and_inline_tags_stripped() {
 }
 
 #[test]
+fn div_comment_text_threshold() {
+    // oracle: extract_comments(tree_cleaning(convert_tags(...))) with Extractor(fast=True) on
+    // <html><body><div id='comments'><div>"a" * n</div></div></body></html>: n = 79 gives the body
+    // `<body/>` and leaves the page as it was; n = 80 gives `<body><p>a * 80</p></body>` and empties it
+    let page = |n: usize| {
+        format!(
+            "<html><body><div id='comments'><div>{}</div></div></body></html>",
+            "a".repeat(n)
+        )
+    };
+    let (body, text, left) = comments_of(&page(79), &options());
+    assert_eq!((body.as_str(), text.as_str()), ("<body/>", ""));
+    assert_eq!(
+        left,
+        format!(
+            "<html><body><div id=\"comments\"><div>{}</div></div></body></html>",
+            "a".repeat(79)
+        )
+    );
+    let (body, text, left) = comments_of(&page(80), &options());
+    assert_eq!(body, format!("<body><p>{}</p></body>", "a".repeat(80)));
+    assert_eq!(text, "a".repeat(80));
+    assert_eq!(left, "<html><body/></html>");
+}
+
+#[test]
 fn extract_entry_points_check_cancellation() {
     let options = options();
     let token = CancelToken::new();
@@ -500,25 +526,31 @@ fn article_page(middle: &str) -> String {
 }
 
 #[test]
-fn define_newelem_rejects_colon_tag() {
+fn colon_tag_is_unwrapped_before_define_newelem() {
     // oracle: scripts/oracle.sh 'from trafilatura import core
     //   from trafilatura.settings import Extractor
-    //   from lxml import etree
-    //   import unittest
     //   L = "The harbor market opens early and the fishermen carry baskets of fresh herring along the old stone quay while gulls circle above the nets and the cold morning light slowly warms the wet cobbles."
     //   T = "By noon the stalls are empty, the quay falls quiet again, and the last boats drift back toward the narrow mouth of the river as the tide turns and the evening wind begins to rise."
-    //   print([core.extract("<html><head><title>t</title></head><body><article><p>" + L + "</p>" + m + "<p>" + T + "</p></article></body></html>", options=Extractor(output_format="txt", fast=True, dedup=False)) for m in ("<ul><li><o:p>x</o:p> y</li></ul>", "<ul><li>a <o:p>x</o:p> y</li><li>c</li></ul>", "<blockquote>a <o:p>x</o:p> b</blockquote>", "<blockquote>a <http://example.com/x>b</blockquote>")], [unittest.TestCase().assertRaisesRegex(ValueError, "Invalid tag name", etree.Element, n) is None for n in ("o:p", "http:")])'
-    //   prints [None, None, None, None] [True, True]: extract is None for each page, and lxml's Element raises
-    //   ValueError("Invalid tag name 'o:p'") (or 'http:'), which bare_extraction catches in the main pass
-    for middle in [
-        "<ul><li><o:p>x</o:p> y</li></ul>",
-        "<ul><li>a <o:p>x</o:p> y</li><li>c</li></ul>",
-        "<blockquote>a <o:p>x</o:p> b</blockquote>",
-        "<blockquote>a <http://example.com/x>b</blockquote>",
+    //   for m in (the four `middle` values below):
+    //       r = core.extract("<html><head><title>t</title></head><body><article><p>" + L + "</p>" + m + "<p>" + T + "</p></article></body></html>", options=Extractor(output_format="txt", fast=True, dedup=False))
+    //       print(repr(r[len(L):-len(T)]))'
+    //   prints '\n- x y\n', '\n- a x y\n- c\n', '\na x b\n', '\na b\n' between LEAD and TRAIL:
+    //   tree_cleaning strips the prefixed tag, so define_newelem never sees a colon in a name
+    for (middle, kept) in [
+        ("<ul><li><o:p>x</o:p> y</li></ul>", "\n- x y\n"),
+        (
+            "<ul><li>a <o:p>x</o:p> y</li><li>c</li></ul>",
+            "\n- a x y\n- c\n",
+        ),
+        ("<blockquote>a <o:p>x</o:p> b</blockquote>", "\na x b\n"),
+        (
+            "<blockquote>a <http://example.com/x>b</blockquote>",
+            "\na b\n",
+        ),
     ] {
         assert_eq!(
             extract_txt(&article_page(middle)),
-            Err(ExtractError::Rejected(Rejection::InvalidValue)),
+            Ok(format!("{LEAD}{kept}{TRAIL}")),
             "{middle}"
         );
     }
@@ -638,4 +670,22 @@ fn recovered_text_spanning_two_existing_elements_is_kept() {
             format!("<p>{first}{second}</p>")
         ]
     );
+}
+
+#[test]
+fn comments_leave_the_descendants_of_an_appended_block_in_it() {
+    // oracle: extract_comments(convert_tags(tree_cleaning(html.fromstring(page), o), o)) with
+    // o = Extractor(fast=True): etree.tostring of the body for page = <html><body><div
+    // id='comments'><h4>First<br>Second</h4><p>One comment here</p></div></body></html> is
+    // <body><head>First<lb/>Second</head><p>One comment here</p></body> with the text "First Second
+    // One comment here"; the `lb` stays in its `head` with its tail
+    let (body, text, _) = comments_of(
+        "<html><body><div id='comments'><h4>First<br>Second</h4><p>One comment here</p></div></body></html>",
+        &options(),
+    );
+    assert_eq!(
+        body,
+        "<body><head>First<lb/>Second</head><p>One comment here</p></body>"
+    );
+    assert_eq!(text, "First Second One comment here");
 }

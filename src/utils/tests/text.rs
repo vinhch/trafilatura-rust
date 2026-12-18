@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use super::*;
 use crate::dom::parse_fragment;
+use crate::settings::Document;
 
 fn tree(html: &str) -> Tree {
     parse_document(html, &ParseLimits::default(), &Call::default()).expect("parses")
@@ -207,6 +208,9 @@ fn control_characters_follow_python_printable_and_space() {
         ("a\u{e000}b\u{10ffff}c", "abc"),
         ("", ""),
         ("\u{2028}x\u{2029}", "\u{2028}x\u{2029}"),
+        // oracle: remove_control_characters("a‌b‍c"), remove_control_characters("a‌b\x07‍c")
+        ("a\u{200c}b\u{200d}c", "a\u{200c}b\u{200d}c"),
+        ("a\u{200c}b\x07\u{200d}c", "a\u{200c}b\u{200d}c"),
     ];
     for (input, expected) in table {
         assert_eq!(remove_control_characters(input), expected, "{input:?}");
@@ -214,10 +218,12 @@ fn control_characters_follow_python_printable_and_space() {
     // Clean input is borrowed, not copied.
     assert!(matches!(remove_control_characters("abc"), Cow::Borrowed(_)));
     // oracle: return_printables_and_spaces(c)
-    let kept: Vec<Option<char>> = ['a', '\0', ' ', '\x1c', '\u{ad}', '\u{a0}']
-        .into_iter()
-        .map(return_printables_and_spaces)
-        .collect();
+    let kept: Vec<Option<char>> = [
+        'a', '\0', ' ', '\x1c', '\u{ad}', '\u{a0}', '\u{200c}', '\u{200d}',
+    ]
+    .into_iter()
+    .map(return_printables_and_spaces)
+    .collect();
     assert_eq!(
         kept,
         [
@@ -226,14 +232,81 @@ fn control_characters_follow_python_printable_and_space() {
             Some(' '),
             Some('\x1c'),
             None,
-            Some('\u{a0}')
+            Some('\u{a0}'),
+            Some('\u{200c}'),
+            Some('\u{200d}')
         ]
     );
 }
 
 #[test]
+fn test_remove_control_characters() {
+    for text in ["plain text", "a\nb\tc\u{a0}d\u{2028}e", ""] {
+        assert_eq!(remove_control_characters(text), text);
+    }
+    assert_eq!(remove_control_characters("a\nb\x07c\u{200b}d"), "a\nbcd");
+    assert_eq!(remove_control_characters("\x00\x07"), "");
+    // zero-width non-joiner and joiner are kept (Persian, Indic scripts, emoji)
+    for text in [
+        "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}",
+        "\u{915}\u{94d}\u{200d}\u{937}",
+        "\u{1f469}\u{200d}\u{1f4bb}",
+    ] {
+        assert_eq!(remove_control_characters(text), text);
+    }
+    assert_eq!(
+        remove_control_characters("a\u{200c}b\x07\u{200d}c"),
+        "a\u{200c}b\u{200d}c"
+    );
+}
+
+#[test]
+fn test_line_processing() {
+    let table: &[(&str, bool, bool, Option<&str>)] = &[
+        ("  Test \t text\n", false, false, Some("Test text")),
+        ("a\nb.\nc", false, false, Some("a b. c")),
+        ("a&nbsp;b&#10;c&#13;d", false, false, Some("a b c d")),
+        ("a\u{2028}b\u{a0}c\u{3000}d", false, false, Some("a b c d")),
+        ("a\x07b\u{200b}c", false, false, Some("abc")),
+        (" \t\n\u{a0}", false, false, None),
+        ("&nbsp;", false, false, None),
+        ("\x07", false, false, None),
+        (
+            "  keep \n  spacing\x07 ",
+            true,
+            false,
+            Some("  keep \n  spacing "),
+        ),
+        ("&nbsp;x&#10;", true, false, Some("\u{a0}x\n")),
+        (" a  b\n", false, true, Some(" a b ")),
+        ("a  b", false, true, Some("a b")),
+        ("\ta b", false, true, Some(" a b")),
+        (" ", false, true, None),
+        // text made only of zero-width joiners is dropped
+        ("\u{200c}\u{200d}", false, false, None),
+        ("\u{200c} \u{200d}", false, false, None),
+        (
+            "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}",
+            false,
+            false,
+            Some("\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}"),
+        ),
+        ("\u{200c}\u{200d}", true, false, None),
+        ("  \u{200c}\u{200d}  ", true, false, None),
+    ];
+    for &(line, preserve, trailing, expected) in table {
+        assert_eq!(
+            line_processing(line, preserve, trailing).as_deref(),
+            expected,
+            "{line:?} {preserve} {trailing}"
+        );
+    }
+}
+
+#[test]
 fn text_chars_test_matches_python() {
-    // oracle: text_chars_test(s) for None, "", " ", "\x1c\n", " a ", "\xa0"
+    // oracle: text_chars_test(s) for None, "", " ", "\x1c\n", " a ", "\xa0", "‌‍",
+    // "‌ a", " ‍ ", "‌a"
     let results: Vec<bool> = [
         None,
         Some(""),
@@ -241,11 +314,20 @@ fn text_chars_test_matches_python() {
         Some("\x1c\n"),
         Some(" a "),
         Some("\u{a0}"),
+        Some("\u{200c}\u{200d}"),
+        Some("\u{200c} a"),
+        Some(" \u{200d} "),
+        Some("\u{200c}a"),
     ]
     .into_iter()
     .map(text_chars_test)
     .collect();
-    assert_eq!(results, [false, false, false, false, true, false]);
+    assert_eq!(
+        results,
+        [
+            false, false, false, false, true, false, false, true, false, true
+        ]
+    );
 }
 
 #[test]
@@ -354,29 +436,94 @@ fn image_src_matches_python() {
         let img = tree.children(tree.root()).next().expect("img");
         image_src(&tree, img).map(String::from)
     };
-    // oracle: image_src(element) with the attributes set in this order
-    assert_eq!(
-        img(r#"data-src="a.jpg" src="b.png""#).as_deref(),
-        Some("a.jpg")
-    );
-    assert_eq!(
-        img(r#"data-src="a.txt" src="b.png""#).as_deref(),
-        Some("b.png")
-    );
-    assert_eq!(
-        img(r#"src="b.txt" data-srcset="c.webp 2x""#).as_deref(),
-        Some("c.webp 2x")
-    );
-    assert_eq!(
-        img(r#"src="b.txt" data-srcset="c.txt" data-src2="d.gif""#).as_deref(),
-        Some("d.gif")
-    );
-    assert_eq!(img(""), None);
-    assert_eq!(img(r#"data-src="a.txt""#), None);
-    assert_eq!(
-        img(r#"src="b.png" data-src-x="c.png""#).as_deref(),
-        Some("b.png")
-    );
+    // oracle: image_src(lxml.html.fromstring("<img ...>")) with the attributes in this order
+    let table: &[(&str, Option<&str>)] = &[
+        (r#"data-src="a.jpg" src="b.png""#, Some("a.jpg")),
+        (r#"data-src="a.txt" src="b.png""#, Some("b.png")),
+        (r#"src="b.txt" data-srcset="c.webp 2x""#, Some("c.webp")),
+        (
+            r#"src="b.txt" data-srcset="c.txt" data-src2="d.gif""#,
+            Some("d.gif"),
+        ),
+        ("", None),
+        (r#"data-src="a.txt""#, None),
+        (r#"src="b.png" data-src-x="c.png""#, Some("b.png")),
+        (r#"data-lazy-src="l.jpg" src="b.png""#, Some("l.jpg")),
+        (r#"data-original="o.jpg" src="b.png""#, Some("o.jpg")),
+        (
+            r#"data-src="a.txt" data-lazy-src="l.jpg" data-original="o.jpg""#,
+            Some("l.jpg"),
+        ),
+        (
+            r#"data-original="o.jpg" data-lazy-src="l.jpg""#,
+            Some("l.jpg"),
+        ),
+        (r#"data-src="  a.jpg  ""#, Some("a.jpg")),
+        (r#"src="  b.png  ""#, Some("b.png")),
+        (r#"src="b.png" data-lazy-src="  l.jpg ""#, Some("l.jpg")),
+        (r#"srcset="a.jpg 1x, b.jpg 2x""#, Some("a.jpg")),
+        (r#"srcset="a.txt, b.jpg 2x""#, Some("b.jpg")),
+        (r#"srcset="a.jpg, b.jpg 2x""#, Some("a.jpg")),
+        (
+            r#"srcset="https://cdn/x?w=100 100w, /y.jpg 200w""#,
+            Some("/y.jpg"),
+        ),
+        (r#"srcset="/y.jpg, /z.jpg""#, Some("/y.jpg")),
+        (r#"data-srcset="d.png 1x" srcset="s.png 1x""#, Some("d.png")),
+        (r#"srcset="s.png 1x" data-srcset="d.png 1x""#, Some("d.png")),
+        (
+            r#"srcset="s.png 1x" data-srcset-webp="w.webp 1x""#,
+            Some("s.png"),
+        ),
+        (r#"data-srcset-webp="w.webp 1x""#, Some("w.webp")),
+        (
+            r#"data-srcset-webp="w.webp 1x" srcset="s.png 1x""#,
+            Some("s.png"),
+        ),
+        (r#"data-src-set="x.png""#, Some("x.png")),
+        (r#"data-src="t.txt" data-srcset="a.png 1x""#, Some("a.png")),
+        (r#"src="blank.gif""#, Some("blank.gif")),
+        (r#"src="dummy.png""#, Some("dummy.png")),
+        (r#"src="spacer.png""#, Some("spacer.png")),
+        (r#"src="placeholder.jpg""#, Some("placeholder.jpg")),
+        (r#"src="pixel.gif""#, Some("pixel.gif")),
+        (r#"src="1x1.gif""#, Some("1x1.gif")),
+        (r#"src="transparent.png""#, Some("transparent.png")),
+        (r#"src="/img/Blank.GIF?v=1""#, Some("/img/Blank.GIF?v=1")),
+        (
+            r#"src="/img/track-spacer.jpg""#,
+            Some("/img/track-spacer.jpg"),
+        ),
+        (r#"src="/blank/photo.jpg""#, Some("/blank/photo.jpg")),
+        (r#"src="blank.gif" srcset="real.jpg 1x""#, Some("real.jpg")),
+        (
+            r#"src="dummy.png" data-srcset="real.jpg 1x""#,
+            Some("real.jpg"),
+        ),
+        (r#"src="spacer.png" data-src1="real.jpg""#, Some("real.jpg")),
+        (
+            r#"src="placeholder.jpg" srcset="a.txt""#,
+            Some("placeholder.jpg"),
+        ),
+        (r#"src="pixel.gif" data-src="real.png""#, Some("real.png")),
+        (
+            r#"src="1x1.gif" data-lazy-src="real.png""#,
+            Some("real.png"),
+        ),
+        (
+            r#"src="transparent.png" data-original="real.png""#,
+            Some("real.png"),
+        ),
+        (
+            r#"src="blank.gif" data-src-x="blank.png""#,
+            Some("blank.png"),
+        ),
+        (r#"src="blank.gif" srcset="a.txt 1x""#, Some("blank.gif")),
+        (r#"src="blank.gif" src2="x""#, Some("blank.gif")),
+    ];
+    for (attrs, expected) in table {
+        assert_eq!(img(attrs).as_deref(), *expected, "{attrs}");
+    }
 }
 
 #[test]
@@ -498,8 +645,28 @@ fn check_html_lang_lowercases_like_python_str_lower() {
 
 #[test]
 fn language_filter_stub_keeps_text() {
-    assert!(!language_filter("text", "comments", Some("de")));
-    assert!(!language_filter("text", "comments", None));
+    let mut document = Document::new();
+    assert!(!language_filter(
+        "text",
+        "comments",
+        Some("de"),
+        &mut document
+    ));
+    assert!(!language_filter("text", "comments", None, &mut document));
+}
+
+#[test]
+fn language_filter_keeps_the_markup_language_without_a_detector() {
+    let mut document = Document::new();
+    document.language = Some("de".into());
+    // oracle: language_filter("text", "comments", "en", Document(language="de")) -> (False, language "de", same document)
+    assert!(!language_filter(
+        "text",
+        "comments",
+        Some("en"),
+        &mut document
+    ));
+    assert_eq!(document.language.as_deref(), Some("de"));
 }
 
 #[test]
@@ -591,4 +758,134 @@ fn sanitize_tree_stops_when_cancelled() {
         sanitize_tree(&mut tree, root, &call),
         Err(ExtractError::Cancelled)
     );
+}
+
+#[test]
+fn document_base_url_stops_when_cancelled() {
+    // the walk checks at its first node, so a cancelled token stops it before any `base` is read
+    let token = crate::cancel::CancelToken::new();
+    token.cancel();
+    let call = Call::default().cancel(&token);
+    let tree = tree("<html><head><base href=\"/docs/\"></head><body></body></html>");
+    let root = tree.root();
+    assert_eq!(
+        document_base_url(&tree, root, Some(PAGE), &call),
+        Err(ExtractError::Cancelled)
+    );
+}
+
+const PAGE: &str = "https://example.org/a/b/page.html";
+
+/// A head markup, a page URL and the expected result.
+type BaseCase<'a> = (
+    &'a str,
+    Option<&'a str>,
+    Result<Option<&'a str>, ExtractError>,
+);
+
+#[test]
+fn document_base_url_matches_python() {
+    let rejected = Err(ExtractError::Rejected(Rejection::InvalidValue));
+    // (head markup, page URL, result)
+    let cases: Vec<BaseCase> = vec![
+        // oracle: document_base_url(fromstring('<html><head><base href="/docs/">...'), "https://example.org/a/b/page.html")
+        (
+            "<base href=\"/docs/\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/docs/")),
+        ),
+        // oracle: same call with `<base href="../">`
+        (
+            "<base href=\"../\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/a/")),
+        ),
+        // oracle: same call with `<base href="https://cdn.example.net/docs/">`
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            Some(PAGE),
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with `<base href="//cdn.example.net/x/">`
+        (
+            "<base href=\"//cdn.example.net/x/\">",
+            Some(PAGE),
+            Ok(Some("https://cdn.example.net/x/")),
+        ),
+        // oracle: same markup, url None
+        (
+            "<base href=\"https://cdn.example.net/docs/\">",
+            None,
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with `<base href="  https://cdn.example.net/docs/  ">`, url None
+        (
+            "<base href=\"  https://cdn.example.net/docs/  \">",
+            None,
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with a no-break space before the URL, url None (`str.strip` removes it)
+        (
+            "<base href=\"\u{a0}https://cdn.example.net/docs/\">",
+            None,
+            Ok(Some("https://cdn.example.net/docs/")),
+        ),
+        // oracle: same call with `<base href="http://cdn.example.net">`, url None
+        (
+            "<base href=\"http://cdn.example.net\">",
+            None,
+            Ok(Some("http://cdn.example.net")),
+        ),
+        // oracle: same call with `<base href="/docs/">`, url None: no host, so no URL
+        ("<base href=\"/docs/\">", None, Ok(None)),
+        // oracle: same call with `<base href="javascript:void(0)">`
+        (
+            "<base href=\"javascript:void(0)\">",
+            Some(PAGE),
+            Ok(Some(PAGE)),
+        ),
+        ("<base href=\"javascript:void(0)\">", None, Ok(None)),
+        // oracle: same call with `<base href="ftp://x.org/">`
+        ("<base href=\"ftp://x.org/\">", Some(PAGE), Ok(Some(PAGE))),
+        // oracle: same call with `<base href="http:///x">`: no host
+        ("<base href=\"http:///x\">", Some(PAGE), Ok(Some(PAGE))),
+        ("<base href=\"http:///x\">", None, Ok(None)),
+        // oracle: same call with `<base href="">`
+        ("<base href=\"\">", Some(PAGE), Ok(Some(PAGE))),
+        ("<base href=\"\">", None, Ok(None)),
+        // oracle: same call with `<base href="http://[">` and `<base href="http://[zz]/">`, url None: ValueError
+        ("<base href=\"http://[\">", None, rejected.clone()),
+        ("<base href=\"http://[zz]/\">", None, rejected),
+        // oracle: same call with `<base href="http://[">` and a page URL: the page URL
+        ("<base href=\"http://[\">", Some(PAGE), Ok(Some(PAGE))),
+        // oracle: same call with `<base target="_blank">`
+        ("<base target=\"_blank\">", Some(PAGE), Ok(Some(PAGE))),
+        // oracle: same call with `<base target="_blank"><base href="/docs/">`
+        (
+            "<base target=\"_blank\"><base href=\"/docs/\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/docs/")),
+        ),
+        // oracle: same call with `<base href="/first/"><base href="/second/">`: the first wins
+        (
+            "<base href=\"/first/\"><base href=\"/second/\">",
+            Some(PAGE),
+            Ok(Some("https://example.org/first/")),
+        ),
+        // oracle: same call with no base: the page URL, or None, or "" for ""
+        ("", Some(PAGE), Ok(Some(PAGE))),
+        ("", None, Ok(None)),
+        ("", Some(""), Ok(Some(""))),
+    ];
+    for (head, url, expected) in cases {
+        let tree = tree(&format!(
+            "<html><head>{head}</head><body><p>x</p></body></html>"
+        ));
+        let result = document_base_url(&tree, tree.root(), url, &Call::default());
+        assert_eq!(
+            result,
+            expected.map(|base| base.map(str::to_owned)),
+            "{head} with {url:?}"
+        );
+    }
 }

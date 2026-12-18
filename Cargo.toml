@@ -21,8 +21,8 @@ features = ["decompress"]
 # scripts/upstream.{sh,ps1} read it from here; no other file states it.
 [package.metadata.upstream]
 repository = "https://github.com/adbar/trafilatura"
-version = "2.3.1"
-commit = "e2f85c965662c7df26b73290ef175b2c2a5fdca6"
+version = "2.4.0"
+commit = "195a969613c8f262128b7238b534d372a56db2f5"
 
 [dependencies]
 blake2 = { version = "0.11", default-features = false }

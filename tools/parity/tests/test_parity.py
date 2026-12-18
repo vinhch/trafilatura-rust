@@ -28,12 +28,12 @@ import_path(UPSTREAM)
 
 from lxml.html import HtmlElement, fromstring  # noqa: E402
 from parity import generate, measure, treedump  # noqa: E402
-from trafilatura.utils import HTML_PARSER  # noqa: E402
+from trafilatura.utils import get_html_parser  # noqa: E402
 
 
 def test_dump_tree_format():
     html = '<html><body><div b="2" a="1">x<!--c--><p> </p>tail</div><svg><path d="M0"/></svg></body></html>'
-    root = fromstring(html, parser=HTML_PARSER)
+    root = fromstring(html, parser=get_html_parser())
     assert treedump.dump_tree(root) == (
         "html\n"
         "  body\n"
@@ -47,17 +47,42 @@ def test_dump_tree_format():
     )
 
 
-def test_run_extract_reports_a_raise_below_the_checks():
+DISCOURSE_NULL_POSTS = (
+    '<html><head><title>t</title></head><body><div id="data-preloaded" data-preloaded="{&quot;topic_1&quot;: '
+    '&quot;{\\&quot;post_stream\\&quot;: {\\&quot;posts\\&quot;: null}}&quot;}"></div><p>Saddle market teapot '
+    "iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet "
+    "drawer gamma kappa teapot thimble.</p></body></html>"
+)
+
+
+def test_run_extract_reports_an_escaping_raise():
+    from parity.gen_extraction_cases import Options, doc, exact, run_extract
+
+    # 4301 digits: `html.unescape` in `xmltotxt` raises ValueError outside `bare_extraction`
+    page = doc(f"<article><p>{exact(1400, 300)} &amp;#{'0' * 4300}1;</p></article>")
+    assert run_extract(page, "txt", Options()) == ("Err", "ValueError")
+    assert run_extract("<html><body></body></html>", "txt", Options()) == ("Ok", None)
+
+
+def test_run_extract_reports_a_caught_raise_below_the_checks(monkeypatch):
     from parity.gen_extraction_cases import Options, run_extract
 
-    discourse = (
-        '<html><head><title>t</title></head><body><div id="data-preloaded" data-preloaded="{&quot;topic_1&quot;: '
-        '&quot;{\\&quot;post_stream\\&quot;: {\\&quot;posts\\&quot;: null}}&quot;}"></div><p>Saddle market teapot '
-        "iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle meadow oyster magnet "
-        "drawer gamma kappa teapot thimble.</p></body></html>"
+    def raising_baseline(tree):
+        raise TypeError("posts is null")
+
+    monkeypatch.setattr("trafilatura.core.baseline", raising_baseline)
+    assert run_extract(DISCOURSE_NULL_POSTS, "txt", Options()) == ("Err", "TypeError")
+
+
+def test_run_extract_skips_a_null_discourse_posts():
+    from parity.gen_extraction_cases import Options, run_extract
+
+    # upstream a623d6b: `baseline` skips a `posts` that is not a list, so the page extracts its paragraph
+    assert run_extract(DISCOURSE_NULL_POSTS, "txt", Options()) == (
+        "Ok",
+        "Saddle market teapot iota quilt jacket magnet zipper hammer meadow lagoon kennel meadow needle jungle "
+        "meadow oyster magnet drawer gamma kappa teapot thimble.",
     )
-    assert run_extract(discourse, "txt", Options()) == ("Err", "TypeError")
-    assert run_extract("<html><body></body></html>", "txt", Options()) == ("Ok", None)
 
 
 def test_run_extract_refuses_disabled_logging(clean_logging):
@@ -240,6 +265,31 @@ def test_import_path_supplies_version_metadata_for_a_clean_clone(tmp_path):
         from importlib.metadata import version
         from parity import import_path
         import_path({str(tmp_path / "clone")!r})
+        print(version("trafilatura"))
+        """
+    )
+    result = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(Path(__file__).parents[1])!r}); exec({script!r})"], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "9.8.7"
+
+
+def test_import_path_overrides_stale_egg_info_in_the_checkout(tmp_path):
+    import subprocess
+    import sys
+    import textwrap
+
+    clone = tmp_path / "clone"
+    package = clone / "trafilatura"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text('__version__ = "9.8.7"\n', encoding="utf-8")
+    egg_info = clone / "trafilatura.egg-info"
+    egg_info.mkdir()
+    (egg_info / "PKG-INFO").write_text("Metadata-Version: 2.4\nName: trafilatura\nVersion: 1.2.3\n", encoding="utf-8")
+    script = textwrap.dedent(
+        f"""
+        from importlib.metadata import version
+        from parity import import_path
+        import_path({str(clone)!r})
         print(version("trafilatura"))
         """
     )

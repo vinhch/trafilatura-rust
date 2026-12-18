@@ -1,4 +1,5 @@
 use super::*;
+use trafilatura_rust::__internals::html2txt;
 
 /// Whether any of the selectors selects a `<tag attrs>` wrapping a paragraph.
 // upstream: tests/unit_tests.py::_xpath_hits
@@ -119,7 +120,8 @@ fn test_precision_recall() {
     let html =
         "<html><body><article><aside><p>Here is the text.</p></aside></article></body></html>";
     let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced)).unwrap();
-    assert_ne!(result, "Here is the text.");
+    // the cleaning would remove every paragraph and leave no text: undone in every mode
+    assert_eq!(result, "Here is the text.");
     let result = extract_tree(html, &Kw::zero().focus(Focus::Recall)).unwrap();
     assert_eq!(result, "Here is the text.");
 
@@ -150,6 +152,44 @@ fn test_url_blacklist() {
         .options()
         .url_blacklist(["https://example.org/page"]);
     assert!(or_none(blocked.build().extract(&Input::text(doc), &Call::default())).is_none());
+    // the given URL counts too, not only the canonical one
+    // oracle: extract(doc, url="https://example.org/given", url_blacklist={"https://example.org/given"}, config=ZERO_CONFIG) is None
+    let blocked = Kw::zero()
+        .options()
+        .url_blacklist(["https://example.org/given"]);
+    let given = Input::text(doc).url("https://example.org/given");
+    assert!(or_none(blocked.build().extract(&given, &Call::default())).is_none());
+}
+
+#[test]
+fn test_url_with_options() {
+    // oracle: the FILE_CASES row of test_url_with_options (fast=True)
+    let doc = r#"<html><body><article><p>Some real article body text here with a <a href="/x">link</a>.</p></article></body></html>"#;
+    let page = Input::text(doc).url("https://example.org/page");
+    let extractor = Kw::zero()
+        .format(ApiFormat::Xml)
+        .links(true)
+        .options()
+        .with_metadata(true)
+        .build();
+    let result = extractor.extract(&page, &Call::default()).unwrap();
+    assert!(result.contains(r#"url="https://example.org/page""#));
+    assert!(result.contains(r#"target="https://example.org/x""#));
+    let images = doc.replace("</p>", r#"<img src="/a.png"/></p>"#);
+    let page = Input::text(&images).url("https://example.org/page");
+    let options = Kw::zero().format(ApiFormat::Xml).images(true).options();
+    let result = options.build().extract(&page, &Call::default()).unwrap();
+    assert!(result.contains(r#"src="https://example.org/a.png""#));
+    // oracle: bare_extraction(doc, url="https://example.org/page", options=options).url
+    let document = extractor
+        .bare_extraction(
+            &Input::text(doc).url("https://example.org/page"),
+            &Call::default(),
+        )
+        .unwrap();
+    assert_eq!(document.url.as_deref(), Some("https://example.org/page"));
+    // Not ported: `Extractor.url` and `Extractor.source` (the public `Extractor` has no such attribute, so
+    // neither the `options.url` precedence, the source sanitizing nor the log lines exist here).
 }
 
 #[test]
@@ -391,6 +431,96 @@ fn test_delete_by_link_density_backtracking() {
             "backtracking {backtracking}"
         );
     }
+}
+
+#[test]
+fn test_link_density_footnote_list_kept() {
+    // a footnotes list (short backlinks, about 1% link text) is not a link farm
+    let call = Call::default();
+    let (tree, element) = lxml_fromstring(concat!(
+        "<list>",
+        "<item><p>The corpus used here excludes paywalled pages, so the results ",
+        r##"say nothing about extraction behind login walls.<ref target="#fnref1">↩</ref></p></item>"##,
+        "<item><p>In one case the footnote contained the only statement of the ",
+        r##"sample size, which the headline result depended on.<ref target="#fnref2">↩</ref></p></item>"##,
+        "</list>"
+    ));
+    assert_eq!(tree.tag(element), "list");
+    assert!(!link_density_test(&tree, element, false, &call).unwrap().0);
+}
+
+#[test]
+fn test_link_density_two_percent_floor_is_exclusive() {
+    // oracle: link_density_test(html.fromstring(page)) for page = "<list><item>" + "a" * na +
+    // '<ref target="/1">' + l1 + "</ref></item><item>" + "b" * 49 + '<ref target="/2">y</ref>
+    // </item></list>", text length 100 -> (False, True) for na = 49, l1 = "x" (link text 2 =
+    // 2% of 100) and (True, True) for na = 48, l1 = "xx" (link text 3)
+    let call = Call::default();
+    for (leading, first_link, dense) in [(49, "x", false), (48, "xx", true)] {
+        let (tree, element) = lxml_fromstring(&format!(
+            r#"<list><item>{}<ref target="/1">{first_link}</ref></item><item>{}<ref target="/2">y</ref></item></list>"#,
+            "a".repeat(leading),
+            "b".repeat(49)
+        ));
+        assert_eq!(
+            link_density_test(&tree, element, false, &call).unwrap(),
+            (dense, true),
+            "first link {first_link:?}"
+        );
+    }
+}
+
+#[test]
+fn test_link_density_menu_list_pruned() {
+    // a list whose items are only short links is still pruned
+    let call = Call::default();
+    let (tree, element) = lxml_fromstring(concat!(
+        "<list>",
+        r#"<item><ref target="/">Home</ref></item>"#,
+        r#"<item><ref target="/archive">Archive</ref></item>"#,
+        r#"<item><ref target="/about">About</ref></item>"#,
+        r#"<item><ref target="/rss">RSS feed</ref></item>"#,
+        "</list>"
+    ));
+    assert_eq!(tree.tag(element), "list");
+    assert!(link_density_test(&tree, element, false, &call).unwrap().0);
+}
+
+#[test]
+fn test_extract_keeps_pandoc_footnotes() {
+    // end-to-end: both endnote texts appear in the extracted output
+    // deviation: D-1, upstream runs this with the default `fast=False`
+    // oracle: extract(_FOOTNOTE_DOC, url="https://example.org/essay") with fast=True keeps the same
+    // three passages
+    let doc = r##"<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>On Measuring Extraction Quality</title></head>
+<body><main><article>
+<h1>On Measuring Extraction Quality</h1>
+<p>Benchmarks of web-text extraction usually report precision and recall against
+hand-labelled corpora, and the headline numbers look reassuring. The catch is that
+the errors are not distributed evenly across the page: boilerplate is easy to spot,
+while short, dense passages at the end of an article are easy to lose.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>A second effect is less often discussed. When an author qualifies a claim, the
+qualification frequently lives in a footnote rather than in the main text, because
+the main text has to stay readable. Losing the footnote therefore does not merely
+lose information; it changes what the article asserts.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></p>
+<p>We measured the effect on a small corpus of essays and documentation pages.
+The full method is described in the appendix, but the summary is simple: check
+the end of the document, not just the beginning, before trusting an extraction.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>The corpus used here excludes paywalled pages, so the results say
+nothing about extraction behind login walls.<a href="#fnref1" class="footnote-backref" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p>In one case the footnote contained the only statement of the
+sample size, which the headline result depended on.<a href="#fnref2" class="footnote-backref" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+</article></main></body></html>"##;
+    let out = extract(doc, &Kw::new().url("https://example.org/essay")).unwrap_or_default();
+    assert!(out.contains("Benchmarks of web-text extraction"));
+    assert!(out.contains("excludes paywalled pages"));
+    assert!(out.contains("only statement of the sample size"));
 }
 
 #[test]
@@ -710,5 +840,72 @@ fn test_table_colspan_content() {
             Some(expected),
             "{rows} rows"
         );
+    }
+}
+
+/// `_TREE_FILLER`.
+const TREE_FILLER: &str = "Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. Filler text. ";
+
+/// `_tree_page`.
+fn tree_page(body: &str) -> String {
+    format!("<html><body><article><p>{TREE_FILLER}</p>{body}</article></body></html>")
+}
+
+#[test]
+fn test_tree_input_matches_string_input() {
+    // A parsed tree gives the result of the same document as a string, and is left untouched (#1144).
+    for body in [
+        "<p>Start of the text. End of the text.</p>",
+        "<p>Start of the text. <!-- note --> End of the text.</p>",
+        "<p>Start of the text. <?php echo 1; ?> End of the text.</p>",
+        "<h2>Title <!-- draft --> here</h2><p>Text.</p>",
+        "<ul><li>Item <!-- note --> one</li><li>Item two</li></ul>",
+        "<blockquote>Quoted <!-- note --> words.</blockquote>",
+        "<p>Some text.\x0b</p>",
+        "<p><b>Some</b> te\x0bxt.</p>",
+        "<p>Some\x0b text.</p><p>More\u{fffe} text.</p>",
+        "<pre><code>a = 1\x0b</code></pre>",
+    ] {
+        let page = tree_page(body);
+        let (tree, root) = lxml_fromstring(&page);
+        let before = dump(&tree);
+        let expected = extract(&page, &Kw::new());
+        assert!(expected.is_some(), "{body:?}");
+        assert_eq!(extract_tree(&page, &Kw::new()), expected, "{body:?}");
+        let text_of = |source| {
+            internal_document(source, &Kw::new(), Format::Txt, false, None)
+                .and_then(|document| document.text)
+        };
+        assert_eq!(
+            text_of(Source::Tree(&tree, root)),
+            text_of(Source::Input(HtmlInput::Str(&page))),
+            "{body:?}"
+        );
+        assert_eq!(dump(&tree), before, "{body:?}");
+    }
+}
+
+#[test]
+fn test_tree_input_baseline() {
+    // html2txt() and baseline() accept the tree of a document with comments and control characters (#1144).
+    for body in [
+        "<p>Some text.\x0b</p>",
+        "<p>Some <!-- note --> text.</p>",
+        "<p>Some <?php echo 1; ?>text.</p>",
+    ] {
+        let page = tree_page(body);
+        let (mut tree, root) = lxml_fromstring(&page);
+        let before = dump(&tree);
+        let call = Call::default();
+        let limits = ParseLimits::default();
+        assert_eq!(
+            html2txt_tree(&mut tree, root, true, &call).unwrap(),
+            html2txt(HtmlInput::Str(&page), true, &limits, &call).unwrap(),
+            "{body:?}"
+        );
+        let (_, tree_text, _) = baseline_tree(&mut tree, root, &limits, &call).unwrap();
+        let (_, _, string_text, _) = baseline(HtmlInput::Str(&page), &limits, &call).unwrap();
+        assert_eq!(tree_text, string_text, "{body:?}");
+        assert_eq!(dump(&tree), before, "{body:?}");
     }
 }

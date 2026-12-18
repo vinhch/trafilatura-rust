@@ -5,6 +5,7 @@
 
 pub(crate) mod select;
 
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -14,8 +15,8 @@ use crate::dom::{NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pystr::PY_SPACE_CLASS;
 use select::{
-    attr, descendants, first_among_siblings, first_attr, first_descendant, has_attr, is_html,
-    re_test, string_value_is, subtree, translate, union,
+    Ticker, attr, descendants, first_among_siblings, first_attr, first_descendant, has_attr,
+    is_html, re_test, self_and_descendants, subtree, translate, union,
 };
 
 /// Evaluates one XPath expression against a context node: the matches in document order. An
@@ -255,6 +256,79 @@ fn comments_xpath_3(
     })
 }
 
+/// Code points of normalized text a `div` needs to count as a comment of its own.
+const COMMENT_DIV_MIN_CHARS: usize = 80;
+
+/// Comment text held directly in `div`s: `.//div[not(.//div or .//p or .//list)]` whose
+/// `normalize-space()` has at least 80 code points.
+// upstream: xpaths.py::COMMENTS_DIV_TEXT_XPATH
+pub const COMMENTS_DIV_TEXT_XPATH: Selector = comments_div_text_xpath;
+
+// upstream: xpaths.py::COMMENTS_DIV_TEXT_XPATH
+fn comments_div_text_xpath(
+    tree: &Tree,
+    ctx: NodeId,
+    call: &Call<'_>,
+) -> Result<Vec<NodeId>, ExtractError> {
+    let blocks = descendants(tree, ctx, call, |tree, id| {
+        is_html(tree, id, &["div", "p", "list"])
+    })?;
+    let mut ticker = Ticker::new(call);
+    // Every block marks its ancestors below `ctx`. A climb stops at a marked ancestor, whose own
+    // ancestors are marked already, so the climbs add up to one pass over the tree.
+    let mut holds_block: HashSet<NodeId> = HashSet::new();
+    for &block in &blocks {
+        let mut up = tree.node(block).parent();
+        while let Some(ancestor) = up.filter(|&node| node != ctx) {
+            ticker.tick()?;
+            if !holds_block.insert(ancestor) {
+                break;
+            }
+            up = tree.node(ancestor).parent();
+        }
+    }
+    let mut found = Vec::new();
+    for div in blocks {
+        if tree.tag(div) == "div"
+            && !holds_block.contains(&div)
+            && is_long_enough(tree, div, &mut ticker)?
+        {
+            found.push(div);
+        }
+    }
+    Ok(found)
+}
+
+/// Whether `string-length(normalize-space(id))` reaches `COMMENT_DIV_MIN_CHARS`: the code points of
+/// the text with each run of space, tab, CR and LF cut to one space and both ends trimmed. Walks the
+/// text pieces, no joined string, and stops at the minimum.
+fn is_long_enough(
+    tree: &Tree,
+    id: NodeId,
+    ticker: &mut Ticker<'_, '_>,
+) -> Result<bool, ExtractError> {
+    let mut len = 0usize;
+    let mut after_space = false;
+    for piece in tree.itertext(id) {
+        ticker.tick()?;
+        for c in piece.chars() {
+            if matches!(c, ' ' | '\t' | '\r' | '\n') {
+                after_space = len > 0;
+                continue;
+            }
+            if after_space {
+                len = len.saturating_add(1);
+                after_space = false;
+            }
+            len = len.saturating_add(1);
+            if len >= COMMENT_DIV_MIN_CHARS {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
 // upstream: xpaths.py::_COMMENTS_ID
 // `[Cc]omment(?!ary)|comol`; Rust `regex` has no lookahead, so `(?!ary)` is spelled out: "comment"
 // not followed by "ary", at the end of the string included.
@@ -287,7 +361,8 @@ fn remove_comments_xpath_0(
     })
 }
 
-/// `REMOVE_COMMENTS_XPATH` plus the `ol` and `ul` comment lists, in one tree walk.
+/// `REMOVE_COMMENTS_XPATH` plus the `ol` and `ul` comment lists, in one tree walk. A container
+/// holding the page `h1` is the main content and stays.
 // upstream: xpaths.py::REMOVE_COMMENTS_AND_LISTS_XPATH
 pub const REMOVE_COMMENTS_AND_LISTS_XPATH: &[Selector] = &[remove_comments_and_lists_xpath_0];
 
@@ -297,14 +372,22 @@ fn remove_comments_and_lists_xpath_0(
     ctx: NodeId,
     call: &Call<'_>,
 ) -> Result<Vec<NodeId>, ExtractError> {
-    descendants(tree, ctx, call, |tree, id| {
+    let comment_containers = descendants(tree, ctx, call, |tree, id| {
         is_html(tree, id, &["div", "list", "section", "details", "ol", "ul"])
             && (re_test(attr(tree, id, "id"), &REMOVE_COMMENTS_ID)
                 || re_test(attr(tree, id, "class"), &REMOVE_COMMENTS_CLASS))
             && (!is_html(tree, id, &["ol", "ul"])
                 || re_test(attr(tree, id, "id"), &REMOVE_COMMENTS_LIST_ID)
                 || re_test(attr(tree, id, "class"), &REMOVE_COMMENTS_CLASS))
-    })
+    })?;
+    // The `not(.//h1)` predicate walks the subtree, so it runs as a second pass.
+    let mut without_h1 = Vec::with_capacity(comment_containers.len());
+    for id in comment_containers {
+        if first_descendant(tree, id, call, |tree, h| is_html(tree, h, &["h1"]))?.is_none() {
+            without_h1.push(id);
+        }
+    }
+    Ok(without_h1)
 }
 
 // 3. RAW TREE PRUNE
@@ -340,16 +423,20 @@ pattern!(COMMENTS_DISCARD_REPLY, "^reply-|akismet");
 // 5. METADATA
 
 // An expression starting with `//` selects from the document of its context element, which is the
-// root of every metadata call, so `subtree` is its walk.
+// root of every metadata call, so `subtree` is its walk. The author selectors are Python loops over
+// `tree.iter(...)`: they walk the context element and its descendants (`self_and_descendants`).
 
-pattern!(AUTHOR_NAME_CLASS, "author-?name|AuthorName|authorName");
-pattern!(AUTHOR_LOOSE_ID, "author|zuozhe|bianji|xiaobian");
 pattern!(
-    AUTHOR_LOOSE_CLASS,
+    AUTHOR_CLASS_SPECIFIC,
+    "author[- ]?name|AuthorName|authorName"
+);
+pattern!(AUTHOR_ID_GENERIC, "author|zuozhe|bianji|xiaobian");
+pattern!(
+    AUTHOR_CLASS_GENERIC,
     "author|channel-name|zuozhe|bianji|xiaobian|submitted-by|posted-by|journalist-name"
 );
-pattern!(AUTHOR_ANY_ID, "[Aa]uthor");
-pattern!(AUTHOR_ANY_CLASS, "[Aa]uthor|screenname|writer|[Bb]yline");
+pattern!(AUTHOR_ID_ANY, "[Aa]uthor");
+pattern!(AUTHOR_CLASS_ANY, "[Aa]uthor|screenname|writer|[Bb]yline");
 pattern!(AUTHOR_DISCARD_ID, "^comments|comment-?list|ProductReviews");
 pattern!(
     AUTHOR_DISCARD_CLASS,
@@ -369,9 +456,9 @@ pattern!(
 // upstream: xpaths.py::AUTHOR_XPATHS
 pub const AUTHOR_XPATHS: &[Selector] = &[author_xpaths_0, author_xpaths_1, author_xpaths_2];
 
-// upstream: xpaths.py::AUTHOR_XPATHS
+// upstream: xpaths.py::_author_specific
 fn author_xpaths_0(tree: &Tree, ctx: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
-    subtree(tree, ctx, call, |tree, id| {
+    self_and_descendants(tree, ctx, call, |tree, id| {
         is_html(tree, id, &["author"])
             || (is_html(
                 tree,
@@ -381,35 +468,31 @@ fn author_xpaths_0(tree: &Tree, ctx: NodeId, call: &Call<'_>) -> Result<Vec<Node
                 || attr(tree, id, "id") == "author"
                 || attr(tree, id, "class") == "author"
                 || attr(tree, id, "itemprop") == "author name"
-                // `rel='me'` compares a child element named `rel`, not the attribute.
-                || tree.children(id).any(|child| {
-                    is_html(tree, child, &["rel"]) && string_value_is(tree, child, "me")
-                })
                 || ["AuthorCard", "AuthorURL"].contains(&attr(tree, id, "data-testid"))
-                || re_test(attr(tree, id, "class"), &AUTHOR_NAME_CLASS)))
+                || re_test(attr(tree, id, "class"), &AUTHOR_CLASS_SPECIFIC)))
     })
 }
 
-// upstream: xpaths.py::AUTHOR_XPATHS
+// upstream: xpaths.py::_author_generic
 fn author_xpaths_1(tree: &Tree, ctx: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
-    subtree(tree, ctx, call, |tree, id| {
+    self_and_descendants(tree, ctx, call, |tree, id| {
         is_html(tree, id, &["a", "div", "h3", "h4", "p", "span"]) && {
             let (id_attr, class) = (attr(tree, id, "id"), attr(tree, id, "class"));
             ["byline", "username", "byl", "BBL"].contains(&class)
                 || attr(tree, id, "itemprop").contains("author")
-                || re_test(id_attr, &AUTHOR_LOOSE_ID)
-                || re_test(class, &AUTHOR_LOOSE_CLASS)
+                || re_test(id_attr, &AUTHOR_ID_GENERIC)
+                || re_test(class, &AUTHOR_CLASS_GENERIC)
         }
     })
 }
 
-// upstream: xpaths.py::AUTHOR_XPATHS
+// upstream: xpaths.py::_author_any
 fn author_xpaths_2(tree: &Tree, ctx: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>, ExtractError> {
-    subtree(tree, ctx, call, |tree, id| {
+    self_and_descendants(tree, ctx, call, |tree, id| {
         attr(tree, id, "data-component").contains("Byline")
             || attr(tree, id, "itemprop").contains("author")
-            || re_test(attr(tree, id, "id"), &AUTHOR_ANY_ID)
-            || re_test(attr(tree, id, "class"), &AUTHOR_ANY_CLASS)
+            || re_test(attr(tree, id, "id"), &AUTHOR_ID_ANY)
+            || re_test(attr(tree, id, "class"), &AUTHOR_CLASS_ANY)
     })
 }
 
@@ -417,17 +500,16 @@ fn author_xpaths_2(tree: &Tree, ctx: NodeId, call: &Call<'_>) -> Result<Vec<Node
 // upstream: xpaths.py::AUTHOR_DISCARD_XPATHS
 pub const AUTHOR_DISCARD_XPATHS: &[Selector] = &[author_discard_xpaths_0, author_discard_xpaths_1];
 
-// upstream: xpaths.py::AUTHOR_DISCARD_XPATHS
+// upstream: xpaths.py::_author_discard
 fn author_discard_xpaths_0(
     tree: &Tree,
     ctx: NodeId,
     call: &Call<'_>,
 ) -> Result<Vec<NodeId>, ExtractError> {
-    descendants(tree, ctx, call, |tree, id| {
+    self_and_descendants(tree, ctx, call, |tree, id| {
         is_html(tree, id, &["a", "div", "section", "span"]) && {
             let (id_attr, class) = (attr(tree, id, "id"), attr(tree, id, "class"));
-            id_attr == "comments"
-                || ["comments", "title", "date"].contains(&class)
+            ["title", "date"].contains(&class)
                 || re_test(id_attr, &AUTHOR_DISCARD_ID)
                 || re_test(class, &AUTHOR_DISCARD_CLASS)
                 || attr(tree, id, "data-component").contains("Figure")

@@ -36,6 +36,7 @@ fn converted(html: &str, set: impl FnOnce(&mut Extractor)) -> String {
     set(&mut options);
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -135,7 +136,14 @@ fn convert_link_resolves_against_base() {
             None => r#"<a class="c">t</a>"#.to_string(),
         };
         let (mut tree, elem) = fragment(&source);
-        convert_link(&mut tree, elem, base);
+        let call = Call::default();
+        let options = options();
+        convert_link(
+            &mut tree,
+            elem,
+            base,
+            &Ctx::new(Cow::Borrowed(&options), &call),
+        );
         assert_eq!(xml(&tree, elem), expected, "{base:?} {href:?}");
     }
 }
@@ -173,7 +181,7 @@ fn formatting_off_strips_rend_tags() {
 #[test]
 fn image_only_link_removed() {
     // oracle: convert_tags(html.fromstring(source), Extractor(images=True, links=True)); the
-    // graphics follow the tail of the link, which joins the text before it
+    // graphics come before the link, and the tail of an image-only link joins the last graphic
     let set = |options: &mut Extractor| {
         options.images = true;
         options.links = true;
@@ -181,13 +189,13 @@ fn image_only_link_removed() {
     let source = r#"<div><p>t <a href="/x"><img src="a.jpg"/><img src="b.jpg"/></a> u</p></div>"#;
     assert_eq!(
         converted(source, set),
-        r#"<div><p>t  u<graphic src="a.jpg"/><graphic src="b.jpg"/></p></div>"#
+        r#"<div><p>t <graphic src="a.jpg"/><graphic src="b.jpg"/> u</p></div>"#
     );
     // a link with text stays
     let source = r#"<div><p>t <a href="/x">w<img src="a.jpg"/></a> u</p></div>"#;
     assert_eq!(
         converted(source, set),
-        r#"<div><p>t <ref target="/x">w</ref> u<graphic src="a.jpg"/></p></div>"#
+        r#"<div><p>t <graphic src="a.jpg"/><ref target="/x">w</ref> u</p></div>"#
     );
 }
 
@@ -199,6 +207,7 @@ fn convert_tags_stops_when_cancelled() {
     let call = Call::default().cancel(&token);
     let options = options();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -217,6 +226,7 @@ fn convert_tags_checks_call_between_walks() {
     let call = Call::default().cancel(&token);
     let options = options();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -267,7 +277,9 @@ fn convert_details_renames_summaries() {
 
 #[test]
 fn convert_tags_dispatches_every_conversion() {
-    // oracle: convert_tags(html.fromstring(source), Extractor())
+    // oracle: convert_tags(html.fromstring(source), Extractor()); the pre row differs: upstream gives
+    // `<quote rend="pre">pre</quote>`, and the `rend="pre"` attribute belongs to sub-phase 21f, so the
+    // expectation follows this crate's current output there
     let source = concat!(
         r#"<div><h1 id="a">1</h1><h2>2</h2><h3>3</h3><h4>4</h4><h5>5</h5><h6>6</h6>"#,
         "a<br>b<hr>c<blockquote>bq</blockquote><pre>pre</pre><q>q</q><s>s</s><strike>st</strike>",
@@ -277,7 +289,7 @@ fn convert_tags_dispatches_every_conversion() {
     let expected = concat!(
         r#"<div><head rend="h1">1</head><head rend="h2">2</head><head rend="h3">3</head>"#,
         r#"<head rend="h4">4</head><head rend="h5">5</head><head rend="h6">6</head>"#,
-        "a<lb/>b<lb/>c<quote>bq</quote><quote>pre</quote><quote>q</quote>",
+        "a<lb/>b<lb/>c<quote>bq</quote><quote>pre</quote>q",
         r#"<del rend="overstrike">s</del><del rend="overstrike">st</del><del rend="overstrike">d</del>"#,
         "<div><head>sum</head>det</div>",
         r#"<list rend="ul"><item>a<list rend="ol"><item>b</item></list></item></list>"#,
@@ -300,6 +312,7 @@ fn every_conversion_tag_changes_under_convert_tags() {
         let options = options();
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };
@@ -311,8 +324,9 @@ fn every_conversion_tag_changes_under_convert_tags() {
 
 #[test]
 fn convert_tags_resolves_links_against_the_page_url() {
-    // oracle: convert_tags(html.fromstring(source), Extractor(links=True), url) for each url; the base
-    // is the scheme and host (and port) of the page, its path, query and fragment do not count
+    // oracle: convert_tags(html.fromstring(source), Extractor(links=True), url) for each url; the
+    // expected targets are the values that call produced. The base is the page URL itself, so `z` is
+    // relative to the page directory
     let source = concat!(
         r#"<div><p><a href="../x" class="k">1</a><a href="/y">2</a><a href="z">3</a>"#,
         r#"<a href="//cdn.x/a">4</a><a href="">5</a><a>6</a></p></div>"#,
@@ -323,28 +337,29 @@ fn convert_tags_resolves_links_against_the_page_url() {
         options.links = links;
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };
         convert_tags(&mut tree, root, &ctx, url).unwrap();
         xml(&tree, root)
     };
-    let with_base = |host: &str, cdn: &str| {
+    let with_base = |host: &str, dir: &str, cdn: &str| {
         format!(
             concat!(
                 r#"<div><p><ref target="{0}/x">1</ref><ref target="{0}/y">2</ref>"#,
-                r#"<ref target="{0}/z">3</ref><ref target="{1}">4</ref><ref>5</ref><ref>6</ref></p></div>"#
+                r#"<ref target="{0}{1}z">3</ref><ref target="{2}">4</ref><ref>5</ref><ref>6</ref></p></div>"#
             ),
-            host, cdn
+            host, dir, cdn
         )
     };
     assert_eq!(
         convert(Some("https://ex.com/a/b.html"), true),
-        with_base("https://ex.com", "http://cdn.x/a")
+        with_base("https://ex.com", "/a/", "https://cdn.x/a")
     );
     assert_eq!(
         convert(Some("https://ex.com:8080/p/q.html?a=1#frag"), true),
-        with_base("https://ex.com:8080", "http://cdn.x/a")
+        with_base("https://ex.com:8080", "/p/", "https://cdn.x/a")
     );
     // no usable base (an unparsable url, an empty url, none): targets stay as written
     let raw = concat!(
@@ -360,6 +375,7 @@ fn convert_tags_resolves_links_against_the_page_url() {
     let options = options();
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -385,4 +401,115 @@ fn formatting_maps_every_rend_tag() {
             r##"<hi rend="#t">8</hi><hi rend="#t">9</hi><hi rend="#sub">a</hi><hi rend="#sup">b</hi></p></div>"##,
         )
     );
+}
+
+#[test]
+fn picture_source_reaches_images_after_it() {
+    let set = |options: &mut Extractor| options.images = true;
+    // oracle: convert_tags(html.fromstring(source), Extractor(images=True)); a second source gives
+    // the images after it its own set, a non-source sibling between images changes nothing
+    let sources = [
+        (
+            r#"<div><picture><source srcset="/a.webp" /><img><img><br><img><source srcset="/b.webp" /><img><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp"/><graphic srcset="/a.webp"/><graphic srcset="/a.webp"/><lb/><graphic srcset="/a.webp"/><source srcset="/b.webp"/><graphic srcset="/b.webp"/><graphic srcset="/b.webp"/></picture></div>"#,
+        ),
+        // oracle: the same call; the nearest source has no srcset, so the image gets nothing and
+        // the earlier source is not consulted
+        (
+            r#"<div><picture><source srcset="/a.webp" /><img><span></span><img><source /><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp"/><graphic srcset="/a.webp"/><span/><graphic srcset="/a.webp"/><source/><graphic/></picture></div>"#,
+        ),
+        // oracle: the same call; an image with a src keeps it and takes no source set
+        (
+            r#"<div><picture><source srcset="/a.webp" data-srcset="/d.webp" /><img src="/k.jpg"><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp" data-srcset="/d.webp"/><graphic src="/k.jpg"/><graphic srcset="/a.webp" data-srcset="/d.webp"/></picture></div>"#,
+        ),
+        // oracle: the same call; an img nested in a source takes that source
+        (
+            r#"<div><picture><source srcset="/a.webp"><img><img><p></p><img></picture></div>"#,
+            r#"<div><picture><source srcset="/a.webp"><graphic srcset="/a.webp"/><graphic srcset="/a.webp"/><p/><graphic srcset="/a.webp"/></source></picture></div>"#,
+        ),
+    ];
+    for (source, expected) in sources {
+        assert_eq!(converted(source, set), expected, "{source}");
+    }
+}
+
+// A hang guard: the sibling walk of one parent is linear, so the most images the node cap
+// allows finish far inside the bound, where a scan per image takes minutes.
+#[test]
+fn picture_source_walk_is_linear_in_siblings() {
+    let count = 400_000;
+    let source = format!(
+        r#"<div><source srcset="/a.webp" />{}</div>"#,
+        "<img>".repeat(count)
+    );
+    let started = std::time::Instant::now();
+    let (mut tree, root) = fragment(&source);
+    let mut options = options();
+    options.images = true;
+    let call = Call::default();
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    convert_tags(&mut tree, root, &ctx, None).unwrap();
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    let with_set = tree
+        .children(root)
+        .filter(|&child| {
+            tree.tag(child) == "graphic" && tree.get(child, "srcset") == Some("/a.webp")
+        })
+        .count();
+    assert_eq!(with_set, count);
+}
+
+#[test]
+fn permalink_removal_stops_at_the_heading() {
+    // the wrapper walk starts at the heading, which stays even with nothing left in it; a wrapper
+    // holding a space stays too
+    // oracle: convert_tags(html.fromstring(source), Extractor()) serialized with
+    // etree.tostring(with_tail=False) for each source
+    for (source, expected) in [
+        (
+            r##"<div><h2><a class="headerlink" href="#x">¶</a></h2></div>"##,
+            r#"<div><head rend="h2"/></div>"#,
+        ),
+        (
+            r##"<div><h2><span> </span><a class="headerlink" href="#x">¶</a></h2></div>"##,
+            r#"<div><head rend="h2"><span> </span></head></div>"#,
+        ),
+        (
+            r##"<h2><a class="headerlink" href="#x">¶</a></h2>"##,
+            r#"<head rend="h2"/>"#,
+        ),
+    ] {
+        assert_eq!(converted(source, |_| {}), expected, "{source}");
+    }
+}
+
+#[test]
+fn permalink_removal_checks_the_call_every_interval() {
+    // regression pin of the check count: the difference holds the parse and collecting walks over
+    // the extra nodes (12 checks) and 2 more anchor-loop ticks (anchors 0, 256 and 512, against
+    // anchor 0 alone); deleting the loop tick moves it
+    let checks = |anchors: usize| {
+        crate::cancel::assert_every_check_stops(|call| {
+            let page = format!(
+                r##"<div><h2>{}</h2></div>"##,
+                r##"<a class="headerlink" href="#x">¶</a>"##.repeat(anchors)
+            );
+            let mut tree = parse_fragment(&page, &ParseLimits::default(), call)?;
+            let root = tree.children(tree.root()).next().unwrap();
+            let options = options();
+            let ctx = Ctx {
+                base_budget: None,
+                options: Cow::Borrowed(&options),
+                call,
+            };
+            convert_tags(&mut tree, root, &ctx, None)
+        })
+    };
+    assert_eq!(checks(3 * CHECK_INTERVAL) - checks(1), 14);
 }

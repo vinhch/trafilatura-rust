@@ -69,8 +69,19 @@ fn test_input_detect_encoding() {
     }
 }
 
+/// Inputs whose result differs from charset_normalizer 3.5.3, with the deviation that records them.
+// deviation: D-35
+const ENCODING_ACCEPTED: &[(&str, &str)] = &[("retry_whole", "D-35")];
+
 #[test]
 fn detect_encoding_matches_charset_normalizer() {
+    let accepted_names: Vec<&str> = ENCODING_ACCEPTED.iter().map(|(name, _)| *name).collect();
+    for name in &accepted_names {
+        assert!(
+            ENCODING_CASES.iter().any(|case| case.name == *name),
+            "accepted name {name} matches no case"
+        );
+    }
     let failures: Vec<String> = ENCODING_CASES
         .iter()
         .filter_map(|case| {
@@ -83,7 +94,11 @@ fn detect_encoding_matches_charset_normalizer() {
             if decoded != case.decoded {
                 problems.push("decoded text differs".to_owned());
             }
-            (!problems.is_empty()).then(|| format!("{}: {}", case.name, problems.join("; ")))
+            match (problems.is_empty(), accepted_names.contains(&case.name)) {
+                (false, false) => Some(format!("{}: {}", case.name, problems.join("; "))),
+                (true, true) => Some(format!("{}: stale accepted entry", case.name)),
+                _ => None,
+            }
         })
         .collect();
     assert!(failures.is_empty(), "{failures:#?}");
@@ -124,6 +139,17 @@ fn test_repair_strips_xml_invalid_chars() {
 }
 
 #[test]
+fn repair_strips_xml_invalid_numeric_references() {
+    // INVALID_XML_CHARREFS.sub("", htmlstring) in utils.py::repair_faulty_html: `&#1;` and `&#xFFFE;`
+    // go with their semicolon, `&#65;` stays.
+    // oracle: trafilatura.utils.repair_faulty_html(html, html[:50].lower())
+    assert_eq!(
+        repaired("<html><body><p>a&#1;b&#xFFFE;c&#65;d</p></body></html>"),
+        "<html><body><p>abc&#65;d</p></body></html>"
+    );
+}
+
+#[test]
 fn has_invalid_xml_char_matches_the_regex() {
     let regex = INVALID_XML_CHARS.as_ref().expect("pattern compiles");
     for c in (0..=0xFFFF)
@@ -133,6 +159,58 @@ fn has_invalid_xml_char_matches_the_regex() {
         let text = format!("a{c}b");
         assert_eq!(has_invalid_xml_char(&text), regex.is_match(&text), "{c:?}");
     }
+}
+
+#[test]
+fn test_invalid_charref_pattern() {
+    let regex = INVALID_XML_CHARS.as_ref().expect("pattern compiles");
+    for codepoint in (0..0x10020).filter_map(char::from_u32).map(u32::from) {
+        let character = char::from_u32(codepoint).expect("filtered");
+        let expected = regex.is_match(&character.to_string());
+        for reference in [
+            format!("&#{codepoint};"),
+            format!("&#{codepoint:07};"),
+            format!("&#x{codepoint:x};"),
+            format!("&#x{codepoint:X};"),
+            format!("&#x{codepoint:07x};"),
+            format!("&#{codepoint}"),
+            format!("&#x{codepoint:x}"),
+        ] {
+            assert_eq!(
+                strip_invalid_xml_charrefs(&reference).is_empty(),
+                expected,
+                "{reference}"
+            );
+        }
+    }
+    // valid references and following text are left alone
+    let mixed = "&#9;&#10;&#13;&#32;&#039;&#x1F600;&#123;&#x10000;&#xFFFF0;&#1x";
+    assert_eq!(
+        strip_invalid_xml_charrefs(mixed),
+        "&#9;&#10;&#13;&#32;&#039;&#x1F600;&#123;&#x10000;&#xFFFF0;x"
+    );
+}
+
+#[test]
+fn strip_invalid_xml_charrefs_borrows_when_nothing_matches() {
+    for html in [
+        "no reference",
+        "&#10;&#x1F600;",
+        "&#&#",
+        "&#12345",
+        "&#x",
+        "a&",
+        "&&",
+        "&",
+    ] {
+        assert!(
+            matches!(strip_invalid_xml_charrefs(html), Cow::Borrowed(_)),
+            "{html}"
+        );
+    }
+    // oracle: trafilatura.utils.INVALID_XML_CHARREFS.sub("", s) for both rows
+    assert_eq!(strip_invalid_xml_charrefs("a&#&#1;b"), "a&#b");
+    assert_eq!(strip_invalid_xml_charrefs("&&#1;&#2;&"), "&&");
 }
 
 #[test]
@@ -329,4 +407,273 @@ fn small_non_utf8_input_checks_before_parse() {
 #[test]
 fn utf8_input_checks_once_before_repair() {
     assert_eq!(pre_parse_checks(b"<html><p>a</p></html>"), 1);
+}
+
+const HEADBITS: &str = r#"<meta charset="utf-8"><title>Some title</title>"#;
+const PARA: &str = "<p>Alpha body paragraph with enough plain text to matter here.</p>";
+const SEMANTIC_TAGS: [&str; 8] = [
+    "main", "header", "footer", "nav", "article", "section", "aside", "figure",
+];
+
+/// A document with no explicit `head` or `body` tags.
+fn implied_head_doc(inner: &str) -> String {
+    format!("<!DOCTYPE html><html>{HEADBITS}{inner}")
+}
+
+/// `tree.find(name)`: the first child of the root named `name`.
+fn root_child(tree: &Tree, name: &str) -> NodeId {
+    tree.children(tree.root())
+        .find(|&child| &*tree.node(child).name == name)
+        .unwrap()
+}
+
+fn child_tags(tree: &Tree, parent: NodeId) -> Vec<&str> {
+    tree.children(parent)
+        .map(|child| &*tree.node(child).name)
+        .collect()
+}
+
+/// `tree_cleaning(tree, Extractor())`, the text left in the tree.
+fn cleaned_text(mut tree: Tree) -> String {
+    let options = crate::settings::Extractor::new(
+        crate::settings::Config::default(),
+        crate::settings::Format::Python,
+        false,
+        false,
+        None,
+        false,
+        false,
+        Default::default(),
+        Default::default(),
+    );
+    let call = Call::default();
+    let ctx = crate::context::Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    let root = tree.root();
+    let root = crate::html_processing::tree_cleaning(&mut tree, root, &ctx).unwrap();
+    tree.text_content(root)
+}
+
+#[test]
+fn test_semantic_element_relocated_to_body() {
+    for tag in SEMANTIC_TAGS {
+        let tree = load(&implied_head_doc(&format!("<{tag}>{PARA}</{tag}>"))).unwrap();
+        let element = tree.find(tree.root(), tag).unwrap();
+        let parent = tree.node(element).parent().unwrap();
+        assert_eq!(&*tree.node(parent).name, "body", "{tag}");
+        assert_eq!(
+            child_tags(&tree, root_child(&tree, "head")),
+            ["meta", "title"]
+        );
+    }
+}
+
+#[test]
+fn test_relocated_content_survives_cleaning() {
+    for tag in ["main", "header", "article", "section"] {
+        let tree = load(&implied_head_doc(&format!("<{tag}>{PARA}</{tag}>"))).unwrap();
+        assert!(cleaned_text(tree).contains("Alpha body paragraph"), "{tag}");
+    }
+}
+
+#[test]
+fn test_head_content_not_relocated() {
+    let doc = implied_head_doc(&format!(
+        r#"<style>p{{color:red}}</style><link rel="icon" href="data:,"><main>{PARA}</main><script>var x = 1;</script>"#
+    ));
+    let tree = load(&doc).unwrap();
+    let head = root_child(&tree, "head");
+    assert_eq!(
+        child_tags(&tree, head),
+        ["meta", "title", "style", "link", "script"]
+    );
+    let title = tree.children(head).nth(1).unwrap();
+    assert_eq!(tree.node(title).text.as_deref(), Some("Some title"));
+    assert_eq!(child_tags(&tree, root_child(&tree, "body")), ["main"]);
+}
+
+#[test]
+fn test_explicit_head_document_unchanged() {
+    let explicit = format!(
+        "<!DOCTYPE html><html><head>{HEADBITS}</head><body><main>{PARA}</main></body></html>"
+    );
+    for doc in [explicit, implied_head_doc(&format!("<main>{PARA}</main>"))] {
+        let tree = load(&doc).unwrap();
+        let main = tree.find(tree.root(), "main").unwrap();
+        let parent = tree.node(main).parent().unwrap();
+        assert_eq!(&*tree.node(parent).name, "body");
+        assert_eq!(
+            child_tags(&tree, root_child(&tree, "head")),
+            ["meta", "title"]
+        );
+        assert!(cleaned_text(tree).contains("Alpha body paragraph"));
+    }
+}
+
+#[test]
+fn test_explicit_head_with_misnested_content_repaired() {
+    let doc = format!(
+        "<!DOCTYPE html><html><head><title>T</title><main>{PARA}</main></head>\
+         <body><p>Trailing body paragraph.</p></body></html>"
+    );
+    let tree = load(&doc).unwrap();
+    assert_eq!(child_tags(&tree, root_child(&tree, "body")), ["main", "p"]);
+}
+
+#[test]
+fn test_relocated_siblings_keep_order() {
+    let doc = implied_head_doc(&format!(
+        "<header>Site header</header><main>{PARA}</main><p>Trailing para.</p>"
+    ));
+    let tree = load(&doc).unwrap();
+    assert_eq!(
+        child_tags(&tree, root_child(&tree, "body")),
+        ["header", "main", "p"]
+    );
+}
+
+#[test]
+fn test_text_after_relocated_elements_keeps_its_place() {
+    let tree = load(&implied_head_doc(&format!(
+        "<header>Site header</header>Middle text<main>{PARA}</main>"
+    )))
+    .unwrap();
+    let text = tree.text_content(root_child(&tree, "body"));
+    let at = |needle: &str| text.find(needle).unwrap();
+    assert!(at("Site header") < at("Middle text") && at("Middle text") < at("Alpha body"));
+
+    let tree = load(&implied_head_doc(&format!(
+        "<main>{PARA}</main>Trailing text"
+    )))
+    .unwrap();
+    let text = tree.text_content(root_child(&tree, "body"));
+    assert!(text.find("Alpha body").unwrap() < text.find("Trailing text").unwrap());
+}
+
+/// `_HEADBITS` followed by `count` empty `section` elements, which libxml2 keeps in the implied head.
+fn many_sections(count: usize) -> String {
+    implied_head_doc(&"<section></section>".repeat(count))
+}
+
+#[test]
+fn relocate_head_content_is_linear() {
+    let html = many_sections(200_000);
+    let mut tree = parse_document(&html, &ParseLimits::default(), &Call::default()).unwrap();
+    assert_eq!(
+        child_tags(&tree, root_child(&tree, "head")).len(),
+        200_002,
+        "precondition: every section sits in the head"
+    );
+    let started = std::time::Instant::now();
+    relocate_head_content(&mut tree, &Call::default()).unwrap();
+    // hang guard only: a quadratic walk takes minutes
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert_eq!(
+        child_tags(&tree, root_child(&tree, "head")),
+        ["meta", "title"]
+    );
+    let body = root_child(&tree, "body");
+    assert_eq!(tree.child_count(body), 200_000);
+    assert_eq!(&*tree.node(tree.first_child(body).unwrap()).name, "section");
+    assert_eq!(&*tree.node(tree.last_child(body).unwrap()).name, "section");
+}
+
+#[test]
+fn relocate_head_content_stops_when_cancelled() {
+    let small = b"<html><p>a</p></html>";
+    let html = many_sections(200_000);
+    let bytes = html.as_bytes();
+    let parse_trip = crate::cancel::CheckTrip::counting();
+    parse_document(
+        &repaired(&html),
+        &ParseLimits::default(),
+        &Call::default().trip(&parse_trip),
+    )
+    .unwrap();
+    let n = pre_parse_checks(small) + parse_trip.checks();
+    let trip = crate::cancel::CheckTrip::at(n + 1);
+    assert_eq!(
+        load_html_with(bytes, &trip).unwrap_err(),
+        ExtractError::Cancelled
+    );
+    assert_eq!(trip.checks(), n + 1);
+}
+
+#[test]
+fn relocate_head_content_checks_while_gathering() {
+    let html = many_sections(3 * CHECK_INTERVAL);
+    let parse = || parse_document(&html, &ParseLimits::default(), &Call::default()).unwrap();
+    let head_of = |tree: &Tree| root_child(tree, "head");
+    let mut tree = parse();
+    let head_children = tree.child_count(head_of(&tree));
+    let moved = head_children - 2;
+    let counting = crate::cancel::CheckTrip::counting();
+    relocate_head_content(&mut tree, &Call::default().trip(&counting)).unwrap();
+    // one check per CHECK_INTERVAL children gathered (not at index 0) plus one per CHECK_INTERVAL moved
+    assert_eq!(
+        counting.checks(),
+        (head_children - 1) / CHECK_INTERVAL + moved.div_ceil(CHECK_INTERVAL)
+    );
+
+    let mut tree = parse();
+    let trip = crate::cancel::CheckTrip::at(1);
+    assert_eq!(
+        relocate_head_content(&mut tree, &Call::default().trip(&trip)).unwrap_err(),
+        ExtractError::Cancelled
+    );
+    assert_eq!(tree.child_count(head_of(&tree)), head_children);
+    assert!(
+        tree.children(tree.root())
+            .all(|child| &*tree.node(child).name != "body"),
+        "no body created before the cancel"
+    );
+}
+
+#[test]
+fn clean_copied_tree_cleans_the_subtree_and_the_root_tail_only() {
+    // oracle: after html.fromstring(page), trafilatura.utils.copy_clean_tree(div) holds the texts a, b, c
+    // and the tail d; the page's own e\x0b is not part of the copy
+    let mut tree = parse_document(
+        "<html><body><div>a\x0b<p>b\u{fffe}</p>c\u{ffff}</div>d\x0b<p>e\x0b</p></body></html>",
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let div = tree.find(tree.root(), "div").unwrap();
+    clean_copied_tree(&mut tree, div, &Call::default()).unwrap();
+    let texts: Vec<&str> = tree.itertext(tree.root()).collect();
+    assert_eq!(texts, ["a", "b", "c", "d", "e\x0b"]);
+}
+
+#[test]
+fn clean_copied_tree_stops_when_cancelled() {
+    let page = format!(
+        "<html><body>{}</body></html>",
+        "<p>x</p>".repeat(CHECK_INTERVAL * 2)
+    );
+    let checks = crate::cancel::assert_every_check_stops(|call| {
+        let mut tree = parse_document(&page, &ParseLimits::default(), &Call::default())?;
+        let root = tree.root();
+        clean_copied_tree(&mut tree, root, call)
+    });
+    assert!(checks >= 2, "{checks}");
+}
+
+#[test]
+fn clean_copied_tree_counts_the_bytes_of_text_tails_and_attribute_values() {
+    // the counted bytes are those left after cleaning: a, bb (with its tail), the attribute values of
+    // the div and the p, and the root tail; the page's own text outside the subtree is not counted
+    let mut tree = parse_document(
+        "<html><body><div id=\"d1\" class=\"cc\">a\x0b<p title=\"ttt\">bb\u{fffe}</p>ccc\u{ffff}</div>dddd\x0b<p>eeeee</p></body></html>",
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let div = tree.find(tree.root(), "div").unwrap();
+    // text a (1), the p's text bb (2), the p's tail ccc (3), the div's tail dddd (4), the attribute
+    // values d1, cc and ttt (2 + 2 + 3)
+    assert_eq!(clean_copied_tree(&mut tree, div, &Call::default()), Ok(17));
 }

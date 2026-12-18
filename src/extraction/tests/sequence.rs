@@ -14,6 +14,7 @@ fn run_sequence(html: &str, options: &Extractor, call: &Call<'_>) -> Result<Run,
     let mut tree = load(html);
     let root = tree.root();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call,
     };
@@ -33,7 +34,7 @@ fn sequence(html: &str, options: &Extractor) -> Run {
 }
 
 /// A forum page's JSON-LD head: the page type that makes the forum branch run.
-fn forum_head() -> &'static str {
+pub(super) fn forum_head() -> &'static str {
     "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\
         \"@type\":\"DiscussionForumPosting\",\"headline\":\"T\"}</script>"
 }
@@ -363,20 +364,23 @@ fn every_sequence_check_stops_the_call() {
         forum_head(),
     );
     // The totals are regression pins of the crate's check count: deleting a stage check moves
-    // them. Update one only when a check is added or removed on purpose.
+    // them. Update one only when a check is added or removed on purpose (a run that reaches
+    // `extract_comments` counts the checks of its `div` text selector and of the sanitize and strip
+    // passes over the comments tree; the scan of the body for deferred lists counts 1 check per call:
+    // f6 scans in the rescue and in the release, e1 and f1 in the release only).
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&baseline, &options, call)),
-        101,
+        110,
         "f6"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&escalation, &options, call)),
-        88,
+        97,
         "e1"
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&salvage, &options, call)),
-        71,
+        78,
         "f1"
     );
 }

@@ -1,11 +1,12 @@
 //! The raw-tree prune and discard selectors of upstream `xpaths.py` (sections 3 and 4).
 
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use regex::Regex;
 
 use super::select::{
-    attr, descendants, first_attr, first_descendant, has_attr, is_html, re_test, translate,
+    attr, descendants, first_attr, first_descendant, has_attr, is_html, re_test, subtree, translate,
 };
 use crate::cancel::Call;
 use crate::dom::{NodeId, Tree};
@@ -22,7 +23,9 @@ use super::{
 // upstream: xpaths.py::RAW_TREE_PRUNE_XPATH
 pub const RAW_TREE_PRUNE_XPATH: &[Selector] = &[raw_tree_prune_xpath_0, raw_tree_prune_xpath_1];
 
-// Infinite-scroll containers holding whole follow-up articles.
+// Infinite-scroll containers holding whole follow-up articles. A shell holding an `h1` stays, and
+// so does one holding the primary `h2` when the document has no `h1`; Zox News follow-up boxes
+// always go.
 // upstream: xpaths.py::RAW_TREE_PRUNE_XPATH
 fn raw_tree_prune_xpath_0(
     tree: &Tree,
@@ -34,18 +37,48 @@ fn raw_tree_prune_xpath_0(
             && (re_test(attr(tree, id, "id"), &MVP_POST_ADD_OR_SCROLL)
                 || re_test(attr(tree, id, "class"), &MVP_POST_ADD_OR_SCROLL))
     })?;
-    // The `[not(.//h1) or ...]` predicate walks the subtree, so it runs as a second pass.
+    if candidates.is_empty() {
+        return Ok(candidates);
+    }
+    let primary_h2_holders = primary_h2_holders(tree, ctx, call)?;
+    // The `not(.//h1)` predicate walks the subtree, so it runs as a second pass.
     let mut kept = Vec::with_capacity(candidates.len());
     for id in candidates {
         let is_mvp = re_test(attr(tree, id, "id"), &MVP_POST_ADD)
             || re_test(attr(tree, id, "class"), &MVP_POST_ADD);
         if is_mvp
-            || first_descendant(tree, id, call, |tree, h| is_html(tree, h, &["h1"]))?.is_none()
+            || (first_descendant(tree, id, call, |tree, h| is_html(tree, h, &["h1"]))?.is_none()
+                && !primary_h2_holders.contains(&id))
         {
             kept.push(id);
         }
     }
     Ok(kept)
+}
+
+/// The elements that hold an `h2` satisfying `not(//h1) and not(preceding::h2)`: empty when the
+/// document has an `h1`. Such an `h2` is the first one of the document, or sits in a chain of
+/// first `h2` elements below it (`preceding::` skips ancestors), so an element holds one exactly
+/// when it is an ancestor of the deepest `h2` of that chain.
+fn primary_h2_holders(
+    tree: &Tree,
+    ctx: NodeId,
+    call: &Call<'_>,
+) -> Result<HashSet<NodeId>, ExtractError> {
+    let headings = subtree(tree, ctx, call, |tree, id| is_html(tree, id, &["h1", "h2"]))?;
+    if headings.iter().any(|&id| is_html(tree, id, &["h1"])) {
+        return Ok(HashSet::new());
+    }
+    let Some(&first) = headings.first() else {
+        return Ok(HashSet::new());
+    };
+    let mut deepest = first;
+    while let Some(inner) =
+        first_descendant(tree, deepest, call, |tree, h| is_html(tree, h, &["h2"]))?
+    {
+        deepest = inner;
+    }
+    Ok(tree.iterancestors(deepest, &[]).collect())
 }
 
 // upstream: xpaths.py::RAW_TREE_PRUNE_XPATH

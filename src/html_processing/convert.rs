@@ -1,14 +1,17 @@
 //! The tag conversions of upstream `htmlprocessing.py`: lists, quotes, code, headings, links and the HTML output.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
+
+use compact_str::CompactString;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
 use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::pystr;
-use crate::utils::{safe_base_url, safe_relative_url};
-use crate::xml::delete_element;
+use crate::utils::{image_src, safe_relative_url};
+use crate::xml::{delete_element, remove_empty_elements};
 
 use super::{
     CODE_INDICATORS, HTML_TAG_MAPPING, REND_TAG_MAPPING, collect_tagged, has_content, tick,
@@ -30,12 +33,15 @@ pub(super) const CONVERSION_TAGS: &[&str] = &[
     "hr",
     "blockquote",
     "pre",
-    "q",
     "del",
     "s",
     "strike",
     "details",
 ];
+
+/// The classes that mark a documentation permalink anchor (Sphinx `headerlink`, rustdoc `doc-anchor`).
+// upstream: htmlprocessing.py::PERMALINK_CLASSES
+const PERMALINK_CLASSES: &[&str] = &["headerlink", "doc-anchor"];
 
 /// Converts `ul`, `ol` and `dl` to `list` and the `li`, `dd` and `dt` below to `item`; `dd` and
 /// `dt` keep their kind and the number of their `dt`/`dd` pair in `rend`. Checks `call` about every
@@ -67,7 +73,7 @@ pub fn convert_lists(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(
     Ok(())
 }
 
-/// Converts `blockquote`, `pre` and `q` to `quote`, or to `code` for a `pre` that wraps a single
+/// Converts `blockquote` and `pre` to `quote`, or to `code` for a `pre` that wraps a single
 /// `span`, carries highlight.js spans (their attributes are cleared) or has code-like text. Checks
 /// `call` about every `CHECK_INTERVAL` nodes.
 // upstream: htmlprocessing.py::convert_quotes
@@ -154,7 +160,7 @@ fn convert(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), Extract
             convert_line_breaks(tree, elem);
             Ok(())
         }
-        "blockquote" | "pre" | "q" => convert_quotes(tree, elem, call),
+        "blockquote" | "pre" => convert_quotes(tree, elem, call),
         "del" | "s" | "strike" => {
             convert_deletions(tree, elem);
             Ok(())
@@ -165,9 +171,10 @@ fn convert(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), Extract
 }
 
 /// Turns a link into `ref` with only a `target` attribute, resolved against `base_url` (empty for
-/// none; a target that cannot be resolved stays as it is).
+/// none; a target that cannot be resolved stays as it is). A target the pass's base budget in `ctx`
+/// cannot cover stays as it is too (D-38).
 // upstream: htmlprocessing.py::convert_link
-pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str) {
+pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str, ctx: &Ctx<'_>) {
     tree.set_name(elem, "ref");
     let target = tree.get(elem, "href").map(str::to_string);
     tree.clear_attrs(elem);
@@ -175,19 +182,118 @@ pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str) {
         return;
     };
     // convert relative URLs
-    if !base_url.is_empty() {
+    if !base_url.is_empty() && !ctx.base_exhausted() {
         let resolved = safe_relative_url(base_url, &target);
-        if !resolved.is_empty() {
+        // deviation: D-38 (a target the base budget cannot cover keeps its raw form)
+        if !resolved.is_empty() && ctx.spend_base(resolved.len().saturating_sub(target.len())) {
             target = resolved;
         }
     }
     tree.set(elem, "target", &target);
 }
 
+/// Whether an `a` inside a heading is a documentation permalink: a same-page fragment target
+/// longer than `#` and one of `PERMALINK_CLASSES` among its classes.
+// upstream: htmlprocessing.py::_is_permalink_anchor
+fn is_permalink_anchor(tree: &Tree, element: NodeId) -> bool {
+    tree.get(element, "href")
+        .is_some_and(|target| target.starts_with('#') && target.len() > 1)
+        && pystr::split_whitespace(tree.get(element, "class").unwrap_or(""))
+            .any(|class| PERMALINK_CLASSES.contains(&class))
+}
+
+/// Deletes the permalink anchors inside the heading `heading`, keeping their tails, and each
+/// wrapper an anchor leaves with no text and no child, up to but excluding the heading. Serves
+/// `convert_tags`; it matches no single upstream function.
+fn drop_permalink_anchors(
+    tree: &mut Tree,
+    heading: NodeId,
+    call: &Call<'_>,
+) -> Result<(), ExtractError> {
+    let mut visited = 0usize;
+    for anchor in collect_tagged(tree, call, tree.iter(heading, &[]), &["a"])? {
+        tick(&mut visited, call)?;
+        if !is_permalink_anchor(tree, anchor) {
+            continue;
+        }
+        let mut parent = tree.node(anchor).parent();
+        delete_element(tree, anchor, true);
+        // an emptied formatting wrapper must not survive and swallow its tail
+        while let Some(wrapper) = parent.filter(|&wrapper| {
+            wrapper != heading
+                && !has_content(tree.node(wrapper).text.as_deref())
+                && tree.child_count(wrapper) == 0
+        }) {
+            parent = tree.node(wrapper).parent();
+            delete_element(tree, wrapper, true);
+        }
+    }
+    Ok(())
+}
+
+/// The `source` that holds the image URLs of an `img`: the nearest ancestor `source` (lxml nests
+/// the `img` in the `source` it follows), else the nearest preceding sibling `source` (a closed
+/// `<source />`). `earlier` maps a node to the nearest `source` among its preceding siblings; a
+/// walk records every sibling it passes, so a later image of the same parent stops at the first one
+/// already known. Serves `convert_tags`; it matches no
+/// single upstream function.
+fn picture_source(
+    tree: &Tree,
+    img: NodeId,
+    earlier: &mut HashMap<NodeId, Option<NodeId>>,
+) -> Option<NodeId> {
+    if let Some(ancestor) = tree.iterancestors(img, &["source"]).next() {
+        return Some(ancestor);
+    }
+    let mut walked = vec![img];
+    let mut previous = tree.node(img).prev_sibling();
+    let found = loop {
+        let Some(node) = previous else {
+            break None;
+        };
+        if tree.tag(node) == "source" {
+            break Some(node);
+        }
+        if let Some(&known) = earlier.get(&node) {
+            break known;
+        }
+        walked.push(node);
+        previous = tree.node(node).prev_sibling();
+    };
+    for node in walked {
+        earlier.insert(node, found);
+    }
+    found
+}
+
+/// Moves `graphic` out of `link` to just before it. The text that followed the image stays where
+/// the image was: it joins the previous sibling's tail, or the parent's text. Serves
+/// `convert_tags`; it matches no single upstream function.
+fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
+    // add_previous would carry the tail text along to land after the link
+    if let Some(tail) = tree
+        .node(graphic)
+        .tail
+        .clone()
+        .filter(|tail| !tail.is_empty())
+        && let Some(parent) = tree.node(graphic).parent()
+    {
+        let target = match tree.node(graphic).prev_sibling() {
+            Some(previous) => &mut tree.node_mut(previous).tail,
+            None => &mut tree.node_mut(parent).text,
+        };
+        target
+            .get_or_insert_with(CompactString::default)
+            .push_str(&tail);
+        tree.node_mut(graphic).tail = None;
+    }
+    tree.add_previous(link, graphic);
+}
+
 /// Simplifies the markup below `root` and converts the relevant HTML tags to the XML standard of
-/// the pipeline; `url` resolves relative links. Checks `ctx.call` before each walk and about every
-/// `CHECK_INTERVAL` matched elements of a walk; the live walks themselves take no `Call`, so one
-/// walk runs unchecked, bounded by `max_nodes`.
+/// the pipeline; `url` is the document base URL that relative links resolve against. Checks
+/// `ctx.call` before each walk and about every `CHECK_INTERVAL` matched elements of a walk; the
+/// live walks themselves take no `Call`, so one walk runs unchecked, bounded by `max_nodes`.
 // upstream: htmlprocessing.py::convert_tags
 pub fn convert_tags(
     tree: &mut Tree,
@@ -199,6 +305,14 @@ pub fn convert_tags(
     let options = &ctx.options;
     call.check()?;
     // upstream edits inside `tree.iter(...)` in each loop below, hence the live walks
+    // documentation permalinks are decoration: dropped before the link pass, while their classes exist
+    let headings = ["h1", "h2", "h3", "h4", "h5", "h6"];
+    let mut walk = LiveIter::new(tree, root, &headings);
+    let mut visited = 0usize;
+    while let Some(heading) = walk.next(tree) {
+        tick(&mut visited, call)?;
+        drop_permalink_anchors(tree, heading, call)?;
+    }
     if !options.links {
         // delete links for faster processing
         let containers: &[&str] = if options.tables {
@@ -223,14 +337,13 @@ pub fn convert_tags(
         // strip the rest
         tree.strip_tags(root, &["a"]);
     } else {
-        // get base URL for converting relative URLs
-        let base_url = url.map(safe_base_url).unwrap_or_default();
+        let base_url = url.unwrap_or_default();
         let tags = ["a", "ref"];
         let mut walk = LiveIter::new(tree, root, &tags);
         let mut visited = 0usize;
         while let Some(elem) = walk.next(tree) {
             tick(&mut visited, call)?;
-            convert_link(tree, elem, &base_url);
+            convert_link(tree, elem, base_url, ctx);
         }
     }
 
@@ -285,6 +398,9 @@ pub fn convert_tags(
         tree.strip_tags(root, &rend_tags);
     }
 
+    // <q> is an inline quotation: unwrapped, it stays in its sentence
+    tree.strip_tags(root, &["q"]);
+
     // iterate over all concerned elements
     call.check()?;
     let mut walk = LiveIter::new(tree, root, CONVERSION_TAGS);
@@ -300,8 +416,20 @@ pub fn convert_tags(
         let tags = ["img"];
         let mut walk = LiveIter::new(tree, root, &tags);
         let mut visited = 0usize;
+        let mut earlier = HashMap::new();
         while let Some(elem) = walk.next(tree) {
             tick(&mut visited, call)?;
+            // <picture>: an image without a usable source takes the URLs of its <source>
+            if image_src(tree, elem).is_none()
+                && let Some(source) = picture_source(tree, elem, &mut earlier)
+            {
+                for attr in ["srcset", "data-srcset"] {
+                    let value = tree.get(source, attr).filter(|value| !value.is_empty());
+                    if let Some(value) = value.map(str::to_owned) {
+                        tree.set(elem, attr, &value);
+                    }
+                }
+            }
             tree.set_name(elem, "graphic");
         }
         // move images out of links to prevent duplication/loss
@@ -312,9 +440,8 @@ pub fn convert_tags(
             for link in refs {
                 tick(&mut visited, call)?;
                 let graphics = collect_tagged(tree, call, tree.iter(link, &[]), &["graphic"])?;
-                // iterate in reverse so add_next preserves original order
-                for &graphic in graphics.iter().rev() {
-                    tree.add_next(link, graphic);
+                for &graphic in &graphics {
+                    lift_graphic(tree, link, graphic);
                 }
                 // remove ref if it only contained images (no text),
                 // its leftover children (picture, source) would
@@ -340,6 +467,7 @@ fn html_conversion(
     let invalid = || ExtractError::Rejected(Rejection::InvalidValue);
     let tag = tree.tag(element);
     Ok(Some(Cow::Borrowed(match tag {
+        "list" if tree.get(element, "rend") == Some("ol") => "ol",
         "list" => "ul",
         "item" => "li",
         "code" => "pre",
@@ -371,11 +499,12 @@ fn html_conversion(
     })))
 }
 
-/// Converts the XML elements below `body` to HTML in place (`list` to `ul`, `hi` to its formatting
-/// tag, `ref` to `a` with its `target` as `href`...), renames `body` itself to `body` whatever its
-/// tag, and returns a new `html` element with it appended. A converted element loses its
-/// attributes, except `a` (which gets `href`) and `img` (which keeps all); an element that is not
-/// converted keeps its own. Checks `call` about every `CHECK_INTERVAL` elements.
+/// Converts the XML elements below `body` to HTML in place (`list` to `ol` for `rend="ol"` and `ul`
+/// otherwise, `hi` to its formatting tag, `ref` to `a` with its `target` as `href`...), renames
+/// `body` itself to `body` whatever its tag, and returns a new `html` element with it appended. A
+/// converted element loses its attributes, except `a` (which gets `href`) and `img` (which keeps
+/// all); an element that is not converted keeps its own. Checks `call` about every `CHECK_INTERVAL`
+/// elements.
 // upstream: htmlprocessing.py::convert_to_html
 pub fn convert_to_html(
     tree: &mut Tree,
@@ -406,16 +535,35 @@ pub fn convert_to_html(
 }
 
 /// Converts the tree below `body` to HTML and returns it indented, without the line break after
-/// the root. With `meta`, a `head` first in `html` holds one `meta` element per `(name, content)`
-/// pair, and is empty for an empty slice. Fails with `InvalidValue` where [`convert_to_html`] does;
-/// checks `call` before it serializes.
+/// the root. Consumes `body` and `comments`: they are changed in place, so a caller must not read
+/// them afterwards. Empty elements are removed from both first. A `comments` that keeps a child or
+/// text other than whitespace is moved to the end of `body`, as a `section` with the class
+/// `comments`. With `meta`,
+/// a `head` first in `html` holds one `meta` element per `(name, content)` pair, and is empty for
+/// an empty slice. Fails with `InvalidValue` where [`convert_to_html`] does; checks `call` before
+/// it serializes.
 // upstream: htmlprocessing.py::build_html_output
 pub fn build_html_output(
     tree: &mut Tree,
     body: NodeId,
+    comments: Option<NodeId>,
     meta: Option<&[(&str, &str)]>,
     call: &Call<'_>,
 ) -> Result<String, ExtractError> {
+    remove_empty_elements(tree, body, call)?;
+    if let Some(section) = comments {
+        remove_empty_elements(tree, section, call)?;
+        let has_text = tree
+            .node(section)
+            .text
+            .as_deref()
+            .is_some_and(|text| !pystr::strip(text).is_empty());
+        if tree.first_child(section).is_some() || has_text {
+            tree.set_name(section, "section");
+            tree.set(section, "class", "comments");
+            tree.append(body, section);
+        }
+    }
     let html = convert_to_html(tree, body, call)?;
     if let Some(items) = meta {
         let head = tree.new_element("head");

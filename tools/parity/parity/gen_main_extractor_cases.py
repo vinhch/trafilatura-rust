@@ -788,6 +788,13 @@ def recovery_cases() -> None:
     # other option sets on the same recovery
     html(page(f"<article><p>short one</p></article><p>{wild}</p>"), focus="precision")
     html(page(f"<article><p>short one</p></article><p>{wild}</p>"), tables=False, formatting=True)
+    # 9ae0120: a list after a paragraph ending in a colon is recovered and deferred; the rescue length leaves it
+    # out when the rest is long enough on its own (kept as the text), else the mark is dropped
+    colon = f"<div><p>{prose(225, 300)}:</p><ul><li>{prose(226, 40)}</li><li>{prose(227, 40)}</li></ul></div>"
+    short_colon = f"<div><p>{prose(228, 100)}:</p><ul><li>{prose(229, 150)}</li><li>{prose(230, 150)}</li></ul></div>"
+    for focus in ("balanced", "precision", "recall"):
+        html(page(colon), focus=focus)
+        html(page(short_colon), focus=focus)
 
 
 def document_text_cases() -> None:
@@ -1068,6 +1075,10 @@ def comment_cases() -> None:
     html(page(f'{post}<div id="comments"><p>a <svg><title>t</title></svg> b</p></div>'), op=comments)
     html(page(f'{post}<div id="comments"><div id="comment-1">a one</div><div id="comment-2">b two</div></div>'),
          op=comments)
+    # 77c715b: a div without a div, p or list inside and 80 characters of text is a comment paragraph
+    html(page(f'{post}<div id="comments"><div class="comment-text">{prose(224, 120)}</div></div>'), op=comments)
+    html(page(f'{post}<div id="comments"><div class="comment-text">{prose(224, 120)}</div>'
+              f'<div class="comment-text">short comment</div></div>'), op=comments)
     html(page(f'{post}<div id="comments"><table><tr><td>cell</td></tr></table></div>'), op=comments)
     # the comments section sits inside the frame, and the deleted subtree takes its content out of the body
     html(page(f'<article>{body}<div id="comments">{one}</div>{para(222)}</article>'), op=comments)
@@ -1081,12 +1092,35 @@ def comment_cases() -> None:
     html(page(f'<div id="comments">{one}</div><p>{prose(223, 100)}</p>'), op=comments)
 
 
+def codehilite_cases() -> None:
+    "9570ef9: a parent class holding codehilite makes a block code, like highlight; the earlier tests sit above."
+    quote = "handle_quotes"
+    xml('<wrap><div class="codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<div class="a codehilite b"><code>y = 2</code></div>', quote, target="code")
+    xml('<wrap><div class="codehilite highlight"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="x-codehilite-y"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="Codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="codehilit"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div id="codehilite"><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    xml('<wrap><div class="wrapper"><div class="codehilite"><p>x</p></div><quote>y = 2</quote></div></wrap>', quote, target="quote")
+    codehilite = (
+        '<div><p>Code:</p>\n<div class="codehilite"><pre><span class="kn">import</span> <span class="nn">os</span>\n'
+        '<span class="n">base_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span>'
+        '<span class="n">getcwd</span><span class="p">()</span></pre></div></div>'
+    )
+    html(page(codehilite))
+    html(page(f"<article>{para(230)}{codehilite}{para(231)}</article>"))
+    html(page(f'<article>{para(230)}<div class="codehilite"><pre>highlighted code</pre></div>{para(231)}</article>'))
+    html(page(f'<article>{para(230)}<div class="codehilite"><pre>a\n  b</pre></div>{para(231)}</article>'))
+
+
 def build() -> None:
     for builder in (table_cases, list_cases, quote_cases, paragraph_cases, title_cases, formatting_cases,
                     textelem_cases):
         builder()
     for builder in (frame_cases, single_run_cases, rebuilt_block_cases, dedup_cases, recovery_cases, document_text_cases,
-                    foreign_cases, table_pipeline_cases, list_pipeline_cases, prune_cases, comment_cases):
+                    foreign_cases, table_pipeline_cases, list_pipeline_cases, prune_cases, comment_cases,
+                    codehilite_cases):
         builder()
 
 
@@ -1148,9 +1182,9 @@ def run_html(item: HtmlCase):
     from lxml.html import fromstring
     from parity import treedump
     from trafilatura import htmlprocessing, main_extractor
-    from trafilatura.utils import HTML_PARSER
+    from trafilatura.utils import get_html_parser
 
-    document = fromstring(item.html, parser=HTML_PARSER)
+    document = fromstring(item.html, parser=get_html_parser())
     dump_in = treedump.dump_tree(document)
     options = make_options(item.options)
     tree = htmlprocessing.convert_tags(htmlprocessing.tree_cleaning(document, options), options)

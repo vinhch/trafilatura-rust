@@ -390,7 +390,7 @@ fn context<'a>(
         }
         None => Cow::Borrowed(settings),
     };
-    Ctx { options, call }
+    Ctx::new(options, call)
 }
 
 /// The text of `input`'s `body` with word boundaries kept at block tags, `clean` removing

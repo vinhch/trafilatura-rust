@@ -13,14 +13,14 @@ use crate::error::{ExtractError, Rejection};
 use crate::html_processing::{handle_textnode, has_content, process_node, tick};
 use crate::pystr;
 use crate::pyurl::urljoin;
-use crate::settings::{DEFAULT_MAX_NODES, Extractor, INLINE_CARRIED, INLINE_CONSUMING};
+use crate::settings::{DEFAULT_MAX_NODES, INLINE_CARRIED, INLINE_CONSUMING};
 use crate::utils::{FORMATTING_PROTECTED, image_src, text_chars_test, trim_owned};
 use crate::xml::delete_element;
 
 mod content;
 mod tables;
 
-pub use content::{extract_comments, extract_content};
+pub use content::{extract_comments, extract_content, release_deferred};
 #[cfg(feature = "__internals")]
 pub use content::{prune_unwanted_sections, recover_wild_text};
 pub use tables::handle_table;
@@ -43,6 +43,11 @@ pub const CODES_QUOTES: &[&str] = &["code", "quote"];
 /// Blocks `handle_textelem` rebuilds as new elements, which leaves the source tail behind.
 // upstream: main_extractor.py::REBUILT_BLOCKS
 pub const REBUILT_BLOCKS: &[&str] = &["code", "quote", "list", "table"];
+
+/// Attribute that marks a list recovered after a paragraph ending in a colon until the cascade has
+/// chosen the body.
+// upstream: main_extractor.py::DEFERRED_ATTR
+pub const DEFERRED_ATTR: &str = "deferred";
 
 /// Tags that must not close the extracted body.
 // upstream: main_extractor.py::NOT_AT_THE_END
@@ -128,8 +133,17 @@ pub fn handle_titles(
     } else {
         let title = tree.copy(element, ctx.call)?;
         // children already consumed by an earlier pass over the same tree
-        tree.strip_elements(title, &["done"], true);
+        tree.strip_elements(title, &["done"], true, ctx.call)?;
         rename_done(tree, LiveIter::descendants(tree, element, &[]), ctx.call)?;
+        let mut graphics = LiveIter::new(tree, title, &["graphic"]);
+        let mut visited = 0usize;
+        while let Some(graphic) = graphics.next(tree) {
+            tick(&mut visited, ctx.call)?;
+            if let Some(image) = handle_image(tree, graphic, Some(ctx))? {
+                let attrs = std::mem::take(&mut tree.node_mut(image).attrs);
+                tree.node_mut(graphic).attrs = attrs;
+            }
+        }
         Some(title)
     };
     Ok(title.filter(|&title| is_text_element(tree, Some(title))))
@@ -280,7 +294,7 @@ fn carry_nested_element(
         let processed = handle_paragraphs_at(tree, subelem, QUOTE_TAGS, ctx, depth)?;
         append_block(tree, new_child_elem, processed, subelem);
     } else if tag == "graphic" {
-        let processed = handle_image(tree, subelem, Some(&ctx.options))?;
+        let processed = handle_image(tree, subelem, Some(ctx))?;
         append_block(tree, new_child_elem, processed, subelem);
     } else if in_tags(tree, subelem, INLINE_CARRIED) {
         define_newelem(tree, Some(subelem), new_child_elem, true, ctx.call, depth)?;
@@ -451,11 +465,11 @@ fn is_code_block_element(tree: &Tree, element: NodeId) -> bool {
     if has_content(tree.get(element, "lang")) || tree.tag(element) == "code" {
         return true;
     }
-    // GitHub
+    // GitHub, Pygments, and Python-Markdown's codehilite
     let parent = tree.node(element).parent();
     if parent.is_some_and(|parent| {
         tree.get(parent, "class")
-            .is_some_and(|class| class.contains("highlight"))
+            .is_some_and(|class| class.contains("highlight") || class.contains("codehilite"))
     }) {
         return true;
     }
@@ -525,6 +539,12 @@ pub fn handle_other_elements(
     }
 
     if !is_div || !potential_tags.contains(&"div") {
+        return Ok(None);
+    }
+
+    // a wrapper with children and no text of its own is discarded right after anyway; reaching
+    // `handle_textnode` would let the dedup probe count its children's text
+    if tree.child_count(element) > 0 && !text_chars_test(tree.node(element).text.as_deref()) {
         return Ok(None);
     }
 
@@ -631,7 +651,7 @@ fn handle_paragraphs_at(
             node.tail = tail;
 
             if tree.tag(processed_child) == "graphic"
-                && let Some(image) = handle_image(tree, processed_child, Some(&ctx.options))?
+                && let Some(image) = handle_image(tree, processed_child, Some(ctx))?
             {
                 newsub = image;
             }
@@ -652,20 +672,32 @@ fn handle_paragraphs_at(
 
 /// Processes an image element and its relevant attributes. Without `options.url` a leading `//`
 /// becomes `http://`; with it the source is joined to the page URL, which fails with
-/// `Rejection::InvalidValue` where upstream's `urljoin` raises `ValueError`.
+/// `Rejection::InvalidValue` where upstream's `urljoin` raises `ValueError`. A joined
+/// source the pass's base budget cannot cover keeps the form it has without a URL (D-38).
 // upstream: main_extractor.py::handle_image
 pub fn handle_image(
     tree: &mut Tree,
     element: NodeId,
-    options: Option<&Extractor>,
+    ctx: Option<&Ctx<'_>>,
 ) -> Result<Option<NodeId>, ExtractError> {
     let Some(link) = image_src(tree, element) else {
         return Ok(None);
     };
+    let url = ctx.and_then(|ctx| ctx.options.url.as_deref());
+    // a spent budget stays spent: the later joins would be wasted work
+    let resolved = match url {
+        Some(url) if !link.starts_with("http") && !ctx.is_some_and(Ctx::base_exhausted) => {
+            Some(urljoin(url, link).map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?)
+        }
+        _ => None,
+    };
     let link = if link.starts_with("http") {
         link.to_string()
-    } else if let Some(url) = options.and_then(|options| options.url.as_deref()) {
-        urljoin(url, link).map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?
+    } else if let Some(resolved) = resolved
+        // deviation: D-38 (a target the base budget cannot cover stays as it is without a base)
+        && ctx.is_some_and(|ctx| ctx.spend_base(resolved.len().saturating_sub(link.len())))
+    {
+        resolved
     } else {
         match link.strip_prefix("//") {
             Some(rest) => format!("http://{rest}"),
@@ -719,7 +751,7 @@ pub fn handle_textelem(
     } else if tree.tag(element) == "table" && potential_tags.contains(&"table") {
         handle_table(tree, element, potential_tags, ctx)
     } else if tree.tag(element) == "graphic" && potential_tags.contains(&"graphic") {
-        handle_image(tree, element, Some(&ctx.options))
+        handle_image(tree, element, Some(ctx))
     } else {
         handle_other_elements(tree, element, potential_tags, ctx)
     }

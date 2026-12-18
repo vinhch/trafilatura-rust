@@ -77,6 +77,43 @@ fn test_sample_tokens() {
     let tokens = sample_tokens(&input, 64);
     assert!(!tokens.contains(&"ab"));
     assert_eq!(tokens.len(), 40);
+    // words with combining marks, see issue #1055
+    assert_eq!(
+        sample_tokens("ประเทศไทย สวยงาม", 64),
+        ["ประเทศไทย", "สวยงาม"]
+    );
+    assert_eq!(sample_tokens("தமிழ் மொழி", 64), ["தமிழ்", "மொழி"]);
+    assert_eq!(sample_tokens("भारत देश", 64), ["भारत", "देश"]);
+    assert_eq!(
+        sample_tokens("cafe\u{301} nai\u{308}ve", 64),
+        ["cafe\u{301}", "nai\u{308}ve"]
+    );
+    assert_eq!(sample_tokens("\u{301}\u{308} ab", 64), ["ab"]);
+    // the punctuation-split fallback also accepts marks (_is_word_with_marks in both comprehensions
+    // of sample_tokens); the U+3002 inside the token leaves the whitespace pass empty
+    // oracle: trafilatura.deduplication.sample_tokens("ก็。ก็", 64)
+    assert_eq!(sample_tokens("ก็。ก็", 64), ["ก็", "ก็"]);
+}
+
+#[test]
+fn test_fingerprint_combining_marks() {
+    let thai = content_fingerprint("ประเทศไทยเป็นประเทศที่สวยงาม มีวัดและชายหาดมากมาย");
+    let other = content_fingerprint("วันนี้อากาศดีมาก เราจะไปเดินเล่นที่สวนสาธารณะ");
+    assert_ne!(thai, other);
+    assert!(thai != "ffffffffffffffff" && other != "ffffffffffffffff");
+    let tamil = content_fingerprint("தமிழ் ஒரு பழமையான மொழி");
+    assert_ne!(tamil, content_fingerprint("இன்று வானிலை நன்றாக உள்ளது"));
+    let hindi = content_fingerprint("भारत एक विशाल देश है जिसकी संस्कृति प्राचीन है");
+    assert_ne!(
+        hindi,
+        content_fingerprint("आज मौसम अच्छा है हम पार्क में घूमने जाएँगे")
+    );
+    assert_ne!(hindi, "ffffffffffffffff");
+    let decomposed = "cafe\u{301} re\u{301}sume\u{301} nai\u{308}ve";
+    assert_ne!(
+        content_fingerprint(decomposed),
+        content_fingerprint("cafe\u{301} sold out")
+    );
 }
 
 #[test]
@@ -407,4 +444,152 @@ fn whitespace_only_element_is_counted_and_never_flagged() {
     assert_eq!(flags, [false; 6]);
     // the trimmed text is empty, so the count sits under the empty key
     assert_eq!(cache.get(""), Some(6));
+}
+
+const REPEATED: &str =
+    "A paragraph which is long enough to be checked for duplicates and appears on every page. ";
+const DISTINCT: &str = "Another distinct paragraph that is unique to this page and is also quite long enough for checks.";
+
+// upstream: deduplication_tests.py::test_dedup_counted_once_per_extraction
+#[test]
+fn test_dedup_counted_once_per_extraction() {
+    let repeated = REPEATED.repeat(2);
+    let bodies = [
+        format!("<p>{repeated}</p>"),
+        format!("<p>{repeated}</p><p>{DISTINCT}</p><p>{repeated}</p>"),
+    ];
+    for body in bodies {
+        let page = format!("<html><body><article>{body}</article></body></html>");
+        let input = Input::text(&page);
+        let extractor = Options::new().build();
+        let cache = DedupCache::new(128).expect("maxsize 128 is valid");
+        let call = Call::default().dedup(&cache);
+        let kept: Vec<bool> = (0..4)
+            .map(|_| extractor.extract(&input, &call).is_ok())
+            .collect();
+        assert_eq!(kept, [true, true, true, false]);
+        // the repeated text counts once per extraction
+        assert_eq!(cache.get(repeated.trim()), Some(4));
+    }
+}
+
+#[test]
+fn repeat_touches_like_lru_get() {
+    // oracle: extract(page, deduplicate=LRUCache(maxsize=3), fast=True) on A B A C leaves the cache
+    // holding A, C and the page text, each with count 1; B is evicted. The body-level duplicate_test
+    // adds the page text last, and the repeat of A touches A, so B is the least recently used.
+    let a = "Alpha paragraph which is long enough to be checked for duplicates and appears twice on this page, so it counts once.";
+    let b = "Bravo paragraph that is unique to this page and is also quite long enough for the duplicate checks to count it.";
+    let c = "Charlie paragraph that is another distinct text of this page and is long enough for the duplicate checks too.";
+    let page = format!(
+        "<html><body><article><p>{a}</p><p>{b}</p><p>{a}</p><p>{c}</p></article></body></html>"
+    );
+    let cache = DedupCache::new(3).expect("maxsize 3 is valid");
+    let call = Call::default().dedup(&cache);
+    let result = Options::new().build().extract(&Input::text(&page), &call);
+    assert!(result.is_ok(), "{result:?}");
+    assert_eq!(cache.len(), 3);
+    assert_eq!(cache.get(a), Some(1));
+    assert_eq!(cache.get(c), Some(1));
+    assert_eq!(cache.get(b), None);
+}
+
+// upstream: deduplication_tests.py::test_dedup_wrapper_div
+#[test]
+fn test_dedup_wrapper_div() {
+    // each body runs with a fresh cache, as upstream's fixture resets it after every run
+    let paragraph = format!(
+        "<p>{}</p>",
+        "A paragraph which only occurs once in the document. ".repeat(4)
+    );
+    let bodies = [
+        "<div>\n<p>{p}</p>\n</div>",
+        "<div><div><div>\n<p>{p}</p>\n</div></div></div>",
+        "<div><p>{p}</p></div>",
+    ];
+    let extractor = Options::new().build();
+    for body in bodies {
+        let doc = format!(
+            "<html><body><article>{}</article></body></html>",
+            body.replace("<p>{p}</p>", &paragraph)
+        );
+        let input = Input::text(&doc);
+        let plain = extractor.extract(&input, &Call::default());
+        let cache = DedupCache::new(1024).expect("maxsize 1024 is valid");
+        let deduplicated = extractor.extract(&input, &Call::default().dedup(&cache));
+        assert!(plain.is_ok(), "{body}: {plain:?}");
+        assert_eq!(deduplicated, plain, "{body}");
+    }
+}
+
+/// A wrapper div with children and no text of its own never reaches the dedup probe, so a small
+/// shared cache keeps the counts of the paragraphs.
+// upstream: main_extractor.py::handle_other_elements
+#[test]
+fn wrapper_div_leaves_the_cache_to_its_paragraphs() {
+    let text = |word: &str| {
+        format!("{word} alpha bravo charlie delta echo foxtrot golf hotel india juliet. ").repeat(3)
+    };
+    let (one, two, three) = (text("one"), text("two"), text("three"));
+    let doc = format!(
+        "<html><body><article><div>\n <p>{one}</p></div>tail words here <div> <p>{two}</p><p>{three}</p></div></article></body></html>"
+    );
+    let cache = DedupCache::new(4).expect("maxsize 4 is valid");
+    let call = Call::default().dedup(&cache);
+    let extractor = Options::new().build();
+    let runs: Vec<String> = (0..5)
+        .map(|_| {
+            extractor
+                .extract(&Input::text(&doc), &call)
+                .expect("extracts")
+        })
+        .collect();
+    // oracle: extract(doc, deduplicate=LRUCache(maxsize=4), fast=True) five times on one cache: runs 0-2
+    // return the paragraphs on separate lines, runs 3 and 4 join them with the tail text in between
+    let separate = format!(
+        "{}\n{}\n{}",
+        one.trim_end(),
+        two.trim_end(),
+        three.trim_end()
+    );
+    let joined = format!(
+        "{} tail words here {} {}",
+        one.trim_end(),
+        two.trim_end(),
+        three.trim_end()
+    );
+    assert!(runs[..3].iter().all(|run| *run == separate), "{runs:?}");
+    assert!(runs[3..].iter().all(|run| *run == joined), "{runs:?}");
+}
+
+/// A wrapper `div` with one child and no text of its own is skipped too: the key of its
+/// `itertext` (the child plus the child's tail) would take a slot of the small cache and evict the
+/// paragraphs' counts.
+// upstream: main_extractor.py::handle_other_elements
+#[test]
+fn single_child_wrapper_with_a_tail_leaves_the_cache_to_its_paragraphs() {
+    let text = |word: &str| {
+        format!("{word} alpha bravo charlie delta echo foxtrot golf hotel india juliet. ").repeat(3)
+    };
+    let (one, two) = (text("one"), text("two"));
+    let doc = format!(
+        "<html><body><article><div>\n <p>{one}</p> tail words here</div><div> <p>{two}</p></div></article></body></html>"
+    );
+    let cache = DedupCache::new(3).expect("maxsize 3 is valid");
+    let call = Call::default().dedup(&cache);
+    let extractor = Options::new().build();
+    let runs: Vec<Result<String, ExtractError>> = (0..6)
+        .map(|_| extractor.extract(&Input::text(&doc), &call))
+        .collect();
+    // oracle: extract(doc, deduplicate=LRUCache(maxsize=3), fast=True) six times on one cache: runs
+    // 0-2 return the paragraphs and the tail on separate lines, runs 3-5 return None (the
+    // paragraphs repeat past max_repetitions)
+    let expected = format!("{}\ntail words here\n{}", one.trim_end(), two.trim_end());
+    for (index, run) in runs.iter().enumerate() {
+        if index < 3 {
+            assert_eq!(run.as_ref().ok(), Some(&expected), "run {index}");
+        } else {
+            assert!(run.is_err(), "run {index}: {run:?}");
+        }
+    }
 }

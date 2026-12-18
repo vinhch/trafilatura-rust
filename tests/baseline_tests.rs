@@ -4,7 +4,8 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! Ports of upstream `tests/baseline_tests.py`, case by case with the upstream names: all 23 tests.
+//! Ports of upstream `tests/baseline_tests.py`, case by case with the upstream names: 25 of its 26 tests;
+//! `test_html_markup_detection` tests a crate-private function and lives in `src/baseline/tests.rs`.
 //!
 //! The upstream tests parse with `lxml.html` (libxml2), and so does the crate: the expected values are the
 //! oracle values on that tree. `trees::lxml_fromstring` builds a tree from a string (`html.fromstring`).
@@ -511,6 +512,48 @@ fn test_baseline_discourse_preload_malformed() {
         );
         assert!(text_of(&doc).contains(para));
     }
+}
+
+/// A page with an empty body, one `topic_12` whose `post_stream.posts` is `posts`, and a paragraph.
+fn discourse_doc_with_posts(posts: &serde_json::Value, paragraph: &str) -> String {
+    let topic = json!({"post_stream": {"posts": posts}}).to_string();
+    let preloaded = escape(&json!({"topic_12": topic}).to_string());
+    format!(
+        r#"<html><body><div id="data-preloaded" data-preloaded="{preloaded}"></div><p>{paragraph}</p></body></html>"#
+    )
+}
+
+#[test]
+fn test_baseline_discourse_invalid_posts_falls_back() {
+    let para = "Real paragraph content that should be extracted by the paragraph strategy, comfortably long enough for the gate.";
+    for posts in [
+        json!(null),
+        json!(42),
+        json!(true),
+        json!("not a post list"),
+        json!({"cooked": "not a post list"}),
+    ] {
+        assert!(
+            text_of(&discourse_doc_with_posts(&posts, para)).contains(para),
+            "posts {posts}"
+        );
+    }
+}
+
+#[test]
+fn test_baseline_discourse_invalid_posts_keeps_other_topics() {
+    let post = "A valid forum post with enough substantive discussion to pass the minimum content length gate without any fallback.";
+    let preloaded = escape(
+        &json!({
+            "topic_12": json!({"post_stream": {"posts": null}}).to_string(),
+            "topic_13": json!({"post_stream": {"posts": [{"cooked": post}]}}).to_string(),
+        })
+        .to_string(),
+    );
+    let doc = format!(
+        r#"<html><body><div id="data-preloaded" data-preloaded="{preloaded}"></div></body></html>"#
+    );
+    assert!(text_of(&doc).contains(post));
 }
 
 #[test]

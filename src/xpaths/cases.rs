@@ -14,7 +14,7 @@ pub(super) struct Case {
     pub hits: &'static [(&'static str, &'static [usize])],
 }
 
-/// Every upstream selector name, `BODY_XPATH[0]` to `BASIC_CLEAN_XPATH`.
+/// Every upstream selector name, `BODY_XPATH[0]` to `COMMENTS_DIV_TEXT_XPATH`.
 #[rustfmt::skip]
 pub(super) const SELECTOR_NAMES: &[&str] = &[
     "BODY_XPATH[0]",
@@ -58,6 +58,7 @@ pub(super) const SELECTOR_NAMES: &[&str] = &[
     "TITLE_XPATHS[1]",
     "TITLE_XPATHS[2]",
     "BASIC_CLEAN_XPATH",
+    "COMMENTS_DIV_TEXT_XPATH",
 ];
 
 #[rustfmt::skip]
@@ -4545,6 +4546,12 @@ pub(super) const CASES: &[Case] = &[
         hits: &[("AUTHOR_XPATHS[0]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
     },
     Case {
+        html: "<html><body><div class=\"author name\">x</div></body></html>",
+        dump: "html\n  body\n    div class=\"author name\"\n      #text \"x\"\n",
+        context: 0,
+        hits: &[("OVERALL_DISCARD_XPATH[0]", &[2]), ("AUTHOR_XPATHS[0]", &[2]), ("AUTHOR_XPATHS[1]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
+    },
+    Case {
         html: "<html><body><div class=\"author--name\">x</div></body></html>",
         dump: "html\n  body\n    div class=\"author--name\"\n      #text \"x\"\n",
         context: 0,
@@ -4553,12 +4560,6 @@ pub(super) const CASES: &[Case] = &[
     Case {
         html: "<html><body><div class=\"authorNam\">x</div></body></html>",
         dump: "html\n  body\n    div class=\"authorNam\"\n      #text \"x\"\n",
-        context: 0,
-        hits: &[("OVERALL_DISCARD_XPATH[0]", &[2]), ("AUTHOR_XPATHS[1]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
-    },
-    Case {
-        html: "<html><body><div class=\"author name\">x</div></body></html>",
-        dump: "html\n  body\n    div class=\"author name\"\n      #text \"x\"\n",
         context: 0,
         hits: &[("OVERALL_DISCARD_XPATH[0]", &[2]), ("AUTHOR_XPATHS[1]", &[2]), ("AUTHOR_XPATHS[2]", &[2])],
     },
@@ -4578,31 +4579,31 @@ pub(super) const CASES: &[Case] = &[
         html: "<html><body><a><rel>me</rel></a></body></html>",
         dump: "html\n  body\n    a\n      rel\n        #text \"me\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><div><rel>me</rel><rel>no</rel></div></body></html>",
         dump: "html\n  body\n    div\n      rel\n        #text \"me\"\n      rel\n        #text \"no\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><div><rel>no</rel><rel>me</rel></div></body></html>",
         dump: "html\n  body\n    div\n      rel\n        #text \"no\"\n      rel\n        #text \"me\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><span><rel>m<b>e</b></rel></span></body></html>",
         dump: "html\n  body\n    span\n      rel\n        #text \"m\"\n        b\n          #text \"e\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><p><rel>me</rel>x</p></body></html>",
         dump: "html\n  body\n    p\n      rel\n        #text \"me\"\n      #text \"x\"\n",
         context: 0,
-        hits: &[("AUTHOR_XPATHS[0]", &[2])],
+        hits: &[],
     },
     Case {
         html: "<html><body><a><rel>Me</rel></a></body></html>",
@@ -5922,7 +5923,7 @@ pub(super) const CASES: &[Case] = &[
         html: "<html><body><div id=\"out\" class=\"comments\"><span data-context class=\"comments\" id=\"ctx\"><span class=\"comments\" id=\"in\">a</span></span></div></body></html>",
         dump: "html\n  body\n    div class=\"comments\" id=\"out\"\n      span class=\"comments\" data-context=\"\" id=\"ctx\"\n        span class=\"comments\" id=\"in\"\n          #text \"a\"\n",
         context: 3,
-        hits: &[("AUTHOR_DISCARD_XPATHS[0]", &[4])],
+        hits: &[("AUTHOR_DISCARD_XPATHS[0]", &[3, 4])],
     },
     Case {
         html: "<html><body><div id=\"out\" class=\"comments\"><span data-context id=\"ctx\"><p class=\"comments\">a</p></span></div></body></html>",
@@ -8622,7 +8623,7 @@ pub(super) const CASES: &[Case] = &[
         html: "<html><body><div class=\"comment\" id=\"out\"><section data-context class=\"comments\" id=\"ctx\"><div id=\"comments\">a</div><ul id=\"comments\">b</ul></section></div></body></html>",
         dump: "html\n  body\n    div class=\"comment\" id=\"out\"\n      section class=\"comments\" data-context=\"\" id=\"ctx\"\n        div id=\"comments\"\n          #text \"a\"\n        ul id=\"comments\"\n          #text \"b\"\n",
         context: 3,
-        hits: &[("COMMENTS_XPATH[1]", &[4]), ("REMOVE_COMMENTS_XPATH[0]", &[4]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[4, 5]), ("AUTHOR_DISCARD_XPATHS[0]", &[4])],
+        hits: &[("COMMENTS_XPATH[1]", &[4]), ("REMOVE_COMMENTS_XPATH[0]", &[4]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[4, 5]), ("AUTHOR_DISCARD_XPATHS[0]", &[3, 4])],
     },
     Case {
         html: "<html><body><div id=\"out\" class=\"social\"><div data-context id=\"social\"><p class=\"share-this\">a</p><span class=\"cookie\">b</span></div></div></body></html>",
@@ -8671,5 +8672,263 @@ pub(super) const CASES: &[Case] = &[
         dump: "html\n  body\n    div\n      #text \"\\n  \"\n      span\n        #text \"x\"\n      #text \"\\n\"\n",
         context: 0,
         hits: &[],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><h2>t</h2></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h2\n        #text \"t\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><section><h2>t</h2></section></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      section\n        h2\n          #text \"t\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><h2>a</h2><h2>b</h2></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h2\n        #text \"a\"\n      h2\n        #text \"b\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><h2>a<div class=\"infinite-scroll\"><h2>b</h2><p>t</p></div></h2><p>x</p></body></html>",
+        dump: "html\n  body\n    h2\n      #text \"a\"\n      div class=\"infinite-scroll\"\n        h2\n          #text \"b\"\n        p\n          #text \"t\"\n    p\n      #text \"x\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><h2>a</h2></div><div class=\"infinite-scroll\"><h2>b</h2></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h2\n        #text \"a\"\n    div class=\"infinite-scroll\"\n      h2\n        #text \"b\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[4])],
+    },
+    Case {
+        html: "<html><body><h2>a</h2><div class=\"infinite-scroll\"><h2>b</h2></div></body></html>",
+        dump: "html\n  body\n    h2\n      #text \"a\"\n    div class=\"infinite-scroll\"\n      h2\n        #text \"b\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[3])],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><p>t</p></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      p\n        #text \"t\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><h3>t</h3></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h3\n        #text \"t\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><h2>Preview</h2></div><article><h1>Real title</h1></article></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h2\n        #text \"Preview\"\n    article\n      h1\n        #text \"Real title\"\n",
+        context: 0,
+        hits: &[("BODY_XPATH[1]", &[4]), ("RAW_TREE_PRUNE_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><h2>t</h2></div><h1>t</h1></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      h2\n        #text \"t\"\n    h1\n      #text \"t\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><h1>t</h1><div class=\"infinite-scroll\"><h2>t</h2></div></body></html>",
+        dump: "html\n  body\n    h1\n      #text \"t\"\n    div class=\"infinite-scroll\"\n      h2\n        #text \"t\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[3])],
+    },
+    Case {
+        html: "<html><body><section class=\"infinite-scroll\"><h2>t</h2></section></body></html>",
+        dump: "html\n  body\n    section class=\"infinite-scroll\"\n      h2\n        #text \"t\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><aside id=\"infinite-scroll\"><h2>t</h2></aside></body></html>",
+        dump: "html\n  body\n    aside id=\"infinite-scroll\"\n      h2\n        #text \"t\"\n",
+        context: 0,
+        hits: &[("BASIC_CLEAN_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div class=\"mvp-post-add-box\"><h2>t</h2></div></body></html>",
+        dump: "html\n  body\n    div class=\"mvp-post-add-box\"\n      h2\n        #text \"t\"\n",
+        context: 0,
+        hits: &[("RAW_TREE_PRUNE_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div class=\"infinite-scroll\"><nav><a href='/'>Home</a></nav><div class='article'><h2>Title</h2><div id='content'><p>x</p></div></div></div></body></html>",
+        dump: "html\n  body\n    div class=\"infinite-scroll\"\n      nav\n        a href=\"/\"\n          #text \"Home\"\n      div class=\"article\"\n        h2\n          #text \"Title\"\n        div id=\"content\"\n          p\n            #text \"x\"\n",
+        context: 0,
+        hits: &[("BODY_XPATH[3]", &[7])],
+    },
+    Case {
+        html: "<html><body><div class=\"comments-page\"><h1>t</h1><p>x</p></div></body></html>",
+        dump: "html\n  body\n    div class=\"comments-page\"\n      h1\n        #text \"t\"\n      p\n        #text \"x\"\n",
+        context: 0,
+        hits: &[("COMMENTS_XPATH[1]", &[2]), ("COMMENTS_XPATH[3]", &[2]), ("REMOVE_COMMENTS_XPATH[0]", &[2]), ("AUTHOR_DISCARD_XPATHS[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><section class=\"post-comments\"><h1>t</h1><p>x</p></section></body></html>",
+        dump: "html\n  body\n    section class=\"post-comments\"\n      h1\n        #text \"t\"\n      p\n        #text \"x\"\n",
+        context: 0,
+        hits: &[("COMMENTS_XPATH[0]", &[2]), ("COMMENTS_XPATH[3]", &[2]), ("REMOVE_COMMENTS_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><ul class=\"comment-list\"><li><h1>t</h1><p>x</p></li></ul></body></html>",
+        dump: "html\n  body\n    ul class=\"comment-list\"\n      li\n        h1\n          #text \"t\"\n        p\n          #text \"x\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div id=\"comments\"><section><div><h1>t</h1></div></section></div></body></html>",
+        dump: "html\n  body\n    div id=\"comments\"\n      section\n        div\n          h1\n            #text \"t\"\n",
+        context: 0,
+        hits: &[("COMMENTS_XPATH[1]", &[2]), ("REMOVE_COMMENTS_XPATH[0]", &[2]), ("AUTHOR_DISCARD_XPATHS[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div id=\"comments\"><h2>t</h2><p>x</p></div></body></html>",
+        dump: "html\n  body\n    div id=\"comments\"\n      h2\n        #text \"t\"\n      p\n        #text \"x\"\n",
+        context: 0,
+        hits: &[("COMMENTS_XPATH[1]", &[2]), ("REMOVE_COMMENTS_XPATH[0]", &[2]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[2]), ("AUTHOR_DISCARD_XPATHS[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div id=\"comments\"><p>x</p></div><h1>t</h1></body></html>",
+        dump: "html\n  body\n    div id=\"comments\"\n      p\n        #text \"x\"\n    h1\n      #text \"t\"\n",
+        context: 0,
+        hits: &[("COMMENTS_XPATH[1]", &[2]), ("REMOVE_COMMENTS_XPATH[0]", &[2]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[2]), ("AUTHOR_DISCARD_XPATHS[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><ul class=\"comment-list\"><li><h2>t</h2></li></ul></body></html>",
+        dump: "html\n  body\n    ul class=\"comment-list\"\n      li\n        h2\n          #text \"t\"\n",
+        context: 0,
+        hits: &[("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[2])],
+    },
+    Case {
+        html: "<html><body><div id=\"comments\"><h1>t</h1><div class=\"comments\"><p>x</p></div></div></body></html>",
+        dump: "html\n  body\n    div id=\"comments\"\n      h1\n        #text \"t\"\n      div class=\"comments\"\n        p\n          #text \"x\"\n",
+        context: 0,
+        hits: &[("COMMENTS_XPATH[1]", &[2, 4]), ("COMMENTS_XPATH[3]", &[4]), ("REMOVE_COMMENTS_XPATH[0]", &[2, 4]), ("REMOVE_COMMENTS_AND_LISTS_XPATH[0]", &[4]), ("AUTHOR_DISCARD_XPATHS[0]", &[2, 4])],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy</div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy</div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>  \n aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \n </div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"  \\n aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \\n \"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div>  \n aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \n </div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"  \\n aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \\n \"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div><span>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</span><span>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</span></div></body></html>",
+        dump: "html\n  body\n    div\n      span\n        #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      span\n        #text \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div><span>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</span> <span>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</span></div></body></html>",
+        dump: "html\n  body\n    div\n      span\n        #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      #text \" \"\n      span\n        #text \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div><span>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</span> <span>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</span></div></body></html>",
+        dump: "html\n  body\n    div\n      span\n        #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      #text \" \"\n      span\n        #text \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<p>x</p></div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      p\n        #text \"x\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<list><item>x</item></list></div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      list\n        item\n          #text \"x\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<ul><li>x</li></ul></div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      ul\n        li\n          #text \"x\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<span>x</span></div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      span\n        #text \"x\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2])],
+    },
+    Case {
+        html: "<html><body><div><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div></body></html>",
+        dump: "html\n  body\n    div\n      div\n        #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[3])],
+    },
+    Case {
+        html: "<html><body><div><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div>bbbbbbbbbb</div></body></html>",
+        dump: "html\n  body\n    div\n      div\n        #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      #text \"bbbbbbbbbb\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<div>x</div></div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n      div\n        #text \"x\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div><span><p>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p></span></div></body></html>",
+        dump: "html\n  body\n    div\n      span\n        p\n          #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><section>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</section><p>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p><span>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</span></body></html>",
+        dump: "html\n  body\n    section\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    p\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    span\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 0,
+        hits: &[],
+    },
+    Case {
+        html: "<html><body><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></body></html>",
+        dump: "html\n  body\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    div\n      #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 0,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[2, 4])],
+    },
+    Case {
+        html: "<html><body><div data-context><div>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div></body></html>",
+        dump: "html\n  body\n    div data-context=\"\"\n      div\n        #text \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n",
+        context: 2,
+        hits: &[("COMMENTS_DIV_TEXT_XPATH", &[3])],
     },
 ];

@@ -8,10 +8,12 @@ use regex::Regex;
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::courlan::{fix_relative_urls, get_base_url};
 use crate::dom::{NodeId, Tree};
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection};
 use crate::pyjson::{Json, JsonRef, Kind};
 use crate::pystr::{self, PY_SPACE_CLASS, PY_WORD_CLASS, ignore_case_i};
 use crate::pyunicodedata::normalize_nfc;
+use crate::pyurl::urlsplit;
+use crate::settings::Document;
 
 use super::compile;
 
@@ -74,10 +76,25 @@ const LINES_TRIMMING_KEEPS_NEWLINE_AFTER: [char; 5] = ['p', '{', 'P', '}', '>'];
 /// Longest image source, in characters, that is looked at.
 const MAX_IMAGE_SRC_LEN: usize = 8192;
 
-/// The character if it is printable or a space, else nothing.
+/// Zero-width non-joiner and joiner: needed for Persian, Urdu and Indic spelling and emoji
+/// sequences, although `str.isprintable()` rejects them.
+// upstream: utils.py::ZERO_WIDTH_JOINERS
+pub const ZERO_WIDTH_JOINERS: [char; 2] = ['\u{200c}', '\u{200d}'];
+
+/// The character if it is printable, a space or a zero-width joiner, else nothing.
 // upstream: utils.py::return_printables_and_spaces
 pub fn return_printables_and_spaces(c: char) -> Option<char> {
-    (pystr::is_printable(c) || pystr::is_space(c)).then_some(c)
+    (pystr::is_printable(c) || pystr::is_space(c) || ZERO_WIDTH_JOINERS.contains(&c)).then_some(c)
+}
+
+/// Whether `string` holds a joiner and nothing else that is not a space: upstream's `line_processing` and
+/// `text_chars_test` drop the joiners and then test the rest for emptiness or whitespace.
+fn is_only_joiners_and_space(string: &str) -> bool {
+    // The `all` check goes first: ordinary text fails at its first letter instead of paying a full scan.
+    string
+        .chars()
+        .all(|c| ZERO_WIDTH_JOINERS.contains(&c) || pystr::is_space(c))
+        && string.contains(ZERO_WIDTH_JOINERS)
 }
 
 /// Drops non-printable and XML-invalid characters; borrows when there is none.
@@ -167,12 +184,13 @@ pub fn line_processing(line: &str, preserve_space: bool, trailing_space: bool) -
     };
     let cleaned = remove_control_characters(&replaced);
     if preserve_space {
-        return Some(cleaned.into_owned());
+        // text made only of joiners is invisible: drop it as well
+        return (!is_only_joiners_and_space(&cleaned)).then(|| cleaned.into_owned());
     }
     // remove newlines that are not related to punctuation or markup
     let new_line = trim_owned(trim_lines(&cleaned));
     // prune empty lines
-    if new_line.chars().all(pystr::is_space) {
+    if new_line.chars().all(pystr::is_space) || is_only_joiners_and_space(&new_line) {
         return None;
     }
     if !trailing_space {
@@ -265,21 +283,69 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
     Ok(())
 }
 
-/// The source of an image element: `data-src`, `src`, or the first `data-src*` attribute that
-/// points to an image file.
+/// File-name prefixes of the 1x1 images that pages use before lazy loading.
+// upstream: utils.py::PLACEHOLDER_IMAGES
+const PLACEHOLDER_IMAGES: [&str; 7] = [
+    "blank",
+    "dummy",
+    "spacer",
+    "placeholder",
+    "pixel",
+    "1x1",
+    "transparent",
+];
+
+/// Whether the file name of `src`, without query and directories, starts with a placeholder name.
+fn is_placeholder_file(src: &str) -> bool {
+    let path = src.split('?').next().unwrap_or(src);
+    let name = path.rsplit('/').next().unwrap_or(path);
+    PLACEHOLDER_IMAGES.iter().any(|prefix| {
+        name.chars()
+            .flat_map(char::to_lowercase)
+            .take(prefix.len())
+            .eq(prefix.chars())
+    })
+}
+
+/// The source of an image element: the lazy-loading attributes and `src`, the first `data-src*`
+/// attribute that points to an image file, then the first image URL of a srcset attribute. A
+/// placeholder `src` is used only when nothing else is found.
 // upstream: utils.py::image_src
 pub fn image_src(tree: &Tree, element: NodeId) -> Option<&str> {
-    for attr in ["data-src", "src"] {
-        let src = tree.get(element, attr).unwrap_or("");
-        if is_image_file(Some(src)) {
-            return Some(src);
+    let mut placeholder = None;
+    for attr in ["data-src", "data-lazy-src", "data-original", "src"] {
+        let src = pystr::strip(tree.get(element, attr).unwrap_or(""));
+        if !is_image_file(Some(src)) {
+            continue;
         }
+        if attr == "src" && is_placeholder_file(src) {
+            placeholder = Some(src);
+            continue;
+        }
+        return Some(src);
     }
-    tree.node(element)
-        .attrs
+    let attrs = &tree.node(element).attrs;
+    let data_srcs = attrs
         .iter()
-        .find(|(name, value)| name.starts_with("data-src") && is_image_file(Some(value)))
-        .map(|(_, value)| &**value)
+        .filter(|(name, _)| name.starts_with("data-src") && !name.contains("srcset"))
+        .map(|(_, value)| &**value);
+    let variants = attrs
+        .iter()
+        .filter(|(name, _)| {
+            name.contains("srcset") && &**name != "data-srcset" && &**name != "srcset"
+        })
+        .map(|(_, value)| &**value);
+    // Candidates are whitespace-separated because a CDN URL can contain commas.
+    let srcsets = ["data-srcset", "srcset"]
+        .into_iter()
+        .filter_map(|name| tree.get(element, name))
+        .chain(variants)
+        .flat_map(pystr::split_whitespace)
+        .map(|url| url.trim_end_matches(','));
+    data_srcs
+        .chain(srcsets)
+        .find(|candidate| is_image_file(Some(candidate)))
+        .or(placeholder)
 }
 
 /// Whether the string ends in a valid image extension, up to a length threshold.
@@ -360,19 +426,25 @@ pub fn language_classifier(_temp_text: &str, _temp_comments: &str) -> Option<Str
     None
 }
 
-/// Whether the text is in another language than the target; the detected language is not written
-/// to the document until OI-4 is decided.
+/// Whether the text is in another language than the target. A detected language replaces
+/// `document.language`; without one the markup value stays.
 // upstream: utils.py::language_filter
 // todo(OI-4): language
 pub fn language_filter(
     temp_text: &str,
     temp_comments: &str,
     target_language: Option<&str>,
+    document: &mut Document,
 ) -> bool {
     let Some(target) = target_language else {
         return false;
     };
-    language_classifier(temp_text, temp_comments).is_some_and(|lang| lang != target)
+    let detected = language_classifier(temp_text, temp_comments);
+    if detected.is_some() {
+        document.language.clone_from(&detected);
+    }
+    // todo(OI-4): skip the filter when the detector cannot output the target (detectable_languages)
+    detected.is_some_and(|lang| lang != target)
 }
 
 /// Whether the element's text, or its tail when it has no text, is empty, space only or a social
@@ -397,22 +469,63 @@ pub fn textfilter(tree: &Tree, element: NodeId) -> bool {
         })
 }
 
-/// Whether the string is not empty and not only spaces and control characters.
+/// Whether the string is not empty and not only spaces, control characters and zero-width joiners.
 // upstream: utils.py::text_chars_test
 pub fn text_chars_test(string: Option<&str>) -> bool {
-    string.is_some_and(|string| !string.is_empty() && !pystr::is_all_space(string))
+    string.is_some_and(|string| {
+        !string.is_empty() && !pystr::is_all_space(string) && !is_only_joiners_and_space(string)
+    })
 }
 
 /// The scheme and host of `url`, an empty string where the URL is malformed.
 // upstream: utils.py::safe_base_url
 pub fn safe_base_url(url: &str) -> String {
-    get_base_url(url).unwrap_or_default()
+    get_base_url(url)
 }
 
 /// `url` resolved against `baseurl`, an empty string where either is malformed.
 // upstream: utils.py::safe_relative_url
 pub fn safe_relative_url(baseurl: &str, url: &str) -> String {
     fix_relative_urls(baseurl, url).unwrap_or_default()
+}
+
+/// The URL that links and images resolve against: the first `base` element with an `href`, joined
+/// with the page URL (the stripped `href` alone without one), when the result is an http or https
+/// URL with a host; else the page URL. An `href` that `urlsplit` rejects, which only happens
+/// without a page URL, fails with `Rejection::InvalidValue` where upstream's `urlsplit` raises
+/// `ValueError`. Checks `call` about every `CHECK_INTERVAL` nodes.
+// upstream: utils.py::document_base_url
+pub(crate) fn document_base_url(
+    tree: &Tree,
+    root: NodeId,
+    url: Option<&str>,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    for (index, elem) in tree.iter(root, &[]).enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        if tree.tag(elem) != "base" {
+            continue;
+        }
+        let Some(href) = tree.get(elem, "href") else {
+            continue;
+        };
+        let href = pystr::strip(href);
+        let base = match url.filter(|url| !url.is_empty()) {
+            Some(url) => safe_relative_url(url, href),
+            None => href.to_owned(),
+        };
+        let parts =
+            urlsplit(&base, "").map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?;
+        let usable = matches!(parts.scheme.as_str(), "http" | "https") && !parts.netloc.is_empty();
+        return Ok(if usable {
+            Some(base)
+        } else {
+            url.map(str::to_owned)
+        });
+    }
+    Ok(url.map(str::to_owned))
 }
 
 /// The elements of a JSON value as a list: none for an absent value or `null`, a list's own items,

@@ -267,6 +267,17 @@ fn is_alnum_and_is_punctuation_match_python() {
 }
 
 #[test]
+fn is_mark_matches_python() {
+    // oracle: unicodedata.category(c)[0] == "M"
+    for c in ['\u{301}', '\u{308}', '\u{E31}', '\u{BCD}', '\u{903}'] {
+        assert!(is_mark(c), "{c:?}");
+    }
+    for c in ['a', '1', ' ', '。', '\u{E01}'] {
+        assert!(!is_mark(c), "{c:?}");
+    }
+}
+
+#[test]
 fn is_alpha_matches_python() {
     // oracle: [c.isalpha() for c in (chr(0x2160), chr(0x345), chr(0x1c5), chr(0xe9))]
     assert!(!is_alpha('\u{2160}'));

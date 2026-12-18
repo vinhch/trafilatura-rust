@@ -1,29 +1,18 @@
-//! CPython's `html.unescape` (over `pyhtml`) and the `urllib.parse` functions the URL helpers call
-//! (`urlsplit`, `urlunsplit`, `urljoin`, `SplitResult.hostname` and `port`, `quote`, `quote_plus`,
-//! `parse_qs`, `urlencode`), ported with generated tables (`tools/parity/parity/gen_url.py`).
+//! The `urllib.parse` functions the URL helpers call (`urlsplit`, `urlunsplit`, `urljoin`,
+//! `SplitResult.hostname`, `quote`, `quote_plus`, `parse_qsl`), ported with generated tables
+//! (`tools/parity/parity/gen_url.py`).
 
 mod tables;
 
 use std::borrow::Cow;
-use std::collections::HashMap;
 
 use tables::NFKC_NETLOC_BREAKERS;
 
-use crate::pystr::{MAX_STR_DIGITS, lower};
+use crate::pystr::lower;
 
 /// The `ValueError` of the `urllib.parse` and `html` helpers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UrlError;
-
-/// Python `html.unescape`: replaces named and numeric character references with the characters they
-/// stand for, by the HTML 5 rules (a name without `;` matches by its longest known prefix).
-///
-/// Errors exactly where CPython raises: a decimal reference of more than 4300 digits.
-// upstream: cpython Lib/html/__init__.py::unescape
-pub fn unescape(s: &str) -> Result<Cow<'_, str>, UrlError> {
-    // the only error `pyhtml::unescape` has is the `ValueError` of `int`
-    crate::pyhtml::unescape(s).map_err(|_| UrlError)
-}
 
 /// The five components of `urllib.parse.SplitResult`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,22 +42,6 @@ impl SplitResult {
             Some((host, zone)) => format!("{}%{zone}", lower(host)),
             None => lower(hostname),
         })
-    }
-
-    /// Python `SplitResult.port`: `None` when the netloc names no port.
-    ///
-    /// Errors where CPython raises `ValueError`: a port that is not ASCII digits only (more than
-    /// `MAX_STR_DIGITS` of them included, as `int` refuses) or that is above 65535.
-    // upstream: cpython Lib/urllib/parse.py::_NetlocResultMixinBase.port
-    pub fn port(&self) -> Result<Option<u16>, UrlError> {
-        let (_, port) = self.hostinfo();
-        if port.is_empty() {
-            return Ok(None);
-        }
-        if port.len() > MAX_STR_DIGITS || !port.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(UrlError);
-        }
-        port.parse().map(Some).map_err(|_| UrlError)
     }
 
     // The port is empty for `None`.
@@ -223,7 +196,7 @@ fn is_python_ipv4_octet(octet: &str) -> bool {
 }
 
 // upstream: cpython Lib/ipaddress.py::_BaseV4._ip_int_from_string
-fn is_python_ipv4(address: &str) -> bool {
+pub(crate) fn is_python_ipv4(address: &str) -> bool {
     let octets: Vec<&str> = address.split('.').collect();
     octets.len() == 4 && octets.iter().all(|octet| is_python_ipv4_octet(octet))
 }
@@ -235,7 +208,7 @@ fn is_python_hextet(hextet: &str) -> bool {
 
 /// Whether `ipaddress.IPv6Address(address)` accepts `address`, scope id included.
 // upstream: cpython Lib/ipaddress.py::IPv6Address.__init__
-fn is_python_ipv6(address: &str) -> bool {
+pub(crate) fn is_python_ipv6(address: &str) -> bool {
     if address.contains('/') {
         return false;
     }
@@ -341,13 +314,16 @@ fn is_python_ipv6_digits(address: &str) -> bool {
 // upstream: cpython Lib/urllib/parse.py::urlsplit
 pub fn urlsplit(url: &str, scheme: &str) -> Result<SplitResult, UrlError> {
     // Only the front of `url` is stripped: trailing spaces are kept.
-    let url = url
-        .trim_start_matches(is_c0_control_or_space)
-        .replace(UNSAFE_URL_CHARS, "");
+    let url = url.trim_start_matches(is_c0_control_or_space);
+    let url = if url.contains(UNSAFE_URL_CHARS) {
+        Cow::Owned(url.replace(UNSAFE_URL_CHARS, ""))
+    } else {
+        Cow::Borrowed(url)
+    };
     let mut scheme = scheme
         .trim_matches(is_c0_control_or_space)
         .replace(UNSAFE_URL_CHARS, "");
-    let mut rest = url.as_str();
+    let mut rest = url.as_ref();
     if let Some((candidate, after)) = rest.split_once(':')
         && candidate.starts_with(|c: char| c.is_ascii_alphabetic())
         && candidate.chars().all(is_scheme_char)
@@ -552,8 +528,15 @@ fn is_always_safe(byte: u8) -> bool {
 /// an ASCII letter, digit or one of `_.-~`, nor an ASCII character of `safe`.
 // upstream: cpython Lib/urllib/parse.py::quote
 pub fn quote(s: &str, safe: &str) -> String {
+    quote_bytes(s.as_bytes(), safe)
+}
+
+// `quote(string, errors="surrogateescape")` encodes a surrogate escape back to its byte, so the bytes
+// of a decoded query element are what `quote` writes.
+// upstream: cpython Lib/urllib/parse.py::quote_from_bytes
+fn quote_bytes(s: &[u8], safe: &str) -> String {
     let mut quoted = String::with_capacity(s.len());
-    for byte in s.bytes() {
+    for &byte in s {
         if is_always_safe(byte) || (byte.is_ascii() && safe.as_bytes().contains(&byte)) {
             quoted.push(char::from(byte));
         } else {
@@ -563,11 +546,12 @@ pub fn quote(s: &str, safe: &str) -> String {
     quoted
 }
 
-/// Python `urllib.parse.quote_plus(s, safe)`: like [`quote`], with a space written as `+`.
+/// Python `urllib.parse.quote_plus(s, safe, errors="surrogateescape")` over the bytes of `s`: like
+/// [`quote`], with a space written as `+`.
 // upstream: cpython Lib/urllib/parse.py::quote_plus
-pub fn quote_plus(s: &str, safe: &str) -> String {
+pub fn quote_plus(s: &[u8], safe: &str) -> String {
     // Python takes `quote(s, safe)` when `s` has no space; a space in `safe` changes nothing then.
-    quote(s, &format!("{safe} ")).replace(' ', "+")
+    quote_bytes(s, &format!("{safe} ")).replace(' ', "+")
 }
 
 // A `%` not followed by two hex digits stays as it is.
@@ -597,53 +581,22 @@ fn percent_decode(s: &str) -> Vec<u8> {
     decoded
 }
 
-// upstream: cpython Lib/urllib/parse.py::unquote_plus (`errors="replace"`)
-fn unquote_plus(s: &str) -> String {
-    // CPython decodes each run of ASCII separately and leaves the rest as it is; decoding all bytes
-    // at once gives the same text, because a non-ASCII character is valid UTF-8 on its own and never
-    // continues the bytes before it.
-    String::from_utf8_lossy(&percent_decode(&s.replace('+', " "))).into_owned()
-}
-
-/// Python `urllib.parse.parse_qs(qs)` with the defaults (blank values dropped, `&` as separator): the
-/// decoded names in order of first appearance, each with its values in order.
-// parse_qsl is inlined: its pairs go straight into the dict.
-// upstream: cpython Lib/urllib/parse.py::parse_qs
+/// Python `urllib.parse.parse_qsl(qs, keep_blank_values=True, errors="surrogateescape")`: the pairs
+/// as bytes (a surrogate escape is its byte, which keeps the decoding injective).
+///
+/// `qs` is split on `&` and an empty piece is skipped; a piece without `=` gives a name and an empty value.
 // upstream: cpython Lib/urllib/parse.py::parse_qsl
-pub fn parse_qs(qs: &str) -> Vec<(String, Vec<String>)> {
-    let mut parsed: Vec<(String, Vec<String>)> = Vec::new();
-    let mut index_of_name: HashMap<String, usize> = HashMap::new();
-    for name_value in qs.split('&') {
-        let (name, value) = name_value.split_once('=').unwrap_or((name_value, ""));
-        if value.is_empty() {
-            continue;
-        }
-        let (name, value) = (unquote_plus(name), unquote_plus(value));
-        match index_of_name.get(&name).and_then(|&i| parsed.get_mut(i)) {
-            Some((_, values)) => values.push(value),
-            None => {
-                index_of_name.insert(name.clone(), parsed.len());
-                parsed.push((name, vec![value]));
-            }
-        }
-    }
-    parsed
-}
-
-/// Python `urllib.parse.urlencode(query, doseq=True)` over string keys and lists of string values:
-/// one `key=value` per value, both through [`quote_plus`] with no safe characters, joined by `&`.
-// upstream: cpython Lib/urllib/parse.py::urlencode
-pub fn urlencode_doseq(query: &[(String, Vec<String>)]) -> String {
-    let mut pairs: Vec<String> = Vec::new();
-    for (key, values) in query {
-        let key = quote_plus(key, "");
-        pairs.extend(
-            values
-                .iter()
-                .map(|value| format!("{key}={}", quote_plus(value, ""))),
-        );
-    }
-    pairs.join("&")
+pub(crate) fn parse_qsl(qs: &str) -> Vec<(Vec<u8>, Vec<u8>)> {
+    qs.split('&')
+        .filter(|name_value| !name_value.is_empty())
+        .map(|name_value| {
+            let (name, value) = name_value.split_once('=').unwrap_or((name_value, ""));
+            (
+                percent_decode(&name.replace('+', " ")),
+                percent_decode(&value.replace('+', " ")),
+            )
+        })
+        .collect()
 }
 
 #[cfg(test)]

@@ -31,7 +31,9 @@ fn id_and_fingerprint_only_outside_txt() {
         ),
         (
             Format::Html,
-            format!("<html>\n  <body>\n    <p>{main}</p>\n  </body>\n</html>"),
+            format!(
+                "<html>\n  <body>\n    <p>{main}</p>\n    <section class=\"comments\">\n      <p>One comment here</p>\n      <p>Second reply here</p>\n    </section>\n  </body>\n</html>"
+            ),
             Some("7"),
             true,
         ),
@@ -118,6 +120,7 @@ fn deep_caller_tree_on_small_stack() {
             txt.min_extracted_size = 0;
             let call = Call::default();
             let ctx = Ctx {
+                base_budget: None,
                 options: Cow::Borrowed(&txt),
                 call: &call,
             };
@@ -149,6 +152,7 @@ fn prepare_tree_copies_backup_only_when_asked() {
     let options = cascade_options(false, false, false);
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -280,6 +284,7 @@ fn extraction_stage(tree: &Tree) -> Result<(String, bool), ExtractError> {
     let options = recall_options(Format::Txt);
     let call = Call::default();
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(&options),
         call: &call,
     };
@@ -311,6 +316,7 @@ fn pipeline(tree: &Tree, format: Format) -> Result<Option<String>, ExtractError>
 fn pipeline_with(tree: &Tree, options: &Extractor) -> Result<Option<String>, ExtractError> {
     let call = Call::default().max_date(FIXED_DATE);
     let ctx = Ctx {
+        base_budget: None,
         options: Cow::Borrowed(options),
         call: &call,
     };
@@ -355,6 +361,7 @@ fn assert_output_fits(tree: &Tree, name: &str) {
         let options = recall_options(settings_format(format));
         let call = Call::default();
         let ctx = Ctx {
+            base_budget: None,
             options: Cow::Borrowed(&options),
             call: &call,
         };
@@ -685,13 +692,15 @@ fn xml_depth() -> ExtractError {
     ExtractError::Rejected(Rejection::TreeTooLarge(TreeLimit::XmlDepth))
 }
 
-/// The length in characters and the hash of the output, or the error.
+/// The length in characters and the hash of the output, or the error. The TEI header carries the pinned
+/// upstream version, so both are taken with it replaced and a pin move leaves the expected values alone.
 fn fingerprint(
     result: Result<Option<String>, ExtractError>,
 ) -> Result<(usize, String), ExtractError> {
     result.map(|text| {
         let text = text.unwrap();
-        (text.chars().count(), fnv1a(&text))
+        let neutral = text.replace(env!("TRAFILATURA_UPSTREAM_VERSION"), "@@UPSTREAM_VERSION@@");
+        (neutral.chars().count(), fnv1a(&neutral))
     })
 }
 
@@ -727,10 +736,10 @@ fn xml_output_depth_boundary_of_caller_trees() {
                 "inline",
                 inline_tree,
                 251,
-                15930,
-                "b298c54a332f520a",
+                15945,
+                "e6ad65bdf4506766",
             ),
-            (Format::XmlTei, "list", list, 126, 17360, "ae986367fd434d6e"),
+            (Format::XmlTei, "list", list, 126, 17375, "c1c0c97d27c5a2a2"),
         ];
         for (format, name, shape, last_ok, len, hash) in cases {
             let options = recall_options(format);
@@ -766,7 +775,7 @@ fn xml_output_depth_boundary_of_parsed_pages() {
         }
         assert_eq!(
             render(Format::XmlTei, 126),
-            Ok((17383, "84334092902e0743".to_owned()))
+            Ok((17398, "ded9e2b35967b2b1".to_owned()))
         );
         assert_eq!(render(Format::XmlTei, 127), Err(xml_depth()));
     });
