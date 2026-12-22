@@ -16,8 +16,8 @@ mod trees;
 use std::collections::BTreeMap;
 
 use trafilatura_rust::__internals::{
-    HeaderFields, LocalName, NodeId, PKG_VERSION, Tree, check_tei, handle_unwanted_tails,
-    move_element_one_level_up, remove_blank_text, replace_element_text,
+    Document, HeaderFields, LocalName, NodeId, PKG_VERSION, Tree, build_tei_output, check_tei,
+    handle_unwanted_tails, move_element_one_level_up, remove_blank_text, replace_element_text,
     wrap_unwanted_siblings_of_div, write_fullheader,
 };
 use trafilatura_rust::{Call, Format, Input, Options};
@@ -849,6 +849,58 @@ fn test_graphic_src_converted_to_url() {
         "{result}"
     );
     // upstream also asserts `validate_tei(fromstring(result))`; the validator is not ported (D-27)
+}
+
+/// The `teiHeader` of the TEI tree `build_tei_output` writes for `doc`, with the tree.
+fn tei_header_of(doc: &mut Document) -> (&Tree, NodeId) {
+    let teidoc = build_tei_output(doc, &Call::default()).unwrap();
+    let tree = doc.body_tree();
+    (tree, child_named(tree, teidoc, "teiHeader").unwrap())
+}
+
+#[test]
+fn tei_header_notes_and_language() {
+    let mut doc = Document::empty();
+    doc.fingerprint = Some("fp".to_owned());
+    doc.image = Some("https://example.org/a.jpg".to_owned());
+    doc.pagetype = Some("article".to_owned());
+    doc.language = Some("en".to_owned());
+    let (tree, header) = tei_header_of(&mut doc);
+    // oracle: write_fullheader, the image and pagetype notes follow the fingerprint note
+    let notes: Vec<_> = tree
+        .iterdescendants(header, &["note"])
+        .map(|note| (tree.get(note, "type"), tree.node(note).text.as_deref()))
+        .collect();
+    assert_eq!(
+        notes,
+        [
+            (Some("fingerprint"), Some("fp")),
+            (Some("image"), Some("https://example.org/a.jpg")),
+            (Some("pagetype"), Some("article")),
+        ]
+    );
+    // oracle: write_fullheader, `langUsage` follows the abstract in `profileDesc`
+    let profile = child_named(tree, header, "profileDesc").unwrap();
+    assert_eq!(
+        child_names(tree, profile),
+        ["abstract", "langUsage", "creation"]
+    );
+    let language = find(tree, profile, "language").unwrap();
+    assert_eq!(tree.get(language, "ident"), Some("en"));
+    assert_eq!(tree.node(language).text.as_deref(), Some("en"));
+
+    // an absent or empty value writes no element
+    let mut doc = Document::empty();
+    doc.image = Some(String::new());
+    doc.language = Some(String::new());
+    let (tree, header) = tei_header_of(&mut doc);
+    let notes: Vec<_> = tree
+        .iterdescendants(header, &["note"])
+        .map(|note| tree.get(note, "type"))
+        .collect();
+    assert_eq!(notes, [Some("fingerprint")]);
+    let profile = child_named(tree, header, "profileDesc").unwrap();
+    assert_eq!(child_names(tree, profile), ["abstract", "creation"]);
 }
 
 #[test]

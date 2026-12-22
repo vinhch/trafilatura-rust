@@ -644,8 +644,7 @@ fn test_xmltocsv() {
 }
 
 // Upstream's `test_metadata_fields_same_across_formats`. The `language` arms that run under
-// `LANGID_FLAG` are not ported (OI-4); the `xmltei` arm asserts the image and pagetype notes and
-// is ported with Task 11.
+// `LANGID_FLAG` are not ported: nothing sets `Document.language` yet (OI-4).
 #[test]
 fn test_metadata_fields_same_across_formats() {
     // appended CSV columns carry the metadata values, lists joined with ';'
@@ -725,6 +724,16 @@ fn test_metadata_fields_same_across_formats() {
         result.contains(&format!("<meta name=\"filedate\" content=\"{today}\"/>")),
         "{result}"
     );
+    let result = run(ApiFormat::XmlTei);
+    assert!(
+        result.contains("<note type=\"image\">https://example.org/a.jpg</note>"),
+        "{result}"
+    );
+    assert!(
+        result.contains("<note type=\"pagetype\">article</note>"),
+        "{result}"
+    );
+    // upstream: `<language ident="en">en</language>` under LANGID_FLAG (OI-4)
     // the extra metadata columns are appended at the end, in the same order
     let result = run(ApiFormat::Csv);
     let fields: Vec<&str> = result.trim_end_matches(['\r', '\n']).split('\t').collect();

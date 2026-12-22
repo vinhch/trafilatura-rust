@@ -68,6 +68,12 @@ pub struct HeaderFields<'a> {
     pub license: Option<&'a str>,
     /// Date of the file.
     pub filedate: Option<&'a str>,
+    /// Main image URL.
+    pub image: Option<&'a str>,
+    /// Page type.
+    pub pagetype: Option<&'a str>,
+    /// Language code.
+    pub language: Option<&'a str>,
 }
 
 /// The TEI document of `doc`: `write_teitree`, then `check_tei` with the URL of `doc`.
@@ -99,6 +105,9 @@ pub fn write_teitree(doc: &mut Document, call: &Call<'_>) -> Result<NodeId, Extr
         id: doc.id.as_deref(),
         license: doc.license.as_deref(),
         filedate: doc.filedate.as_deref(),
+        image: doc.image.as_deref(),
+        pagetype: doc.pagetype.as_deref(),
+        language: doc.language.as_deref(),
     };
     write_fullheader(&mut doc.tree, teidoc, &fields);
     let text_elem = sub_element(&mut doc.tree, teidoc, "text", &[], None);
@@ -153,6 +162,11 @@ pub fn write_fullheader(tree: &mut Tree, teidoc: NodeId, fields: &HeaderFields<'
         &[("type", "fingerprint")],
         fields.fingerprint,
     );
+    for (kind, value) in [("image", fields.image), ("pagetype", fields.pagetype)] {
+        if let Some(value) = truthy(value) {
+            sub_element(tree, notesstmt, "note", &[("type", kind)], Some(value));
+        }
+    }
 
     let sourcedesc = sub_element(tree, filedesc, "sourceDesc", &[], None);
     let source_bibl = sub_element(tree, sourcedesc, "bibl", &[], None);
@@ -201,6 +215,17 @@ pub fn write_fullheader(tree: &mut Tree, teidoc: NodeId, fields: &HeaderFields<'
     let profiledesc = sub_element(tree, header, "profileDesc", &[], None);
     let abstract_elem = sub_element(tree, profiledesc, "abstract", &[], None);
     sub_element(tree, abstract_elem, "p", &[], fields.description);
+
+    if let Some(language) = truthy(fields.language) {
+        let lang_usage = sub_element(tree, profiledesc, "langUsage", &[], None);
+        sub_element(
+            tree,
+            lang_usage,
+            "language",
+            &[("ident", language)],
+            Some(language),
+        );
+    }
 
     let categories = fields.categories.filter(|list| !list.is_empty());
     let tags = fields.tags.filter(|list| !list.is_empty());
