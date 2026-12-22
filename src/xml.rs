@@ -699,19 +699,22 @@ pub(crate) fn strip_block_whitespace(
 /// The metadata fields the XML and HTML outputs write, in output order.
 // upstream: xml.py::META_ATTRIBUTES
 pub const META_ATTRIBUTES: &[&str] = &[
-    "sitename",
     "title",
     "author",
-    "date",
     "url",
     "hostname",
     "description",
+    "sitename",
+    "date",
     "categories",
     "tags",
-    "license",
-    "id",
     "fingerprint",
+    "id",
+    "license",
     "language",
+    "image",
+    "pagetype",
+    "filedate",
 ];
 
 /// The non-empty metadata fields of `doc` in `META_ATTRIBUTES` order, lists joined with `;`.

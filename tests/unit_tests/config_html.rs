@@ -139,7 +139,8 @@ fn test_html_output_comments_option() {
     }
 }
 
-// The metadata lines of `test_html_conversion`.
+// The metadata lines of `test_html_conversion`. Upstream reads the local date for `filedate`: a
+// fixed `max_date` stands in (D-15). The `language` line runs under `LANGID_FLAG` only (OI-4).
 #[test]
 fn test_html_conversion_metadata_lines() {
     let html = "<html><body><article><h1>Title 1</h1><p>Text.</p></article></body></html>";
@@ -147,14 +148,17 @@ fn test_html_conversion_metadata_lines() {
   <head>
     <meta name="title" content="Title 1"/>
     <meta name="fingerprint" content="f6fd180b8fbe3670"/>
+    <meta name="filedate" content="2026-11-11"/>
   </head>
   <body>
     <h1>Title 1</h1>
     <p>Text.</p>
   </body>
 </html>"#;
+    let call = Call::default().max_date("2026-11-11");
+    let options = Kw::zero().html().options().with_metadata(true).build();
     assert_eq!(
-        extract_with_metadata(html, &Kw::zero().html(), None).as_deref(),
+        or_none(options.extract(&Input::text(html), &call)).as_deref(),
         Some(expected_html)
     );
 

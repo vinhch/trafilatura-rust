@@ -15,7 +15,7 @@ const NULL: &str = "null";
 // upstream: xml.py::xmltocsv (`delim="\t"`)
 const DELIM: &str = "\t";
 
-/// The CSV line of `doc`: one row of eleven fields, each empty one written as `null`. The body and
+/// The CSV line of `doc`: one row of eighteen fields, each empty one written as `null`. The body and
 /// the comments are converted with `include_formatting`; a walk past `max_output_bytes` fails with
 /// `Rejection::OutputTooLarge` (D-34).
 // upstream: xml.py::xmltocsv
@@ -39,6 +39,8 @@ pub fn xml_to_csv(
         max_output_bytes,
         call,
     )?;
+    let categories = doc.categories.as_deref().unwrap_or_default().join(";");
+    let tags = doc.tags.as_deref().unwrap_or_default().join(";");
     let fields = [
         doc.url.as_deref(),
         doc.id.as_deref(),
@@ -51,6 +53,13 @@ pub fn xml_to_csv(
         Some(comments.as_str()),
         doc.license.as_deref(),
         doc.pagetype.as_deref(),
+        doc.author.as_deref(),
+        doc.description.as_deref(),
+        doc.sitename.as_deref(),
+        Some(categories.as_str()),
+        Some(tags.as_str()),
+        doc.language.as_deref(),
+        doc.filedate.as_deref(),
     ];
     let row: Vec<String> = fields
         .into_iter()
@@ -101,7 +110,6 @@ pub fn build_json_output(
             ("id", doc.id.as_deref()),
             ("license", doc.license.as_deref()),
             ("comments", Some(comments.as_str())),
-            ("raw_text", doc.raw_text.as_deref()),
             ("text", Some(text.as_str())),
             ("language", doc.language.as_deref()),
             ("image", doc.image.as_deref()),

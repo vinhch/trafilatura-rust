@@ -462,6 +462,9 @@ impl Document {
             "id" => text(&self.id).map(Field::Text),
             "license" => text(&self.license).map(Field::Text),
             "language" => text(&self.language).map(Field::Text),
+            "image" => text(&self.image).map(Field::Text),
+            "pagetype" => text(&self.pagetype).map(Field::Text),
+            "filedate" => text(&self.filedate).map(Field::Text),
             _ => None,
         }
     }

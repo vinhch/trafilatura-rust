@@ -615,7 +615,7 @@ fn test_xmltocsv() {
     doc.set_comments_body(&tree, xml).unwrap();
     assert_eq!(
         xml_to_csv(&mut doc, false, None, &call).unwrap(),
-        "null\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
+        "null\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
     );
 
     doc.title = Some("Test title".to_owned());
@@ -631,16 +631,119 @@ fn test_xmltocsv() {
     doc.set_comments_body(&tree, p).unwrap();
     assert_eq!(
         xml_to_csv(&mut doc, false, None, &call).unwrap(),
-        "https://example.org\t1\tnull\texample.org\tTest title\thttps://example.org/image.jpg\tnull\tTest text\tTest comment\tCC BY-SA\tarticle\r\n"
+        "https://example.org\t1\tnull\texample.org\tTest title\thttps://example.org/image.jpg\tnull\tTest text\tTest comment\tCC BY-SA\tarticle\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
     );
 
     let mystring = "<html><body><p>ÄÄÄÄÄÄÄÄÄÄÄÄÄÄ</p></body></html>";
     let kw = Kw::zero();
     assert!(internal_text(mystring, &kw, Format::Csv, false, None).is_some());
+    let csv = internal_text(mystring, &kw.comments(false), Format::Csv, false, None).unwrap();
+    // columns: url, id, fingerprint, hostname, title, image, date, text, comments, license,
+    // pagetype, author, description, sitename, categories, tags, language, filedate
+    assert_eq!(csv.split('\t').nth(8), Some("null"));
+}
+
+// Upstream's `test_metadata_fields_same_across_formats`. The `language` arms that run under
+// `LANGID_FLAG` are not ported (OI-4); the `xmltei` arm asserts the image and pagetype notes and
+// is ported with Task 11.
+#[test]
+fn test_metadata_fields_same_across_formats() {
+    // appended CSV columns carry the metadata values, lists joined with ';'
+    let call = Call::default();
+    let mut doc = Document::empty();
+    let (tree, p) = element("<p>Test text</p>");
+    doc.set_body(&tree, p).unwrap();
+    let (tree, xml) = element("<xml/>");
+    doc.set_comments_body(&tree, xml).unwrap();
+    doc.author = Some("Jane Doe".to_owned());
+    doc.description = Some("A description".to_owned());
+    doc.sitename = Some("Example".to_owned());
+    doc.categories = Some(vec!["news".to_owned(), "tech".to_owned()]);
+    doc.tags = Some(vec!["a".to_owned(), "b".to_owned()]);
+    doc.language = Some("en".to_owned());
+    doc.filedate = Some("2026-11-11".to_owned());
+    let row = xml_to_csv(&mut doc, false, None, &call).unwrap();
+    let fields: Vec<&str> = row.trim_end_matches(['\r', '\n']).split('\t').collect();
+    assert_eq!(
+        fields[11..],
+        [
+            "Jane Doe",
+            "A description",
+            "Example",
+            "news;tech",
+            "a;b",
+            "en",
+            "2026-11-11"
+        ]
+    );
+
+    let html = format!(
+        "<html><head><meta property=\"og:image\" content=\"https://example.org/a.jpg\">\
+         <meta property=\"og:type\" content=\"article\"></head><body><article><p>{}</p></article></body></html>",
+        "This is a perfectly ordinary English sentence about the weather today. ".repeat(20)
+    );
+    // the crate defaults to the UTC date, upstream to the local one (D-15): a fixed `max_date`
+    let today = "2026-11-11";
+    let call = Call::default().max_date(today);
+    let run = |format: ApiFormat| {
+        let options = Kw::new().format(format).options().with_metadata(true);
+        or_none(options.build().extract(&Input::text(&html), &call)).unwrap()
+    };
+
+    for format in [ApiFormat::Markdown, ApiFormat::Txt] {
+        let result = run(format);
+        assert!(
+            result.contains("image: https://example.org/a.jpg"),
+            "{result}"
+        );
+        assert!(result.contains("pagetype: article"), "{result}");
+        assert!(
+            result.contains(&format!("filedate: \"{today}\"")),
+            "{result}"
+        );
+    }
+    let result = run(ApiFormat::Xml);
     assert!(
-        internal_text(mystring, &kw.comments(false), Format::Csv, false, None)
-            .unwrap()
-            .ends_with("\tnull\r\n")
+        result.contains("image=\"https://example.org/a.jpg\""),
+        "{result}"
+    );
+    assert!(result.contains("pagetype=\"article\""), "{result}");
+    assert!(
+        result.contains(&format!("filedate=\"{today}\"")),
+        "{result}"
+    );
+    let result = run(ApiFormat::Html);
+    assert!(
+        result.contains("<meta name=\"image\" content=\"https://example.org/a.jpg\"/>"),
+        "{result}"
+    );
+    assert!(
+        result.contains("<meta name=\"pagetype\" content=\"article\"/>"),
+        "{result}"
+    );
+    assert!(
+        result.contains(&format!("<meta name=\"filedate\" content=\"{today}\"/>")),
+        "{result}"
+    );
+    // the extra metadata columns are appended at the end, in the same order
+    let result = run(ApiFormat::Csv);
+    let fields: Vec<&str> = result.trim_end_matches(['\r', '\n']).split('\t').collect();
+    assert_eq!(fields.len(), 18, "{result}");
+    assert_eq!(fields[5], "https://example.org/a.jpg");
+    assert_eq!(fields[10], "article");
+    // upstream: "en" under LANGID_FLAG, else "null"
+    assert_eq!(fields[16], "null");
+    assert_eq!(fields[17], today);
+    let result = run(ApiFormat::Json);
+    assert!(!result.contains("\"raw_text\""), "{result}");
+    assert!(
+        result.contains("\"image\": \"https://example.org/a.jpg\""),
+        "{result}"
+    );
+    assert!(result.contains("\"pagetype\": \"article\""), "{result}");
+    assert!(
+        result.contains(&format!("\"filedate\": \"{today}\"")),
+        "{result}"
     );
 }
 

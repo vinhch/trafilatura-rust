@@ -25,31 +25,14 @@ use crate::utils::{
     load_html_counted, normalize_unicode,
 };
 use crate::xml::{
-    build_json_output, control_xml_output, drop_empty_body_elements, meta_items, xml_to_csv,
-    xml_to_text,
+    META_ATTRIBUTES, build_json_output, control_xml_output, drop_empty_body_elements, meta_items,
+    xml_to_csv, xml_to_text,
 };
 use crate::xpaths::{RAW_TREE_PRUNE_XPATH, REMOVE_COMMENTS_AND_LISTS_XPATH, REMOVE_COMMENTS_XPATH};
 
 /// The output formats whose result is text.
 // upstream: core.py::TXT_FORMATS
 pub const TXT_FORMATS: &[Format] = &[Format::Markdown, Format::Txt];
-
-/// The metadata fields of the text header, in output order.
-// upstream: core.py::_YAML_FIELDS
-pub const YAML_FIELDS: &[&str] = &[
-    "title",
-    "author",
-    "url",
-    "hostname",
-    "description",
-    "sitename",
-    "date",
-    "categories",
-    "tags",
-    "fingerprint",
-    "id",
-    "license",
-];
 
 /// The words a YAML reader takes for a non-string, compared in lower case.
 // upstream: core.py::_YAML_RESERVED
@@ -79,12 +62,12 @@ pub fn yaml_scalar(value: &str) -> String {
     }
 }
 
-/// The header of the text formats: the non-empty `YAML_FIELDS` of `doc` between two `---` lines,
+/// The header of the text formats: the non-empty `META_ATTRIBUTES` of `doc` between two `---` lines,
 /// a list as Python's `repr` writes it.
 // upstream: core.py::determine_returnstring
 fn metadata_header(doc: &Document) -> String {
     let mut header = String::from("---\n");
-    for &name in YAML_FIELDS {
+    for &name in META_ATTRIBUTES {
         match doc.field(name) {
             Some(Field::Text(text)) => header.push_str(&format!("{name}: {}\n", yaml_scalar(text))),
             Some(Field::List(items)) => {

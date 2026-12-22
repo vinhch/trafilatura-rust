@@ -30,7 +30,7 @@ fn json_escapes_match_python() {
         "\u{2028}",
         r#"é\b\f"#,
         "\u{7f}",
-        r#"", "author": null, "hostname": null, "date": null, "fingerprint": null, "id": null, "license": null, "comments": "", "raw_text": null, "text": "Text", "language": null, "image": null, "pagetype": null, "filedate": null, "source": null, "source-hostname": null, "excerpt": null, "categories": "", "tags": ""}"#
+        r#"", "author": null, "hostname": null, "date": null, "fingerprint": null, "id": null, "license": null, "comments": "", "text": "Text", "language": null, "image": null, "pagetype": null, "filedate": null, "source": null, "source-hostname": null, "excerpt": null, "categories": "", "tags": ""}"#
     );
     assert_eq!(
         build_json_output(&mut doc, true, None, &Call::default()).unwrap(),
@@ -64,7 +64,7 @@ fn json_matches_python_with_and_without_metadata() {
     doc.filedate = Some("2026-10-01".to_owned());
     assert_eq!(
         build_json_output(&mut doc, true, None, &Call::default()).unwrap(),
-        r#"{"title": "Title", "author": "", "hostname": "e.org", "date": "2026-01-02", "fingerprint": "FP", "id": "ID1", "license": "CC", "comments": "Note", "raw_text": "Raw", "text": "Text", "language": "en", "image": "https://e.org/i.jpg", "pagetype": "article", "filedate": "2026-10-01", "source": "https://e.org/p", "source-hostname": "Site", "excerpt": "Desc", "categories": "c1;c2", "tags": ""}"#
+        r#"{"title": "Title", "author": "", "hostname": "e.org", "date": "2026-01-02", "fingerprint": "FP", "id": "ID1", "license": "CC", "comments": "Note", "text": "Text", "language": "en", "image": "https://e.org/i.jpg", "pagetype": "article", "filedate": "2026-10-01", "source": "https://e.org/p", "source-hostname": "Site", "excerpt": "Desc", "categories": "c1;c2", "tags": ""}"#
     );
     assert_eq!(
         build_json_output(&mut doc, false, None, &Call::default()).unwrap(),
@@ -95,7 +95,7 @@ fn csv_quoting_matches_python() {
     doc.pagetype = Some("plain".to_owned());
     assert_eq!(
         xml_to_csv(&mut doc, false, None, &Call::default()).unwrap(),
-        "\"a\nb\"\t\"say \"\"hi\"\"\"\tnull\t\"x\ty\"\tnull\tnull\tnull\tnull\tnull\t\"c\rd\"\tplain\r\n"
+        "\"a\nb\"\t\"say \"\"hi\"\"\"\tnull\t\"x\ty\"\tnull\tnull\tnull\tnull\tnull\t\"c\rd\"\tplain\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
     );
 }
 
@@ -109,7 +109,7 @@ fn csv_multiline_matches_python() {
     doc.url = Some("https://example.org".to_owned());
     assert_eq!(
         xml_to_csv(&mut doc, false, None, &Call::default()).unwrap(),
-        "https://example.org\tnull\tnull\tnull\tnull\tnull\tnull\t\"first line\nsay \"\"hi\"\"\nx\ty\"\t\"Note \"\"x\"\"\"\tnull\tnull\r\n"
+        "https://example.org\tnull\tnull\tnull\tnull\tnull\tnull\t\"first line\nsay \"\"hi\"\"\nx\ty\"\t\"Note \"\"x\"\"\"\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
     );
 }
 
@@ -119,6 +119,6 @@ fn csv_formatting_matches_python() {
     let mut doc = document(r##"<p><hi rend="#b">x</hi></p>"##, "<body/>");
     assert_eq!(
         xml_to_csv(&mut doc, true, None, &Call::default()).unwrap(),
-        "null\tnull\tnull\tnull\tnull\tnull\tnull\t\"**x**\n\"\tnull\tnull\tnull\r\n"
+        "null\tnull\tnull\tnull\tnull\tnull\tnull\t\"**x**\n\"\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\tnull\r\n"
     );
 }
