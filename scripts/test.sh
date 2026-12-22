@@ -29,8 +29,8 @@ readonly stack_tests=(
   extraction::tests::caller_tree::deep_heading_chain_is_rejected_by_xml_depth_on_small_stack
   main_extractor::tests::dispatch::deep_nesting_fits_512k_stack
   pyjson::tests::deep_document_drops_on_small_stack
-  xml::tests::output_deep_nesting_fits_512k_stack
-  xml::tests::remove_blank_text_deep_nesting_fits_512k_stack
+  xml::tests::stack::output_deep_nesting_fits_512k_stack
+  xml::tests::stack::remove_blank_text_deep_nesting_fits_512k_stack
   options_discard::test_extract_deep_caller_supplied_tree
   api::tests::stack::extract_deep_html_fits_512k_stack
   api::tests::stack::bare_extraction_deep_html_fits_512k_stack
