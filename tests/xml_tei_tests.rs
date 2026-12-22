@@ -258,6 +258,36 @@ fn tei_publisher_is_hostname_when_sitename_equals_it() {
     );
 }
 
+#[test]
+fn test_one_term_per_category_and_tag() {
+    let categories = vec!["Politics".to_owned(), "World".to_owned()];
+    let tags = vec!["Smith, John".to_owned(), "Doe, Jane".to_owned()];
+    let mut tree = Tree::new(LocalName::from("TEI"), Box::default());
+    let teidoc = tree.root();
+    let header = write_fullheader(
+        &mut tree,
+        teidoc,
+        &HeaderFields {
+            categories: Some(categories.as_slice()),
+            tags: Some(tags.as_slice()),
+            ..HeaderFields::default()
+        },
+    );
+    let terms: Vec<_> = tree
+        .iterdescendants(header, &["term"])
+        .map(|term| (tree.get(term, "type"), tree.node(term).text.as_deref()))
+        .collect();
+    assert_eq!(
+        terms,
+        [
+            (Some("categories"), Some("Politics")),
+            (Some("categories"), Some("World")),
+            (Some("tags"), Some("Smith, John")),
+            (Some("tags"), Some("Doe, Jane")),
+        ]
+    );
+}
+
 /// The tags of the element children of `id`.
 fn child_names(tree: &Tree, id: NodeId) -> Vec<&str> {
     tags(tree, tree.children(id))

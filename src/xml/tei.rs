@@ -232,25 +232,10 @@ pub fn write_fullheader(tree: &mut Tree, teidoc: NodeId, fields: &HeaderFields<'
     if categories.is_some() || tags.is_some() {
         let textclass = sub_element(tree, profiledesc, "textClass", &[], None);
         let keywords = sub_element(tree, textclass, "keywords", &[], None);
-        if let Some(categories) = categories {
-            let joined = categories.join(",");
-            sub_element(
-                tree,
-                keywords,
-                "term",
-                &[("type", "categories")],
-                Some(joined.as_str()),
-            );
-        }
-        if let Some(tags) = tags {
-            let joined = tags.join(",");
-            sub_element(
-                tree,
-                keywords,
-                "term",
-                &[("type", "tags")],
-                Some(joined.as_str()),
-            );
+        for (kind, terms) in [("categories", categories), ("tags", tags)] {
+            for term in terms.into_iter().flatten() {
+                sub_element(tree, keywords, "term", &[("type", kind)], Some(term));
+            }
         }
     }
 
