@@ -614,6 +614,7 @@ fn enter_quote(tree: &mut Tree, element: NodeId, state: &mut State) -> QuoteSave
     if !matches!(state.out.last_char(), "\n" | "") {
         state.out.push("\n");
     }
+    // deviation: D-34
     let budget = state
         .out
         .max_bytes
