@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use super::{text_of, xml};
-use crate::xml::to_text::unescape_text;
+use crate::xml::unescape::unescape_text;
 
 #[test]
 fn unescape_text_keeps_incomplete_entities() {

@@ -732,6 +732,7 @@ mod formats;
 mod markdown;
 mod tei;
 mod to_text;
+mod unescape;
 pub use control::{control_xml_output, drop_empty_body_elements};
 pub use formats::{build_json_output, xml_to_csv};
 // the integration tests reach these through `__internals`
