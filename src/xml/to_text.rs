@@ -429,8 +429,9 @@ fn close_element(
                 out.push("\n");
             }
         } else if !matches!(tag, "cell" | "item") {
-            // cells still need to append vertical bars
-            if in_cell {
+            // a textless inline element still carries its tail: an empty permalink anchor must
+            // not swallow the heading text after it; a whitespace-only tail matters only in a cell
+            if in_cell || text_chars_test(tree.node(element).tail.as_deref()) {
                 append_tail(tree, element, out, in_cell, in_item, false, counts);
             }
             return;

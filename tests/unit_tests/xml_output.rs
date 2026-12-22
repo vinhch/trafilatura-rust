@@ -940,3 +940,32 @@ for name and age:</p>
         "<html><body><article><blockquote><code>x</code> tail</blockquote></article></body></html>";
     assert!(extract(bq_tail, &xml).unwrap().contains("<quote>"));
 }
+
+#[test]
+fn test_empty_anchor_keeps_heading_text() {
+    // D-1: upstream runs these with the default fast=False; the fast-mode result is the same
+    let paragraph = "Lorem ipsum dolor sit amet consectetur adipiscing elit. ".repeat(5);
+    let html = format!(
+        "<html><body><article><h2><a href=\"#install\"></a>Installation</h2><p>{paragraph}</p></article></body></html>"
+    );
+    let markdown = extract(&html, &Kw::zero().markdown().links(true)).unwrap();
+    assert!(markdown.starts_with("## Installation"), "{markdown}");
+    let txt = extract(&html, &Kw::zero().format(ApiFormat::Txt).links(true)).unwrap();
+    assert!(txt.starts_with("Installation"), "{txt}");
+    let json = extract(&html, &Kw::zero().format(ApiFormat::Json).links(true)).unwrap();
+    assert!(json.contains("\"text\": \"Installation"), "{json}");
+}
+
+#[test]
+fn test_empty_element_whitespace_tail() {
+    let body =
+        "<doc><p>alpha beta gamma delta</p><span></span>\n   <p>epsilon zeta eta theta</p></doc>";
+    assert_eq!(
+        md_with(body, false),
+        "alpha beta gamma delta\nepsilon zeta eta theta"
+    );
+    assert!(!md_with(body, true).contains("\n   "));
+    // inside a cell the same whitespace still separates the cell content
+    let cell = "<doc><table><row><cell>alpha<span></span> <b>beta</b></cell><cell>gamma</cell></row></table></doc>";
+    assert!(md_with(cell, true).contains("| alpha beta | gamma |"));
+}
