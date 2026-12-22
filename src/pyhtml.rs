@@ -181,5 +181,25 @@ pub fn unescape(s: &str) -> Result<Cow<'_, str>, ExtractError> {
     Ok(Cow::Owned(out))
 }
 
+/// Appends what the complete reference `body` (the text after its `&`, `;` included: `#65;`,
+/// `#x41;`, `amp;`) decodes to, and returns whether it did. A name decodes only when the table
+/// holds exactly `name;`: no legacy prefix match. Fails like `unescape` on a decimal reference of
+/// more than `MAX_STR_DIGITS` digits.
+// upstream: xml.py::_unescape_text
+pub(crate) fn push_complete_reference(out: &mut String, body: &str) -> Result<bool, ExtractError> {
+    let Some(number) = body.strip_prefix('#') else {
+        return Ok(entity(body).map(|codes| push_entity(out, codes)).is_some());
+    };
+    let digits = number.trim_end_matches(';');
+    match digits.strip_prefix(['x', 'X']) {
+        Some(hex) => out.extend(numeric(read_number(hex, 16))),
+        None if digits.len() > MAX_STR_DIGITS => {
+            return Err(ExtractError::Rejected(Rejection::InvalidValue));
+        }
+        None => out.extend(numeric(read_number(digits, 10))),
+    }
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests;

@@ -505,6 +505,40 @@ fn test_markdown_link_angle_bracket_targets() {
 }
 
 #[test]
+fn test_xmltotxt_decodes_text_but_preserves_urls() {
+    // upstream: tests/unit_tests.py::test_xmltotxt_decodes_text_but_preserves_urls
+    let target = "https://example.org/?region=us&section=2&times=3&literal=&copy;";
+    let escaped = target.replace('&', "&amp;");
+    for include_formatting in [false, true] {
+        let source = format!(
+            r#"<body><p>It&amp;rsquo;s <ref target="{escaped}">AT&amp;amp;T</ref> &amp;#169; &amp;#xA9; &amp;lt;tag&amp;gt; &amp;notanentity;.</p><graphic src="{escaped}" title="It&amp;rsquo;s" alt="AT&amp;amp;T"/></body>"#
+        );
+        let mut tree = xml_tree(&source);
+        let root = tree.root();
+        let before = tree.tostring(root, false, false);
+        let tag = if include_formatting {
+            r"\<tag>"
+        } else {
+            "<tag>"
+        };
+        let separator = if include_formatting { "\n\n" } else { "\n" };
+        let expected = format!(
+            "It’s [AT&T]({target}) © © {tag} &notanentity;.{separator}![It’s AT&T]({target})"
+        );
+        let text = xml_to_text(
+            &mut tree,
+            Some(root),
+            include_formatting,
+            None,
+            &Call::default(),
+        )
+        .unwrap();
+        assert_eq!(py_strip(&text), expected);
+        assert_eq!(tree.tostring(root, false, false), before);
+    }
+}
+
+#[test]
 fn test_xmltotxt_no_mutation() {
     // xmltotxt must not mutate its input tree (math/emphasis passes run on a deepcopy).
     let mut tree =

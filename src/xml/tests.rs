@@ -580,21 +580,21 @@ fn empty_piece_reads_as_separator() {
 }
 
 #[test]
-fn unescape_runs_after_escaping_and_sanitize() {
+fn unescape_runs_before_escaping_and_sanitize() {
     // (the text of the `p` after the XML parse, TXT output, Markdown output)
     let cases = [
         // entity text in the source comes out unescaped, and `sanitize` drops every U+2424
         // oracle: xml.xmltotxt(etree.fromstring("<p>a &amp;lt;b&amp;gt; &amp;amp; x␤y</p>"), fmt) for fmt in (False, True)
-        ("a &lt;b&gt; &amp; x\u{2424}y", "a <b> & xy", "a <b> & xy\n"),
-        // a reference that decodes to a line separator or to U+2424 survives: `unescape` runs last
-        // oracle: xml.xmltotxt(etree.fromstring("<p>a&amp;#13;b&amp;#10;c&amp;#9252;d</p>"), fmt) for fmt in (False, True)
         (
-            "a&#13;b&#10;c&#9252;d",
-            "a\rb\nc\u{2424}d",
-            "a\rb\nc\u{2424}d\n",
+            "a &lt;b&gt; &amp; x\u{2424}y",
+            "a <b> & xy",
+            "a \\<b> & xy\n",
         ),
+        // a reference that decodes to a line separator or to U+2424 is decoded first: `sanitize` splits at the separator and drops the U+2424
+        // oracle: xml.xmltotxt(etree.fromstring("<p>a&amp;#13;b&amp;#10;c&amp;#9252;d</p>"), fmt) for fmt in (False, True)
+        ("a&#13;b&#10;c&#9252;d", "a\nb\ncd", "a\nb\ncd\n"),
         // oracle: xml.xmltotxt(etree.fromstring("<p>a&amp;#8232;b</p>"), fmt) for fmt in (False, True)
-        ("a&#8232;b", "a\u{2028}b", "a\u{2028}b\n"),
+        ("a&#8232;b", "a\nb", "a\nb\n"),
     ];
     for (text, plain, markdown) in cases {
         for (include_formatting, expected) in [(false, plain), (true, markdown)] {
@@ -703,7 +703,7 @@ fn xml_to_text_output_limit_counts_the_walk_before_the_trim() {
 }
 #[test]
 fn xml_to_text_markdown_leaves_input_untouched() {
-    let source = "<body><p>formula \\(x\\) <hi rend=#b><hi rend=#i>y</hi></hi><code>a<lb/>b</code> *z*</p></body>";
+    let source = "<body><p>formula \\(x\\) <hi rend=#b><hi rend=#i>y</hi></hi><code>a<lb/>b</code> *z* &amp;copy;<graphic src=u alt=A&amp;amp;B/></p></body>";
     let mut tree = xml(source);
     let root = tree.root();
     let before = dump(&tree);

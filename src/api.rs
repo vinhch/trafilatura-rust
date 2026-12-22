@@ -197,7 +197,7 @@ impl Options {
     /// Sets the number of bytes one output walk may build, the text and the comments each, before the
     /// page is rejected with `Rejection::OutputTooLarge`; `None` lifts the limit. It applies to the
     /// formats that walk the body as text (plain text, Markdown, JSON, CSV and the Python document),
-    /// and counts the walk's text before it is trimmed and unescaped.
+    /// and counts the walk's text before it is trimmed.
     pub fn max_output_bytes(mut self, max_output_bytes: Option<usize>) -> Self {
         self.max_output_bytes = max_output_bytes;
         self

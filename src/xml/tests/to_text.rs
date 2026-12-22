@@ -1,6 +1,38 @@
 //! The list markers of the text and Markdown walk.
 
+use std::borrow::Cow;
+
 use super::{text_of, xml};
+use crate::xml::to_text::unescape_text;
+
+#[test]
+fn unescape_text_keeps_incomplete_entities() {
+    // oracle: xml._unescape_text(s) for each s of the table
+    let cases = [
+        ("&region=us", "&region=us"),
+        ("&reg", "&reg"),
+        ("&reg;", "®"),
+        ("&amp;amp;", "&amp;"),
+        ("&#65;", "A"),
+        ("&#x41;", "A"),
+        ("&unknownname;", "&unknownname;"),
+        ("a&b &lt; &copy &copy; &#xZ;", "a&b < &copy © &#xZ;"),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(unescape_text(text).unwrap(), expected, "{text}");
+    }
+    assert!(matches!(
+        unescape_text("no entity"),
+        Ok(Cow::Borrowed("no entity"))
+    ));
+}
+
+#[test]
+fn unescape_text_rejects_a_decimal_reference_of_4301_digits() {
+    let text = format!("&#{};", "1".repeat(4301));
+    assert!(unescape_text(&text).is_err());
+    assert!(unescape_text(&format!("&#{};", "1".repeat(4300))).is_ok());
+}
 
 #[test]
 fn dd_outside_dl_keeps_a_bullet() {
