@@ -254,6 +254,8 @@ FILE_CASES = {
         "test_dedup_wrapper_div",
     ],
     "unit_tests.py": ["test_url_with_options", "test_comments_preserve_nested_inline_text"],
+    "metadata_tests.py": ["test_tei_publisher_from_hostname"],
+    "xml_tei_tests.py": ["test_graphic_src_converted_to_url"],
 }
 
 
@@ -323,6 +325,15 @@ RUN_CASES = [
     "test_comments_keep_inline_formatting_in_paragraph",
     "test_comments_without_formatting_still_preserve_text",
     "test_div_text_comments_captured",
+    "test_empty_anchor_keeps_heading_text",
+    "test_metadata_fields_same_across_formats",
+    "test_markdown_blockquote",
+    "test_markdown_preformatted_not_quoted",
+    "test_txt_blockquote_unmarked",
+    "test_xml_output_drops_source_attributes",
+    "test_dollar_math_is_not_commonmark_escaped",
+    "test_markdown_inline_rendering",
+    "test_markdown_escaping",
 ]
 REALWORLD_CASES = ["test_extract"]
 

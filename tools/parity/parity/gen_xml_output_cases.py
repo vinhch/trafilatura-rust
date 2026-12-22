@@ -833,10 +833,53 @@ def unescape_cases() -> None:
         x(source)
 
 
+# ---------------------------------------------------------------- xml: textless inline elements, quotes
+
+
+def textless_inline_cases() -> None:
+    "A textless `ref` or `hi` outside a cell keeps a tail with text and drops a whitespace-only one."
+    for source in (
+        '<doc><head rend="h2"><ref target="#install"/>Installation</head><p>body text</p></doc>',
+        '<doc><head rend="h2"><hi rend="#b"/>Installation</head><p>body text</p></doc>',
+        '<doc><p>a<ref target="u"/>tail text</p></doc>',
+        '<doc><p>a<hi rend="#b"/>tail text</p></doc>',
+        '<doc><ref target="u"/>tail text<p>b</p></doc>',
+        "<doc><hi/>tail text<p>b</p></doc>",
+        '<doc><list><item>a<ref target="u"/>tail text</item></list></doc>',
+        "<doc><p>alpha beta gamma delta</p><hi/>\n   <p>epsilon zeta eta theta</p></doc>",
+        '<doc><p>alpha beta gamma delta</p><ref target="u"/>   <p>epsilon zeta eta theta</p></doc>',
+        "<doc><table><row><cell>alpha<hi/> <hi rend=\"#b\">beta</hi></cell><cell>gamma</cell></row></table></doc>",
+    ):
+        x(source)
+
+
+def quote_cases() -> None:
+    "Quotes holding a list, a paragraph, a code block or a quote, a quote in a cell and in an item, the code language."
+    for source in (
+        "<doc><quote><p>Lead</p><list><item>one</item><item>two</item></list></quote><p>After</p></doc>",
+        '<doc><quote><p>Lead</p><list rend="ol"><item>one</item><item>two</item></list></quote><p>After</p></doc>',
+        "<doc><quote>Lead<list><item>one</item></list>tail</quote>after</doc>",
+        "<doc><table><row><cell><quote><p>a</p><p>b</p></quote></cell><cell>c</cell></row></table></doc>",
+        "<doc><table><row><cell>x<quote>q</quote> tail</cell></row></table></doc>",
+        "<doc><list><item>a<quote><p>q</p></quote>after</item></list></doc>",
+        "<doc><quote><p>outer</p><quote><p>inner</p></quote></quote></doc>",
+        "<doc><p>Lead   <quote>q</quote></p></doc>",
+        '<doc><quote rend="pre">col1   col2</quote><p>After</p></doc>',
+        '<doc><quote><p>Q</p><quote rend="pre">col1   col2</quote></quote><p>After</p></doc>',
+        "<doc><quote><p>Run</p><code>a = 1\nb = 2</code></quote><p>After</p></doc>",
+        '<doc><quote><p>Run</p><code rend="python">a = 1\nb = 2</code></quote><p>After</p></doc>',
+        '<doc><quote><code rend="python">x = 1\ny = 2</code></quote></doc>',
+        '<doc><code rend="python">a\nb</code></doc>',
+        '<doc><code rend="python">a\nb</code>tail</doc>',
+        '<doc><p>x <code rend="python">a</code> y</p></doc>',
+    ):
+        x(source)
+
+
 def build_xml_cases() -> None:
     for builder in (inline_special_cases, block_start_cases, code_cases, math_cases, link_cases, image_cases,
                     list_cases, cell_cases, empty_piece_cases, emphasis_cases, structure_cases, conversion_cases,
-                    tostring_cases, unescape_cases):
+                    tostring_cases, unescape_cases, textless_inline_cases, quote_cases):
         builder()
 
 
