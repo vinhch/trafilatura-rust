@@ -381,7 +381,7 @@ fn test_markdown_special_char_escaping() {
     // a blockquote element's own leading '>' must also be escaped
     assert_eq!(
         md("<body><quote>&gt; quoted text with - marker</quote></body>"),
-        "\\> quoted text with - marker"
+        "> \\> quoted text with - marker"
     );
 
     // a heading's own '#' prefix already claims the line, so an inner leading '#' is inert

@@ -1,10 +1,12 @@
 //! The text and Markdown walk of upstream `xml.py`: `xml_to_text` and the element handlers behind it.
 
+use compact_str::CompactString;
+
 use crate::cancel::Call;
 use crate::dom::{NodeId, Tree, descend};
 use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
-use crate::pystr::{is_all_space, is_space, lstrip, strip};
+use crate::pystr::{is_all_space, is_space, lstrip, splitlines, strip};
 use crate::settings::{INLINE_CARRIED, INLINE_FORMATTABLE};
 use crate::utils::{sanitize, text_chars_test};
 
@@ -473,10 +475,12 @@ fn close_element(
 }
 
 /// Converts `element` and its children to the flattened text of the output, appended to `state`.
+/// `quote_body` is set for the re-entry of a quote by `process_quote` and never reaches a child.
 ///
 /// Recursive: the steps are bounded by `MAX_DEPTH` (`walk.depth` counts them, D-32) and proven by
 /// `output_deep_nesting_fits_512k_stack`. Ticks `state.visited` per element.
 // upstream: xml.py::process_element
+#[allow(clippy::too_many_arguments)] // the walk's inherited context, as upstream's arguments
 fn process_element(
     tree: &mut Tree,
     element: NodeId,
@@ -485,9 +489,20 @@ fn process_element(
     in_cell: bool,
     in_item: bool,
     counts: ItemCounts,
+    quote_body: bool,
 ) -> Result<(), ExtractError> {
     tick(&mut state.visited, walk.call)?;
     state.out.check_limit()?;
+    // only a real quotation gets the `>` marker, not preformatted text
+    if walk.include_formatting
+        && !in_cell
+        && !in_item
+        && !quote_body
+        && tree.tag(element) == "quote"
+        && tree.get(element, "rend") != Some("pre")
+    {
+        return process_quote(tree, element, state, walk, counts);
+    }
     // in_cell and in_item are inherited down the recursion instead of re-walking the ancestors
     let in_cell = in_cell || tree.tag(element) == "cell";
     let in_item = in_item || tree.tag(element) == "item";
@@ -542,6 +557,7 @@ fn process_element(
                 in_cell,
                 in_item,
                 child_counts,
+                false,
             )?;
             if tree.tag(child) == "item" {
                 items_before = items_before.saturating_add(1);
@@ -559,6 +575,94 @@ fn process_element(
         counts,
     );
     state.out.check_limit()
+}
+
+/// What `process_quote` sets aside while the quote body renders: the output so far and the tail of
+/// the quote.
+struct QuoteSave {
+    outer: Output,
+    tail: Option<CompactString>,
+}
+
+/// Renders a quote on its own and marks each of its lines with `> `; an empty line inside is a bare
+/// `>`, trailing ones are dropped and the tail stays outside. The body is built in a buffer that
+/// may hold what the limit leaves, and the marked lines are pushed to the output as they are cut,
+/// so the limit of D-34 bounds both. The re-entry is one step of `walk.depth` (D-32). The work
+/// around the recursive call is in `enter_quote` and `exit_quote`, which keeps this frame small:
+/// `output_deep_nesting_fits_512k_stack` bounds a chain of quotes.
+// upstream: xml.py::_process_quote
+fn process_quote(
+    tree: &mut Tree,
+    element: NodeId,
+    state: &mut State,
+    walk: Walk<'_, '_>,
+    counts: ItemCounts,
+) -> Result<(), ExtractError> {
+    let inner = Walk {
+        // deviation: D-32
+        depth: descend(walk.depth)?,
+        ..walk
+    };
+    let saved = enter_quote(tree, element, state);
+    let walked = process_element(tree, element, state, inner, false, false, counts, true);
+    exit_quote(tree, element, state, saved, walked, walk.call, counts)
+}
+
+/// Starts the body of a quote: a line break if the output is not at one, then a fresh buffer that
+/// may hold what the limit leaves.
+fn enter_quote(tree: &mut Tree, element: NodeId, state: &mut State) -> QuoteSave {
+    if !matches!(state.out.last_char(), "\n" | "") {
+        state.out.push("\n");
+    }
+    let budget = state
+        .out
+        .max_bytes
+        .map(|max| max.saturating_sub(state.out.text.len()));
+    QuoteSave {
+        outer: std::mem::replace(&mut state.out, Output::new(budget)),
+        tail: tree.node_mut(element).tail.take(),
+    }
+}
+
+/// Ends the body of a quote: restores the output and the tail, then pushes the lines of the body
+/// marked, the break after the quote and its tail.
+fn exit_quote(
+    tree: &mut Tree,
+    element: NodeId,
+    state: &mut State,
+    saved: QuoteSave,
+    walked: Result<(), ExtractError>,
+    call: &Call<'_>,
+    counts: ItemCounts,
+) -> Result<(), ExtractError> {
+    let body = std::mem::replace(&mut state.out, saved.outer).text;
+    tree.node_mut(element).tail = saved.tail;
+    walked?;
+
+    let out = &mut state.out;
+    let mut wrote_line = false;
+    let mut bare_pending = false;
+    for line in splitlines(&body).filter(|line| !line.is_empty()) {
+        tick(&mut state.visited, call)?;
+        if line.trim_matches('\u{2424}').is_empty() {
+            // a paragraph break becomes a bare `>`, written only if a marked line follows
+            bare_pending |= wrote_line;
+            continue;
+        }
+        if wrote_line {
+            out.push("\n");
+        }
+        if bare_pending {
+            out.push(">\n");
+            bare_pending = false;
+        }
+        out.push("> ");
+        out.push(line);
+        wrote_line = true;
+    }
+    out.push("\n\u{2424}\n");
+    append_tail(tree, element, out, false, false, true, counts);
+    out.check_limit()
 }
 
 /// Converts the tree at `root` to plain text, or to Markdown when `include_formatting`. `None`
@@ -619,6 +723,6 @@ pub fn xml_to_text(
         outer_width: None,
         parent_outer_width: None,
     };
-    process_element(tree, root, &mut state, walk, false, false, counts)?;
+    process_element(tree, root, &mut state, walk, false, false, counts, false)?;
     Ok(sanitize(&state.out.text, true, false).unwrap_or_default())
 }

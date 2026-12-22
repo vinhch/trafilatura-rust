@@ -3,7 +3,10 @@
 use std::borrow::Cow;
 
 use super::{text_of, xml};
+use crate::cancel::Call;
+use crate::error::{ExtractError, Rejection};
 use crate::xml::unescape::unescape_text;
+use crate::xml::xml_to_text;
 
 #[test]
 fn unescape_text_keeps_incomplete_entities() {
@@ -83,4 +86,53 @@ fn nested_ordered_lists_render_in_linear_time() {
         elapsed < std::time::Duration::from_secs(10),
         "{elapsed:?} for {count} items"
     );
+}
+
+// oracle: none; D-34 limits the bytes the walk builds, which upstream does not
+#[test]
+fn quote_body_counts_against_the_output_limit() {
+    // the quote body "aaaaaaaaaa\n\u{2424}\n" is 15 bytes; with the `> ` prefix and the break after
+    // the quote the walk builds 17
+    let run = |limit| {
+        let mut tree = xml("<doc><quote>aaaaaaaaaa</quote></doc>");
+        let root = tree.root();
+        xml_to_text(&mut tree, Some(root), true, Some(limit), &Call::default())
+    };
+    let too_large = Err(ExtractError::Rejected(Rejection::OutputTooLarge));
+    assert_eq!(run(17), Ok("> aaaaaaaaaa\n".to_string()));
+    // the prefix passes the limit
+    assert_eq!(run(16), too_large);
+    // the body passes the limit
+    assert_eq!(run(14), too_large);
+}
+
+#[test]
+fn quote_markers_follow_the_quote_rules() {
+    // oracle: xml.xmltotxt(etree.fromstring(source), True) for each source
+    let cases = [
+        (
+            "<doc><list><item><quote>q</quote></item></list></doc>",
+            "- q\n",
+        ),
+        (
+            "<doc><table><row><cell><quote>q</quote></cell></row></table></doc>",
+            "| q | \n",
+        ),
+        (r#"<doc><quote rend="pre">q</quote></doc>"#, "q\n"),
+        (
+            "<doc><quote><p>a</p><lb/><lb/><p>b</p></quote>t</doc>",
+            "> a\n>\n> b\n\nt",
+        ),
+        ("<doc>x<quote></quote>tail</doc>", "x\n\ntail "),
+        (
+            "<doc><quote><p>a</p><quote><p>b</p></quote>after</quote>t</doc>",
+            "> a\n>\n> > b\n>\n> after\n\nt",
+        ),
+    ];
+    for (source, expected) in cases {
+        let mut tree = xml(source);
+        let root = tree.root();
+        let text = xml_to_text(&mut tree, Some(root), true, None, &Call::default());
+        assert_eq!(text.as_deref(), Ok(expected), "{source}");
+    }
 }

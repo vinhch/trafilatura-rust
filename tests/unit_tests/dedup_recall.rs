@@ -604,6 +604,82 @@ fn test_infinite_scroll_h2_preview_before_h1_pruned() {
 }
 
 #[test]
+fn test_markdown_blockquote() {
+    // Every line of a quote carries the '>' marker, the text after it does not (#1111).
+    for (body, expected) in [
+        (
+            "<blockquote><p>One</p><p>Two</p></blockquote><p>After</p>",
+            "> One\n>\n> Two\n\nAfter",
+        ),
+        ("<blockquote>quoted</blockquote>tail", "> quoted\n\ntail"),
+        (
+            "<blockquote><p>Lead</p><ul><li>one</li><li>two</li></ul></blockquote><p>After</p>",
+            "> Lead\n>\n> - one\n> - two\n\nAfter",
+        ),
+        (
+            "<blockquote><p>Run</p><pre><code>a = 1\nb = 2</code></pre></blockquote><p>After</p>",
+            "> Run\n>\n> ```\n> a = 1\n> b = 2\n> ```\n\nAfter",
+        ),
+    ] {
+        assert_eq!(
+            md_inline(body, Kw::zero()),
+            format!("{INTRO}\n\n{expected}"),
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn test_markdown_preformatted_not_quoted() {
+    // A <pre> that is not code is stored as a quote but gets no '>' marker of its own.
+    for (body, expected) in [
+        (
+            "<pre>col1   col2\nval1   val2</pre><p>After</p>",
+            "col1   col2\nval1   val2\n\nAfter",
+        ),
+        (
+            "<blockquote><p>Q</p><pre>col1   col2</pre></blockquote><p>After</p>",
+            "> Q\n>\n> col1 col2\n\nAfter",
+        ),
+    ] {
+        assert_eq!(
+            md_inline(body, Kw::zero()),
+            format!("{INTRO}\n\n{expected}"),
+            "{body}"
+        );
+    }
+}
+
+#[test]
+fn test_markdown_blockquote_nested() {
+    assert_eq!(
+        md_with(
+            "<doc><quote><p>outer</p><quote><p>inner</p></quote></quote></doc>",
+            true
+        ),
+        "> outer\n>\n> > inner"
+    );
+}
+
+#[test]
+fn test_markdown_blockquote_after_spaces() {
+    // A quote after a run of spaces starts its own line, so it is not read as a code block.
+    assert_eq!(
+        md_with("<doc><p>Lead   <quote>q</quote></p></doc>", true),
+        "Lead   \n> q"
+    );
+}
+
+#[test]
+fn test_txt_blockquote_unmarked() {
+    let body = "<blockquote><p>One</p><p>Two</p></blockquote><p>After</p>";
+    assert_eq!(
+        extract_doc(body, true, &Kw::zero()).as_deref(),
+        Some(format!("{INTRO}\nOne\nTwo\nAfter").as_str())
+    );
+}
+
+#[test]
 fn test_markdown_inline_rendering() {
     // Inline markers, links and list markers in markdown (regressions #843, A5, marker
     // composition).
@@ -682,7 +758,7 @@ fn test_markdown_inline_rendering() {
         ),
         (
             "<blockquote><b>bold</b> text here</blockquote>",
-            "**bold** text here",
+            "> **bold** text here",
         ),
         ("<del>gone</del>", "~~gone~~"),
         (
@@ -691,7 +767,7 @@ fn test_markdown_inline_rendering() {
         ),
         (
             "<blockquote>text <del>struck</del> more</blockquote>",
-            "text ~~struck~~ more",
+            "> text ~~struck~~ more",
         ),
         (
             "<ul><li>use <code>func()</code> here</li></ul>",
@@ -707,15 +783,15 @@ fn test_markdown_inline_rendering() {
         ),
         (
             "<blockquote><p>A <b>bold</b> word</p></blockquote>",
-            "A **bold** word",
+            "> A **bold** word",
         ),
         (
             "<blockquote><p>see <a href='http://x.com'>link</a></p></blockquote>",
-            "see [link](http://x.com)",
+            "> see [link](http://x.com)",
         ),
         (
             "<blockquote><p>text</p><img src='x.jpg' alt='img'/></blockquote>",
-            "text\n\n![img](x.jpg)",
+            "> text\n>\n> ![img](x.jpg)",
         ),
         (
             "<ul><li><img src='/i.jpg' alt='a'></li><li>plain</li></ul>",
