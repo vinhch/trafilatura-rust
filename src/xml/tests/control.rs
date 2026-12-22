@@ -5,6 +5,26 @@ use crate::cancel::Call;
 use crate::dom::dump;
 use crate::xml::control::clean_attributes;
 
+#[test]
+fn clean_attributes_drops_an_empty_code_language() {
+    // oracle: scripts/oracle.sh 'from trafilatura import xml as x; from lxml.etree import fromstring, tostring; print(ascii(tostring(x.clean_attributes(fromstring("<main><code rend=\"\">y</code><code rend=\"rust\" class=\"c\">z</code></main>"))).decode()))'
+    //   prints '<main><code>y</code><code rend="rust">z</code></main>'
+    let mut tree =
+        xml("<main><code rend=\"\">y</code><code rend=\"rust\" class=\"c\">z</code></main>");
+    let root = tree.root();
+    clean_attributes(&mut tree, root, &Call::default()).unwrap();
+    assert_eq!(
+        dump(&tree),
+        concat!(
+            "main\n",
+            "  code\n",
+            "    #text \"y\"\n",
+            "  code rend=\"rust\"\n",
+            "    #text \"z\"\n",
+        )
+    );
+}
+
 // upstream: unit_tests.py::test_xml_output_drops_source_attributes
 #[test]
 fn clean_attributes_keeps_only_valid_attributes_on_with_attributes_tags() {
