@@ -28,7 +28,7 @@ const TEI_VALID_TAGS: [&str; 17] = [
 
 /// The attributes a TEI element may keep; `check_tei` removes the others.
 // upstream: xml.py::TEI_VALID_ATTRS
-const TEI_VALID_ATTRS: [&str; 5] = ["rend", "rendition", "role", "target", "type"];
+const TEI_VALID_ATTRS: [&str; 6] = ["rend", "rendition", "role", "target", "type", "url"];
 
 /// The elements whose tail `check_tei` moves into the body.
 // upstream: xml.py::TEI_REMOVE_TAIL
@@ -321,6 +321,11 @@ pub fn check_tei(
         } else if is_div {
             handle_text_content_of_div_nodes(tree, elem);
             wrap_unwanted_siblings_of_div(tree, elem, call)?;
+        } else if tag == "graphic" {
+            // TEI points to the image with url; src would be dropped below
+            if let Some(src) = tree.remove_attr(elem, "src") {
+                tree.set(elem, "url", &src);
+            }
         }
         drop_invalid_attributes(tree, elem);
     }

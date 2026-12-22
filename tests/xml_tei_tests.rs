@@ -20,7 +20,7 @@ use trafilatura_rust::__internals::{
     move_element_one_level_up, remove_blank_text, replace_element_text,
     wrap_unwanted_siblings_of_div, write_fullheader,
 };
-use trafilatura_rust::Call;
+use trafilatura_rust::{Call, Format, Input, Options};
 use trees::xml_tree;
 
 /// `etree.Element(name)` with its text and attributes, in a tree of its own.
@@ -831,6 +831,24 @@ fn test_no_markdown_marker_in_merged_item_content() {
     let root = tree.root();
     check_tei(&mut tree, root, None, &Call::default()).unwrap();
     assert!(show(&tree, root).ends_with("<list><item>bar</item></list></div></body></text></TEI>"));
+}
+
+#[test]
+fn test_graphic_src_converted_to_url() {
+    // TEI requires a url attribute on graphic: the image source must not be dropped.
+    let html = r#"<html><body><article>
+    <p>A first paragraph that is long enough to be kept as the main text of the article.</p>
+    <p>See the chart <img src="https://example.org/chart.png" alt="A chart"> for details.</p>
+    </article></body></html>"#;
+    let extractor = Options::new().format(Format::XmlTei).images(true).build();
+    let result = extractor
+        .extract(&Input::text(html), &Call::default())
+        .unwrap();
+    assert!(
+        result.contains(r#"<graphic url="https://example.org/chart.png"/>"#),
+        "{result}"
+    );
+    // upstream also asserts `validate_tei(fromstring(result))`; the validator is not ported (D-27)
 }
 
 #[test]
