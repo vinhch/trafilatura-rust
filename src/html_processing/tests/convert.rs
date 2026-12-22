@@ -77,14 +77,17 @@ fn convert_quotes_detects_code() {
         (r#"<pre>f("a")</pre>"#, r#"<code>f("a")</code>"#),
         ("<pre>f('a')</pre>", "<code>f('a')</code>"),
         ("<pre>a\n    b</pre>", "<code>a\n    b</code>"),
-        ("<pre>plain text</pre>", "<quote>plain text</quote>"),
+        (
+            "<pre>plain text</pre>",
+            r#"<quote rend="pre">plain text</quote>"#,
+        ),
         (
             "<pre><span>a</span><span>b</span></pre>",
-            "<quote><span>a</span><span>b</span></quote>",
+            r#"<quote rend="pre"><span>a</span><span>b</span></quote>"#,
         ),
         (
             r#"<pre><b><span class="other" id="s">a</span></b></pre>"#,
-            r#"<quote><b><span class="other" id="s">a</span></b></quote>"#,
+            r#"<quote rend="pre"><b><span class="other" id="s">a</span></b></quote>"#,
         ),
         // only a pre can be code
         ("<blockquote>{x}</blockquote>", "<quote>{x}</quote>"),
@@ -277,9 +280,7 @@ fn convert_details_renames_summaries() {
 
 #[test]
 fn convert_tags_dispatches_every_conversion() {
-    // oracle: convert_tags(html.fromstring(source), Extractor()); the pre row differs: upstream gives
-    // `<quote rend="pre">pre</quote>`, and the `rend="pre"` attribute belongs to sub-phase 21f, so the
-    // expectation follows this crate's current output there
+    // oracle: convert_tags(html.fromstring(source), Extractor())
     let source = concat!(
         r#"<div><h1 id="a">1</h1><h2>2</h2><h3>3</h3><h4>4</h4><h5>5</h5><h6>6</h6>"#,
         "a<br>b<hr>c<blockquote>bq</blockquote><pre>pre</pre><q>q</q><s>s</s><strike>st</strike>",
@@ -289,7 +290,7 @@ fn convert_tags_dispatches_every_conversion() {
     let expected = concat!(
         r#"<div><head rend="h1">1</head><head rend="h2">2</head><head rend="h3">3</head>"#,
         r#"<head rend="h4">4</head><head rend="h5">5</head><head rend="h6">6</head>"#,
-        "a<lb/>b<lb/>c<quote>bq</quote><quote>pre</quote>q",
+        "a<lb/>b<lb/>c<quote>bq</quote><quote rend=\"pre\">pre</quote>q",
         r#"<del rend="overstrike">s</del><del rend="overstrike">st</del><del rend="overstrike">d</del>"#,
         "<div><head>sum</head>det</div>",
         r#"<list rend="ul"><item>a<list rend="ol"><item>b</item></list></item></list>"#,

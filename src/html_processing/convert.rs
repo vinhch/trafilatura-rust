@@ -106,6 +106,10 @@ pub fn convert_quotes(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<
                     .iter()
                     .any(|indicator| text.contains(indicator))
             });
+    // a quote from a pre is preformatted text, not a quotation: keep its origin
+    if is_pre && !is_code {
+        tree.set(elem, "rend", "pre");
+    }
     tree.set_name(elem, if is_code { "code" } else { "quote" });
     Ok(())
 }

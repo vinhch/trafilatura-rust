@@ -511,6 +511,7 @@ pub fn handle_quotes(
     }
 
     let processed_element = tree.new_element_like(element);
+    update_elem_rendition(tree, element, processed_element);
     process_nested_elements(tree, element, processed_element, ctx)?;
     if is_text_element(tree, Some(processed_element)) {
         // avoid double/nested tags
