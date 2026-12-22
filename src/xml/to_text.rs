@@ -121,8 +121,9 @@ struct Walk<'c, 'a> {
     depth: usize,
 }
 
-/// The Markdown marker of a list item: `N. ` or `- `, indented by its nesting. Numbering is
-/// Markdown-only: in plain text it would inject digit tokens, so the marker is `- `.
+/// The Markdown marker of a list item: `N. `, `- ` or, for a definition under a `dl`, two spaces,
+/// indented by its nesting. Numbering is Markdown-only: in plain text it would inject digit tokens,
+/// so the marker is `- `.
 ///
 /// `items_before` is the number of `item` elements among the preceding siblings of `item`.
 /// `outer_width` is the width of the marker of the nearest ancestor `item`, which a nested list is
@@ -144,15 +145,22 @@ pub(crate) fn list_marker(
             "  ".repeat(depth.saturating_sub(1))
         }
     };
-    let ordered = include_formatting
-        && tree
-            .node(item)
-            .parent()
-            .is_some_and(|parent| tree.get(parent, "rend") == Some("ol"));
-    if !ordered {
-        return format!("{indent}- ");
+    let parent_rend = tree
+        .node(item)
+        .parent()
+        .and_then(|parent| tree.get(parent, "rend"));
+    if include_formatting && parent_rend == Some("ol") {
+        return format!("{indent}{}. ", items_before.saturating_add(1));
     }
-    format!("{indent}{}. ", items_before.saturating_add(1))
+    if parent_rend == Some("dl")
+        && tree
+            .get(item, "rend")
+            .is_some_and(|rend| rend.starts_with("dd-"))
+    {
+        // a definition continues under its term, with no bullet
+        return format!("{indent}  ");
+    }
+    format!("{indent}- ")
 }
 
 /// The number of `item` elements among the preceding siblings of `id`.

@@ -2,6 +2,22 @@
 
 use super::{text_of, xml};
 
+#[test]
+fn dd_outside_dl_keeps_a_bullet() {
+    // a `dd-N` item loses its bullet only under a list whose `rend` is `dl`
+    let source = r#"<doc><list rend="ul"><item rend="dd-1">x</item></list></doc>"#;
+    // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="ul"><item rend="dd-1">x</item></list></doc>'), True)
+    assert_eq!(text_of(&mut xml(source), true), "- x\n");
+    // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="ul"><item rend="dd-1">x</item></list></doc>'), False)
+    assert_eq!(text_of(&mut xml(source), false), "- x");
+    let source =
+        r#"<doc><list rend="dl"><item rend="dt-1">t</item><item rend="dd-1">x</item></list></doc>"#;
+    // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="dl"><item rend="dt-1">t</item><item rend="dd-1">x</item></list></doc>'), True)
+    assert_eq!(text_of(&mut xml(source), true), "- t\n  x\n");
+    // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="dl"><item rend="dt-1">t</item><item rend="dd-1">x</item></list></doc>'), False)
+    assert_eq!(text_of(&mut xml(source), false), "- t\n  x");
+}
+
 // A hang guard: each of the 100,000 outer items holds a one-item list, so a marker that re-derived
 // its outer item's marker from the siblings would make the walk quadratic.
 #[test]

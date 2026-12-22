@@ -713,6 +713,13 @@ fn test_list_processing() {
         "{my_result}"
     );
 
+    // txt/markdown output: definition follows its term without a list marker (GH #4)
+    let expected_dl_render = "- Coffee\n  Black hot drink\n- Milk\n  White cold drink";
+    let my_result = extract(htmlstring, &Kw::zero().markdown().formatting(true)).unwrap();
+    assert!(my_result.contains(expected_dl_render), "{my_result}");
+    let my_result = extract(htmlstring, &Kw::zero()).unwrap();
+    assert!(my_result.contains(expected_dl_render), "{my_result}");
+
     // list items whose only content is a link must be kept (GH #788)
     let htmlstring = r#"<html><body><article>
 <p>If your eye is twitching and you do not have other symptoms, here are some common everyday causes worth knowing about.</p>
