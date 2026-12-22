@@ -92,6 +92,33 @@ fn txt_header_matches_python() {
 }
 
 #[test]
+fn txt_header_lists_every_field_in_upstream_order() {
+    let mut doc = Document::new();
+    doc.title = Some("T".into());
+    doc.author = Some("A".into());
+    doc.url = Some("https://e.org/x".into());
+    doc.hostname = Some("e.org".into());
+    doc.description = Some("D".into());
+    doc.sitename = Some("S".into());
+    doc.date = Some("2020-01-02".into());
+    doc.categories = Some(strings(&["c"]));
+    doc.tags = Some(strings(&["t"]));
+    doc.fingerprint = Some("F".into());
+    doc.id = Some("7".into());
+    doc.license = Some("L".into());
+    doc.language = Some("en".into());
+    doc.image = Some("https://e.org/i.png".into());
+    doc.pagetype = Some("article".into());
+    doc.filedate = Some("2021-02-03".into());
+    // oracle: scripts/oracle.sh 'from trafilatura.core import determine_returnstring as d; from trafilatura.settings import Document, Extractor; doc = Document(); [setattr(doc, k, v) for k, v in dict(title="T", author="A", url="https://e.org/x", hostname="e.org", description="D", sitename="S", date="2020-01-02", categories=["c"], tags=["t"], fingerprint="F", id="7", license="L", language="en", image="https://e.org/i.png", pagetype="article", filedate="2021-02-03").items()]; print(ascii(d(doc, Extractor(output_format="txt", with_metadata=True))))'
+    let expected = "---\ntitle: T\nauthor: A\nurl: https://e.org/x\nhostname: e.org\ndescription: D\n\
+                    sitename: S\ndate: \"2020-01-02\"\ncategories: ['c']\ntags: ['t']\nfingerprint: F\n\
+                    id: \"7\"\nlicense: L\nlanguage: en\nimage: https://e.org/i.png\npagetype: article\n\
+                    filedate: \"2021-02-03\"\n---";
+    assert_eq!(render(&mut doc, Format::Txt, true), expected);
+}
+
+#[test]
 fn html_meta_matches_python() {
     let mut doc = Document::new();
     doc.title = Some("T".into());
