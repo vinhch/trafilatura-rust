@@ -172,6 +172,13 @@ fn dollar_math_boundaries() {
 }
 
 #[test]
+fn dollar_closer_after_a_backslash_is_not_a_delimiter() {
+    // oracle: scripts/oracle.sh 'from trafilatura import xml as x; print(ascii(x._escape_and_convert_math("$a_b\\$ x")))'
+    //   prints '$a\\_b\\$ x'
+    assert_eq!(escape_and_convert_math("$a_b\\$ x"), "$a\\_b\\$ x");
+}
+
+#[test]
 fn escape_and_convert_math_borrows_math_free_text() {
     assert!(matches!(
         escape_and_convert_math("plain words"),
