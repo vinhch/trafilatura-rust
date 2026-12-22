@@ -283,12 +283,22 @@ pub fn write_fullheader(tree: &mut Tree, teidoc: NodeId, fields: &HeaderFields<'
     header
 }
 
-/// The publisher of the TEI header: `sitename (hostname)` when both are set, else whichever is set,
-/// else `N/A`.
+/// The publisher of the TEI header: `sitename (hostname)` when both are set and differ, else the
+/// hostname, else the sitename, else `N/A`. Both names are compared in lowercase without a leading
+/// `www.`.
 // upstream: xml.py::_define_publisher_string
 fn define_publisher_string(fields: &HeaderFields<'_>) -> String {
+    let bare = |name: &str| {
+        let lower = name.to_lowercase();
+        match lower.strip_prefix("www.") {
+            Some(rest) => rest.to_owned(),
+            None => lower,
+        }
+    };
     match (truthy(fields.hostname), truthy(fields.sitename)) {
-        (Some(hostname), Some(sitename)) => format!("{} ({hostname})", strip(sitename)),
+        (Some(hostname), Some(sitename)) if bare(strip(sitename)) != bare(hostname) => {
+            format!("{} ({hostname})", strip(sitename))
+        }
         (hostname, sitename) => hostname.or(sitename).unwrap_or("N/A").to_owned(),
     }
 }

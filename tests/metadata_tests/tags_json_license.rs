@@ -386,3 +386,38 @@ fn test_block_boundaries_not_fused() {
     let inline = extract("<html><body><h1>Hyper<span>link</span>ed</h1></body></html>");
     assert_eq!(inline.title.as_deref(), Some("Hyperlinked"));
 }
+
+#[test]
+fn test_tei_publisher_from_hostname() {
+    // No duplicated hostname in the TEI publisher when the sitename comes from the URL.
+    let tei = |page: &str, url: &str| {
+        trafilatura_rust::Options::new()
+            .format(trafilatura_rust::Format::XmlTei)
+            .with_metadata(true)
+            .build()
+            .extract(
+                &trafilatura_rust::Input::text(page).url(url),
+                &Call::default(),
+            )
+            .unwrap()
+    };
+    let page = format!(
+        "<html><body><article><p>{}</p></article></body></html>",
+        "Some article text here. ".repeat(30)
+    );
+    let result = tei(&page, "https://example.org/page");
+    assert!(
+        result.contains("<publisher>example.org</publisher>"),
+        "{result}"
+    );
+    let page = page.replacen(
+        "<html>",
+        "<html><head><meta property=\"og:site_name\" content=\"Example.org\"/></head>",
+        1,
+    );
+    let result = tei(&page, "https://www.example.org/page");
+    assert!(
+        result.contains("<publisher>example.org</publisher>"),
+        "{result}"
+    );
+}

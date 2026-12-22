@@ -224,6 +224,40 @@ fn test_publisher_added_before_availability_in_publicationStmt() {
     assert_eq!(child_names(&tree, stmt), ["p"]);
 }
 
+#[test]
+fn tei_publisher_is_hostname_when_sitename_equals_it() {
+    let publisher = |hostname, sitename| {
+        let (tree, stmt) = publication_stmt(&HeaderFields {
+            hostname,
+            sitename,
+            license: Some("CC BY-SA 4.0"),
+            ..HeaderFields::default()
+        });
+        text_of(&tree, child_named(&tree, stmt, "publisher")).map(str::to_owned)
+    };
+    // oracle: xml.py::_define_publisher_string, equal ignoring `www.`, case and outer spaces
+    for (hostname, sitename) in [
+        ("www.example.org", "Example.org"),
+        ("example.org", "www.EXAMPLE.org"),
+        ("example.org", " example.org "),
+    ] {
+        assert_eq!(
+            publisher(Some(hostname), Some(sitename)).as_deref(),
+            Some(hostname),
+            "{hostname} {sitename}"
+        );
+    }
+    // a different sitename keeps `sitename (hostname)`, stripped
+    assert_eq!(
+        publisher(Some("www.example.org"), Some(" Example ")).as_deref(),
+        Some("Example (www.example.org)")
+    );
+    assert_eq!(
+        publisher(Some("example.org"), Some("example.org.uk")).as_deref(),
+        Some("example.org.uk (example.org)")
+    );
+}
+
 /// The tags of the element children of `id`.
 fn child_names(tree: &Tree, id: NodeId) -> Vec<&str> {
     tags(tree, tree.children(id))
