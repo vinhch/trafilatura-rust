@@ -651,6 +651,39 @@ fn test_list_item_attr_whitelist() {
     assert!(out.contains("<ref target=\"http://x.io\">"), "{out}"); // target kept
 }
 
+// upstream: unit_tests.py::test_xml_output_drops_source_attributes
+#[test]
+fn test_xml_output_drops_source_attributes() {
+    // regression #1158: source attributes on list/item elements are dropped, a malformed one must
+    // not crash extract().
+    // D-1: upstream extracts with fast=False and asserts `<list rend="ol">`; fast mode drops the
+    // list at default focus, so the first case asserts the fast-mode result and the second, with
+    // favor_recall, keeps the list and pins the attribute whitelist.
+    // oracle: extract(html, output_format="xml", config=ZERO_CONFIG, fast=True) with the list
+    // dropped, and the same call with favor_recall=True, as the literal below
+    let paragraph = format!("<p>{}</p>", "word ".repeat(50));
+    let html = format!(
+        "<html><body><div>{paragraph}<ol class=\"a type=\"1\"><li>First item of the list.</li></ol>{paragraph}</div></body></html>"
+    );
+    let result = extract_xml(&html, &Kw::zero()).unwrap();
+    assert!(!result.contains("<list"), "{result}");
+    assert!(!result.contains("class="), "{result}");
+
+    let other = format!("<p>{}</p>", "other ".repeat(50));
+    let html = format!(
+        "<html><body><div>{paragraph}<ol class=\"a type=\"1\" id=\"z\"><li class=\"k\">First item of the list.</li></ol>{other}</div></body></html>"
+    );
+    let result = extract_xml(&html, &Kw::zero().focus(Focus::Recall)).unwrap();
+    assert!(
+        result.contains(
+            "    <list rend=\"ol\">\n      <item>First item of the list.</item>\n    </list>\n"
+        ),
+        "{result}"
+    );
+    assert!(!result.contains("class="), "{result}");
+    assert!(!result.contains("id="), "{result}");
+}
+
 // upstream: unit_tests.py::test_list_processing
 #[test]
 fn test_list_processing() {

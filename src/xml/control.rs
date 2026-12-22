@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
+use std::sync::Arc;
 
 use compact_str::CompactString;
 
@@ -16,7 +17,7 @@ use super::{
     strip_double_tags,
 };
 use crate::cancel::Call;
-use crate::dom::{NodeId, Tree};
+use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::html_processing::tick;
 use crate::pystr::strip;
@@ -29,6 +30,10 @@ use crate::utils::sanitize_tree;
 const WITH_ATTRIBUTES: &[&str] = &[
     "cell", "row", "del", "graphic", "head", "hi", "item", "list", "ref",
 ];
+
+/// The attributes the XML output keeps on the `WITH_ATTRIBUTES` tags; source attributes are dropped.
+// upstream: xml.py::XML_VALID_ATTRS
+const XML_VALID_ATTRS: &[&str] = &["alt", "rend", "role", "src", "target", "title"];
 
 /// What the pass knows about the element whose content it reads: the nodes libxml2 would have
 /// built under it by now, and whether a chunk was delivered as text in it.
@@ -213,7 +218,8 @@ pub fn drop_empty_body_elements(
 }
 
 /// Clears the attributes of each element of the subtree at `root` whose tag is not in
-/// `WITH_ATTRIBUTES`, except the language hint (`rend`) of a `code` element. Returns `root`.
+/// `WITH_ATTRIBUTES`, except the language hint (`rend`) of a `code` element; an element whose tag
+/// is in it keeps only the attributes in `XML_VALID_ATTRS`. Returns `root`.
 ///
 /// Checks `call` about every `CHECK_INTERVAL` nodes.
 // upstream: xml.py::clean_attributes
@@ -227,6 +233,17 @@ pub(super) fn clean_attributes(
     for element in nodes {
         tick(&mut visited, call)?;
         if WITH_ATTRIBUTES.contains(&tree.tag(element)) {
+            let kept: Vec<(LocalName, Arc<str>)> = tree
+                .node(element)
+                .attrs
+                .iter()
+                .filter(|(name, _)| XML_VALID_ATTRS.contains(&&**name))
+                .cloned()
+                .collect();
+            tree.clear_attrs(element);
+            for (name, value) in &kept {
+                tree.set(element, name, value);
+            }
             continue;
         }
         // keep the language hint of code blocks

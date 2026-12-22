@@ -7,6 +7,7 @@ use crate::cancel::{CHECK_INTERVAL, Call, CancelToken, assert_every_check_stops}
 use crate::dom::{LocalName, NodeId, Tree, dump};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
+mod control;
 mod formats;
 mod stack;
 mod to_text;

@@ -1,0 +1,37 @@
+//! `clean_attributes` against upstream's `XML_VALID_ATTRS` whitelist.
+
+use super::xml;
+use crate::cancel::Call;
+use crate::dom::dump;
+use crate::xml::control::clean_attributes;
+
+// upstream: unit_tests.py::test_xml_output_drops_source_attributes
+#[test]
+fn clean_attributes_keeps_only_valid_attributes_on_with_attributes_tags() {
+    let mut tree = xml(
+        "<main><list class=\"a\" rend=\"ol\" id=\"z\"><item class=\"k\" value=\"3\">x</item></list>\
+         <graphic src=\"p.jpg\" alt=\"a\" title=\"t\" width=\"9\"/>\
+         <ref target=\"/u\" class=\"q\" rel=\"nofollow\">l</ref>\
+         <cell role=\"head\" colspan=\"2\"/>\
+         <code rend=\"rust\" class=\"c\">y</code><p class=\"p\" rend=\"x\">z</p></main>",
+    );
+    let root = tree.root();
+    clean_attributes(&mut tree, root, &Call::default()).unwrap();
+    assert_eq!(
+        dump(&tree),
+        concat!(
+            "main\n",
+            "  list rend=\"ol\"\n",
+            "    item\n",
+            "      #text \"x\"\n",
+            "  graphic alt=\"a\" src=\"p.jpg\" title=\"t\"\n",
+            "  ref target=\"/u\"\n",
+            "    #text \"l\"\n",
+            "  cell role=\"head\"\n",
+            "  code rend=\"rust\"\n",
+            "    #text \"y\"\n",
+            "  p\n",
+            "    #text \"z\"\n",
+        )
+    );
+}
