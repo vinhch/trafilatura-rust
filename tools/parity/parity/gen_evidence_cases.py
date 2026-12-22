@@ -65,6 +65,16 @@ REGISTRY: list[EvidenceCase] = [
         ),
         kwargs={"output_format": "markdown", "include_images": True, "url": "https://example.org/a/b/page.html"},
     ),
+    EvidenceCase(
+        row="9b94ff7/17",
+        name="tei_publisher_is_hostname_when_sitename_equals_it",
+        html=(
+            '<html><head><meta property="og:site_name" content="Example.org"/></head><body><article><p>'
+            + "Some article text here. " * 30
+            + "</p></article></body></html>"
+        ),
+        kwargs={"output_format": "xmltei", "with_metadata": True, "url": "https://www.example.org/page"},
+    ),
 ]
 
 HEADER = """\
