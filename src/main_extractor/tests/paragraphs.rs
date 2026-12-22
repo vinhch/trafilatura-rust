@@ -228,16 +228,13 @@ fn other_elements_w3_code_becomes_code() {
     let ctx = ctx_for(&options, &call);
     // oracle: r = handle_other_elements(e, {"div"}, Extractor()) for
     // e = etree.fromstring('<div class="w3-code notranslate">x<p>y</p>z</div>'):
-    // <code class="w3-code notranslate">x<p>y</p>z</code>, source <done class="w3-code notranslate">x<done>y</done>z</done>
+    // <code>x<p>y</p>z</code> (a code element keeps no page attribute), source <done class="w3-code notranslate">x<done>y</done>z</done>
     let mut tree = xml("<div class=\"w3-code notranslate\">x<p>y</p>z</div>");
     let root = tree.root();
     let code = handle_other_elements(&mut tree, root, &["div"], &ctx)
         .unwrap()
         .unwrap();
-    assert_eq!(
-        show(&tree, code),
-        "<code class=\"w3-code notranslate\">x<p>y</p>z</code>"
-    );
+    assert_eq!(show(&tree, code), "<code>x<p>y</p>z</code>");
     assert_eq!(
         show(&tree, root),
         "<done class=\"w3-code notranslate\">x<done>y</done>z</done>"
@@ -248,7 +245,7 @@ fn other_elements_w3_code_becomes_code() {
     let code = handle_other_elements(&mut tree, root, &[], &ctx)
         .unwrap()
         .unwrap();
-    assert_eq!(show(&tree, code), "<code class=\"w3-code\">x</code>");
+    assert_eq!(show(&tree, code), "<code>x</code>");
     // oracle: a div in potential_tags becomes a p without attributes; otherwise, and for any other
     // tag, None with the source untouched
     let mut tree = xml("<div id=\"a\" class=\"b\"> x </div>");

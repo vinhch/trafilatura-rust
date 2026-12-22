@@ -78,6 +78,10 @@ pub fn convert_lists(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(
 /// `call` about every `CHECK_INTERVAL` nodes.
 // upstream: htmlprocessing.py::convert_quotes
 pub fn convert_quotes(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), ExtractError> {
+    // lang on a blockquote names a natural language (embedded tweets): no code marker or code language
+    if tree.tag(elem) == "blockquote" {
+        tree.remove_attr(elem, "lang");
+    }
     let is_pre = tree.tag(elem) == "pre";
     let mut hljs = Vec::new();
     if is_pre {

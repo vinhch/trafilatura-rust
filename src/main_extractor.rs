@@ -5,6 +5,9 @@
 //! returns `None`.
 
 use std::collections::HashSet;
+use std::sync::LazyLock;
+
+use regex::Regex;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
@@ -43,6 +46,11 @@ pub const KEEP_ATTRS: &[&str] = &["rend", "role", "target", "src", "alt", "title
 /// Tags `handle_quotes` takes.
 // upstream: main_extractor.py::CODES_QUOTES
 pub const CODES_QUOTES: &[&str] = &["code", "quote"];
+
+/// A code language hint as it may appear on a Markdown fence line, matched whole.
+// upstream: main_extractor.py::CODE_LANGUAGE
+static CODE_LANGUAGE: LazyLock<Option<Regex>> =
+    LazyLock::new(|| pystr::compile_py(r"\A[@W@+#.\-]+\z"));
 
 /// Blocks `handle_textelem` rebuilds as new elements, which leaves the source tail behind.
 // upstream: main_extractor.py::REBUILT_BLOCKS

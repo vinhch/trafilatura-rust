@@ -135,6 +135,9 @@ fn test_markdown_escaping() {
     assert!(result.contains("````"));
     assert!(result.contains("a```b"));
 
+    // a language hint on a block code element becomes the fence info string
+    assert!(md("<body><code rend=\"python\">a\nb</code></body>").contains("```python\na\nb\n```"));
+
     // ~~ inside del content must not close the strikethrough early
     assert!(md("<body><p><del>a~~b</del></p></body>").contains("~~a\\~\\~b~~"));
 

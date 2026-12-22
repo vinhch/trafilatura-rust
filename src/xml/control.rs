@@ -213,7 +213,7 @@ pub fn drop_empty_body_elements(
 }
 
 /// Clears the attributes of each element of the subtree at `root` whose tag is not in
-/// `WITH_ATTRIBUTES`. Returns `root`.
+/// `WITH_ATTRIBUTES`, except the language hint (`rend`) of a `code` element. Returns `root`.
 ///
 /// Checks `call` about every `CHECK_INTERVAL` nodes.
 // upstream: xml.py::clean_attributes
@@ -226,8 +226,20 @@ pub(super) fn clean_attributes(
     let mut visited = 0;
     for element in nodes {
         tick(&mut visited, call)?;
-        if !WITH_ATTRIBUTES.contains(&tree.tag(element)) {
-            tree.clear_attrs(element);
+        if WITH_ATTRIBUTES.contains(&tree.tag(element)) {
+            continue;
+        }
+        // keep the language hint of code blocks
+        let language = if tree.tag(element) == "code" {
+            tree.get(element, "rend")
+                .filter(|rend| !rend.is_empty())
+                .map(str::to_owned)
+        } else {
+            None
+        };
+        tree.clear_attrs(element);
+        if let Some(language) = language {
+            tree.set(element, "rend", &language);
         }
     }
     Ok(root)

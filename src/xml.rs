@@ -435,7 +435,8 @@ fn to_markdown(
     })
 }
 
-/// A `code` element as a Markdown fenced block when it holds a line break, else as a code span.
+/// A `code` element as a Markdown fenced block when it holds a line break, else as a code span. The
+/// `rend` language hint follows the opening fence.
 /// The `lb` descendants are removed from the tree, each adding a newline and its tail to the text.
 fn code_markup(
     tree: &mut Tree,
@@ -457,7 +458,8 @@ fn code_markup(
         tree.remove(line_break);
     }
     let fence = code_fence(&text, 3);
-    Ok(format!("{fence}\n{text}\n{fence}\n"))
+    let language = tree.get(element, "rend").unwrap_or("");
+    Ok(format!("{fence}{language}\n{text}\n{fence}\n"))
 }
 
 /// Whether the element has a non-empty text, as Python's `bool(element.text)`.
