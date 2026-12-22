@@ -630,6 +630,26 @@ fn test_markdown_inline_rendering() {
         ),
         ("<ul><li>a<ol><li>b</li></ol></li></ul>", "- a\n  1. b"),
         (
+            "<ol><li>a<ol><li>b</li></ol></li><li>c</li></ol>",
+            "1. a\n   1. b\n2. c",
+        ),
+        ("<ol><li>a<ul><li>b</li></ul></li></ol>", "1. a\n   - b"),
+        (
+            format!(
+                "<ol>{}<li>ten<ul><li>b</li></ul></li></ol>",
+                "<li>x</li>".repeat(9)
+            )
+            .as_str(),
+            format!(
+                "{}\n10. ten\n    - b",
+                (1..=9)
+                    .map(|i| format!("{i}. x"))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )
+            .as_str(),
+        ),
+        (
             "<ul><li><ul><li>b</li></ul></li><li>d</li></ul>",
             "  - b\n- d",
         ),

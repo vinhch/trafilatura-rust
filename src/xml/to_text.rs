@@ -124,18 +124,26 @@ struct Walk<'c, 'a> {
 /// The Markdown marker of a list item: `N. ` or `- `, indented by its nesting. Numbering is
 /// Markdown-only: in plain text it would inject digit tokens, so the marker is `- `.
 ///
-/// `items_before` is the number of `item` elements among the preceding siblings of `item`. The
-/// parent is whatever element holds the item, and an item with no `list` ancestor has no indent.
+/// `items_before` is the number of `item` elements among the preceding siblings of `item`.
+/// `outer_width` is the width of the marker of the nearest ancestor `item`, which a nested list is
+/// indented by; with none, the indent is two spaces per `list` ancestor but the first, and an item
+/// with no `list` ancestor has no indent. The parent is whatever element holds the item.
 // upstream: xml.py::_list_marker
 pub(crate) fn list_marker(
     tree: &Tree,
     item: NodeId,
     items_before: usize,
     include_formatting: bool,
+    outer_width: Option<usize>,
 ) -> String {
-    let depth = tree.iterancestors(item, &["list"]).count();
-    // upstream computes `"  " * (depth - 1)`, which is empty for a negative count
-    let indent = "  ".repeat(depth.saturating_sub(1));
+    let indent = match outer_width {
+        Some(width) => " ".repeat(width),
+        None => {
+            let depth = tree.iterancestors(item, &["list"]).count();
+            // upstream computes `"  " * (depth - 1)`, which is empty for a negative count
+            "  ".repeat(depth.saturating_sub(1))
+        }
+    };
     let ordered = include_formatting
         && tree
             .node(item)
@@ -156,11 +164,14 @@ fn preceding_items(tree: &Tree, id: NodeId) -> usize {
     .count()
 }
 
-/// The preceding `item` siblings of an element and of its parent, which `list_marker` numbers by.
+/// The preceding `item` siblings of an element and of its parent, which `list_marker` numbers by,
+/// and the marker widths of the nearest `item` above each of the two, which it indents by.
 #[derive(Clone, Copy)]
 struct ItemCounts {
     own: usize,
     parent: usize,
+    outer_width: Option<usize>,
+    parent_outer_width: Option<usize>,
 }
 
 /// Whether the element carries the trailing content of its enclosing `item` or `cell`: the
@@ -231,7 +242,7 @@ fn append_tail(
     in_cell: bool,
     in_item: bool,
     include_formatting: bool,
-    parent_items_before: usize,
+    counts: ItemCounts,
 ) {
     let Some(tail) = tree
         .node(element)
@@ -252,9 +263,8 @@ fn append_tail(
         && let Some(parent) = parent
     {
         // a blank line and the parent item's indent, else CommonMark continues the last sub-item
-        let indent = list_marker(tree, parent, parent_items_before, true)
-            .chars()
-            .count();
+        let indent =
+            list_marker(tree, parent, counts.parent, true, counts.parent_outer_width).len();
         out.push(&format!("\u{2424}\n{}{stripped}", " ".repeat(indent)));
         return;
     }
@@ -295,7 +305,7 @@ fn open_element(
     walk: Walk<'_, '_>,
     in_cell: bool,
     in_item: bool,
-    items_before: usize,
+    marker: Option<&str>,
 ) -> Result<(bool, bool), ExtractError> {
     let name = tree.node(element).name.clone();
     let tag: &str = &name;
@@ -323,13 +333,11 @@ fn open_element(
     let consumes_children = consumes_inline_children(tree, element);
     let renders_inline = has_text(tree, element) || consumes_children;
 
-    if tag == "item" && !in_cell && item_needs_marker(tree, element, walk.call, visited)? {
-        out.push(&list_marker(
-            tree,
-            element,
-            items_before,
-            walk.include_formatting,
-        ));
+    if let Some(marker) = marker
+        && !in_cell
+        && item_needs_marker(tree, element, walk.call, visited)?
+    {
+        out.push(marker);
     }
 
     // whitespace-only item text would split the marker from the content
@@ -376,7 +384,7 @@ fn close_element(
     in_cell: bool,
     in_item: bool,
     renders_inline: bool,
-    parent_items_before: usize,
+    counts: ItemCounts,
 ) {
     let tag = tree.tag(element);
     let is_block = NEWLINE_ELEMS.contains(&tag);
@@ -413,15 +421,7 @@ fn close_element(
         } else if !matches!(tag, "cell" | "item") {
             // cells still need to append vertical bars
             if in_cell {
-                append_tail(
-                    tree,
-                    element,
-                    out,
-                    in_cell,
-                    in_item,
-                    false,
-                    parent_items_before,
-                );
+                append_tail(tree, element, out, in_cell, in_item, false, counts);
             }
             return;
         }
@@ -453,7 +453,7 @@ fn close_element(
             in_cell,
             in_item,
             include_formatting,
-            parent_items_before,
+            counts,
         );
     }
 
@@ -483,8 +483,30 @@ fn process_element(
     let in_cell = in_cell || tree.tag(element) == "cell";
     let in_item = in_item || tree.tag(element) == "item";
 
-    let (consumes_children, renders_inline) =
-        open_element(tree, element, state, walk, in_cell, in_item, counts.own)?;
+    // the marker of an item sets the indent of every list below it; it is ASCII, so bytes are
+    // columns
+    let marker = (tree.tag(element) == "item").then(|| {
+        list_marker(
+            tree,
+            element,
+            counts.own,
+            walk.include_formatting,
+            counts.outer_width,
+        )
+    });
+    let child_outer_width = marker
+        .as_ref()
+        .map_or(counts.outer_width, |m| Some(m.len()));
+
+    let (consumes_children, renders_inline) = open_element(
+        tree,
+        element,
+        state,
+        walk,
+        in_cell,
+        in_item,
+        marker.as_deref(),
+    )?;
     if !consumes_children {
         // the walk removes only `lb` elements under a `code`, never an `item`, so the running count
         // equals upstream's `itersiblings('item', preceding=True)`
@@ -495,6 +517,8 @@ fn process_element(
             let child_counts = ItemCounts {
                 own: items_before,
                 parent: counts.own,
+                outer_width: child_outer_width,
+                parent_outer_width: counts.outer_width,
             };
             let child_walk = Walk {
                 // deviation: D-32
@@ -523,7 +547,7 @@ fn process_element(
         in_cell,
         in_item,
         renders_inline,
-        counts.parent,
+        counts,
     );
     state.out.check_limit()
 }
@@ -577,6 +601,9 @@ pub fn xml_to_text(
             .node(root)
             .parent()
             .map_or(0, |parent| preceding_items(tree, parent)),
+        // upstream walks a deep copy of the root, which has no ancestor `item`
+        outer_width: None,
+        parent_outer_width: None,
     };
     process_element(tree, root, &mut state, walk, false, false, counts)?;
     let sanitized = sanitize(&state.out.text, true, false).unwrap_or_default();

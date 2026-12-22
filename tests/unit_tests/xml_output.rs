@@ -734,6 +734,80 @@ fn test_list_processing() {
     );
 }
 
+// upstream: unit_tests.py::test_ordered_list_numbering_does_not_rescan_sibling_prefixes
+// The `visits == 0` count and the `_list_marker` call read internals no public API reaches: the
+// no-rescan property is pinned by `nested_ordered_lists_render_in_linear_time`.
+#[test]
+fn test_ordered_list_numbering_does_not_rescan_sibling_prefixes() {
+    for include_formatting in [true, false] {
+        for nested in [true, false] {
+            let size = 100;
+            let mut source = format!(
+                r#"<body><list rend="ol">{}</list></body>"#,
+                (0..size)
+                    .map(|i| format!("<item>Entry {i}</item>"))
+                    .collect::<String>()
+            );
+            if nested {
+                source = source.replace(
+                    "Entry 99</item>",
+                    r#"Entry 99<list rend="ol"><item>Nested entry</item></list>after nested</item>"#,
+                );
+            }
+            let mut tree = xml_tree(&source);
+            let root = tree.root();
+            let before = tree.tostring(root, false, false);
+
+            let result = xml_to_text(
+                &mut tree,
+                Some(root),
+                include_formatting,
+                None,
+                &Call::default(),
+            )
+            .unwrap();
+            assert_eq!(tree.tostring(root, false, false), before);
+
+            let mut expected: Vec<String> = (0..size)
+                .map(|i| {
+                    if include_formatting {
+                        format!("{}. Entry {i}", i + 1)
+                    } else {
+                        format!("- Entry {i}")
+                    }
+                })
+                .collect();
+            if nested {
+                let tail: &[&str] = if include_formatting {
+                    &["     1. Nested entry", "", "     after nested"]
+                } else {
+                    &["  - Nested entry", "after nested"]
+                };
+                expected.extend(tail.iter().map(|line| (*line).to_owned()));
+            }
+            assert_eq!(
+                result.trim().lines().collect::<Vec<_>>(),
+                expected,
+                "formatting {include_formatting}, nested {nested}"
+            );
+        }
+    }
+}
+
+// upstream: unit_tests.py::test_ordered_list_numbers_ignore_non_item_children
+#[test]
+fn test_ordered_list_numbers_ignore_non_item_children() {
+    let source = concat!(
+        r#"<body><list rend="ol"><item>Outer<list rend="ol"><item>First</item>"#,
+        r#"<list rend="ol"><list rend="ol"><item>Nested</item></list>after</list>"#,
+        "</list></item></list></body>"
+    );
+    assert_eq!(
+        xmltotxt(source, true),
+        "1. Outer\n   1. First\n   1. Nested\n\n      after\n"
+    );
+}
+
 // upstream: unit_tests.py::test_nested_list_first_item_not_duplicated
 #[test]
 fn test_nested_list_first_item_not_duplicated() {

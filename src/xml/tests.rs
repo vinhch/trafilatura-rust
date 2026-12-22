@@ -9,6 +9,7 @@ use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::html_processing::build_html_output;
 
 mod formats;
+mod to_text;
 
 /// `name="value"` pairs without whitespace in the values.
 fn attributes(source: &str) -> Box<[(LocalName, Arc<str>)]> {
@@ -611,22 +612,22 @@ fn unescape_runs_after_escaping_and_sanitize() {
 
 #[test]
 fn list_marker_parent_and_no_list() {
-    // the tail of a list in a `p` is indented by the width of the parent's marker (two spaces, not
-    // the three of `2. `), and the numbering reads the `rend` of the parent whatever it is
+    // the tail of a list in a `p` is indented by the width of the parent's marker, which starts after
+    // the marker of the item above it, and the numbering reads the `rend` of the parent whatever it is
     let source = "<doc><list rend=ol><item>x</item><item>a<p>b<list><item>c</item></list> tail</p></item></list></doc>";
     // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="ol"><item>x</item><item>a<p>b<list><item>c</item></list> tail</p></item></list></doc>'), False)
     assert_eq!(text_of(&mut xml(source), false), "- x\n- a b\n  - c\ntail");
     // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="ol"><item>x</item><item>a<p>b<list><item>c</item></list> tail</p></item></list></doc>'), True)
     assert_eq!(
         text_of(&mut xml(source), true),
-        "1. x\n2. a b\n  - c\n\n  tail\n"
+        "1. x\n2. a b\n   - c\n\n     tail\n"
     );
     // a list directly in an ordered item: the indent is the width of `1. `, which is Markdown-only
     let source = "<doc><list rend=ol><item>a<list><item>c</item></list> tail</item></list></doc>";
     // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="ol"><item>a<list><item>c</item></list> tail</item></list></doc>'), False)
     assert_eq!(text_of(&mut xml(source), false), "- a\n  - c\ntail");
     // oracle: xml.xmltotxt(etree.fromstring('<doc><list rend="ol"><item>a<list><item>c</item></list> tail</item></list></doc>'), True)
-    assert_eq!(text_of(&mut xml(source), true), "1. a\n  - c\n\n   tail\n");
+    assert_eq!(text_of(&mut xml(source), true), "1. a\n   - c\n\n   tail\n");
     // an item with no `list` ancestor has no indent: `"  " * -1` is empty
     let source = "<doc><item>a</item><item>b</item></doc>";
     // oracle: xml.xmltotxt(etree.fromstring("<doc><item>a</item><item>b</item></doc>"), False)
