@@ -78,7 +78,7 @@ fn math_spans_match_python() {
         // oracle: xml._escape_and_convert_math("a\\(x\\)b\\(y"), xml._convert_math("a\\(x\\)b\\(y")
         ("a\\(x\\)b\\(y", "a$x$b\\(y", "a$x$b\\(y"),
         // oracle: xml._escape_and_convert_math("$a_1$ \\(a_1\\)"), xml._convert_math("$a_1$ \\(a_1\\)")
-        ("$a_1$ \\(a_1\\)", "$a\\_1$ $a_1$", "$a_1$ $a_1$"),
+        ("$a_1$ \\(a_1\\)", "$a_1$ $a_1$", "$a_1$ $a_1$"),
         // oracle: xml._escape_and_convert_math("\\(a \\[b\\] c\\)"), xml._convert_math("\\(a \\[b\\] c\\)")
         (
             "\\(a \\[b\\] c\\)",
@@ -137,6 +137,41 @@ fn math_spans_match_python() {
 }
 
 #[test]
+fn dollar_math_boundaries() {
+    // (input, escape_and_convert_math)
+    // oracle: for each input, ascii(xml._escape_and_convert_math(text)) in two scripts/oracle.sh runs
+    let cases = [
+        ("$5 and $6", "$5 and $6"),
+        ("$HOME/bin:$PATH", "$HOME/bin:$PATH"),
+        ("$(pwd)", "$(pwd)"),
+        ("${x}", "${x}"),
+        ("\\$a$", "\\$a$"),
+        ("$a\n b$", "$a\n b$"),
+        ("$$a$$", "$$a$$"),
+        ("$a$1", "$a$1"),
+        ("$$a\\$$", "$$a\\$$"),
+        ("$a \\(b\\) c$", "$a $b$ c$"),
+        ("$\\(x\\)$", "$$x$$"),
+        ("$*a$b c$", "$\\*a$b c$"),
+        ("$a$\u{b2}", "$a$\u{b2}"),
+        ("$\u{e9}$ \u{e9}", "$\u{e9}$ \u{e9}"),
+        ("$a_1$ \\(a_1\\)", "$a_1$ $a_1$"),
+        // a closing $ followed by a superscript digit (a word character) is not a delimiter
+        ("$a_b$\u{b2}", "$a\\_b$\u{b2}"),
+        ("$\u{e9}_1$ \u{e9}_2", "$\u{e9}_1$ \u{e9}\\_2"),
+        ("$a_b$1_2", "$a\\_b$1\\_2"),
+        ("$$a_b$ c$$ d_e", "$$a\\_b$ c$$ d\\_e"),
+        // the lookbehind sees the closing $ of the span before
+        ("$a_b$$c_d$", "$a_b$$c\\_d$"),
+        ("$a_b$ $c_d$", "$a_b$ $c_d$"),
+        ("$a_b\n c$ d_e", "$a\\_b\n c$ d\\_e"),
+    ];
+    for (text, escaped) in cases {
+        assert_eq!(escape_and_convert_math(text), escaped, "escape {text:?}");
+    }
+}
+
+#[test]
 fn escape_and_convert_math_borrows_math_free_text() {
     assert!(matches!(
         escape_and_convert_math("plain words"),
@@ -151,6 +186,8 @@ fn math_scanners_stay_linear_on_unclosed_openers() {
     let text = "\\(".repeat(50_000) + &"\\[".repeat(50_000);
     assert_eq!(convert_math(&text), text);
     assert!(escape_and_convert_math(&text).len() > text.len());
+    let dollars = "$a $a\n".repeat(50_000);
+    assert_eq!(escape_and_convert_math(&dollars), dollars);
 }
 
 #[test]

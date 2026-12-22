@@ -8,7 +8,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use crate::pystr::{decimal_value, is_space, strip};
+use crate::pystr::{decimal_value, is_space, is_word, strip};
 
 /// The characters `escape_inline_specials` escapes, in upstream's pass order.
 // upstream: xml.py::_INLINE_SPECIAL_CHARS
@@ -120,12 +120,17 @@ fn is_newline(chars: &[char], index: usize) -> bool {
     chars.get(index) == Some(&'\n')
 }
 
+fn is_dollar(chars: &[char], index: usize) -> bool {
+    chars.get(index) == Some(&'$')
+}
+
 /// Matches the math patterns at one position of a text.
 struct MathScanner<'a> {
     chars: &'a [char],
     close_bracket: Forward,
     close_paren: Forward,
     newline: Forward,
+    dollar: Forward,
 }
 
 impl<'a> MathScanner<'a> {
@@ -135,6 +140,7 @@ impl<'a> MathScanner<'a> {
             close_bracket: Forward::new(is_close_bracket),
             close_paren: Forward::new(is_close_paren),
             newline: Forward::new(is_newline),
+            dollar: Forward::new(is_dollar),
         }
     }
 
@@ -170,6 +176,46 @@ impl<'a> MathScanner<'a> {
             return None;
         }
         Some(close.saturating_add(2))
+    }
+
+    /// The end of a match of `_DOLLAR_MATH` at `index`: `$$...$$`, or `$...$` on one line with a
+    /// non-space after the opener and before the closer and no word character, `(` or `{` after it.
+    /// Neither alternative's content can hold a `$`, so the closer is the next `$` and nothing else
+    /// can match.
+    // upstream: xml.py::_DOLLAR_MATH
+    fn dollar_end(&mut self, index: usize) -> Option<usize> {
+        if !is_dollar(self.chars, index) {
+            return None;
+        }
+        // `(?<![\\$])`
+        let before = index.checked_sub(1).and_then(|at| self.chars.get(at));
+        if matches!(before, Some('\\' | '$')) {
+            return None;
+        }
+        let first = *self.chars.get(index.saturating_add(1))?;
+        let content_start = index.saturating_add(2);
+        let close = self.dollar.next(self.chars, content_start)?;
+        if first == '$' {
+            let has_content = close > content_start;
+            return (has_content && is_dollar(self.chars, close.saturating_add(1)))
+                .then(|| close.saturating_add(2));
+        }
+        if is_space(first) {
+            return None;
+        }
+        let newline = self
+            .newline
+            .next(self.chars, content_start.saturating_sub(1));
+        if newline.is_some_and(|newline| newline < close) {
+            return None;
+        }
+        let last = *self.chars.get(close.checked_sub(1)?)?;
+        if is_space(last) || last == '\\' {
+            return None;
+        }
+        let after = self.chars.get(close.saturating_add(1));
+        let continues = after.is_some_and(|&c| is_word(c) || c == '(' || c == '{');
+        (!continues).then(|| close.saturating_add(1))
     }
 }
 
@@ -248,13 +294,13 @@ pub(crate) fn escape_inline_specials(text: &str) -> Cow<'_, str> {
 }
 
 /// Escapes the prose and rewrites the formulas in one pass: the text is split on the math spans
-/// (block or inline, the block pattern tried first at each position), the prose is escaped and the
-/// spans are converted. Text without a `\[` or `\(` opener, the only two the scanners accept, has no
-/// span and skips the scan.
+/// (block, inline or dollar-delimited, tried in that order at each position), the prose is escaped
+/// and the spans are converted. Text without a `\[` or `\(` opener or a `$`, the only openers the
+/// scanners accept, has no span and skips the scan.
 // upstream: xml.py::_escape_and_convert_math
 // upstream: xml.py::_MATH_SPAN_RE
 pub(crate) fn escape_and_convert_math(text: &str) -> Cow<'_, str> {
-    if !text.contains("\\[") && !text.contains("\\(") {
+    if !text.contains("\\[") && !text.contains("\\(") && !text.contains('$') {
         return escape_inline_specials(text);
     }
     let chars: Vec<char> = text.chars().collect();
@@ -264,7 +310,8 @@ pub(crate) fn escape_and_convert_math(text: &str) -> Cow<'_, str> {
     while index < chars.len() {
         let end = scanner
             .block_end(index)
-            .or_else(|| scanner.inline_end(index));
+            .or_else(|| scanner.inline_end(index))
+            .or_else(|| scanner.dollar_end(index));
         let Some(end) = end else {
             index = index.saturating_add(1);
             continue;

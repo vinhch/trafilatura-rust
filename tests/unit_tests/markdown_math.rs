@@ -581,6 +581,71 @@ fn test_math_is_not_commonmark_escaped() {
 }
 
 #[test]
+fn test_dollar_math_is_not_commonmark_escaped() {
+    // Formulas already written as $...$ or $$...$$ are LaTeX too; they are recognized with the
+    // Pandoc rules, so dollar amounts in prose are still escaped as text.
+
+    // inline $...$ keeps its subscripts, braces and superscripts
+    assert_eq!(
+        md("<body><p>follows $V_i = B V^h$ here</p></body>"),
+        "follows $V_i = B V^h$ here"
+    );
+    assert_eq!(
+        md("<body><p>rate $k_{on}$ and $x_i^2$</p></body>"),
+        "rate $k_{on}$ and $x_i^2$"
+    );
+    // display $$...$$, also over several lines
+    assert_eq!(
+        md("<body><p>$$x_i = \\sum_j A_{ij} y_j^*$$</p></body>"),
+        "$$x_i = \\sum_j A_{ij} y_j^*$$"
+    );
+    assert_eq!(
+        md("<body><p>$$\na_1 &lt; a_2\n$$</p></body>"),
+        "$$\na_1 < a_2\n$$"
+    );
+    // prose around a formula is still escaped
+    assert_eq!(
+        md("<body><p>file_one has $n_1$ rows</p></body>"),
+        "file\\_one has $n_1$ rows"
+    );
+    // dollar amounts are not math: a closing $ needs a non-space before it and no digit after it
+    assert_eq!(
+        md("<body><p>from $5 to $10_000</p></body>"),
+        "from $5 to $10\\_000"
+    );
+    assert_eq!(
+        md("<body><p>from $1_000-$2_000</p></body>"),
+        "from $1\\_000-$2\\_000"
+    );
+    assert_eq!(
+        md("<body><p>set $user_name and $host</p></body>"),
+        "set $user\\_name and $host"
+    );
+    // an opening $ needs a non-space after it, and an escaped \$ is no delimiter
+    assert_eq!(md("<body><p>a $ b_c $ d</p></body>"), "a $ b\\_c $ d");
+    assert_eq!(md("<body><p>\\$a_b$</p></body>"), "\\$a\\_b$");
+    // shell variables are not math: a closing $ is not followed by a word character, "(" or "{"
+    assert_eq!(
+        md("<body><p>set $env:MY_PATH = \"$(pwd)/bin\"</p></body>"),
+        "set $env:MY\\_PATH = \"$(pwd)/bin\""
+    );
+    assert_eq!(
+        md("<body><p>export PATH=$HOME/my_bin:$PATH</p></body>"),
+        "export PATH=$HOME/my\\_bin:$PATH"
+    );
+    assert_eq!(
+        md("<body><p>echo $my_dir/${file_name}</p></body>"),
+        "echo $my\\_dir/${file\\_name}"
+    );
+    // end to end
+    let doc = "<html><body><article><p>The measured response follows $V_i = B V^h$. Each parameter is \
+               estimated from independent measurements to describe the observed biological process and its \
+               quantitative response, reported here together with the methods and results.</p></article></body></html>";
+    let result = extract(doc, &Kw::zero().markdown().formatting(true)).unwrap();
+    assert!(result.contains("$V_i = B V^h$"), "{result:?}");
+}
+
+#[test]
 fn test_math_recovery() {
     // upstream parses with libxml2, where `math` has no namespace and is recovered by
     // `recover_math`; the expected dumps are upstream's tree_cleaning output (tables = True)
