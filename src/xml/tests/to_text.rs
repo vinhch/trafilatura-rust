@@ -1,4 +1,4 @@
-//! The list markers of the text and Markdown walk.
+//! The list markers, entity decode and quote marking of the text and Markdown walk.
 
 use std::borrow::Cow;
 
