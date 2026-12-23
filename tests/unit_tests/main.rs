@@ -14,7 +14,7 @@
 //! Every explicit `fast=False` call has a D-1 comment, even when the
 //! value is the same. Assertions that need the XML or JSON output are in separate tests, named for
 //! the upstream test they split; the whole tests of the XML, XML-TEI, JSON and CSV output are in
-//! `xml_output.rs`.
+//! `xml_output.rs`, `code_blocks.rs` and `basics.rs`.
 //!
 //! Not ported, and why:
 //! - `test_deprecations` (Python-only parameters), `test_incompatible_options` (a `Focus` makes the
