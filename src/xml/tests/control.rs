@@ -25,7 +25,8 @@ fn clean_attributes_drops_an_empty_code_language() {
     );
 }
 
-// upstream: unit_tests.py::test_xml_output_drops_source_attributes
+// oracle: scripts/oracle.sh on this source with xml.clean_attributes: list rend, graphic alt src title, ref target,
+// cell role, code rend; every other attribute and the attributes of p are gone
 #[test]
 fn clean_attributes_keeps_only_valid_attributes_on_with_attributes_tags() {
     let mut tree = xml(
