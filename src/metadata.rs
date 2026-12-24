@@ -150,7 +150,6 @@ const OG_PROPERTIES: &[(&str, &str)] = &[
     ("og:image", "image"),
     ("og:image:url", "image"),
     ("og:image:secure_url", "image"),
-    ("og:type", "pagetype"),
 ];
 // upstream: metadata.py::OG_AUTHOR
 const OG_AUTHOR: &[&str] = &["og:author", "og:article:author"];
@@ -519,6 +518,14 @@ pub fn extract_meta_json(
     Ok(())
 }
 
+/// `text` without its tags: upstream's `HTML_STRIP_TAGS.sub("", text)`.
+fn strip_tags(text: &str) -> Cow<'_, str> {
+    match HTML_STRIP_TAGS.as_ref() {
+        Some(regex) => regex.replace_all(text, ""),
+        None => text.into(),
+    }
+}
+
 /// The OpenGraph properties of the `head`, as a [`Document`] with the seven keys of upstream's dict.
 /// Fails with `InvalidValue` on an author with a character reference of more than 4300 digits.
 // upstream: metadata.py::extract_opengraph
@@ -542,7 +549,11 @@ pub fn extract_opengraph(
         if content.is_empty() || pystr::is_all_space(content) {
             continue;
         }
-        if let Some((_, key)) = OG_PROPERTIES
+        if property_name == "og:type" {
+            result.pagetype = Some(pystr::lower(content));
+        } else if property_name == "og:description" {
+            result.description = Some(strip_tags(content).into_owned());
+        } else if let Some((_, key)) = OG_PROPERTIES
             .iter()
             .find(|(name, _)| *name == property_name)
         {
@@ -550,8 +561,7 @@ pub fn extract_opengraph(
                 "title" => &mut result.title,
                 "description" => &mut result.description,
                 "sitename" => &mut result.sitename,
-                "image" => &mut result.image,
-                _ => &mut result.pagetype,
+                _ => &mut result.image,
             };
             *field = Some(content.to_owned());
         } else if property_name == "og:url" && is_valid_url(content) {
@@ -583,10 +593,7 @@ pub fn examine_meta(
 
     for elem in head_meta(tree, root, call, |node| tree.get(node, "content").is_some())? {
         let raw = tree.get(elem, "content").unwrap_or_default();
-        let stripped = match HTML_STRIP_TAGS.as_ref() {
-            Some(regex) => regex.replace_all(raw, ""),
-            None => raw.into(),
-        };
+        let stripped = strip_tags(raw);
         let content_attr = pystr::strip(&stripped);
         if content_attr.is_empty() {
             continue;

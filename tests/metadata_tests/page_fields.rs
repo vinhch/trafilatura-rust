@@ -1,3 +1,4 @@
+use super::sitename::head_page;
 use super::*;
 
 /// `extract_url(html.fromstring(html))`.
@@ -540,6 +541,11 @@ fn test_description() {
             "A Northern Territory action plan, which includes plans to support development and employment on Aboriginal land, has received an update. ..."
         )
     );
+    // escaped markup is removed as in the other meta tags
+    let metadata = extract(&head_page(
+        r#"<meta property="og:description" content="&lt;p&gt;I did &lt;a href=&quot;/x&quot;&gt;this&lt;/a&gt;&lt;/p&gt;"/>"#,
+    ));
+    assert_eq!(metadata.description.as_deref(), Some("I did this"));
 }
 
 #[test]
@@ -598,7 +604,7 @@ fn test_meta() {
     let metadata = extract(
         r#"<html><head><meta property="og:title" content="Open Graph Title"/><meta property="og:author" content="Jenny Smith"/><meta property="og:description" content="This is an Open Graph description"/><meta property="og:site_name" content="My first site"/><meta property="og:url" content="https://example.org/test"/><meta property="og:type" content="Open Graph Type"/></head><body><a rel="license" href="https://creativecommons.org/">Creative Commons</a></body></html>"#,
     );
-    assert_eq!(metadata.pagetype.as_deref(), Some("Open Graph Type"));
+    assert_eq!(metadata.pagetype.as_deref(), Some("open graph type"));
     assert_eq!(metadata.title.as_deref(), Some("Open Graph Title"));
     assert_eq!(metadata.author.as_deref(), Some("Jenny Smith"));
     assert_eq!(
