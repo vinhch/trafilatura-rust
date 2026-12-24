@@ -3,7 +3,26 @@ use super::*;
 #[test]
 fn patterns_compile() {
     assert!(JSON_MINIFY.is_some());
+    assert!(JSON_WRAPPER.is_some());
     assert!(CLEAN_META_TAGS.is_some());
+}
+
+#[test]
+fn json_wrapper_removes_markers_around_python_whitespace() {
+    let regex = JSON_WRAPPER.as_ref().expect("JSON_WRAPPER compiles");
+    // oracle: scripts/oracle.sh 'from trafilatura.metadata import JSON_WRAPPER' with
+    //   print(ascii(JSON_WRAPPER.sub("", text))) for each text below
+    let rows = [
+        ("\u{a0}<!--{}-->\n", "{}"),
+        ("\u{1c}//\u{1c}<![CDATA[{}]]>\u{2003}", "{}"),
+        ("\u{85}/*<!--*/{}/*-->*/\u{2028}", "{}"),
+        ("{}\n--!>\n\n", "{}\n"),
+        (r#"{"a": 1}]]>x"#, r#"{"a": 1}]]>x"#),
+        ("a\u{200b}<!--{}", "a\u{200b}<!--{}"),
+    ];
+    for (text, expected) in rows {
+        assert_eq!(regex.replace_all(text, ""), expected, "{text:?}");
+    }
 }
 
 #[test]

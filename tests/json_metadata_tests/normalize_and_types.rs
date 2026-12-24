@@ -241,6 +241,37 @@ fn test_json_article_subtypes() {
 }
 
 #[test]
+fn test_json_wrapped() {
+    // CDATA or comment wrappers around JSON-LD do not hide its content.
+    let schema = r#"{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Head Line", "author": "Jane Doe"}"#;
+    let person = r#"{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Head Line", "author": {"@type": "Person", "name": "Jane Doe"}}"#;
+    let wrappers = [
+        ("//<![CDATA[\n", "\n//]]>"),
+        ("/*<![CDATA[*/", "/*]]>*/"),
+        ("<![CDATA[", "]]>"),
+        ("<!--", "-->"),
+        (" <!-- ", " --> "),
+        ("<!--", "--!>"),
+    ];
+    for (prefix, suffix) in wrappers {
+        let metadata = extract(&ld_page(&[&format!("{prefix}{schema}{suffix}")]));
+        assert_eq!(
+            (metadata.title.as_deref(), metadata.author.as_deref()),
+            (Some("Head Line"), Some("Jane Doe")),
+            "{prefix:?} {suffix:?}"
+        );
+        // malformed JSON inside the wrapper goes through the regex fallback
+        let payload = format!("{prefix}{}{suffix}", broken(person));
+        let metadata = extract(&ld_page(&[&payload]));
+        assert_eq!(
+            (metadata.title.as_deref(), metadata.author.as_deref()),
+            (Some("Head Line"), Some("Jane Doe")),
+            "broken {prefix:?} {suffix:?}"
+        );
+    }
+}
+
+#[test]
 fn test_json_regex_fallback() {
     // Malformed JSON-LD is read field by field.
     let page = |extra: &str| {

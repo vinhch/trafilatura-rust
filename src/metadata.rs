@@ -41,6 +41,19 @@ fn compile(pattern: &str) -> Option<Regex> {
 pub static JSON_MINIFY: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile(&format!(r#"("(?:\\.|[^"\\])*")|[{PY_SPACE_CLASS}]"#)));
 
+/// The CDATA or comment wrapper of a script, with its `//` or `/* */` markers: an opening one at the
+/// start, a closing one at the end. `\s*` follows only an anchor or a marker, so a long whitespace run
+/// stays linear. `$` is the end of the text: the `\s*` before it takes a final newline, which Python's
+/// `$` would otherwise match before.
+// upstream: metadata.py::JSON_WRAPPER
+pub static JSON_WRAPPER: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    let space = format!("[{PY_SPACE_CLASS}]");
+    let marker = format!(r"(?:(?://|/\*){space}*)?");
+    compile(&format!(
+        r"^{space}*{marker}(?:<!\[CDATA\[|<!--)(?:{space}*\*/)?|{marker}(?:\]\]>|--!?>)(?:{space}*\*/)?{space}*$"
+    ))
+});
+
 /// A quote character of a tag.
 // upstream: metadata.py::CLEAN_META_TAGS
 pub static CLEAN_META_TAGS: LazyLock<Option<Regex>> = LazyLock::new(|| compile(r#"["']"#));
@@ -441,11 +454,16 @@ pub fn extract_meta_json(
         else {
             continue;
         };
+        // strip CDATA or comment wrappers, then whitespace outside strings
+        let unwrapped = match JSON_WRAPPER.as_ref() {
+            Some(regex) => regex.replace_all(text, ""),
+            None => text.into(),
+        };
         let minified = match JSON_MINIFY.as_ref() {
-            Some(regex) => regex.replace_all(text, |found: &Captures<'_>| {
+            Some(regex) => regex.replace_all(&unwrapped, |found: &Captures<'_>| {
                 found.get(1).map_or("", |kept| kept.as_str()).to_owned()
             }),
-            None => text.into(),
+            None => unwrapped,
         };
         let element_text = normalize_json(&minified)?;
         // strict=False: `trim` handles \n\r\t, but strict JSON rejects the whole 0x00-0x1F range
