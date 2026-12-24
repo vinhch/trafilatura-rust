@@ -1,10 +1,10 @@
 use super::*;
 
 fn run_extract(html: &str, date_config: Option<&DateParams>) -> Document {
-    let mut tree = parse(html);
+    let tree = parse(html);
     let root = tree.root();
     extract_metadata(
-        &mut tree,
+        &tree,
         root,
         None,
         date_config,
@@ -41,12 +41,11 @@ fn extract_metadata_without_date_config_takes_today_utc() {
 fn extract_metadata_stops_on_cancellation() {
     let token = CancelToken::new();
     token.cancel();
-    let mut tree =
-        parse(r#"<html><head><script type="application/ld+json">{}</script></head></html>"#);
+    let tree = parse(r#"<html><head><script type="application/ld+json">{}</script></head></html>"#);
     let root = tree.root();
     let call = Call::default().cancel(&token);
     assert_eq!(
-        extract_metadata(&mut tree, root, None, None, false, &HashSet::new(), &call).err(),
+        extract_metadata(&tree, root, None, None, false, &HashSet::new(), &call).err(),
         Some(ExtractError::Cancelled)
     );
 }
@@ -57,9 +56,9 @@ fn extract_metadata_stops_inside_the_json_readers() {
     // so the sweep fails if the Stop arm swallows the error and a later reader checks again.
     let article = r#"{"@context":"https://schema.org","@type":"Article","headline":"A","author":{"name":"Jane Doe"}}"#;
     let total = assert_every_check_stops(|call| {
-        let mut tree = scripts_page(&[article]);
+        let tree = scripts_page(&[article]);
         let root = tree.root();
-        extract_metadata(&mut tree, root, None, None, false, &HashSet::new(), call)
+        extract_metadata(&tree, root, None, None, false, &HashSet::new(), call)
     });
     assert!(total >= 2, "checks of the run: {total}");
 }
@@ -84,7 +83,7 @@ fn title_after_closing_html() {
     // title xpaths reach
     let html =
         r#"<html><head></head><body><p>x</p></body></html><h1 class="post-title">Big Title</h1>"#;
-    let mut tree = crate::utils::load_html(
+    let tree = crate::utils::load_html(
         crate::utils::HtmlInput::Str(html),
         crate::settings::MAX_FILE_SIZE,
         &ParseLimits::default(),
@@ -93,7 +92,7 @@ fn title_after_closing_html() {
     .unwrap();
     let root = tree.root();
     let document = extract_metadata(
-        &mut tree,
+        &tree,
         root,
         None,
         None,

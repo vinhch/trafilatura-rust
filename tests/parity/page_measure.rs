@@ -52,7 +52,7 @@ fn page_measure_matches_html2txt_tree() {
         // `trafilatura_sequence` decides the comment prune before the raw prune runs
         let is_forum = forum_thread_page(&tree, root, &call).unwrap();
         compare(&mut tree, root, id, "raw", &mut mismatches);
-        extract_metadata(&mut tree, root, None, None, true, &HashSet::new(), &call).unwrap();
+        extract_metadata(&tree, root, None, None, true, &HashSet::new(), &call).unwrap();
         compare(&mut tree, root, id, "metadata", &mut mismatches);
         prune_unwanted_nodes(&mut tree, root, RAW_TREE_PRUNE_XPATH, false, &call).unwrap();
         compare(&mut tree, root, id, "raw prune", &mut mismatches);

@@ -562,7 +562,7 @@ fn bare_extraction_pass(
         };
         // deviation: D-1 (upstream passes `options.fast` as `extensive`)
         let document = extract_metadata(
-            &mut tree,
+            &tree,
             root,
             options.url.as_deref(),
             Some(date_params.as_ref()),

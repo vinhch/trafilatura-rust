@@ -376,10 +376,10 @@ fn metadata_json_ld_over_cap_keeps_earlier_scripts() {
     assert_eq!(document.title.as_deref(), Some("First"));
 
     // `extract_metadata` swallows the failure and keeps what the scripts set
-    let mut tree = scripts_page(&texts);
+    let tree = scripts_page(&texts);
     let root = tree.root();
     let document = extract_metadata(
-        &mut tree,
+        &tree,
         root,
         None,
         None,

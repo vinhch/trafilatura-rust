@@ -162,7 +162,7 @@ const OG_AUTHOR: &[&str] = &["og:author", "og:article:author"];
 /// `true` and on an image URL `urljoin` rejects, and with the call's error when `call` stops.
 // upstream: metadata.py::extract_metadata (`filecontent` is always a tree here, so `load_html` is not ported)
 pub fn extract_metadata(
-    tree: &mut Tree,
+    tree: &Tree,
     root: NodeId,
     default_url: Option<&str>,
     date_config: Option<&DateParams>,

@@ -18,7 +18,7 @@ use trafilatura_rust::{Call, Document};
 
 fn run(case: &MetadataCase) -> Document {
     let call = Call::default();
-    let mut tree = parse_document(case.html, &ParseLimits::default(), &call).unwrap();
+    let tree = parse_document(case.html, &ParseLimits::default(), &call).unwrap();
     let root = tree.root();
     // Matches MAX_DATE in tools/parity/parity/gen_metadata_cases.py; the cases do not compare filedate.
     let date_config = DateParams {
@@ -32,7 +32,7 @@ fn run(case: &MetadataCase) -> Document {
         .map(|name| (*name).to_owned())
         .collect();
     extract_metadata(
-        &mut tree,
+        &tree,
         root,
         case.default_url,
         Some(&date_config),

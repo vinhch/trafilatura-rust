@@ -43,7 +43,7 @@ pub fn try_metadata(
     author_blacklist: &[&str],
 ) -> Option<Result<Document, ExtractError>> {
     let call = Call::default();
-    let mut tree = load_html(
+    let tree = load_html(
         HtmlInput::Str(html),
         MAX_FILE_SIZE,
         &ParseLimits::default(),
@@ -56,7 +56,7 @@ pub fn try_metadata(
         .map(|name| (*name).to_owned())
         .collect();
     Some(extract_metadata(
-        &mut tree,
+        &tree,
         root,
         default_url,
         None,

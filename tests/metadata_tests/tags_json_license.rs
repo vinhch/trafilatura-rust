@@ -232,9 +232,9 @@ fn test_date_config() {
         max_date: None,
     };
     let doc = "<html><head><title>T</title></head><body><p>x</p></body></html>";
-    let (mut tree, root) = parse_html(doc);
+    let (tree, root) = parse_html(doc);
     let result = extract_metadata(
-        &mut tree,
+        &tree,
         root,
         None,
         Some(&config),
