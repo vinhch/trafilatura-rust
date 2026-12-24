@@ -474,21 +474,50 @@ fn test_author_from_markup() {
 #[test]
 fn test_url() {
     // Test URL extraction
-    let expected = Some("https://example.org");
     let cases = [
-        r#"<html><head><meta property="og:url" content="https://example.org"/></head><body></body></html>"#,
-        r#"<html><head><link rel="canonical" href="https://example.org"/></head><body></body></html>"#,
-        r#"<html><head><meta name="twitter:url" content="https://example.org"/></head><body></body></html>"#,
-        r#"<html><head><link rel="alternate" hreflang="x-default" href="https://example.org"/></head><body></body></html>"#,
-        r#"<html><head><link rel="canonical" href="/article/medical-record"/></head><body></body></html>"#,
-        r#"<html><head><base href="https://example.org" target="_blank"/></head><body></body></html>"#,
+        (
+            r#"<meta property="og:url" content="https://example.org"/>"#,
+            None,
+        ),
+        (
+            r#"<link rel="canonical" href="https://example.org"/>"#,
+            None,
+        ),
+        (
+            r#"<meta name="twitter:url" content="https://example.org"/>"#,
+            None,
+        ),
+        (
+            r#"<link rel="alternate" hreflang="x-default" href="https://example.org"/>"#,
+            None,
+        ),
+        (
+            r#"<link rel="canonical" href="/article/medical-record"/>"#,
+            Some("https://example.org"),
+        ),
+        (
+            r#"<base href="https://example.org" target="_blank"/>"#,
+            None,
+        ),
+        // the first og:url wins
+        (
+            r#"<meta property="og:url" content="https://example.org"/><meta property="og:url" content="https://example.org/b"/>"#,
+            None,
+        ),
     ];
-    let default_urls = [None, None, None, None, Some("https://example.org"), None];
-    for (doc, default_url) in cases.into_iter().zip(default_urls) {
-        let metadata = common::metadata(doc, default_url, true, &[]).unwrap();
-        assert_eq!(metadata.url.as_deref(), expected, "{doc}");
+    for (head, default_url) in cases {
+        let doc = head_page(head);
+        let metadata = common::metadata(&doc, default_url, true, &[]).unwrap();
+        assert_eq!(
+            metadata.url.as_deref(),
+            Some("https://example.org"),
+            "{doc}"
+        );
     }
+}
 
+#[test]
+fn test_extract_url() {
     // relative canonical joined via a twitter:url or og:url base
     assert_eq!(
         url_of(

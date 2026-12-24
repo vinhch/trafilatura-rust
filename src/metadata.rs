@@ -564,7 +564,7 @@ pub fn extract_opengraph(
                 _ => &mut result.image,
             };
             *field = Some(content.to_owned());
-        } else if property_name == "og:url" && is_valid_url(content) {
+        } else if property_name == "og:url" && is_unset(&result.url) && is_valid_url(content) {
             result.url = Some(content.to_owned());
         } else if OG_AUTHOR.contains(&property_name) {
             result.author = normalize_authors(None, content, call)?;
