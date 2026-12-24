@@ -693,7 +693,7 @@ fn free_text_expressions_keeps_document_order() {
 #[test]
 fn discard_unwanted_drops_tail() {
     // oracle: scripts/oracle.sh 'from htmldate.extractors import discard_unwanted; from trafilatura.utils
-    // import HTML_PARSER; from lxml.html import fromstring, tostring; t = fromstring(<page>, parser=HTML_PARSER);
+    // import get_html_parser; from lxml.html import fromstring, tostring; t = fromstring(<page>, parser=get_html_parser());
     // discard_unwanted(t); print(tostring(t, encoding="unicode"))', with <page> the div below: the wm-ipp div and its tail "TAIL" go
     let mut tree = parse(r#"<div><div id="wm-ipp">x</div>TAIL<p>a</p></div>"#);
     let root = tree.root();

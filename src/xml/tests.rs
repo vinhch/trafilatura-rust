@@ -755,7 +755,7 @@ fn merge_adjacent_hi_ticks_in_the_pair_loop() {
     );
 }
 
-// Expected value is oracle output, from: scripts/oracle.sh 'from lxml import etree; from trafilatura.xml import CONTROL_PARSER; e = etree.Element("p"); a = etree.SubElement(e, "a"); a.tail = ""; b = etree.SubElement(e, "bibl", type="sigle"); b.text = ""; t = etree.tostring(e, encoding="unicode"); print(repr(t)); print(repr(etree.tostring(etree.fromstring(t, CONTROL_PARSER), pretty_print=True, encoding="unicode").strip()))'
+// Expected value is oracle output, from: scripts/oracle.sh 'from lxml import etree; e = etree.Element("p"); a = etree.SubElement(e, "a"); a.tail = ""; b = etree.SubElement(e, "bibl", type="sigle"); b.text = ""; t = etree.tostring(e, encoding="unicode"); print(repr(t)); print(repr(etree.tostring(etree.fromstring(t, etree.XMLParser(remove_blank_text=True)), pretty_print=True, encoding="unicode").strip()))'
 #[test]
 fn empty_piece_is_absent() {
     // `Some("")` never reaches the parser: `bibl` serializes as `<bibl/>`, and the empty tail of `a` and

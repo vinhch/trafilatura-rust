@@ -115,9 +115,9 @@ pub enum TreeLimit {
     /// Always on, and not configurable: a parsed page never reaches it.
     RecursionDepth,
     /// The XML or XML-TEI output nests elements deeper than libxml2's parser accepts, 256 levels,
-    /// where upstream reparses it with `CONTROL_PARSER` and raises `XMLSyntaxError`. Always on, and
-    /// not configurable. A caller tree reaches it, and so does a parsed page whose lists nest 127
-    /// levels deep in the XML-TEI format.
+    /// where upstream reparses it with `XMLParser(remove_blank_text=True)` and raises
+    /// `XMLSyntaxError`. Always on, and not configurable. A caller tree reaches it, and so does a
+    /// parsed page whose lists nest 127 levels deep in the XML-TEI format.
     XmlDepth,
 }
 

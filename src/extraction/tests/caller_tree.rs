@@ -669,7 +669,7 @@ fn parsed_mixed_shapes_fit_512k_stack() {
 }
 
 // XML and XML-TEI output past libxml2's depth limit of 256: upstream reparses the output with
-// `CONTROL_PARSER` and raises `XMLSyntaxError`. An output is `doc > main > p` (XML) or
+// `XMLParser(remove_blank_text=True)` and raises `XMLSyntaxError`. An output is `doc > main > p` (XML) or
 // `TEI > text > body > div > p` (XML-TEI) over the shape, so the limit falls at a different level per
 // format. Expected values are oracle output (FNV-1a of the whole output string and its length in
 // characters), from `scripts/oracle.sh` running `core._internal_extraction` with `Extractor(output_format=f,

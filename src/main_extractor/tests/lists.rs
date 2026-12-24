@@ -78,9 +78,9 @@ fn list_item_svg_title_text_is_dropped() {
         .unwrap()
         .unwrap();
     // oracle: scripts/oracle.sh 'from lxml.html import fromstring; from parity.treedump import dump_tree;
-    //   from trafilatura.utils import HTML_PARSER; from trafilatura.settings import Extractor;
+    //   from trafilatura.utils import get_html_parser; from trafilatura.settings import Extractor;
     //   from trafilatura.htmlprocessing import tree_cleaning, convert_tags; from trafilatura.main_extractor import handle_lists;
-    //   o = Extractor(); t = convert_tags(tree_cleaning(fromstring(<page>, parser=HTML_PARSER), o), o);
+    //   o = Extractor(); t = convert_tags(tree_cleaning(fromstring(<page>, parser=get_html_parser()), o), o);
     //   print(dump_tree(handle_lists(t.find(".//list"), o))); print(dump_tree(t))'
     assert_eq!(
         dump_from(&tree, processed),
@@ -106,9 +106,9 @@ fn quote_svg_title_text_is_dropped() {
         .unwrap()
         .unwrap();
     // oracle: scripts/oracle.sh 'from lxml.html import fromstring; from parity.treedump import dump_tree;
-    //   from trafilatura.utils import HTML_PARSER; from trafilatura.settings import Extractor;
+    //   from trafilatura.utils import get_html_parser; from trafilatura.settings import Extractor;
     //   from trafilatura.htmlprocessing import tree_cleaning, convert_tags; from trafilatura.main_extractor import handle_quotes;
-    //   o = Extractor(); t = convert_tags(tree_cleaning(fromstring(<page>, parser=HTML_PARSER), o), o);
+    //   o = Extractor(); t = convert_tags(tree_cleaning(fromstring(<page>, parser=get_html_parser()), o), o);
     //   print(dump_tree(handle_quotes(t.find(".//quote"), o))); print(dump_tree(t))'
     assert_eq!(dump_from(&tree, processed), "quote\n  #text \"a  b\"\n");
     assert_eq!(

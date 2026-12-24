@@ -190,9 +190,9 @@ fn test_handle_table() {
 fn handle_table_of_malformed_rows_matches_upstream() {
     // Malformed tables: libxml2 builds the tree as it is written, and upstream's handle_table reads
     // that tree. Each expectation is upstream's value on the lxml tree.
-    // oracle: scripts/oracle.sh 'from lxml.html import fromstring, tostring; from trafilatura.utils import HTML_PARSER;
+    // oracle: scripts/oracle.sh 'from lxml.html import fromstring, tostring; from trafilatura.utils import get_html_parser;
     //   from trafilatura.settings import Extractor; from trafilatura.main_extractor import handle_table, TAG_CATALOG;
-    //   o = Extractor(); [print(repr(tostring(handle_table(fromstring(s, parser=HTML_PARSER), TAG_CATALOG, o),
+    //   o = Extractor(); [print(repr(tostring(handle_table(fromstring(s, parser=get_html_parser()), TAG_CATALOG, o),
     //   encoding="unicode"))) for s in [<the three tables below>]]'
     let cases = [
         // a td directly in the table after a tr gets a row of its own
@@ -360,7 +360,7 @@ fn test_colspan_zero_trust() {
         tree.set(cell, "colspan", colspan);
         assert_eq!(span(&tree, cell, "colspan"), Ok(expected), "{colspan:?}");
     }
-    // oracle: scripts/oracle.sh over _span(fromstring('<td colspan="N">x</td>', parser=HTML_PARSER), "colspan"):
+    // oracle: scripts/oracle.sh over _span(fromstring('<td colspan="N">x</td>', parser=get_html_parser()), "colspan"):
     // lxml keeps the td, so the span is its value for "3" and "12"
     for (colspan, expected) in [("3", 3), ("12", 12)] {
         let (tree, cell) = lxml_fromstring(&format!("<td colspan=\"{colspan}\">x</td>"));

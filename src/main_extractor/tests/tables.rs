@@ -289,9 +289,9 @@ fn table_cell_foreign_element() {
         .unwrap()
         .unwrap();
     // oracle: scripts/oracle.sh 'from lxml.html import fromstring; from parity.treedump import dump_tree;
-    //   from trafilatura.utils import HTML_PARSER; from trafilatura.settings import Extractor;
+    //   from trafilatura.utils import get_html_parser; from trafilatura.settings import Extractor;
     //   from trafilatura.htmlprocessing import tree_cleaning, convert_tags; from trafilatura.main_extractor import handle_table, TAG_CATALOG;
-    //   o = Extractor(); t = convert_tags(tree_cleaning(fromstring(<page>, parser=HTML_PARSER), o), o);
+    //   o = Extractor(); t = convert_tags(tree_cleaning(fromstring(<page>, parser=get_html_parser()), o), o);
     //   print(dump_tree(handle_table(t.find(".//table"), TAG_CATALOG, o))); print(dump_tree(t))'
     assert_eq!(
         dump_from(&tree, processed),

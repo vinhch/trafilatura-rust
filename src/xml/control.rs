@@ -75,7 +75,7 @@ impl Frame {
 /// again, and turns every empty text or tail into `None`. Text the parser would keep stays as it is.
 ///
 /// Checks `call` about every `CHECK_INTERVAL` nodes.
-// upstream: xml.py::control_xml_output (the CONTROL_PARSER reparse; libxml2 parser.c::areBlanks)
+// upstream: xml.py::control_xml_output (the `XMLParser(remove_blank_text=True)` reparse; libxml2 parser.c::areBlanks)
 pub fn remove_blank_text(
     tree: &mut Tree,
     root: NodeId,
@@ -296,12 +296,12 @@ fn build_xml_output(doc: &mut Document, call: &Call<'_>) -> Result<NodeId, Extra
 const XML_PARSER_MAX_DEPTH: usize = 256;
 
 /// Fails with `Rejection::TreeTooLarge(TreeLimit::XmlDepth)` when the subtree at `root` nests
-/// elements past `XML_PARSER_MAX_DEPTH`, as `CONTROL_PARSER` raises `XMLSyntaxError` for the
-/// serialized output. The walk is iterative and stops at the first element past the limit, so its
+/// elements past `XML_PARSER_MAX_DEPTH`, as the `XMLParser(remove_blank_text=True)` reparse raises
+/// `XMLSyntaxError` for the serialized output. The walk is iterative and stops at the first element past the limit, so its
 /// stack holds at most `XML_PARSER_MAX_DEPTH` cursors.
 ///
 /// Checks `call` about every `CHECK_INTERVAL` nodes.
-// upstream: xml.py::control_xml_output (the CONTROL_PARSER reparse)
+// upstream: xml.py::control_xml_output (the `XMLParser(remove_blank_text=True)` reparse)
 pub(super) fn check_parse_depth(
     tree: &Tree,
     root: NodeId,

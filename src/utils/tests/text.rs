@@ -609,7 +609,7 @@ fn check_html_lang_matches_python() {
         ),
         (og("\u{130}de"), "de", false, true),
         // oracle: scripts/oracle.sh, `//html[@lang]` finds the second document-level html:
-        // check_html_lang(fromstring(page, parser=HTML_PARSER), target, True) gives True for "de", False for "en"
+        // check_html_lang(fromstring(page, parser=get_html_parser()), target, True) gives True for "de", False for "en"
         (
             r#"<p>a</p></html><html lang="de"><p>b</p>"#.to_owned(),
             "de",

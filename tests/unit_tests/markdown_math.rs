@@ -686,7 +686,7 @@ fn test_dollar_math_is_not_commonmark_escaped() {
 fn test_math_recovery() {
     // upstream parses with libxml2, where `math` has no namespace and is recovered by
     // `recover_math`; the expected dumps are upstream's tree_cleaning output (tables = True)
-    // oracle: scripts/oracle.sh over tree_cleaning(fromstring(html, parser=HTML_PARSER), Extractor(tables=True))
+    // oracle: scripts/oracle.sh over tree_cleaning(fromstring(html, parser=get_html_parser()), Extractor(tables=True))
     let call = Call::default();
     let mut options = default_options();
     options.tables = true;
