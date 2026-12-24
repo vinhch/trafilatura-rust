@@ -47,7 +47,20 @@ fn test_normalize_authors() {
         authors(None, "words by John Doe").as_deref(),
         Some("John Doe")
     );
-    assert_eq!(authors(None, "John Doe123").as_deref(), Some("John Doe"));
+    // usernames keep their digits, dates and trailing junk after a number go
+    assert_eq!(authors(None, "John Doe123").as_deref(), Some("John Doe123"));
+    assert_eq!(
+        authors(None, "Need2KnowLion").as_deref(),
+        Some("Need2KnowLion")
+    );
+    assert_eq!(
+        authors(None, "Ralston18 Titan Moderator Oct").as_deref(),
+        Some("Ralston")
+    );
+    assert_eq!(
+        authors(None, "John Doe 12 March 2020").as_deref(),
+        Some("John Doe")
+    );
     assert_eq!(authors(None, "John_Doe").as_deref(), Some("John Doe"));
     assert_eq!(authors(None, "John Doe* ").as_deref(), Some("John Doe"));
     assert_eq!(
@@ -70,6 +83,10 @@ fn test_normalize_authors() {
     assert_eq!(
         authors(Some("John Smith"), "Smith").as_deref(),
         Some("John Smith")
+    );
+    assert_eq!(
+        authors(Some("John Doe"), "John Doe").as_deref(),
+        Some("John Doe")
     );
 }
 

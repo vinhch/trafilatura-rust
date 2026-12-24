@@ -28,11 +28,13 @@ pub static AUTHOR_PREFIX: LazyLock<Option<Regex>> = LazyLock::new(|| {
     compile(&format!(r"(?i)\A(?:[a-zäöüßİı]+(?:ed|t))? ?(?:{words}) "))
 });
 
-/// From the first digit that another character follows to the end. `$` is `\z`: the author holds no
-/// newline here, `trim` having turned each into a space.
+/// From the first digit that starts a number to the end: a digit after a word boundary that another
+/// character follows, or a digit run followed by a space. Upstream's `(?:\b\d.|\d+\s).*$` needs a
+/// non-word character before the digit; the pattern takes it as group 1 and the replacement puts it
+/// back. `$` is `\z`: the author holds no newline here, `trim` having turned each into a space.
 // upstream: json_metadata.py::AUTHOR_REMOVE_NUMBERS
 pub static AUTHOR_REMOVE_NUMBERS: LazyLock<Option<Regex>> =
-    LazyLock::new(|| compile(&format!(r"[{}].+?\z", pystr::digit_class())));
+    LazyLock::new(|| compile_py(r"(?:(?:\A|([^@W@]))[@D@].|[@D@]+[@S@]).*\z"));
 
 /// A twitter handle.
 // upstream: json_metadata.py::AUTHOR_TWITTER
@@ -238,7 +240,10 @@ pub fn normalize_authors(
             Some(regex) => regex.replace(&author, NoExpand("")),
             None => author,
         };
-        let author = sub_all(&AUTHOR_REMOVE_NUMBERS, &author, "");
+        let author = match AUTHOR_REMOVE_NUMBERS.as_ref() {
+            Some(regex) => regex.replace_all(&author, "${1}"),
+            None => author,
+        };
         let author = match AUTHOR_REMOVE_PREPOSITION.as_ref() {
             Some(regex) => regex.replace_all(&author, "${1}"),
             None => author,

@@ -321,3 +321,30 @@ fn json_metadata_author_over_cap_follows_raised_arm() {
     assert_eq!(result, Ok(()));
     assert_eq!(document.author.as_deref(), Some("Jane Doe"));
 }
+
+/// `normalize_authors(None, text)` against what Python gives for each pair.
+fn assert_normalized(cases: &[(&str, &str)]) {
+    let call = Call::default();
+    for (text, expected) in cases {
+        let actual = normalize_authors(None, text, &call).unwrap();
+        assert_eq!(actual.as_deref(), Some(*expected), "{text:?}");
+    }
+}
+
+// The next four tests pin each translated pattern of the author normalizer at the edge of the Python
+// class it stands for: a combining mark is no word character, a non-ASCII digit is a digit and `_` is
+// a word character.
+// oracle: scripts/oracle.sh 'from trafilatura.json_metadata import normalize_authors; print(ascii(normalize_authors(None, text)))'
+
+#[test]
+fn author_numbers_follow_the_python_classes() {
+    // AUTHOR_REMOVE_NUMBERS: `\b` before a digit, `\d` of any script, `_` joined to the digit
+    assert_normalized(&[
+        ("Joe\u{301}1x", "Joe\u{301}"),
+        ("Joe\u{301}1x y", "Joe\u{301}"),
+        ("Jane \u{663}\u{664}x", "Jane"),
+        ("Jane\u{663} x", "Jane"),
+        ("Jane\u{663}x", "Jane\u{663}x"),
+        ("Jane_1x", "Jane"),
+    ]);
+}
