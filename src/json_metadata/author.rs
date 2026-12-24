@@ -21,7 +21,8 @@ use super::{JsonFailure, compile, sub_all};
 const AUTHOR_ATTRS: [&str; 3] = ["givenName", "additionalName", "familyName"];
 
 /// A leading credit of an author: up to four words before `by` (`This article was written by`), or one
-/// of the role words `written by`, `von`, `from`. `[a-z]` takes U+0130 and U+0131 under
+/// of the role words `written by`, `words by`, `words`, `by`, `von`, `from`, `por`, `par`, `door`,
+/// optionally after a word ending in `ed` or `t`. `[a-z]` takes U+0130 and U+0131 under
 /// `re.IGNORECASE`, which Rust's `(?i)` does not, and each `i` of the words does too; the class
 /// `[\wäöüß]` holds both letters already and is closed under case, so it is compiled case-sensitive.
 // upstream: json_metadata.py::AUTHOR_PREFIX

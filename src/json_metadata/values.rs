@@ -118,10 +118,12 @@ fn comment_end(units: &[Unit], from: usize) -> Result<usize, usize> {
     }
 }
 
-/// Replaces each string value of `json` (never a key) by `trim(unescape(HTML_STRIP_TAGS.sub("", value)))`
-/// with its lone surrogates dropped, as upstream does after the parse. Upstream recurses, so a value nested past Python's recursion
-/// limit is [`JsonFailure::Raised`] here, at the depth `MAX_FRAMES` gives, found by a walk over an
-/// explicit stack. Checks `call` about every `CHECK_INTERVAL` nodes.
+/// Replaces each string value of `json` (never a key) by
+/// `trim(unescape_json_string(HTML_STRIP_TAGS.sub("", value)))`, as upstream does after the parse: the
+/// markup goes first, then the lone surrogates and the character references. Upstream recurses, so a
+/// value nested past Python's recursion limit is [`JsonFailure::Raised`] here, at the depth
+/// `MAX_FRAMES` gives, found by a walk over an explicit stack. Checks `call` about every
+/// `CHECK_INTERVAL` nodes.
 // upstream: json_metadata.py::normalize_json_values
 // deviation: D-10
 pub(crate) fn normalize_json_values(json: &mut Json, call: &Call<'_>) -> Result<(), JsonFailure> {

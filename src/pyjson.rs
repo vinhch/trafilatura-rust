@@ -168,8 +168,8 @@ impl Json {
     }
 
     /// Makes `text` the text of the string node `r`; any other kind stays as it is. The old text
-    /// stays in the buffer, unread, and the surrogates of the string are forgotten. Fails with `InputTooLarge(JsonSize)` when the buffer would pass
-    /// 32-bit offsets.
+    /// stays in the buffer, unread, and the surrogates of the string are forgotten. Fails with
+    /// `InputTooLarge(JsonSize)` when the buffer would pass 32-bit offsets.
     pub(crate) fn set_string(&mut self, r: JsonRef, text: &str) -> Result<(), ExtractError> {
         if self.kind(r) != Kind::Str {
             return Ok(());
