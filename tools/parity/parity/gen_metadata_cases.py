@@ -445,7 +445,7 @@ def caret(text: str) -> str:
 
 
 def added_json_texts() -> list[str]:
-    "Inputs of the 21g rows, after the cases above so that those keep their order."
+    "Inputs of the metadata rows of the 2.4.0 sync, after the cases above so that those keep their order."
     from parity.oracle_fast_unit import upstream_params
 
     node_types = ["NGO", "Corporation", "TechArticle", "DiscussionForumPosting", "Report", ["Report"], ["Thing", "DiscussionForumPosting"], [True]]
@@ -624,7 +624,7 @@ def parse_error_inputs() -> list[str]:
 
 
 def added_parse_error_inputs() -> list[str]:
-    "Texts of the 21g rows (list `@type` and `articleSection`, wrapped blocks, several authors), after the cases above."
+    "Texts of the metadata rows of the 2.4.0 sync (list `@type` and `articleSection`, wrapped blocks, several authors), after the cases above."
     from parity.oracle_fast_unit import upstream_params
 
     module, regex_fallback = upstream_params("json_metadata_tests.py", "test_json_regex_fallback")
@@ -741,7 +741,7 @@ def normalize_authors_inputs() -> list[tuple[str | None, str]]:
 
 
 def added_authors_pairs() -> list[tuple[str | None, str]]:
-    "The (current, new) inputs of upstream's author tables that the cases above lack, and the credit and dateline forms of 21g."
+    "The (current, new) inputs of upstream's author tables that the cases above lack, and the credit and dateline forms of the 2.4.0 sync."
     from parity.oracle_fast_unit import upstream_params
 
     pairs: list[tuple[str | None, str]] = [("John Doe", "John Doe"), ("Alice", "www.facebook.com/alice")]
@@ -950,7 +950,7 @@ def metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
 
 
 def added_metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
-    "Pages of the parametrized upstream tests that 21g ports, after the pages above; the page of each case is built as its test builds it."
+    "Pages of the parametrized upstream tests that the 2.4.0 sync ports, after the pages above; the page of each case is built as its test builds it."
     from parity.oracle_fast_unit import upstream_params
 
     def head_page(head: str) -> str:
