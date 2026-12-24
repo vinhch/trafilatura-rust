@@ -88,11 +88,15 @@ fn sitename_needs_a_dot() {
 }
 
 #[test]
-fn catstags_href_regex_and_dedupe() {
-    // oracle: extract_catstags(metatype, parse_document(html))
+fn catstags_href_regex_returns_the_raw_texts() {
+    // oracle: extract_catstags(metatype, html.fromstring(html)); the empty text and the duplicates stay,
+    // `Document.clean_and_trim` drops them (`clean_and_trim_list_items_are_cleaned_and_deduplicated`)
     let links = r#"<div class="entry-meta"><a href="/category/news">News</a> <a href="/categories/Tech">Tech</a>
         <a href="/categories/news">News</a> <a href="/tags/x">Tag X</a> <a href="/category/empty"> </a></div>"#;
-    assert_eq!(catstags_of("category", "", links), owned(&["News", "Tech"]));
+    assert_eq!(
+        catstags_of("category", "", links),
+        owned(&["News", "Tech", "News", ""])
+    );
     assert_eq!(
         catstags_of(
             "category",
@@ -109,7 +113,7 @@ fn catstags_href_regex_and_dedupe() {
             r#"<div class="meta"><a href="/tag/a">A</a><a href="/tags/b">B</a><a href="/tagy/c">C</a>
             <a href="/tagies/d">D</a><a href="/tags/b">B</a></div>"#
         ),
-        owned(&["A", "B", "C", "D"])
+        owned(&["A", "B", "C", "D", "B"])
     );
 }
 
@@ -120,7 +124,7 @@ fn catstags_article_section_fallback_is_for_categories_only() {
         <meta name="subject"><meta property="article:section" content="Sec">"#;
     assert_eq!(
         catstags_of("category", head, "<p>x</p>"),
-        owned(&["Sec", "Subj"])
+        owned(&["Sec", "Subj", "Sec"])
     );
     assert_eq!(
         catstags_of(

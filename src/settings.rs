@@ -1,6 +1,7 @@
 //! Settings ported from upstream `settings.py` and `settings.cfg`: the extraction options, their
 //! defaults and the element lists the pipeline shares.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -393,26 +394,33 @@ impl Document {
         Ok(())
     }
 
-    /// Cuts a text field over 10,000 code points to its first 9,999 and an ellipsis, unescapes it
+    /// Cuts every text field over 10,000 code points to its first 9,999 and an ellipsis, unescapes it
     /// (not `url`, `hostname` and `image`, whose entity-like query parameters stay literal) and trims
-    /// its lines; a field that ends up empty becomes `None`. Fails with `InvalidValue` on a character
-    /// reference of more than 4300 digits in a field that is unescaped.
+    /// its lines; a field that ends up empty becomes `None`. `categories` and `tags` go item by item the
+    /// same way, and their empty items and exact duplicates drop. Fails with `InvalidValue` on a
+    /// character reference of more than 4300 digits in a field or item that is unescaped.
     // upstream: settings.py::Document.clean_and_trim
     pub(crate) fn clean_and_trim(&mut self) -> Result<(), ExtractError> {
         fn clean(slot: &mut Option<String>, unescaped: bool) -> Result<(), ExtractError> {
-            let Some(value) = slot.as_deref() else {
+            if let Some(value) = slot.as_deref() {
+                *slot = trim_value(value, unescaped)?;
+            }
+            Ok(())
+        }
+        fn clean_list(slot: &mut Option<Vec<String>>) -> Result<(), ExtractError> {
+            let Some(items) = slot.as_deref() else {
                 return Ok(());
             };
-            let limited = if value.chars().nth(10_000).is_some() {
-                value.chars().take(9_999).chain(['…']).collect()
-            } else {
-                value.to_owned()
-            };
-            *slot = if unescaped {
-                line_processing(&unescape(&limited)?, false, false)
-            } else {
-                line_processing(&limited, false, false)
-            };
+            let mut seen: HashSet<String> = HashSet::new();
+            let mut cleaned = Vec::new();
+            for item in items {
+                if let Some(text) = trim_value(item, true)?
+                    && seen.insert(text.clone())
+                {
+                    cleaned.push(text);
+                }
+            }
+            *slot = Some(cleaned);
             Ok(())
         }
         for slot in [
@@ -435,6 +443,9 @@ impl Document {
         }
         for slot in [&mut self.url, &mut self.hostname, &mut self.image] {
             clean(slot, false)?;
+        }
+        for slot in [&mut self.categories, &mut self.tags] {
+            clean_list(slot)?;
         }
         Ok(())
     }
@@ -467,6 +478,24 @@ impl Document {
             "filedate" => text(&self.filedate).map(Field::Text),
             _ => None,
         }
+    }
+}
+
+/// The text of one `Document` value: cut to 9,999 code points and an ellipsis when over 10,000,
+/// unescaped when `unescaped` (every slot but `url`, `image` and `hostname`), then trimmed by line;
+/// `None` when nothing is left. Fails with `InvalidValue` on a character reference of more than 4300
+/// digits in a value that is unescaped.
+// upstream: settings.py::_trim_value
+pub(crate) fn trim_value(value: &str, unescaped: bool) -> Result<Option<String>, ExtractError> {
+    let limited: Cow<'_, str> = if value.chars().nth(10_000).is_some() {
+        Cow::Owned(value.chars().take(9_999).chain(['…']).collect())
+    } else {
+        Cow::Borrowed(value)
+    };
+    if unescaped {
+        Ok(line_processing(&unescape(&limited)?, false, false))
+    } else {
+        Ok(line_processing(&limited, false, false))
     }
 }
 

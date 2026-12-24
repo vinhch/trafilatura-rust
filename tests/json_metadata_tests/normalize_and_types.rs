@@ -438,6 +438,39 @@ fn test_json_values() {
 }
 
 #[test]
+fn test_json_non_string_values() {
+    // Lists and objects in string slots. Upstream also runs `extract` over five output formats; this
+    // port reads the metadata, which is what those formats serialize.
+    let payload = r#"{"@context":"https://schema.org","@type":"NewsArticle","headline":["a","b"],"articleSection":[{"x":1},"News"]}"#;
+    let page = format!(
+        r#"<html><head><script type="application/ld+json">{payload}</script><meta name="keywords" content="a&#1;,b"></head><body></body></html>"#
+    );
+    let metadata = extract(&page);
+    assert_eq!(metadata.title.as_deref(), Some("a"));
+    assert_eq!(metadata.categories, Some(owned(&["News"])));
+    assert_eq!(metadata.tags, Some(owned(&["a", "b"])));
+}
+
+#[test]
+fn json_headline_list_keeps_the_first_usable_string() {
+    // oracle: extract_metadata(page with this headline) for each payload, read `.title`
+    let article = |headline: &str| {
+        format!(
+            r#"{{"@context":"https://schema.org","@type":"NewsArticle","headline":{headline}}}"#
+        )
+    };
+    for (headline, expected) in [
+        (r#"[" ","","  Real Title "," B"]"#, "Real Title"),
+        // unescaped once by the value pipeline and once by `Document.clean_and_trim`
+        (r#"["&amp;amp;amp;"]"#, "&amp;"),
+        (r#""&amp;amp;amp;""#, "&amp;"),
+    ] {
+        let metadata = extract(&ld_page(&[&article(headline)]));
+        assert_eq!(metadata.title.as_deref(), Some(expected), "{headline}");
+    }
+}
+
+#[test]
 fn test_json_metadata_robustness() {
     // Malformed/edge JSON-LD shapes must not raise and should extract where possible.
     let call = Call::default();

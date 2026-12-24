@@ -6,8 +6,9 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
     scripts/oracle.sh 'from parity.gen_metadata_cases import cases; cases()' > tests/metadata_cases/cases.rs
 
 `JSON_CASES` run `extract_json(json.loads(text, strict=False), Document())`. The `Document` is a
-recording document that applies deviation D-19: a value that is neither a string nor `None` is not
-stored in `title`, `author`, `sitename` or `pagetype`, and a list item of `categories` that is not a
+recording document that applies deviation D-19: a number, an object or a list with no string that cleans
+to a text is not stored in `title`, `author`, `sitename` or `pagetype` (a list with one is stored as that
+string), and a list item of `categories` that is not a
 string is dropped; `d19` says one of those happened. The expected values are what the rest of upstream's
 code then does with that document, so a case holds the D-19 result, not the Python one.
 
@@ -57,7 +58,13 @@ def uni(*names: str) -> str:
 
 def recording_document():
     """A `trafilatura.settings.Document` with the D-19 rule applied at assignment."""
-    from trafilatura.settings import Document
+    from trafilatura.settings import Document, _trim_value
+
+    def usable(slot: str, item: str) -> bool:
+        try:
+            return bool(_trim_value(slot, item))
+        except ValueError:
+            return True  # the clean-up of the stored item raises, as upstream's does on any item
 
     class Recording(Document):
         def __init__(self):
@@ -65,6 +72,12 @@ def recording_document():
             super().__init__()
 
         def __setattr__(self, name, value):
+            if name in STRING_FIELDS and isinstance(value, list):
+                # `Document.clean_and_trim` reduces a list to its first string that cleans to a text
+                value = next((item for item in value if isinstance(item, str) and usable(name, item)), None)
+                if value is None:
+                    object.__setattr__(self, "d19", True)
+                    return
             if name in STRING_FIELDS and value is not None and not isinstance(value, str):
                 object.__setattr__(self, "d19", True)
                 return

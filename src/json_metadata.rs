@@ -5,8 +5,8 @@
 //! `normalize_json_values` and the `ValueError` of `html.unescape`. The `Document` keeps what was set before it, as upstream's one object
 //! does.
 //!
-//! Deviation D-19: where upstream stores a JSON value that is not a string in a string field of the
-//! `Document`, the field stays as it was.
+//! Deviation D-19: where upstream stores a JSON number, an object or a list with no usable string in
+//! the title, the title stays as it was.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -20,7 +20,7 @@ use crate::html_processing::tick;
 use crate::pyhtml::unescape;
 use crate::pyjson::{Invalid, Json, JsonRef, Kind, try_loads};
 use crate::pystr::{self, compile_py};
-use crate::settings::Document;
+use crate::settings::{Document, trim_value};
 use crate::utils::{HTML_STRIP_TAGS, as_list, language_code, trim};
 
 /// Schema types of an article, lowercase.
@@ -286,6 +286,32 @@ fn categories_of(
     Ok(categories)
 }
 
+/// The first string of the list `value` that `Document::clean_and_trim` leaves non-empty, as the raw
+/// item: upstream stores the list and `clean_and_trim` keeps that string. An item whose cleaning fails
+/// is returned at once, so the same call fails later as upstream's clean-up does on any item.
+fn first_usable_item<'a>(
+    json: &'a Json,
+    value: JsonRef,
+    call: &Call<'_>,
+) -> Result<Option<&'a str>, ExtractError> {
+    let mut visited = 0;
+    let mut first = None;
+    for item in json.items(value) {
+        tick(&mut visited, call)?;
+        let Some(text) = json.as_str(item) else {
+            continue;
+        };
+        match trim_value(text, true) {
+            Ok(Some(_)) => {
+                first.get_or_insert(text);
+            }
+            Ok(None) => {}
+            Err(_) => return Ok(Some(text)),
+        }
+    }
+    Ok(first)
+}
+
 /// Finds and extracts the selected metadata from the JSON parts in `parent`.
 // upstream: json_metadata.py::process_parent
 pub fn process_parent(
@@ -407,7 +433,14 @@ pub fn process_parent(
                         metadata.title = json.as_str(value).map(str::to_owned);
                     }
                     Some(value) if json.kind(value) == Kind::Null => metadata.title = None,
-                    // deviation: D-19 (a value that is no string leaves the title as it was)
+                    // `Document.clean_and_trim` reduces a list to its first usable string
+                    Some(value) if json.kind(value) == Kind::List => {
+                        if let Some(item) = first_usable_item(json, value, call)? {
+                            metadata.title = Some(item.to_owned());
+                        }
+                    }
+                    // deviation: D-19 (a number, an object or a list with no usable string leaves the
+                    // title as it was)
                     _ => {}
                 }
             }

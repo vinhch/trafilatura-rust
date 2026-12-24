@@ -776,3 +776,21 @@ fn a_long_image_list_checks_the_call_inside_the_list() {
     assert_eq!(result, Err(JsonFailure::Stop(ExtractError::Cancelled)));
     assert_eq!(document.image, None);
 }
+
+#[test]
+fn a_headline_list_with_an_overlong_charref_item_still_fails_the_clean_up() {
+    // oracle: extract_metadata raises ValueError for headline ["Food", "&amp;#" + "1" * 4301 + ";"]. The
+    // value pipeline has unescaped the item once by then, which `run` does not do, so the item here is the
+    // character reference itself; `Document.clean_and_trim` cleans every list item, not only the first
+    // usable one
+    let text = format!(
+        r#"{{"@context":"https://schema.org","@type":"NewsArticle","headline":["Food","&#{}1;"]}}"#,
+        "1".repeat(4_300)
+    );
+    let (mut document, result) = run(&text, &Call::default());
+    assert_eq!(result, Ok(()));
+    assert_eq!(
+        document.clean_and_trim(),
+        Err(ExtractError::Rejected(Rejection::InvalidValue))
+    );
+}

@@ -1,6 +1,5 @@
 //! The page-element readers of upstream `metadata.py`: title, author, URL, sitename, category, tags and license.
 
-use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -13,7 +12,7 @@ use crate::error::ExtractError;
 use crate::html_processing::{prune_unwanted_nodes, tick};
 use crate::json_metadata::normalize_authors;
 use crate::pystr::{self, PY_SPACE_CLASS, ignore_case_i};
-use crate::utils::{line_processing, trim_owned};
+use crate::utils::trim_owned;
 use crate::xpaths::{
     AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, Selector, TAGS_XPATHS, TITLE_XPATHS,
 };
@@ -289,8 +288,9 @@ pub fn extract_sitename(
 }
 
 /// The categories (`metatype` `category`) or tags (any other) of the page: the texts of the links
-/// whose `href` holds `/<metatype>/` in singular or plural, without empty texts and duplicates.
-/// Categories fall back to the `article:section` and `subject` meta tags.
+/// whose `href` holds `/<metatype>/` in singular or plural, as found; `Document::clean_and_trim`
+/// drops the empty texts and the duplicates. Categories fall back to the `article:section` and
+/// `subject` meta tags.
 // upstream: metadata.py::extract_catstags
 pub fn extract_catstags(
     metatype: &str,
@@ -337,17 +337,7 @@ pub fn extract_catstags(
                 .filter_map(|element| tree.get(element, "content").map(str::to_owned)),
         );
     }
-    // `dict.fromkeys` over `line_processing`: a line that is only space gives `None`, a key that is
-    // dropped afterwards
-    let mut seen: HashSet<Option<String>> = HashSet::new();
-    let mut unique: Vec<String> = Vec::new();
-    for line in results.iter().filter(|text| !text.is_empty()) {
-        let processed = line_processing(line, false, false);
-        if seen.insert(processed.clone()) {
-            unique.extend(processed.filter(|text| !text.is_empty()));
-        }
-    }
-    Ok(unique)
+    Ok(results)
 }
 
 /// The license a link names: a Creative Commons one from its `href`, else its text, which in
