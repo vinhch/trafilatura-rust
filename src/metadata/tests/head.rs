@@ -338,3 +338,24 @@ fn cancelled_call_stops_every_reader() {
         Err(JsonFailure::Stop(ExtractError::Cancelled))
     );
 }
+
+// oracle: scripts/oracle.sh 'from trafilatura.metadata import invert_citation_name; print(ascii(invert_citation_name(name)))'
+#[test]
+fn invert_citation_name_turns_last_first_around() {
+    let cases = [
+        ("Smith, Jenny", "Jenny Smith"),
+        ("Smith,\u{a0}Jenny", "Jenny Smith"),
+        ("A B, C", "C A B"),
+        ("A, B C", "B C A"),
+        ("Smith Jr,\tJenny", "Jenny Smith Jr"),
+        // a list of full names, an empty side, a second comma and no comma stay as they are
+        ("A B, C D", "A B, C D"),
+        (", Jenny", ", Jenny"),
+        ("Smith, ", "Smith, "),
+        ("Smith, Jenny, Third", "Smith, Jenny, Third"),
+        ("Smith", "Smith"),
+    ];
+    for (name, expected) in cases {
+        assert_eq!(invert_citation_name(name), expected, "{name:?}");
+    }
+}

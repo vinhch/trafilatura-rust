@@ -1,6 +1,7 @@
 //! Metadata extraction of upstream `metadata.py`: the meta tag and JSON-LD readers and `extract_metadata`,
 //! the entry point `core.py` calls.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
@@ -291,6 +292,26 @@ pub fn normalize_tags(tags: &str) -> Result<String, ExtractError> {
         .join(", "))
 }
 
+/// `citation_author` holds one name per tag, often as `Last, First`: `First Last`, or `name` itself
+/// when it is no such pair. A list of full names (a space on both sides of the comma, or a second
+/// comma) is left to the regular splitting.
+// upstream: metadata.py::invert_citation_name
+fn invert_citation_name(name: &str) -> Cow<'_, str> {
+    let Some((last, first)) = name.split_once(',') else {
+        return Cow::Borrowed(name);
+    };
+    let (last, first) = (pystr::strip(last), pystr::strip(first));
+    if !last.is_empty()
+        && !first.is_empty()
+        && !first.contains(',')
+        && (!last.contains(' ') || !first.contains(' '))
+    {
+        Cow::Owned(format!("{first} {last}"))
+    } else {
+        Cow::Borrowed(name)
+    }
+}
+
 /// The authors of `authors` (separated by `;`) that are not in `author_blacklist`, compared by
 /// lowercase, joined by `; `; `None` when none is left.
 // upstream: metadata.py::check_authors
@@ -479,8 +500,12 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
             let name_attr = pystr::lower(name);
             let name_attr = name_attr.as_str();
             if METANAME_AUTHOR.contains(&name_attr) {
-                metadata.author =
-                    normalize_authors(metadata.author.as_deref(), content_attr, call)?;
+                let author = if name_attr == "citation_author" {
+                    invert_citation_name(content_attr)
+                } else {
+                    Cow::Borrowed(content_attr)
+                };
+                metadata.author = normalize_authors(metadata.author.as_deref(), &author, call)?;
             } else if METANAME_TITLE.contains(&name_attr) {
                 or_value(&mut metadata.title, Some(content_attr));
             } else if METANAME_DESCRIPTION.contains(&name_attr) {

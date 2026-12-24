@@ -264,6 +264,23 @@ fn test_author_from_meta() {
             ),
             "Jenny Smith; John Smith",
         ),
+        // one name per citation_author tag, often written as "Last, First"
+        (
+            format!(
+                r#"{begin}<meta name="citation_author" content="Smith, Jenny"/><meta name="citation_author" content="Smith, John"/>{end}"#
+            ),
+            "Jenny Smith; John Smith",
+        ),
+        (
+            format!(r#"{begin}<meta name="citation_author" content="van der Berg, Jan"/>{end}"#),
+            "Jan van der Berg",
+        ),
+        (
+            format!(
+                r#"{begin}<meta name="citation_author" content="Jenny Smith, John Smith"/>{end}"#
+            ),
+            "Jenny Smith; John Smith",
+        ),
         (
             format!(
                 r#"{begin}<meta property="author" content="Jenny Smith"/><meta property="author" content="John Smith"/>{end}"#
