@@ -449,4 +449,8 @@ pub(super) const MOCK_PAGES: &[(&str, &str)] = &[
         "http://www.pcgamer.com/2012/08/09/skyrim-part-1/",
         "pcgamer.com.skyrim.html",
     ),
+    (
+        "https://www.mirror.co.uk/news/world-news/mum-toddler-2-migrant-camp-35001555",
+        "mirror.co.uk.migrant-camp.html",
+    ),
 ];

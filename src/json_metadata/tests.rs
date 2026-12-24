@@ -361,3 +361,21 @@ fn author_emails_follow_the_python_classes() {
         ("Jane Doe a@b.cc.dd1", "Jane Doe dd1"),
     ]);
 }
+
+#[test]
+fn author_datelines_follow_the_python_classes() {
+    // AUTHOR_DATELINE: `[A-ZÀ-Þ]` holds U+00D7 and U+00DE only, `\s` is any Unicode space, `in` is case-sensitive
+    assert_normalized(&[
+        ("Jane Doe in \u{d7}ville, Fiji", "Jane Doe"),
+        ("Jane Doe in \u{de}ville, Fiji", "Jane Doe"),
+        ("Jane Doe in \u{e9}cole, Fiji", "Jane Doe; Fiji"),
+        ("Jane Doe in \u{df}ville, Fiji", "Jane Doe; Fiji"),
+        ("Jane Doe in nadi, Fiji", "Jane Doe; Fiji"),
+        ("Jane Doe In Nadi, Fiji", "Jane Doe; Fiji"),
+        ("Jane Doe\u{a0}in\u{2003}Nadi, Fiji", "Jane Doe"),
+        ("Jane Doe in Nadi\n", "Jane Doe"),
+        ("Jane Doe in Nadi\n, Fiji", "Jane Doe; Fiji"),
+        ("Jane Doe in Nadi  \n", "Jane Doe"),
+        ("Jane Doe in Nadi   and John Roe", "Jane Doe; John Roe"),
+    ]);
+}

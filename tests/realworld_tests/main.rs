@@ -837,3 +837,21 @@ fn extract_cases(c: &mut Checks<'_>, formatting: bool, xml: bool) {
         c.lacks("Reuters files");
     }
 }
+
+/// The `author` of `extract_metadata(load_mock_page_meta(url))`.
+fn page_author(root: &Path, url: &str) -> Option<String> {
+    match read_page(root, url) {
+        Page::Text(text) => common::extract(&text).author,
+        Page::Bytes(_) => panic!("{url} is not UTF-8"),
+    }
+}
+
+/// The place a story was filed from is no co-author.
+// upstream: realworld_tests.py::test_author_dateline
+#[test]
+fn test_author_dateline() {
+    let Some(root) = upstream() else { return };
+    let url = "https://www.mirror.co.uk/news/world-news/mum-toddler-2-migrant-camp-35001555";
+    // meta and JSON-LD author: "Matthew Young in Loon-Plage, France"
+    assert_eq!(page_author(&root, url).as_deref(), Some("Matthew Young"));
+}

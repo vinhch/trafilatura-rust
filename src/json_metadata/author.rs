@@ -79,6 +79,139 @@ pub static AUTHOR_EMOJI_REMOVE: LazyLock<Option<Regex>> = LazyLock::new(|| {
     )
 });
 
+/// `[A-ZÀ-Þ]`, which holds U+00D7.
+fn is_dateline_capital(c: char) -> bool {
+    matches!(c, 'A'..='Z' | 'À'..='Þ')
+}
+
+/// One of `,;|/&`, the separators of a byline.
+fn is_byline_separator(c: char) -> bool {
+    matches!(c, ',' | ';' | '|' | '/' | '&')
+}
+
+/// The index of the first character at or after `from` that is no Python whitespace.
+fn skip_space(chars: &[char], from: usize) -> usize {
+    chars
+        .iter()
+        .enumerate()
+        .skip(from)
+        .find(|&(_, &c)| !pystr::is_space(c))
+        .map_or(chars.len(), |(index, _)| index)
+}
+
+/// Whether `word` stands at `at`.
+fn has_word(chars: &[char], at: usize, word: &str) -> bool {
+    word.chars()
+        .enumerate()
+        .all(|(offset, letter)| chars.get(at + offset) == Some(&letter))
+}
+
+/// The end of `(?:,\s*[A-ZÀ-Þ][^\s,;|/&]*)` at the comma at `comma`: a one-word region.
+fn dateline_region_end(chars: &[char], comma: usize) -> Option<usize> {
+    let capital = skip_space(chars, comma + 1);
+    if !chars.get(capital).copied().is_some_and(is_dateline_capital) {
+        return None;
+    }
+    let word_end = chars
+        .iter()
+        .enumerate()
+        .skip(capital + 1)
+        .find(|&(_, &c)| pystr::is_space(c) || is_byline_separator(c))
+        .map_or(chars.len(), |(index, _)| index);
+    Some(word_end)
+}
+
+/// The lookahead `(?=\s+(?:and|with)\s+|\s*[,;|/&]|$)` at `at`.
+fn dateline_stops(chars: &[char], at: usize) -> bool {
+    let word = skip_space(chars, at);
+    if chars.get(word).copied().is_some_and(is_byline_separator) {
+        return true;
+    }
+    if word > at {
+        for conjunction in ["and", "with"] {
+            let after = word + conjunction.len();
+            if has_word(chars, word, conjunction) && skip_space(chars, after) > after {
+                return true;
+            }
+        }
+    }
+    // `$` also matches before a final newline
+    at == chars.len() || (at + 1 == chars.len() && chars.get(at) == Some(&'\n'))
+}
+
+/// The end of the dateline whose place starts at `from`, after its first capital: the lazy
+/// `[^,;|/&]*?` stops at the first position where the lookahead holds, taking the optional one-word
+/// region first at a comma. A separator or the end always stops it, so a match is certain.
+fn dateline_end(chars: &[char], from: usize) -> usize {
+    let mut at = from;
+    loop {
+        if chars.get(at) == Some(&',')
+            && let Some(region_end) = dateline_region_end(chars, at)
+            && dateline_stops(chars, region_end)
+        {
+            return region_end;
+        }
+        if dateline_stops(chars, at) {
+            return at;
+        }
+        at = match chars.get(at) {
+            // inside a run of spaces the lookahead only changes at the run's end and before a final newline
+            Some(&c) if pystr::is_space(c) => {
+                let run_end = skip_space(chars, at);
+                match chars.last() {
+                    Some('\n') if run_end == chars.len() && chars.len() - 1 > at => chars.len() - 1,
+                    _ => run_end,
+                }
+            }
+            _ => at + 1,
+        };
+    }
+}
+
+/// `AUTHOR_DATELINE.sub("", text)`: a place the story was filed from (`in` or `reporting from`, then a
+/// capitalised word) with the one-word region after its comma, up to the next person. The pattern
+/// has a lookahead, which the `regex` crate lacks.
+// upstream: json_metadata.py::AUTHOR_DATELINE
+fn remove_datelines(text: &str) -> Cow<'_, str> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut kept = String::new();
+    let mut copied = 0;
+    let mut at = 0;
+    while at < chars.len() {
+        if !chars.get(at).copied().is_some_and(pystr::is_space) {
+            at += 1;
+            continue;
+        }
+        // a failed attempt fails the same from every position of the run of spaces
+        let keyword = skip_space(&chars, at);
+        let after_keyword = if has_word(&chars, keyword, "in") {
+            Some(keyword + 2)
+        } else if has_word(&chars, keyword, "reporting") {
+            let from = skip_space(&chars, keyword + 9);
+            (from > keyword + 9 && has_word(&chars, from, "from")).then_some(from + 4)
+        } else {
+            None
+        };
+        let capital = after_keyword.map(|end| (end, skip_space(&chars, end)));
+        match capital {
+            Some((end, capital))
+                if capital > end
+                    && chars.get(capital).copied().is_some_and(is_dateline_capital) =>
+            {
+                kept.extend(chars.get(copied..at).unwrap_or_default());
+                copied = dateline_end(&chars, capital + 1);
+                at = copied;
+            }
+            _ => at = keyword,
+        }
+    }
+    if copied == 0 {
+        return Cow::Borrowed(text);
+    }
+    kept.extend(chars.get(copied..).unwrap_or_default());
+    Cow::Owned(kept)
+}
+
 /// `[A-Za-z0-9._%+-]`, the characters of an address before `@`.
 fn is_email_local(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-')
@@ -293,7 +426,8 @@ pub fn normalize_authors(
     }
     // remove html tags and email addresses
     let stripped = sub_all(&HTML_STRIP_TAGS, &author_string, "");
-    let author_string = remove_emails(&stripped);
+    let without_emails = remove_emails(&stripped);
+    let author_string = remove_datelines(&without_emails);
     // examine names
     let names: Vec<&str> = match AUTHOR_SPLIT.as_ref() {
         Some(regex) => regex.split(&author_string).collect(),
