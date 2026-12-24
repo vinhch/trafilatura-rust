@@ -855,3 +855,19 @@ fn test_author_dateline() {
     // meta and JSON-LD author: "Matthew Young in Loon-Plage, France"
     assert_eq!(page_author(&root, url).as_deref(), Some("Matthew Young"));
 }
+
+/// A few words before "by" credit the person, they are not part of the name.
+// upstream: realworld_tests.py::test_author_credit_prefixes
+#[test]
+fn test_author_credit_prefixes() {
+    let Some(root) = upstream() else { return };
+    let url = "https://www.organicgardener.com.au/grow-your-own-pepitas/";
+    // byline block: "Story by" followed by the author's name
+    assert_eq!(page_author(&root, url).as_deref(), Some("Linda Cockburn"));
+    let url = "https://www.aol.com/lifestyle/pamela-anderson-finally-found-freedom-160000320.html";
+    // byline and JSON-LD author: "Story By Lydia Slater, Photographs by Pamela Hanson"
+    assert_eq!(
+        page_author(&root, url).as_deref(),
+        Some("Lydia Slater; Pamela Hanson")
+    );
+}

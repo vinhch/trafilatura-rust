@@ -133,6 +133,34 @@ fn test_normalize_authors_datelines() {
     }
 }
 
+/// Credit prefixes are removed without turning their words into extra authors.
+#[test]
+fn test_normalize_authors_credit_prefixes() {
+    let cases = [
+        ("Article written by Surname Name", Some("Surname Name")),
+        ("Reviewed by Surname Name", Some("Surname Name")),
+        ("Photos by Surname Name", Some("Surname Name")),
+        ("This article was written by Jane Doe", Some("Jane Doe")),
+        ("View all posts by Jane Doe", Some("Jane Doe")),
+        ("WRITTEN BY Jane Doe", Some("Jane Doe")),
+        ("By Jane Doe", Some("Jane Doe")),
+        ("words Jane Doe", Some("Jane Doe")),
+        ("von Jane Doe", Some("Jane Doe")),
+        ("From Jane Doe", Some("Jane Doe")),
+        ("Por Jane Doe", Some("Jane Doe")),
+        ("par Jean Dupont", Some("Jean Dupont")),
+        ("Door Jan Jansen", Some("Jan Jansen")),
+        (
+            "Jane Doe and Photos by John Roe",
+            Some("Jane Doe; John Roe"),
+        ),
+        ("By", None),
+    ];
+    for (byline, expected) in cases {
+        assert_eq!(authors(None, byline).as_deref(), expected, "{byline}");
+    }
+}
+
 #[test]
 fn test_normalize_json() {
     // Test JSON string normalization (escapes, surrogates, HTML).

@@ -453,4 +453,12 @@ pub(super) const MOCK_PAGES: &[(&str, &str)] = &[
         "https://www.mirror.co.uk/news/world-news/mum-toddler-2-migrant-camp-35001555",
         "mirror.co.uk.migrant-camp.html",
     ),
+    (
+        "https://www.organicgardener.com.au/grow-your-own-pepitas/",
+        "organicgardener.com.au.pepitas.html",
+    ),
+    (
+        "https://www.aol.com/lifestyle/pamela-anderson-finally-found-freedom-160000320.html",
+        "aol.com.pamela-anderson.html",
+    ),
 ];

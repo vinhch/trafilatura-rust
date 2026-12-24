@@ -379,3 +379,15 @@ fn author_datelines_follow_the_python_classes() {
         ("Jane Doe in Nadi   and John Roe", "Jane Doe; John Roe"),
     ]);
 }
+
+#[test]
+fn author_prefixes_follow_the_python_classes() {
+    // AUTHOR_PREFIX: `[\wäöüß]` holds no combining mark and holds a digit of any script; four words at most
+    assert_normalized(&[
+        ("Cafe\u{301} by Jane Doe", "Cafe\u{301} by Jane Doe"),
+        ("Caf\u{e9} by Jane Doe", "Jane Doe"),
+        ("\u{663} by Jane Doe", "Jane Doe"),
+        ("a b c d by Jane Doe", "Jane Doe"),
+        ("a b c d e by Jane Doe", "A B C D E By Jane Doe"),
+    ]);
+}

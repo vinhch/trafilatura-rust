@@ -20,12 +20,16 @@ use super::{JsonFailure, Raised, compile, sub_all};
 // upstream: json_metadata.py::AUTHOR_ATTRS
 const AUTHOR_ATTRS: [&str; 3] = ["givenName", "additionalName", "familyName"];
 
-/// A leading role word of an author: `written by`, `von`. `[a-z]` takes U+0130 and U+0131 under
-/// `re.IGNORECASE`, which Rust's `(?i)` does not, and each `i` of the words does too.
+/// A leading credit of an author: up to four words before `by` (`This article was written by`), or one
+/// of the role words `written by`, `von`, `from`. `[a-z]` takes U+0130 and U+0131 under
+/// `re.IGNORECASE`, which Rust's `(?i)` does not, and each `i` of the words does too; the class
+/// `[\wäöüß]` holds both letters already and is closed under case, so it is compiled case-sensitive.
 // upstream: json_metadata.py::AUTHOR_PREFIX
 pub static AUTHOR_PREFIX: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    let words = ignore_case_i("written by|words by|words|by|von|from");
-    compile(&format!(r"(?i)\A(?:[a-zäöüßİı]+(?:ed|t))? ?(?:{words}) "))
+    let words = ignore_case_i("written by|words by|words|by|von|from|por|par|door");
+    compile_py(&format!(
+        r"(?i)\A(?:(?:(?-i:[@W@äöüß])+[@S@]+){{0,4}}?by(?:[@S@]+|\z)|(?:[a-zäöüßİı]+(?:ed|t))? ?(?:{words}) )"
+    ))
 });
 
 /// From the first digit that starts a number to the end: a digit after a word boundary that another
