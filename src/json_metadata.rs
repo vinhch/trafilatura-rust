@@ -137,15 +137,19 @@ pub static JSON_AUTHOR_REMOVE: LazyLock<Option<Regex>> = LazyLock::new(|| {
 pub static JSON_PUBLISHER: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile(r#"(?s)"publisher":[^}]+?"name?\\?": ?\\?"([^"\\]+)"#));
 
-/// The value of the first `@type` key.
+/// The value of the first `@type` key: a string (group 1) or a bracketed list (group 2).
 // upstream: json_metadata.py::JSON_TYPE
 pub static JSON_TYPE: LazyLock<Option<Regex>> =
-    LazyLock::new(|| compile_py(r#"(?s)"@type"[@S@]*:[@S@]*"([^"]*)""#));
+    LazyLock::new(|| compile_py(r#""@type"[@S@]*:[@S@]*(?:"([^"]*)"|\[([^\]]*)\])"#));
 
-/// The first `articleSection` value.
+/// The first `articleSection` value: a string (group 1) or a bracketed list (group 2).
 // upstream: json_metadata.py::JSON_CATEGORY
 pub static JSON_CATEGORY: LazyLock<Option<Regex>> =
-    LazyLock::new(|| compile(r#"(?s)"articleSection": ?"([^"\\]+)"#));
+    LazyLock::new(|| compile_py(r#""articleSection"[@S@]*:[@S@]*(?:"([^"\\]+)|\[([^\]]*)\])"#));
+
+/// A string without escapes inside a bracketed list.
+// upstream: json_metadata.py::JSON_STRING
+pub static JSON_STRING: LazyLock<Option<Regex>> = LazyLock::new(|| compile(r#""([^"\\]+)""#));
 
 /// A `@context` string that is schema.org, with or without `www.`; applied with `re.match`, so
 /// anchored at the start.
@@ -220,6 +224,24 @@ fn first_group<'a>(regex: &Option<Regex>, text: &'a str) -> Option<&'a str> {
         .captures(text)?
         .get(1)
         .map(|group| group.as_str())
+}
+
+/// The quoted strings of `list`, the bracketed group of a match, as `JSON_STRING.findall(list)` gives
+/// them. Checks `call` about every `CHECK_INTERVAL` strings.
+fn quoted_strings<'a>(
+    list: Option<regex::Match<'a>>,
+    call: &Call<'_>,
+) -> Result<Vec<&'a str>, ExtractError> {
+    let (Some(list), Some(regex)) = (list, JSON_STRING.as_ref()) else {
+        return Ok(Vec::new());
+    };
+    let mut visited = 0;
+    let mut strings = Vec::new();
+    for found in regex.captures_iter(list.as_str()) {
+        tick(&mut visited, call)?;
+        strings.extend(found.get(1).map(|string| string.as_str()));
+    }
+    Ok(strings)
 }
 
 fn is_schema_type(lowered: &str) -> bool {
@@ -542,13 +564,18 @@ pub fn extract_json_parse_error(
         metadata.author = author;
     }
 
-    // try to extract page type as an alternative to og:type
-    if elem.contains("@type")
-        && let Some(found) = first_group(&JSON_TYPE, elem)
-    {
-        let candidate = normalize_json(&pystr::lower(found))?;
-        if JSON_OGTYPE_SCHEMA.contains(&candidate.as_str()) {
-            metadata.pagetype = Some(candidate);
+    // page type: first known value of the first @type, later ones may be nested
+    if let Some(found) = JSON_TYPE.as_ref().and_then(|regex| regex.captures(elem)) {
+        let values = match found.get(1) {
+            Some(value) => vec![value.as_str()],
+            None => quoted_strings(found.get(2), call)?,
+        };
+        for value in values {
+            let candidate = normalize_json(&pystr::lower(value))?;
+            if JSON_OGTYPE_SCHEMA.contains(&candidate.as_str()) {
+                metadata.pagetype = Some(candidate);
+                break;
+            }
         }
     }
 
@@ -562,11 +589,23 @@ pub fn extract_json_parse_error(
         }
     }
 
-    // category
-    if elem.contains("\"articleSection\"")
-        && let Some(found) = first_group(&JSON_CATEGORY, elem)
+    // category, string or list, an empty list keeps earlier values
+    if let Some(found) = JSON_CATEGORY
+        .as_ref()
+        .and_then(|regex| regex.captures(elem))
     {
-        metadata.categories = Some(vec![normalize_json(found)?]);
+        let categories = match found.get(1).filter(|value| !value.as_str().is_empty()) {
+            Some(value) => vec![value.as_str()],
+            None => quoted_strings(found.get(2), call)?,
+        };
+        if !categories.is_empty() {
+            metadata.categories = Some(
+                categories
+                    .into_iter()
+                    .map(normalize_json)
+                    .collect::<Result<_, _>>()?,
+            );
+        }
     }
 
     // try to extract title

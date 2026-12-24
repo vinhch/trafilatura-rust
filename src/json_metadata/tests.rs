@@ -52,6 +52,7 @@ fn patterns_compile() {
         &JSON_PUBLISHER,
         &JSON_TYPE,
         &JSON_CATEGORY,
+        &JSON_STRING,
         &JSON_SCHEMA_ORG,
         &JSON_UNICODE_REPLACE,
         &JSON_NAME,
@@ -573,6 +574,67 @@ fn article_sections_keep_the_non_empty_strings() {
             category_list(&document),
             Some(categories.to_vec()),
             "{section}"
+        );
+    }
+}
+
+#[test]
+fn parse_error_type_and_category_lists() {
+    // oracle: extract_json_parse_error(text, Document()) gives this pagetype and these categories; U+00A0
+    // and U+2003 are `\s` of a Python str pattern
+    type Row<'a> = (&'a str, Option<&'a str>, Option<&'a [&'a str]>);
+    let rows: [Row<'_>; 14] = [
+        (
+            r#"{"@type":["Thing", "NewsArticle"],}"#,
+            Some("newsarticle"),
+            None,
+        ),
+        (r#"{"@type": ["Thing", "Unknown"],}"#, None, None),
+        (r#"{"@type":"","@type":"WebSite",}"#, None, None),
+        (
+            "{\"@type\"\u{a0}:\u{2003}\"WebSite\",}",
+            Some("website"),
+            None,
+        ),
+        (r#"{"@type": [],}"#, None, None),
+        (
+            r#"{"@type": ["Thing"], "@type": "NewsArticle"}"#,
+            None,
+            None,
+        ),
+        (
+            r#"{"articleSection": ["News", "Politics"],}"#,
+            None,
+            Some(&["News", "Politics"]),
+        ),
+        (r#"{"articleSection": [],}"#, None, None),
+        (r#"{"articleSection": "News",}"#, None, Some(&["News"])),
+        (r#"{"articleSection": "",}"#, None, None),
+        (
+            r#"{"articleSection": ["A &amp; B", "<b>C</b>"],}"#,
+            None,
+            Some(&["A &amp; B", "C"]),
+        ),
+        (
+            "{\"articleSection\"\u{2003}:\u{a0}\"News\",}",
+            None,
+            Some(&["News"]),
+        ),
+        (r#"{"articleSection": [3, "x"],}"#, None, Some(&["x"])),
+        (
+            r#"{"articleSection": ["a\\"b", "c"],}"#,
+            None,
+            Some(&["b", "c"]),
+        ),
+    ];
+    for (text, pagetype, categories) in rows {
+        let mut document = Document::new();
+        extract_json_parse_error(text, &mut document, &Call::default()).unwrap();
+        assert_eq!(document.pagetype.as_deref(), pagetype, "{text}");
+        assert_eq!(
+            category_list(&document),
+            categories.map(<[&str]>::to_vec),
+            "{text}"
         );
     }
 }
