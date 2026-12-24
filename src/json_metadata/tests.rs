@@ -322,8 +322,10 @@ fn list_loops_stop_on_cancel() {
     .unwrap()
     .unwrap();
     let get = |key: &str| json.get(json.root(), key).unwrap();
-    let stop = JsonFailure::Stop(ExtractError::Cancelled);
-    assert_eq!(categories_of(&json, get("section"), &call), Err(stop));
+    assert_eq!(
+        categories_of(&json, get("section"), &call),
+        Err(ExtractError::Cancelled)
+    );
     assert_eq!(
         joined_names(&json, get("names"), &call),
         Err(ExtractError::Cancelled)
@@ -545,5 +547,32 @@ fn author_nodes_follow_json_author_name() {
         let (document, result) = run(&text, &Call::default());
         assert_eq!(result, Ok(()), "{author}");
         assert_eq!(document.author.as_deref(), expected, "{author}");
+    }
+}
+
+#[test]
+fn article_sections_keep_the_non_empty_strings() {
+    // oracle: extract_json(json.loads(text), Document()) gives these categories and the title "H" for each
+    let rows: [(&str, &[&str]); 7] = [
+        (r#""""#, &[]),
+        (r#""News""#, &["News"]),
+        (r#"{"a": 1}"#, &[]),
+        ("true", &[]),
+        (r#"["", "x", ["y"], {"z": 1}]"#, &["x"]),
+        ("[]", &[]),
+        ("0", &[]),
+    ];
+    for (section, categories) in rows {
+        let text = format!(
+            r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "H", "articleSection": {section}}}"#
+        );
+        let (document, result) = run(&text, &Call::default());
+        assert_eq!(result, Ok(()), "{section}");
+        assert_eq!(document.title.as_deref(), Some("H"), "{section}");
+        assert_eq!(
+            category_list(&document),
+            Some(categories.to_vec()),
+            "{section}"
+        );
     }
 }

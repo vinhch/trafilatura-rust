@@ -6,8 +6,7 @@
 //! does.
 //!
 //! Deviation D-19: where upstream stores a JSON value that is not a string in a string field of the
-//! `Document`, the field stays as it was, and a list item of `categories` that is not a string is
-//! dropped.
+//! `Document`, the field stays as it was.
 
 use std::borrow::Cow;
 use std::sync::LazyLock;
@@ -246,42 +245,23 @@ pub fn is_plausible_sitename(
     sitename.starts_with("http") && !candidate.starts_with("http")
 }
 
-/// The `articleSection` of an article as a category list: a string alone, a list's truthy strings, an
-/// object's non-empty keys. A list item that is no string is dropped (D-19); any other value raises.
+/// The categories of an article: the non-empty strings of its `articleSection`, a value that is no list
+/// counting as a list of one and `null` as an empty one.
+// upstream: json_metadata.py::process_parent
 fn categories_of(
     json: &Json,
     section: JsonRef,
     call: &Call<'_>,
-) -> Result<Vec<String>, JsonFailure> {
+) -> Result<Vec<String>, ExtractError> {
     let mut visited = 0;
-    match json.kind(section) {
-        Kind::Str => Ok(json
-            .as_str(section)
-            .map(|text| vec![text.to_owned()])
-            .unwrap_or_default()),
-        Kind::List => {
-            let mut categories = Vec::new();
-            for item in json.items(section) {
-                tick(&mut visited, call)?;
-                // deviation: D-19 (a list item that is no string is dropped)
-                if let Some(text) = json.as_str(item).filter(|_| json.is_truthy(item)) {
-                    categories.push(text.to_owned());
-                }
-            }
-            Ok(categories)
+    let mut categories = Vec::new();
+    for item in as_list(json, Some(section)) {
+        tick(&mut visited, call)?;
+        if let Some(text) = json.as_str(item).filter(|text| !text.is_empty()) {
+            categories.push(text.to_owned());
         }
-        Kind::Object => {
-            let mut categories = Vec::new();
-            for (key, _) in json.entries(section) {
-                tick(&mut visited, call)?;
-                if !key.is_empty() {
-                    categories.push(key.to_owned());
-                }
-            }
-            Ok(categories)
-        }
-        _ => Err(Raised.into()),
     }
+    Ok(categories)
 }
 
 /// Finds and extracts the selected metadata from the JSON parts in `parent`.
