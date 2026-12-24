@@ -95,9 +95,10 @@ fn examine_meta_order_of_sources() {
     assert_eq!(
         document.tags,
         Some(vec![
-            "a, b, c".to_owned(),
+            "a, b, , c".to_owned(),
             String::new(),
-            "k1, k2".to_owned()
+            "k1".to_owned(),
+            " k2".to_owned()
         ])
     );
 }
@@ -135,7 +136,7 @@ fn examine_meta_content_strips_tags() {
 #[test]
 fn normalize_tags_strips_quotes() {
     // oracle: normalize_tags("\"a\", 'b', , c")
-    assert_eq!(normalize_tags("\"a\", 'b', , c").unwrap(), "a, b, c");
+    assert_eq!(normalize_tags("\"a\", 'b', , c").unwrap(), "a, b, , c");
     // oracle: normalize_tags("  ")
     assert_eq!(normalize_tags("  ").unwrap(), "");
     // oracle: normalize_tags("&amp;x   y")

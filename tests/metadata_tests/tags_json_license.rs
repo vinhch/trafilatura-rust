@@ -7,12 +7,15 @@ fn title_of(html: &str) -> Option<String> {
 }
 
 #[test]
-fn test_catstags() {
-    // Test extraction of categories and tags
+fn test_normalize_tags() {
     assert_eq!(normalize_tags("   ").unwrap(), "");
     assert_eq!(normalize_tags(" 1 &amp; 2 ").unwrap(), "1 & 2");
+}
 
-    let cases: [(&str, &str, Vec<&str>); 7] = [
+#[test]
+fn test_catstags() {
+    // Test extraction of categories and tags
+    let cases: [(&str, &str, Vec<&str>); 12] = [
         (
             r#"<html><body><p class="entry-categories"><a href="https://example.org/category/cat1/">Cat1</a>, <a href="https://example.org/category/cat2/">Cat2</a></p></body></html>"#,
             "categories",
@@ -32,7 +35,19 @@ fn test_catstags() {
             r#"<html><head><meta name="keywords" content="sodium, salt, paracetamol, blood, pressure, high, heart, &amp;quot, intake, warning, study, &amp;quot, medicine, dissolvable, cardiovascular" /></head></html>"#,
             "tags",
             vec![
-                "sodium, salt, paracetamol, blood, pressure, high, heart, intake, warning, study, medicine, dissolvable, cardiovascular",
+                "sodium",
+                "salt",
+                "paracetamol",
+                "blood",
+                "pressure",
+                "high",
+                "heart",
+                "intake",
+                "warning",
+                "study",
+                "medicine",
+                "dissolvable",
+                "cardiovascular",
             ],
         ),
         // plural "/categories/" in the href must be recognised
@@ -47,11 +62,39 @@ fn test_catstags() {
             "tags",
             vec!["Sports"],
         ),
+        // article:tag holds one tag, keywords split on every comma
+        (
+            r#"<html><head><meta property="article:tag" content="Smith, John"/></head><body/></html>"#,
+            "tags",
+            vec!["Smith, John"],
+        ),
+        (
+            r#"<html><head><meta name="keywords" content="2019,2020,elections"/></head><body/></html>"#,
+            "tags",
+            vec!["2019", "2020", "elections"],
+        ),
+        (
+            r#"<html><head><meta name="keywords" content="1, 2"/></head><body/></html>"#,
+            "tags",
+            vec!["1", "2"],
+        ),
         // category fallback via article:section meta (no category links)
         (
             r#"<html><head><meta property="article:section" content="Politics"/></head><body/></html>"#,
             "categories",
             vec!["Politics"],
+        ),
+        // article:section is no tag
+        (
+            r#"<html><head><meta property="article:section" content="Politics"/></head><body/></html>"#,
+            "tags",
+            vec![],
+        ),
+        // the first selector with results wins
+        (
+            r#"<html><body><p class="entry-categories"><a href="https://example.org/category/cat1/">Cat1</a></p><div class="postmeta"><a href="https://example.org/category/cat2/">Cat2</a></div></body></html>"#,
+            "categories",
+            vec!["Cat2"],
         ),
     ];
     for (doc, attr, expected) in cases {
@@ -62,6 +105,67 @@ fn test_catstags() {
             other => panic!("no field {other}"),
         };
         assert_eq!(actual, Some(owned(&expected)), "{doc}");
+    }
+}
+
+#[test]
+fn test_catstags_nested_blocks() {
+    // links under many nested matching blocks: each one once, in document order
+    for (block, attr, href) in [
+        ("div class='row'", "tags", "/tag/"),
+        ("div class='entry-meta'", "categories", "/category/"),
+    ] {
+        let tag = block.split(' ').next().unwrap();
+        let rows: String = (0..1000)
+            .map(|i| {
+                format!(
+                    "<{block}><{block}><a href='{href}t{i}/'>T{i}</a></{tag}><a href='{href}u{i}/'>U{i}</a></{tag}>"
+                )
+            })
+            .collect();
+        let expected: Vec<String> = (0..1000)
+            .flat_map(|i| [format!("T{i}"), format!("U{i}")])
+            .collect();
+        let metadata = extract(&format!(
+            "<html><body><{block}>{rows}</{tag}></body></html>"
+        ));
+        let actual = match attr {
+            "categories" => metadata.categories,
+            _ => metadata.tags,
+        };
+        assert_eq!(actual, Some(expected), "{block}");
+    }
+}
+
+#[test]
+fn test_tags_and_categories_sources() {
+    // Meta tags, links and JSON-LD keywords, see #1175.
+    let cases: [(String, &str, Vec<&str>, Vec<&str>); 3] = [
+        (r#"<meta name="keywords" content="lxml, LXML">"#.to_owned(), "", vec!["lxml"], vec![]),
+        // a single article:tag with two parts can be a name
+        (
+            r#"<meta property="article:tag" content="Smith, John">"#.to_owned(),
+            "",
+            vec!["Smith, John"],
+            vec![],
+        ),
+        // several article:tag values stay as they are
+        (
+            r#"<meta property="article:tag" content="lxml, html, xml"><meta property="article:tag" content="Smith, John">"#.to_owned(),
+            "",
+            vec!["lxml, html, xml", "Smith, John"],
+            vec![],
+        ),
+    ];
+    for (head, body, tags, categories) in cases {
+        let metadata = extract(&format!(
+            "<html><head>{head}</head><body>{body}</body></html>"
+        ));
+        assert_eq!(
+            (metadata.tags, metadata.categories),
+            (Some(owned(&tags)), Some(owned(&categories))),
+            "{head} {body}"
+        );
     }
 }
 

@@ -288,8 +288,8 @@ fn is_unset(value: &Option<String>) -> bool {
     value.as_deref().is_none_or(str::is_empty)
 }
 
-/// `tags` unescaped, trimmed, without quote characters and without empty items; items are separated
-/// by `, `. Fails with `InvalidValue` on a character reference of more than 4300 digits.
+/// `tags` unescaped, trimmed and without quote characters; the commas stay. Fails with `InvalidValue`
+/// on a character reference of more than 4300 digits.
 // upstream: metadata.py::normalize_tags
 pub fn normalize_tags(tags: &str) -> Result<String, ExtractError> {
     let unescaped = unescape(tags)?;
@@ -297,15 +297,10 @@ pub fn normalize_tags(tags: &str) -> Result<String, ExtractError> {
     if trimmed.is_empty() {
         return Ok(String::new());
     }
-    let unquoted = match CLEAN_META_TAGS.as_ref() {
-        Some(regex) => regex.replace_all(&trimmed, ""),
-        None => trimmed,
-    };
-    Ok(unquoted
-        .split(", ")
-        .filter(|tag| !tag.is_empty())
-        .collect::<Vec<_>>()
-        .join(", "))
+    Ok(match CLEAN_META_TAGS.as_ref() {
+        Some(regex) => regex.replace_all(&trimmed, "").into_owned(),
+        None => trimmed.into_owned(),
+    })
 }
 
 /// `citation_author` holds one name per tag, often as `Last, First`: `First Last`, or `name` itself
@@ -596,7 +591,8 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
             {
                 metadata.url = Some(content_attr.to_owned());
             } else if METANAME_TAG.contains(&name_attr) {
-                tags.push(normalize_tags(content_attr)?);
+                // a keyword list holds several tags
+                tags.extend(normalize_tags(content_attr)?.split(',').map(str::to_owned));
             }
         } else if let Some(itemprop) = tree.get(elem, "itemprop") {
             match pystr::lower(itemprop).as_str() {

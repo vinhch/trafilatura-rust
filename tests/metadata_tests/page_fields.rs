@@ -47,7 +47,7 @@ fn test_tags_with_complete_opengraph_metadata() {
     let metadata = extract(document);
     assert_eq!(
         metadata.tags,
-        Some(owned(&["science, research", "astronomy"]))
+        Some(owned(&["science", "research", "astronomy"]))
     );
     assert_eq!(metadata.title.as_deref(), Some("Example article"));
     assert_eq!(metadata.author.as_deref(), Some("Jane Smith"));
