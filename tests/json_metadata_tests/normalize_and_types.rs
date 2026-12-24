@@ -212,6 +212,15 @@ fn test_extract_json_shapes() {
         r#"[{"@type": "Organization", "name": "AB"}, {"@type": "Organization", "name": "ABCD Corp"}]"#,
     );
     assert_eq!(metadata.sitename.as_deref(), Some("ABCD Corp"));
+    // schema.org Organization subtypes name the publisher too
+    let metadata = process_parent_of(r#"[{"@type": "NGO", "name": "International Crisis Group"}]"#);
+    assert_eq!(
+        metadata.sitename.as_deref(),
+        Some("International Crisis Group")
+    );
+    // Corporation is skipped: its legalName would supersede a shorter og:site_name
+    let metadata = process_parent_of(r#"[{"@type": "Corporation", "name": "FinCompare GmbH"}]"#);
+    assert_eq!(metadata.sitename, None);
 }
 
 #[test]

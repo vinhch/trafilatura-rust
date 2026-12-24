@@ -79,8 +79,12 @@ pub const JSON_OGTYPE_SCHEMA: &[&str] = &[
 /// Schema types that give the site name, lowercase.
 // upstream: json_metadata.py::JSON_PUBLISHER_SCHEMA
 pub const JSON_PUBLISHER_SCHEMA: &[&str] = &[
+    "educationalorganization",
+    "governmentorganization",
     "newsmediaorganization",
+    "ngo",
     "organization",
+    "researchorganization",
     "webpage",
     "website",
 ];
