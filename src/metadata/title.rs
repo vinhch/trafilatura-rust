@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::baseline::block_text;
+use crate::baseline::block_text_read;
 use crate::cancel::Call;
 use crate::courlan::extract_domain;
 use crate::dom::{NodeId, Tree};
@@ -21,19 +21,20 @@ const TITLE_SEPARATORS: &str = "–•·—|⁄*⋆~‹«<›»>:-";
 
 /// A run of separators, each after whitespace, and the whitespace after it. `\s` is Python's.
 // upstream: metadata.py::TITLE_SPLIT
-static TITLE_SPLIT: LazyLock<Option<Regex>> =
+pub(super) static TITLE_SPLIT: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile_py(&format!("(?:[@S@]+[{TITLE_SEPARATORS}])+[@S@]+")));
 
 /// A run of characters that are no Python word character.
 // upstream: metadata.py::NON_WORD
-static NON_WORD: LazyLock<Option<Regex>> = LazyLock::new(|| compile_py("[^@W@]+"));
+pub(super) static NON_WORD: LazyLock<Option<Regex>> = LazyLock::new(|| compile_py("[^@W@]+"));
 
 // upstream: metadata.py::GENERIC_HOST_LABELS
 const GENERIC_HOST_LABELS: [&str; 9] = [
     "blog", "blogs", "home", "info", "news", "online", "shop", "store", "web",
 ];
 
-/// `NON_WORD.sub("", text.lower())`: the lowercase text without its non-word characters.
+/// `NON_WORD.sub("", text.lower())`: the lowercase text without its non-word characters. Serves
+/// `names_site`, `strip_site_suffix` and `title_from_headline`.
 fn squash(text: &str) -> String {
     let lowered = pystr::lower(text);
     match NON_WORD.as_ref() {
@@ -107,12 +108,12 @@ pub(super) fn strip_site_suffix<'a>(
 // after the page's headline: a separator (a colon only with a space before it, else it opens a
 // subtitle) followed by more or ending the title
 // upstream: metadata.py::TITLE_AFTER_HEADLINE (`re.match` at the end of the headline)
-static TITLE_AFTER_HEADLINE: LazyLock<Option<Regex>> =
+pub(super) static TITLE_AFTER_HEADLINE: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile_py(r"\A[@S@]*(?:[|–—•·~»›«‹-]|[@S@]:)(?:[@S@]+|\z)"));
 
 // a kicker or rubric before the headline ends with a separator or a colon ("Chronik: Headline")
 // upstream: metadata.py::TITLE_BEFORE_HEADLINE (`re.search`)
-static TITLE_BEFORE_HEADLINE: LazyLock<Option<Regex>> =
+pub(super) static TITLE_BEFORE_HEADLINE: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile_py(r"(?:[@S@][|–—•·~:»›/-]|:)[@S@]*\z"));
 
 // typographic and plain quotes and dashes, and soft hyphens, read alike; `None` deletes the character
@@ -131,7 +132,7 @@ const TITLE_TYPOGRAPHY: [(char, Option<char>); 11] = [
     ('\u{ad}', None),
 ];
 
-/// `text.translate(TITLE_TYPOGRAPHY)`.
+/// `text.translate(TITLE_TYPOGRAPHY)`; part of `title_from_headline`.
 fn fold_typography(text: &str) -> String {
     text.chars()
         .filter_map(
@@ -160,9 +161,10 @@ enum Candidate {
 
 /// The headlines of the page below `root`, longest first: the `h1` texts and `itemprop="headline"`
 /// contents with their whitespace normalized, of at least ten characters and not the site name (`site`,
-/// squashed), each once. Checks `call` about every `CHECK_INTERVAL` nodes.
+/// squashed), each once; the candidate step of `title_from_headline`. Checks `call` about every
+/// `CHECK_INTERVAL` nodes.
 fn page_headlines(
-    tree: &mut Tree,
+    tree: &Tree,
     root: NodeId,
     site: &str,
     call: &Call<'_>,
@@ -182,7 +184,7 @@ fn page_headlines(
     let mut headlines = Vec::new();
     for candidate in candidates {
         let text = match candidate {
-            Candidate::Heading(node) => block_text(tree, node, call)?,
+            Candidate::Heading(node) => block_text_read(tree, node, call)?,
             Candidate::Content(text) => text,
         };
         let headline = pystr::split_whitespace(&text).collect::<Vec<_>>().join(" ");
@@ -201,7 +203,8 @@ fn page_headlines(
 
 /// Whether `normalized`, the whitespace-normalized title, is the headline with more around it: it starts
 /// with it and goes on after a separator, it ends with it after a shorter kicker, or it differs only in
-/// quotes and dashes (`folded` is the title in [`fold_typography`] form).
+/// quotes and dashes (`folded` is the title in [`fold_typography`] form); the three rules of
+/// `title_from_headline`.
 fn holds_headline(normalized: &str, folded: &str, headline: &str) -> bool {
     let separator_after = normalized.strip_prefix(headline).is_some_and(|tail| {
         TITLE_AFTER_HEADLINE
@@ -226,7 +229,7 @@ fn holds_headline(normalized: &str, folded: &str, headline: &str) -> bool {
 // upstream: metadata.py::title_from_headline
 pub(super) fn title_from_headline(
     title: &str,
-    tree: &mut Tree,
+    tree: &Tree,
     root: NodeId,
     sitename: Option<&str>,
     call: &Call<'_>,

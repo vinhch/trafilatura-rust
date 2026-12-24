@@ -1,5 +1,6 @@
 use super::super::title::{names_site, split_title, title_from_headline};
 use super::*;
+use crate::baseline::{block_text, block_text_read};
 
 #[test]
 fn split_title_splits_before_the_last_separator_run() {
@@ -59,9 +60,9 @@ fn names_site_follows_the_squashed_name() {
 }
 
 fn headline_of(title: &str, body: &str, sitename: Option<&str>) -> Option<String> {
-    let mut tree = document("", body);
+    let tree = document("", body);
     let root = tree.root();
-    title_from_headline(title, &mut tree, root, sitename, &Call::default()).unwrap()
+    title_from_headline(title, &tree, root, sitename, &Call::default()).unwrap()
 }
 
 #[test]
@@ -107,15 +108,105 @@ fn title_from_headline_stops_when_cancelled() {
     let paragraphs = "<p>x</p>".repeat(600);
     let body = format!("{paragraphs}<h1>Mayor opens new library</h1>");
     let checks = assert_every_check_stops(|call| {
-        let mut tree = document("", &body);
+        let tree = document("", &body);
         let root = tree.root();
         title_from_headline(
             "Mayor opens new library | The Express",
-            &mut tree,
+            &tree,
             root,
             None,
             call,
         )
     });
     assert!(checks >= 3, "{checks}");
+}
+
+#[test]
+fn headline_and_name_lengths_count_characters_not_bytes() {
+    // oracle: extract_metadata(page).title and names_site(name, segment, 4) with these literals
+    let nine = "\u{c4}\u{d6}\u{dc}".repeat(3);
+    let ten = format!("{nine}\u{c4}");
+    // nine two-byte characters are 18 bytes but under the ten-character floor
+    assert_eq!(
+        headline_of(
+            &format!("{nine} | Rain expected"),
+            &format!("<h1>{nine}</h1>"),
+            None
+        ),
+        None
+    );
+    assert_eq!(
+        headline_of(
+            &format!("{ten} | Rain expected"),
+            &format!("<h1>{ten}</h1>"),
+            None
+        ),
+        Some(ten)
+    );
+    // a kicker of 8 characters (15 bytes) is shorter than a 12-character headline (12 bytes)
+    assert_eq!(
+        headline_of(
+            "\u{c4}\u{d6}\u{dc}\u{c4}\u{d6}\u{dc}\u{c4}: Headline xyz",
+            "<h1>Headline xyz</h1>",
+            None
+        )
+        .as_deref(),
+        Some("Headline xyz")
+    );
+    // a name of four characters (eight bytes) needs a segment of more than three characters
+    assert!(!names_site(
+        "\u{c4}\u{f6}\u{fc}\u{e4}",
+        "\u{e4}\u{f6}\u{fc}",
+        4
+    ));
+    assert!(names_site(
+        "\u{c4}\u{f6}\u{fc}\u{e4}",
+        "\u{e4}\u{f6}\u{fc}\u{e4}\u{f6}\u{fc}\u{e4}",
+        4
+    ));
+}
+
+#[test]
+fn block_text_read_equals_block_text_without_copying() {
+    let body = concat!(
+        "<div>a<p>b</p>c<br>d<span> e </span>f</div>tail",
+        "<h1>x<div>y\u{1}z</div> w<h1>inner<p>p</p>q</h1>r</h1>",
+        "<p>last</p>"
+    );
+    let mut tree = document("", body);
+    let root = tree.root();
+    let nodes: Vec<NodeId> = tree.iter(root, &[]).collect();
+    let before = tree.len();
+    let read: Vec<String> = nodes
+        .iter()
+        .map(|&node| block_text_read(&tree, node, &Call::default()).unwrap())
+        .collect();
+    assert_eq!(tree.len(), before);
+    for (node, read) in nodes.into_iter().zip(read) {
+        assert_eq!(read, block_text(&mut tree, node, &Call::default()).unwrap());
+    }
+}
+
+#[test]
+fn nested_headings_are_read_without_growing_the_arena() {
+    // 200 nested `h1` elements: copying each one would add about 20,000 nodes
+    let depth = 200;
+    let body = format!(
+        "{}{}{}",
+        "<h1>".repeat(depth),
+        "heading text ".repeat(20),
+        "</h1>".repeat(depth)
+    );
+    let tree = document("", &body);
+    let root = tree.root();
+    let before = tree.len();
+    let found = title_from_headline(
+        "Some unrelated title | Site",
+        &tree,
+        root,
+        None,
+        &Call::default(),
+    );
+    assert_eq!(found, Ok(None));
+    assert_eq!(tree.len(), before);
 }

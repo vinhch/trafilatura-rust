@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use super::page::{
     HOSTNAME_REGEX, LICENSE_REGEX, TEXT_LICENSE_REGEX, examine_title_element, extract_metainfo,
 };
+use super::title::{NON_WORD, TITLE_AFTER_HEADLINE, TITLE_BEFORE_HEADLINE, TITLE_SPLIT};
 use super::*;
 use crate::cancel::{CancelToken, assert_every_check_stops};
 use crate::dom::{ParseLimits, parse_document};

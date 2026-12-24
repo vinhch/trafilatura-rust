@@ -38,6 +38,10 @@ fn tree_field_patterns_compile() {
     assert!(LICENSE_REGEX.is_some());
     assert!(TEXT_LICENSE_REGEX.is_some());
     assert!(META_URL.is_some());
+    assert!(TITLE_SPLIT.is_some());
+    assert!(NON_WORD.is_some());
+    assert!(TITLE_AFTER_HEADLINE.is_some());
+    assert!(TITLE_BEFORE_HEADLINE.is_some());
     assert!(HOSTNAME_REGEX.is_some());
 }
 

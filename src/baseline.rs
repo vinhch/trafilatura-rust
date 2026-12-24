@@ -692,6 +692,53 @@ pub fn block_text(
     spaced_text(tree, copy, call)
 }
 
+/// [`block_text`] read from the live tree: the same text, with no copy of the subtree, so a heading
+/// nested in headings costs its own size once. `tree` is left as it is.
+// upstream: baseline.py::block_text
+pub fn block_text_read(
+    tree: &Tree,
+    element: NodeId,
+    call: &Call<'_>,
+) -> Result<String, ExtractError> {
+    // a block element's text and tail get a space in front, or a lone space for none
+    fn push_piece(out: &mut String, piece: Option<&str>, block: bool) {
+        if !block {
+            out.extend(piece);
+            return;
+        }
+        out.push(' ');
+        if let Some(piece) = piece.filter(|piece| !piece.is_empty()) {
+            out.push_str(&remove_control_characters(piece));
+        }
+    }
+    let mut text = String::new();
+    let mut visited = 0;
+    let (mut node, mut ended) = (element, false);
+    loop {
+        tick(&mut visited, call)?;
+        let data = tree.node(node);
+        let block = BLOCK_ELEMS.contains(&tree.tag(node));
+        if !ended {
+            push_piece(&mut text, data.text.as_deref(), block);
+            if let Some(child) = tree.first_child(node) {
+                node = child;
+                continue;
+            }
+        }
+        // the tail of `element` is not part of its text
+        if node == element {
+            break;
+        }
+        push_piece(&mut text, data.tail.as_deref(), block);
+        match (data.next_sibling(), data.parent()) {
+            (Some(next), _) => (node, ended) = (next, false),
+            (None, Some(parent)) => (node, ended) = (parent, true),
+            (None, None) => break,
+        }
+    }
+    Ok(pystr::split_whitespace(&text).collect::<Vec<_>>().join(" "))
+}
+
 /// ` text` for a block's text or tail: a space in front, a lone space for none.
 fn spaced(text: Option<&str>) -> String {
     match text {
