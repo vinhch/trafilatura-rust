@@ -239,7 +239,10 @@ pub fn extract_metadata(
     // extract date with external module htmldate
     metadata.date = find_date(tree, root, &date_config, metadata.url.as_deref(), call)?;
 
-    // sitename
+    // sitename, URLs (e.g. Facebook pages) fall back to the hostname
+    if metadata.sitename.as_deref().is_some_and(is_url_like) {
+        metadata.sitename = None;
+    }
     if is_unset(&metadata.sitename) {
         metadata.sitename = title_hostname(tree, root, call)?;
     }
@@ -247,15 +250,13 @@ pub fn extract_metadata(
         // scrap Twitter ID
         let sitename = sitename.trim_start_matches('@');
         // capitalize
-        let lowercase_start = sitename
-            .chars()
-            .next()
-            .is_some_and(|first| !pystr::is_upper(first));
-        metadata.sitename = Some(if lowercase_start && !sitename.contains('.') {
-            pystr::title(sitename)
-        } else {
-            sitename.to_owned()
-        });
+        metadata.sitename = Some(
+            if !sitename.contains('.') && pystr::is_lower_str(sitename) {
+                pystr::title(sitename)
+            } else {
+                sitename.to_owned()
+            },
+        );
     } else if let Some(url) = metadata.url.as_deref().filter(|url| !url.is_empty()) {
         // use URL
         metadata.sitename = META_URL
@@ -282,6 +283,15 @@ pub fn extract_metadata(
     metadata.clean_and_trim()?;
 
     Ok(metadata)
+}
+
+/// Whether `sitename` starts with `http://`, `https://` or `www.` in any letter case: a URL, no name.
+// upstream: metadata.py::extract_metadata (the sitename block)
+fn is_url_like(sitename: &str) -> bool {
+    let lowered = pystr::lower(sitename);
+    ["http://", "https://", "www."]
+        .iter()
+        .any(|prefix| lowered.starts_with(prefix))
 }
 
 /// Python `not value` of an optional string.

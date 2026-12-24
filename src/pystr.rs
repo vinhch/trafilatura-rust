@@ -1,5 +1,5 @@
 //! Python string semantics where Rust's differ: whitespace, `splitlines`, `isprintable`, `isalpha`,
-//! `isalnum`, punctuation, `lower`, `casefold`, `title`, `isupper`, `repr`, the `unicode_escape` decode, `\w`
+//! `isalnum`, punctuation, `lower`, `casefold`, `title`, `isupper`, `islower` of a string, `repr`, the `unicode_escape` decode, `\w`
 //! and decimal digits.
 //!
 //! The tables are generated from the interpreter (`tools/parity/parity/gen_printable.py` and
@@ -23,7 +23,7 @@ use decimal::{DIGIT, ND_ZEROS};
 use lower::{CASE_IGNORABLE, CASED, LOWER};
 use printable::{PRINTABLE, SPACE, WORD};
 pub use printable::{PY_SPACE_CLASS, PY_WORD_CLASS};
-use title::{CASED_PROPERTY, CASEFOLD, TITLE, UPPER};
+use title::{CASED_PROPERTY, CASEFOLD, LOWERCASE, TITLE, UPPER};
 
 /// Python's `int()` refuses a decimal string of more digits than this
 /// (`sys.int_info.default_max_str_digits`); bases that are powers of two, such as hex, have no
@@ -345,6 +345,21 @@ pub fn casefold(s: &str) -> String {
 /// Python `str.isupper` for one character.
 pub fn is_upper(c: char) -> bool {
     in_ranges(UPPER, c)
+}
+
+/// Python `str.islower`: at least one lowercase character and no uppercase or titlecase one (`golem24` is
+/// true). A cased character that is not lowercase is one of the other two.
+// upstream: cpython Objects/unicodeobject.c::unicode_islower_impl
+pub(crate) fn is_lower_str(s: &str) -> bool {
+    let mut has_lowercase = false;
+    for c in s.chars() {
+        if in_ranges(LOWERCASE, c) {
+            has_lowercase = true;
+        } else if in_ranges(CASED_PROPERTY, c) {
+            return false;
+        }
+    }
+    has_lowercase
 }
 
 const CAPITAL_SIGMA: u32 = 0x3A3;

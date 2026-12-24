@@ -104,6 +104,33 @@ fn test_sitename() {
             r#"<meta property="og:site_name" content="nytimes"/>"#.to_owned(),
             Some("Nytimes"),
         ),
+        (
+            r#"<meta property="og:site_name" content="eBay"/>"#.to_owned(),
+            Some("eBay"),
+        ),
+        (
+            r#"<meta property="og:site_name" content="公視新聞網"/>"#.to_owned(),
+            Some("公視新聞網"),
+        ),
+        // a URL is no sitename: fall back to the hostname
+        (
+            concat!(
+                r#"<meta property="og:url" content="https://www.example.org/a"/>"#,
+                r#"<meta property="article:publisher" content="https://www.facebook.com/example"/>"#
+            )
+            .to_owned(),
+            Some("example.org"),
+        ),
+        // a URL sitename also hides the backups, the hostname is preferred to Twitter handles
+        (
+            concat!(
+                r#"<meta property="og:url" content="https://www.example.org/a"/>"#,
+                r#"<meta property="article:publisher" content="https://www.facebook.com/example"/>"#,
+                r#"<meta name="twitter:site" content="@example1"/>"#
+            )
+            .to_owned(),
+            Some("example.org"),
+        ),
     ];
 
     for (head, expected) in tests {

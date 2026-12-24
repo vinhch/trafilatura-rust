@@ -518,3 +518,23 @@ fn casefold_matches_python_on_every_mapped_code_point() {
         assert_eq!(casefold(&c.to_string()), expected, "U+{code_point:04X}");
     }
 }
+
+#[test]
+fn is_lower_str_matches_python() {
+    for &(input, expected) in title::LOWER_CASES {
+        assert_eq!(is_lower_str(input), expected, "{input:?}");
+    }
+    for &(start, end) in LOWERCASE {
+        for edge in [start, end] {
+            let c = char::from_u32(edge).expect("table edges are scalar values");
+            assert!(is_lower_str(&c.to_string()), "U+{edge:04X}");
+        }
+        for outside in [start.checked_sub(1), end.checked_add(1)]
+            .into_iter()
+            .flatten()
+        {
+            let c = char::from_u32(outside).expect("neighbours of table edges are scalar values");
+            assert!(!is_lower_str(&c.to_string()), "U+{outside:04X}");
+        }
+    }
+}
