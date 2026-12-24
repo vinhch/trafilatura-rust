@@ -379,9 +379,13 @@ fn extract_language(
     let mut html_langs = Vec::new();
     let mut content_languages = Vec::new();
     let mut locales = Vec::new();
-    for node in tree.iter(root, &["html", "meta"]) {
+    for node in tree.iter(root, &[]) {
         tick(&mut visited, call)?;
-        if tree.tag(node) == "html" {
+        let tag = tree.tag(node);
+        if tag != "html" && tag != "meta" {
+            continue;
+        }
+        if tag == "html" {
             html_langs.extend(tree.get(node, "lang"));
             continue;
         }

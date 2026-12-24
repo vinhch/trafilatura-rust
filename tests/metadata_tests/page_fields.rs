@@ -851,3 +851,48 @@ fn test_markup_language() {
         assert_eq!(extract(page).language.as_deref(), *expected, "{page}");
     }
 }
+
+#[test]
+fn test_markup_language_source_order() {
+    // oracle: extract_metadata(page).language for each page, run at the pinned commit
+    let og_then_content_language = r#"<head><meta property="og:locale" content="fr_FR"><meta http-equiv="content-language" content="de"></head>"#;
+    let ld = |value: &str| {
+        format!(
+            r#"<html><head><script type="application/ld+json">{{"@context": "https://schema.org", "@type": "Article", "inLanguage": {value}}}</script></head></html>"#
+        )
+    };
+    let cases: [(String, Option<&str>); 9] = [
+        // content-language comes before og:locale whatever the document order
+        (
+            format!("<html>{og_then_content_language}</html>"),
+            Some("de"),
+        ),
+        // an invalid html lang falls through to content-language
+        (
+            format!(r#"<html lang="eng">{og_then_content_language}</html>"#),
+            Some("de"),
+        ),
+        // a valid html lang comes first
+        (
+            format!(r#"<html lang="it">{og_then_content_language}</html>"#),
+            Some("it"),
+        ),
+        // a nested html element adds no lang
+        (
+            r#"<html lang="eng"><body><html lang="es"></html></body></html>"#.into(),
+            None,
+        ),
+        (
+            r#"<html><body><div><html lang="es"></html></div></body></html>"#.into(),
+            None,
+        ),
+        // inLanguage that is no string gives nothing
+        (ld(r#"{"name": "es"}"#), None),
+        (ld("5"), None),
+        (ld(r#"["es"]"#), None),
+        (ld("null"), None),
+    ];
+    for (page, expected) in &cases {
+        assert_eq!(extract(page).language.as_deref(), *expected, "{page}");
+    }
+}
