@@ -6,11 +6,14 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
     scripts/oracle.sh 'from parity.gen_metadata_cases import cases; cases()' > tests/metadata_cases/cases.rs
 
 `JSON_CASES` run `extract_json(json.loads(text, strict=False), Document())`. The `Document` is a
-recording document that applies deviation D-19: a number, an object or a list with no string that cleans
-to a text is not stored in `title`, `author`, `sitename` or `pagetype` (a list with one is stored as that
-string), and a list item of `categories` that is not a
-string is dropped; `d19` says one of those happened. The expected values are what the rest of upstream's
-code then does with that document, so a case holds the D-19 result, not the Python one.
+recording document that applies deviation D-19: a value that is not a string is not stored in `title`,
+`author`, `sitename` or `pagetype`, except a truthy number or `true` in `title`: upstream keeps it in the slot,
+where it blocks the later title sources, and `title_from_headline` raises on it later (the case reads
+`title: None` with `d19`, and `extract_metadata` rejects the page). A falsy number, an object and a list with
+no string that cleans to a text are not stored (a list with one is stored as that string), and a list item of
+`categories` that is not a string is dropped; `d19` says one of those happened. The expected
+values are what the rest of upstream's code then does with that document, so a case holds the D-19 result,
+not the Python one.
 
 A script with a lone surrogate is left out of the cases because a Rust string cannot hold one, and page text
 decoded from bytes cannot carry one.
@@ -78,6 +81,11 @@ def recording_document():
                 if value is None:
                     object.__setattr__(self, "d19", True)
                     return
+            if name == "title" and isinstance(value, (int, float)) and value:
+                # kept in the slot, so the later title sources stay blocked; the case reads it as no string
+                object.__setattr__(self, "d19", True)
+                super().__setattr__(name, value)
+                return
             if name in STRING_FIELDS and value is not None and not isinstance(value, str):
                 object.__setattr__(self, "d19", True)
                 return
@@ -514,9 +522,10 @@ def json_case_lines() -> list[str]:
         raised, document = run_json(text)
         raised_count += raised
         d19_count += document.d19
+        title = document.title if isinstance(document.title, str) else None
         lines.append(
             "    JsonCase { "
-            + f"text: {rust_str(text)}, raised: {str(raised).lower()}, title: {option(document.title)}, "
+            + f"text: {rust_str(text)}, raised: {str(raised).lower()}, title: {option(title)}, "
             + f"author: {option(document.author)}, sitename: {option(document.sitename)}, "
             + f"pagetype: {option(document.pagetype)}, categories: {categories(document.categories)}, "
             + f"d19: {str(document.d19).lower()}"

@@ -1,4 +1,5 @@
-use super::super::title::{names_site, split_title};
+use super::super::title::{names_site, split_title, title_from_headline};
+use super::*;
 
 #[test]
 fn split_title_splits_before_the_last_separator_run() {
@@ -55,4 +56,66 @@ fn names_site_follows_the_squashed_name() {
             "{name:?} {segment:?} {max_extra}"
         );
     }
+}
+
+fn headline_of(title: &str, body: &str, sitename: Option<&str>) -> Option<String> {
+    let mut tree = document("", body);
+    let root = tree.root();
+    title_from_headline(title, &mut tree, root, sitename, &Call::default()).unwrap()
+}
+
+#[test]
+fn title_from_headline_drops_a_heading_that_squashes_to_the_site_name() {
+    // oracle: extract_metadata(page).title for the title "---------- | Rain expected" and the h1
+    // "----------": the unset site name squashes to "" like the heading does, so it is not a headline
+    let title = "---------- | Rain expected";
+    let body = "<h1>----------</h1>";
+    assert_eq!(headline_of(title, body, None), None);
+    assert_eq!(
+        headline_of(title, body, Some("Gazette")).as_deref(),
+        Some("----------")
+    );
+}
+
+#[test]
+fn title_from_headline_breaks_a_length_tie_in_document_order() {
+    // Both headings fold to the title; upstream sorts a set, so its pick follows the hash seed and
+    // no oracle value holds (D-39).
+    let title = "Editor's Letter: bye, hi!";
+    let (curly, single) = (
+        "Editor\u{2019}s Letter: bye, hi!",
+        "Editor\u{2018}s Letter: bye, hi!",
+    );
+    assert_eq!(
+        headline_of(title, &format!("<h1>{curly}</h1><h1>{single}</h1>"), None).as_deref(),
+        Some(curly)
+    );
+    assert_eq!(
+        headline_of(title, &format!("<h1>{single}</h1><h1>{curly}</h1>"), None).as_deref(),
+        Some(single)
+    );
+    // an `itemprop` content counts in its place among the headings
+    let content = format!(r#"<meta itemprop="headline" content="{single}"/>"#);
+    assert_eq!(
+        headline_of(title, &format!("{content}<h1>{curly}</h1>"), None).as_deref(),
+        Some(single)
+    );
+}
+
+#[test]
+fn title_from_headline_stops_when_cancelled() {
+    let paragraphs = "<p>x</p>".repeat(600);
+    let body = format!("{paragraphs}<h1>Mayor opens new library</h1>");
+    let checks = assert_every_check_stops(|call| {
+        let mut tree = document("", &body);
+        let root = tree.root();
+        title_from_headline(
+            "Mayor opens new library | The Express",
+            &mut tree,
+            root,
+            None,
+            call,
+        )
+    });
+    assert!(checks >= 3, "{checks}");
 }

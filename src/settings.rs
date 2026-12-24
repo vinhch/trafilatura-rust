@@ -306,6 +306,9 @@ pub struct Document {
     pub pagetype: Option<String>,
     /// Date of the file.
     pub filedate: Option<String>,
+    /// Set where JSON-LD gives the title as a truthy number or `true`, which upstream keeps in the slot
+    /// and `title_from_headline` then raises on; the title step reads it. Never set elsewhere.
+    pub(crate) title_is_number: bool,
     pub(crate) tree: Tree,
     pub(crate) body: NodeId,
     pub(crate) comments_body: NodeId,
@@ -354,10 +357,16 @@ impl Document {
             image: None,
             pagetype: None,
             filedate: None,
+            title_is_number: false,
             tree,
             body,
             comments_body,
         }
+    }
+
+    /// Python `not title` for the title slot upstream holds: no text, and no truthy number either.
+    pub(crate) fn title_is_unset(&self) -> bool {
+        self.title.as_deref().is_none_or(str::is_empty) && !self.title_is_number
     }
 
     /// The tree that holds the body and the comments body.

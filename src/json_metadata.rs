@@ -5,7 +5,7 @@
 //! `normalize_json_values` and the `ValueError` of `html.unescape`. The `Document` keeps what was set before it, as upstream's one object
 //! does.
 //!
-//! Deviation D-19: where upstream stores a JSON number, an object or a list with no usable string in
+//! Deviation D-19: where upstream stores a JSON object or a list with no usable string in
 //! the title, the title stays as it was.
 
 use std::borrow::Cow;
@@ -436,7 +436,7 @@ pub fn process_parent(
             }
 
             // try to extract title
-            if metadata.title.as_deref().is_none_or(str::is_empty) {
+            if metadata.title_is_unset() {
                 let name = json.get(content, "name");
                 let source = if name.is_some() && content_type == "article" {
                     name
@@ -454,8 +454,16 @@ pub fn process_parent(
                             metadata.title = Some(item.to_owned());
                         }
                     }
-                    // deviation: D-19 (a number, an object or a list with no usable string leaves the
-                    // title as it was)
+                    // a truthy number or `true` stays in upstream's slot and blocks the later sources;
+                    // `extract_metadata` rejects the page where upstream's `title_from_headline` raises
+                    Some(value)
+                        if matches!(json.kind(value), Kind::Number | Kind::Bool)
+                            && json.is_truthy(value) =>
+                    {
+                        metadata.title_is_number = true;
+                    }
+                    // deviation: D-19 (an object or a list with no usable string leaves the title as
+                    // it was)
                     _ => {}
                 }
             }
@@ -570,7 +578,7 @@ pub fn extract_json_parse_error(
     // try to extract title
     for (key, regex) in [("\"name\"", &JSON_NAME), ("\"headline\"", &JSON_HEADLINE)] {
         if elem.contains(key)
-            && metadata.title.as_deref().is_none_or(str::is_empty)
+            && metadata.title_is_unset()
             && let Some(found) = first_group(regex, elem)
         {
             metadata.title = Some(normalize_json(found)?);

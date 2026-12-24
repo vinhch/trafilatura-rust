@@ -10,7 +10,7 @@ use regex::{Captures, Regex};
 use crate::cancel::Call;
 use crate::courlan::{extract_domain, is_valid_url};
 use crate::dom::{NodeId, Tree};
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
 use crate::htmldate::find_date;
 use crate::json_metadata::{
@@ -27,7 +27,7 @@ mod page;
 mod title;
 
 use page::{META_URL, extract_author, extract_catstags, extract_license, title_hostname};
-use title::strip_site_suffix;
+use title::{strip_site_suffix, title_from_headline};
 
 #[cfg(feature = "__internals")]
 pub use page::extract_metainfo;
@@ -158,7 +158,8 @@ const OG_AUTHOR: &[&str] = &["og:author", "og:article:author"];
 /// The metadata of the page at `root`, as a [`Document`] with empty body and comments. `date_config`
 /// is the date parameters, or `None` for the defaults built from `extensive`; an absent `max_date`
 /// is today's UTC date, and `filedate` is the `max_date` used. Fails with `InvalidValue` on a
-/// character reference of more than 4300 digits and with the call's error when `call` stops.
+/// character reference of more than 4300 digits and on a JSON-LD title that is a truthy number or
+/// `true`, and with the call's error when `call` stops.
 // upstream: metadata.py::extract_metadata (`filecontent` is always a tree here, so `load_html` is not ported)
 pub fn extract_metadata(
     tree: &mut Tree,
@@ -205,7 +206,7 @@ pub fn extract_metadata(
     or_value(&mut metadata.sitename, backup_sitename.as_deref());
 
     // title
-    if is_unset(&metadata.title) {
+    if metadata.title_is_unset() {
         metadata.title = extract_title(tree, root, call)?;
     }
 
@@ -284,14 +285,23 @@ pub fn extract_metadata(
     metadata.filedate = date_config.max_date;
     metadata.clean_and_trim()?;
 
+    // `title_from_headline` raises TypeError on a number: `bare_extraction` drops the page
+    if metadata.title_is_number {
+        return Err(ExtractError::Rejected(Rejection::InvalidValue));
+    }
     if let Some(title) = metadata.title.as_deref().filter(|title| !title.is_empty()) {
-        let stripped = strip_site_suffix(
-            title,
-            metadata.sitename.as_deref(),
-            metadata.hostname.as_deref(),
-        )
-        .to_owned();
-        metadata.title = Some(stripped);
+        // the page's own headline is the whole title: no site name is left to strip from it
+        let new_title =
+            match title_from_headline(title, tree, root, metadata.sitename.as_deref(), call)? {
+                Some(headline) => headline,
+                None => strip_site_suffix(
+                    title,
+                    metadata.sitename.as_deref(),
+                    metadata.hostname.as_deref(),
+                )
+                .to_owned(),
+            };
+        metadata.title = Some(new_title);
     }
 
     Ok(metadata)
