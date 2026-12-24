@@ -1,3 +1,4 @@
+use super::common::owned;
 use super::*;
 
 #[test]
@@ -236,6 +237,167 @@ fn test_json_article_subtypes() {
             (Some("Head Line"), Some("Jane Doe")),
             "{article_type}"
         );
+    }
+}
+
+#[test]
+fn test_json_regex_fallback() {
+    // Malformed JSON-LD is read field by field.
+    let page = |extra: &str| {
+        let schema = format!(
+            r#"{{"@context": "https://schema.org", {extra}"headline": "Real Headline", "author": {{"name": "Jane Doe"}}}}"#
+        );
+        extract(&ld_page(&[&broken(&schema)]))
+    };
+    let rows = [
+        ("", None),
+        (
+            r#""@type": ["Thing", "NewsArticle"], "#,
+            Some("newsarticle"),
+        ),
+        (
+            r#""@type": ["NewsArticle", "WebPage"], "#,
+            Some("newsarticle"),
+        ),
+        // only the first @type is read, later ones may be nested
+        (
+            r#""@type": "Thing", "mainEntityOfPage": {"@type": "WebPage"}, "#,
+            None,
+        ),
+    ];
+    for (extra, pagetype) in rows {
+        let metadata = page(extra);
+        assert_eq!(
+            (
+                metadata.title.as_deref(),
+                metadata.author.as_deref(),
+                metadata.pagetype.as_deref()
+            ),
+            (Some("Real Headline"), Some("Jane Doe"), pagetype),
+            "{extra}"
+        );
+    }
+    let metadata = page(r#""@type": "NewsArticle", "articleSection": ["News", "Politics"], "#);
+    assert_eq!(
+        (
+            metadata.title.as_deref(),
+            metadata.author.as_deref(),
+            metadata.categories
+        ),
+        (
+            Some("Real Headline"),
+            Some("Jane Doe"),
+            Some(owned(&["News", "Politics"]))
+        )
+    );
+}
+
+#[test]
+fn test_json_regex_fallback_keeps_earlier_values() {
+    // A title and categories found before the malformed block are kept.
+    let first =
+        r#"{"@context": "https://schema.org", "@type": "NewsArticle", "articleSection": "News"}"#;
+    let second = broken(
+        r#"{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "JSON Title", "articleSection": []}"#,
+    );
+    let mut metadata = blank_document();
+    metadata.title = Some("Meta Title".to_owned());
+    fill_meta_json(&mut metadata, &ld_page(&[first, &second]));
+    assert_eq!(
+        (metadata.title.as_deref(), metadata.categories),
+        (Some("Meta Title"), Some(owned(&["News"])))
+    );
+}
+
+#[test]
+fn test_json_values() {
+    // Field values in valid JSON-LD. Upstream's case "strings in lists are normalized too" is not
+    // ported yet: it needs the normalization of parsed values (`normalize_json_values`).
+    const ARTICLE_LD: &str = r#""@context": "https://schema.org", "@type": "NewsArticle""#;
+    let article = |extra: &str| format!("{{{ARTICLE_LD}{extra}}}");
+    let person = |parts: &str| {
+        format!(r#", "headline": "Head Line", "author": {{"@type": "Person", {parts}}}"#)
+    };
+    type Row = (Vec<String>, Vec<(&'static str, Option<&'static str>)>);
+    let rows: [Row; 10] = [
+        // a publisher name that is not a string is skipped
+        (
+            vec![article(
+                r#", "headline": "Head Line", "publisher": {"name": ["A Site", "B Site"]}"#,
+            )],
+            vec![("sitename", None), ("title", Some("Head Line"))],
+        ),
+        (
+            vec![article(
+                r#", "author": {"@type": "Person", "givenName": "Jane", "familyName": "Doe"}"#,
+            )],
+            vec![("author", Some("Jane Doe"))],
+        ),
+        // name parts that are not strings are skipped, the other fields stay
+        (
+            vec![article(&person(r#""givenName": "Jane", "familyName": null"#))],
+            vec![("title", Some("Head Line"))],
+        ),
+        (
+            vec![article(&person(r#""givenName": null, "familyName": null"#))],
+            vec![("title", Some("Head Line")), ("author", None)],
+        ),
+        (
+            vec![article(
+                r#", "author": {"@type": "Person", "givenName": "Jane", "additionalName": ["M."], "familyName": "Doe"}"#,
+            )],
+            vec![("author", Some("Jane Doe"))],
+        ),
+        // the name wins over its parts
+        (
+            vec![article(
+                r#", "author": {"@type": "Person", "name": "Jane Doe", "givenName": "J."}"#,
+            )],
+            vec![("author", Some("Jane Doe"))],
+        ),
+        // a type that is not a string does not stop the next block
+        (
+            vec![
+                r#"{"@context": "https://schema.org", "@type": 1}"#.to_owned(),
+                article(r#", "headline": "Head Line""#),
+            ],
+            vec![("title", Some("Head Line"))],
+        ),
+        (
+            vec![
+                r#"{"@context": "https://schema.org", "@type": [true]}"#.to_owned(),
+                article(r#", "headline": "Head Line""#),
+            ],
+            vec![("title", Some("Head Line"))],
+        ),
+        // an empty script block does not stop the next one
+        (
+            vec![
+                String::new(),
+                article(r#", "author": {"@type": "Person", "name": "Jane Doe"}"#),
+            ],
+            vec![("author", Some("Jane Doe"))],
+        ),
+        // a WebPage name that is not a string does not hide a later one
+        (
+            vec![
+                r#"{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "name": ["x"]}, {"@type": "WebPage", "name": "Example Site Online"}]}"#.to_owned(),
+            ],
+            vec![("sitename", Some("Example Site Online"))],
+        ),
+    ];
+    for (payloads, expected) in rows {
+        let payloads: Vec<&str> = payloads.iter().map(String::as_str).collect();
+        let metadata = extract(&ld_page(&payloads));
+        for (field, value) in expected {
+            let actual = match field {
+                "title" => metadata.title.as_deref(),
+                "author" => metadata.author.as_deref(),
+                "sitename" => metadata.sitename.as_deref(),
+                other => panic!("unchecked field {other}"),
+            };
+            assert_eq!(actual, value, "{field}: {payloads:?}");
+        }
     }
 }
 
@@ -559,6 +721,59 @@ fn test_json_malformed_items() {
             (metadata.title.as_deref(), metadata.author.as_deref()),
             (Some("Real Headline"), author),
             "{payload}"
+        );
+    }
+}
+
+#[test]
+fn test_json_article_section_values() {
+    // an articleSection that is not a string or a list of strings must not discard the headline
+    let rows: [(&str, &[&str]); 3] = [
+        ("null", &[]),
+        ("3", &[]),
+        (r#"["Weather", null, 3]"#, &["Weather"]),
+    ];
+    for (section, categories) in rows {
+        let schema = format!(
+            r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Storm hits coast", "articleSection": {section}}}"#
+        );
+        let metadata = extract(&ld_page(&[&schema]));
+        assert_eq!(
+            (metadata.title.as_deref(), metadata.categories),
+            (Some("Storm hits coast"), Some(owned(categories))),
+            "{section}"
+        );
+    }
+}
+
+#[test]
+fn test_json_article_image() {
+    // the image of the first article node, not the publisher logo
+    const JSON_IMAGE: &str = "https://example.org/story.jpg";
+    let images = [
+        format!(r#""{JSON_IMAGE}""#),
+        format!(r#"{{"@type": "ImageObject", "url": "{JSON_IMAGE}"}}"#),
+        format!(r#"{{"@type": "ImageObject", "contentUrl": "{JSON_IMAGE}"}}"#),
+        format!(r#"[null, {{"url": "{JSON_IMAGE}"}}]"#),
+        r##"{"@id": "#photo"}"##.to_owned(),
+    ];
+    for image in images {
+        let schema = format!(
+            r##"{{"@context": "https://schema.org", "@graph": [null, {{"@type": "Organization", "name": "Example News", "logo": {{"url": "https://example.org/logo.jpg"}}}}, {{"@type": "NewsArticle", "mainEntityOfPage": {{"@id": "https://example.org/story"}}, "image": {image}}}, {{"@type": "ImageObject", "@id": "#photo", "url": "{JSON_IMAGE}"}}]}}"##
+        );
+        let page = ld_page(&[&schema]);
+        let url = Some("https://example.org/story");
+        let image_of = |page: &str| common::metadata(page, url, true, &[]).unwrap().image;
+        assert_eq!(image_of(&page).as_deref(), Some(JSON_IMAGE), "{image}");
+        // a meta image comes first
+        let with_meta = page.replace(
+            "<head>",
+            r#"<head><meta property="og:image" content="https://example.org/og.jpg"/>"#,
+        );
+        assert_eq!(
+            image_of(&with_meta).as_deref(),
+            Some("https://example.org/og.jpg"),
+            "{image}"
         );
     }
 }

@@ -1,9 +1,9 @@
 //! Metadata from JSON-LD, ported from upstream `json_metadata.py`.
 //!
 //! An upstream exception that `extract_metadata`'s `except Exception` catches is [`JsonFailure::Raised`]:
-//! `.get` on a value that is not an object, `.lower()` on a non-string, `" ".join` over a non-string,
-//! `in` on a number, a nesting or integer limit of `json.loads`, and the `ValueError` of
-//! `html.unescape`. The `Document` keeps what was set before it, as upstream's one object does.
+//! a nesting or integer limit of `json.loads`, the `RecursionError` of `is_schema_org_context` and the
+//! `ValueError` of `html.unescape`. The `Document` keeps what was set before it, as upstream's one object
+//! does.
 //!
 //! Deviation D-19: where upstream stores a JSON value that is not a string in a string field of the
 //! `Document`, the field stays as it was, and a list item of `categories` that is not a string is
@@ -373,13 +373,10 @@ pub fn process_parent(
         } else if JSON_ARTICLE_SCHEMA.contains(&content_type.as_str()) {
             if let Some(list_authors) = json.get(content, "author") {
                 match json.as_str(list_authors) {
-                    // try to convert to json object
+                    // may hold a serialized object, else a plain name
                     Some(text) => match try_loads(text, true, call)? {
                         Ok(parsed) => process_authors(&parsed, parsed.root(), metadata, call)?,
-                        // it is a normal string
                         Err(Invalid::Decode) => {
-                            metadata.author =
-                                normalize_authors(metadata.author.as_deref(), text, call)?;
                             process_authors(json, list_authors, metadata, call)?;
                         }
                         Err(Invalid::Raised) => return Err(Raised.into()),

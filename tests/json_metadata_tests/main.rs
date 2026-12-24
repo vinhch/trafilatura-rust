@@ -46,6 +46,13 @@ fn ld_page(payloads: &[&str]) -> String {
     format!("<html><head>{scripts}</head><body/></html>")
 }
 
+/// Upstream's `broken(schema)`: the serialized object with a trailing comma, which sends the block to the
+/// regex fallback.
+fn broken(schema: &str) -> String {
+    let body = schema.strip_suffix('}').expect("a serialized object");
+    format!("{body},}}")
+}
+
 /// `process_parent(json_list, Document())` for a JSON list of objects.
 fn process_parent_of(text: &str) -> Document {
     let json = json_of(text);

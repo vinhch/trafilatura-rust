@@ -14,7 +14,7 @@ use crate::pystr::{self, compile_py, ignore_case_i};
 use crate::settings::Document;
 use crate::utils::{HTML_STRIP_TAGS, as_list, trim};
 
-use super::{JsonFailure, Raised, compile, sub_all};
+use super::{JsonFailure, compile, sub_all};
 
 /// The name parts of a `Person`, in the order upstream joins them.
 // upstream: json_metadata.py::AUTHOR_ATTRS
@@ -301,86 +301,70 @@ fn remove_emails(text: &str) -> Cow<'_, str> {
     Cow::Owned(kept)
 }
 
-/// The name an author node gives, `None` where upstream finds none. The node is a string, an object or
-/// a list; every other value raises on `in`.
+/// The name an author node gives, `None` where upstream finds none: a string is a name, an object that
+/// is a `Person` (or has no `@type`) gives its `name` or the parts of its name, every other value none.
+// upstream: json_metadata.py::_json_author_name
 pub(super) fn author_name(
     json: &Json,
     author: JsonRef,
     call: &Call<'_>,
-) -> Result<Option<String>, JsonFailure> {
+) -> Result<Option<String>, ExtractError> {
     match json.kind(author) {
-        // `{"name": author}`
-        Kind::Str => Ok(json.as_str(author).map(str::to_owned)),
-        Kind::Object => {
-            let is_person = json.get(author, "@type").is_none_or(|type_| {
-                as_list(json, Some(type_))
-                    .into_iter()
-                    .any(|item| json.as_str(item) == Some("Person"))
-            });
-            if !is_person {
-                return Ok(None);
-            }
-            if let Some(name) = json.get(author, "name") {
-                return match json.kind(name) {
-                    Kind::List => joined_names(json, name, call),
-                    Kind::Object => Ok(json
-                        .get(name, "name")
-                        .and_then(|inner| json.as_str(inner))
-                        .map(str::to_owned)),
-                    Kind::Str => Ok(json.as_str(name).map(str::to_owned)),
-                    _ => Ok(None),
-                };
-            }
-            if json.get(author, "givenName").is_some() && json.get(author, "familyName").is_some() {
-                let parts = AUTHOR_ATTRS
-                    .iter()
-                    .filter_map(|key| json.get(author, key))
-                    .map(|part| json.as_str(part).ok_or(Raised))
-                    .collect::<Result<Vec<_>, _>>()?;
-                return Ok(Some(parts.join(" ")));
-            }
-            Ok(None)
-        }
-        // `"@type" not in author` is a list membership test; each branch that follows reads the list as
-        // an object and raises.
-        Kind::List => {
-            let mut found = [false; 4];
-            let mut visited = 0;
-            for item in json.items(author) {
-                tick(&mut visited, call)?;
-                for (flag, key) in
-                    found
-                        .iter_mut()
-                        .zip(["@type", "name", "givenName", "familyName"])
-                {
-                    *flag |= json.as_str(item) == Some(key);
-                }
-            }
-            let [has_type, has_name, has_given, has_family] = found;
-            if has_type || has_name || (has_given && has_family) {
-                Err(Raised.into())
-            } else {
-                Ok(None)
+        Kind::Str => return Ok(json.as_str(author).map(str::to_owned)),
+        Kind::Object => {}
+        _ => return Ok(None),
+    }
+    if let Some(types) = json.get(author, "@type") {
+        let mut visited = 0;
+        let mut is_person = false;
+        for item in as_list(json, Some(types)) {
+            tick(&mut visited, call)?;
+            if json
+                .as_str(item)
+                .is_some_and(|text| pystr::lower(text) == "person")
+            {
+                is_person = true;
+                break;
             }
         }
-        _ => Err(Raised.into()),
+        if !is_person {
+            return Ok(None);
+        }
+    }
+    let Some(name) = json.get(author, "name") else {
+        if json.get(author, "givenName").is_none() || json.get(author, "familyName").is_none() {
+            return Ok(None);
+        }
+        let parts: Vec<&str> = AUTHOR_ATTRS
+            .iter()
+            .filter_map(|key| json.get(author, key).and_then(|part| json.as_str(part)))
+            .collect();
+        return Ok(Some(parts.join(" ")));
+    };
+    match json.kind(name) {
+        Kind::List => joined_names(json, name, call).map(Some),
+        Kind::Object => Ok(json
+            .get(name, "name")
+            .and_then(|inner| json.as_str(inner))
+            .map(str::to_owned)),
+        Kind::Str => Ok(json.as_str(name).map(str::to_owned)),
+        _ => Ok(None),
     }
 }
 
-/// `"; ".join(names).strip("; ")` over a list of strings; a list item that is no string raises.
+/// `"; ".join(names).strip("; ")` over the strings of a list; the items that are no string are left out.
 pub(super) fn joined_names(
     json: &Json,
     names: JsonRef,
     call: &Call<'_>,
-) -> Result<Option<String>, JsonFailure> {
+) -> Result<String, ExtractError> {
     let mut visited = 0;
     let mut texts = Vec::new();
     for item in json.items(names) {
         tick(&mut visited, call)?;
-        texts.push(json.as_str(item).ok_or(Raised)?);
+        texts.extend(json.as_str(item));
     }
-    let names = texts;
-    Ok(Some(names.join("; ").trim_matches([';', ' ']).to_owned()))
+    Ok(texts.join("; ").trim_matches([';', ' ']).to_owned())
 }
 
 /// Adds the names of the authors in `list_authors`, a node of `json`: one author or a list of them.

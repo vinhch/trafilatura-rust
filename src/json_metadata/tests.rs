@@ -315,7 +315,7 @@ fn list_loops_stop_on_cancel() {
     token.cancel();
     let call = Call::default().cancel(&token);
     let json = try_loads(
-        r#"{"section":["A","B"],"names":["A","B"],"author":["x"]}"#,
+        r#"{"section":["A","B"],"names":["A","B"],"author":{"@type":["x","y"]}}"#,
         false,
         &Call::default(),
     )
@@ -323,12 +323,15 @@ fn list_loops_stop_on_cancel() {
     .unwrap();
     let get = |key: &str| json.get(json.root(), key).unwrap();
     let stop = JsonFailure::Stop(ExtractError::Cancelled);
+    assert_eq!(categories_of(&json, get("section"), &call), Err(stop));
     assert_eq!(
-        categories_of(&json, get("section"), &call),
-        Err(stop.clone())
+        joined_names(&json, get("names"), &call),
+        Err(ExtractError::Cancelled)
     );
-    assert_eq!(joined_names(&json, get("names"), &call), Err(stop.clone()));
-    assert_eq!(author_name(&json, get("author"), &call), Err(stop));
+    assert_eq!(
+        author_name(&json, get("author"), &call),
+        Err(ExtractError::Cancelled)
+    );
 }
 
 // oracle: none; D-33 caps the values of one parse, which Python does not
@@ -483,9 +486,9 @@ fn context_walk_raises_where_python_hits_its_recursion_limit() {
 
 #[test]
 fn context_list_is_walked_in_order_and_ends_at_the_first_match() {
-    // oracle: extract(page, output_format="json", with_metadata=True) with the context of 600 nested lists
-    // around the schema string (ok_extract of the walk list) gives the author for the second
-    // context and none for the first (the deep item raises before the match is reached)
+    // oracle: extract(page, output_format="json", with_metadata=True) with a context list of the schema
+    // string and 600 nested lists gives the author when the string comes first, and none when the nested
+    // lists come first (they raise before the string is reached)
     let deep = nested_context(&"L".repeat(600), r#""https://schema.org""#);
     let author = |context: &str| {
         let text = format!(
@@ -499,4 +502,48 @@ fn context_list_is_walked_in_order_and_ends_at_the_first_match() {
     let (document, result) = author(&format!(r#"[{deep}, "https://schema.org"]"#));
     assert_eq!(result, Err(JsonFailure::Raised));
     assert_eq!(document.author, None);
+}
+
+#[test]
+fn author_nodes_follow_json_author_name() {
+    // oracle: extract_json(json.loads(text), Document()).author for each article whose author is the row
+    let rows: [(&str, Option<&str>); 14] = [
+        (
+            r#"{"@type": "person", "name": "Jane Doe"}"#,
+            Some("Jane Doe"),
+        ),
+        (
+            r#"{"@type": "PERSON", "name": "Jane Doe"}"#,
+            Some("Jane Doe"),
+        ),
+        (
+            r#"{"@type": ["x", "pErSoN"], "name": "Jane Doe"}"#,
+            Some("Jane Doe"),
+        ),
+        (r#"{"@type": ["x", 3], "name": "Jane Doe"}"#, None),
+        (r#"{"@type": null, "name": "Jane Doe"}"#, None),
+        (r#"{"@type": 3, "name": "Jane Doe"}"#, None),
+        (r#"{"@type": "Persona", "name": "Jane Doe"}"#, None),
+        (
+            r#"{"givenName": "Jane", "familyName": "Doe"}"#,
+            Some("Jane Doe"),
+        ),
+        (r#"{"givenName": 3, "familyName": 4}"#, None),
+        (r#"{"givenName": "Jane", "familyName": 4}"#, Some("Jane")),
+        (
+            r#"{"name": null, "givenName": "Jane", "familyName": "Doe"}"#,
+            None,
+        ),
+        (r#"{"name": 3}"#, None),
+        (r#"{"name": {"name": 3}}"#, None),
+        (r#"{"name": [" ;a", 3, "b; "]}"#, Some("A; B")),
+    ];
+    for (author, expected) in rows {
+        let text = format!(
+            r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "author": {author}}}"#
+        );
+        let (document, result) = run(&text, &Call::default());
+        assert_eq!(result, Ok(()), "{author}");
+        assert_eq!(document.author.as_deref(), expected, "{author}");
+    }
 }
