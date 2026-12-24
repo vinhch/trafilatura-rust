@@ -1,7 +1,7 @@
 use super::author::{
-    AUTHOR_EMAIL, AUTHOR_EMOJI_REMOVE, AUTHOR_PREFIX, AUTHOR_REMOVE_NICKNAME,
-    AUTHOR_REMOVE_NUMBERS, AUTHOR_REMOVE_PREPOSITION, AUTHOR_REMOVE_SPECIAL, AUTHOR_REPLACE_JOIN,
-    AUTHOR_SPLIT, AUTHOR_TWITTER, author_name, joined_names,
+    AUTHOR_EMOJI_REMOVE, AUTHOR_PREFIX, AUTHOR_REMOVE_NICKNAME, AUTHOR_REMOVE_NUMBERS,
+    AUTHOR_REMOVE_PREPOSITION, AUTHOR_REMOVE_SPECIAL, AUTHOR_REPLACE_JOIN, AUTHOR_SPLIT,
+    AUTHOR_TWITTER, author_name, joined_names,
 };
 use super::cases::{JSON_CASES, NORMALIZE_AUTHORS_CASES, NORMALIZE_JSON_CASES, PARSE_ERROR_CASES};
 use super::*;
@@ -63,7 +63,6 @@ fn patterns_compile() {
         &AUTHOR_REMOVE_NICKNAME,
         &AUTHOR_REMOVE_SPECIAL,
         &AUTHOR_REMOVE_PREPOSITION,
-        &AUTHOR_EMAIL,
         &AUTHOR_SPLIT,
         &AUTHOR_EMOJI_REMOVE,
         &HTML_STRIP_TAGS,
@@ -346,5 +345,19 @@ fn author_numbers_follow_the_python_classes() {
         ("Jane\u{663} x", "Jane"),
         ("Jane\u{663}x", "Jane\u{663}x"),
         ("Jane_1x", "Jane"),
+    ]);
+}
+
+#[test]
+fn author_emails_follow_the_python_classes() {
+    // AUTHOR_EMAIL: `\b` at both ends, `_` in the local part and as a following word character
+    assert_normalized(&[
+        ("_@example.com Jane Doe", "Jane Doe"),
+        ("Jane Doe _@example.com", "Jane Doe"),
+        ("Jane Doe john@example.com_", "Jane Doe john com"),
+        ("Jane Doe john@example.com\u{301}", "Jane Doe"),
+        ("Jane Doe john@example.com\u{e9}", "Jane Doe john com\u{e9}"),
+        ("Jane Doe -john@example.com", "Jane Doe"),
+        ("Jane Doe a@b.cc.dd1", "Jane Doe dd1"),
     ]);
 }

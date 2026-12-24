@@ -65,14 +65,6 @@ pub static AUTHOR_REMOVE_PREPOSITION: LazyLock<Option<Regex>> = LazyLock::new(||
     ))
 });
 
-/// An email address at the start; applied with `re.match`. Upstream's `\b` at the start needs a word
-/// character there, and at the end a non-word character or the end, which is consumed here as only
-/// the match matters.
-// upstream: json_metadata.py::AUTHOR_EMAIL
-pub static AUTHOR_EMAIL: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    compile_py(r"\A[A-Za-z0-9_][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:\z|[^@W@])")
-});
-
 /// Separators between authors. `(?:^|\W)` and `(?:$|\W)` take `\A` and `\z`; a final newline that
 /// upstream's `$` leaves out of the match is a piece that `trim` empties.
 // upstream: json_metadata.py::AUTHOR_SPLIT
@@ -86,6 +78,91 @@ pub static AUTHOR_EMOJI_REMOVE: LazyLock<Option<Regex>> = LazyLock::new(|| {
         r"[\x{2700}-\x{27BE}\x{1F600}-\x{1F64F}\x{2600}-\x{26FF}\x{1F300}-\x{1F5FF}\x{1F900}-\x{1F9FF}\x{1FA70}-\x{1FAFF}\x{1F680}-\x{1F6FF}]+",
     )
 });
+
+/// `[A-Za-z0-9._%+-]`, the characters of an address before `@`.
+fn is_email_local(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '%' | '+' | '-')
+}
+
+/// `[A-Za-z0-9.-]`, the characters of an address after `@`.
+fn is_email_domain(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '.' | '-')
+}
+
+/// Whether `\b` holds at `at`: a word character on one side of it only.
+fn is_word_boundary(chars: &[char], at: usize) -> bool {
+    let before = at
+        .checked_sub(1)
+        .and_then(|index| chars.get(index))
+        .is_some_and(|&c| pystr::is_word(c));
+    let after = chars.get(at).is_some_and(|&c| pystr::is_word(c));
+    before != after
+}
+
+/// The end of `[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b` after the `@` at `at`. The domain gives back characters
+/// from its end until a dot starts a top-level domain that a non-word character or the end follows.
+fn email_domain_end(chars: &[char], at: usize) -> Option<usize> {
+    let domain_end = chars
+        .iter()
+        .enumerate()
+        .skip(at + 1)
+        .find(|&(_, &c)| !is_email_domain(c))
+        .map_or(chars.len(), |(index, _)| index);
+    (at + 2..domain_end).rev().find_map(|dot| {
+        if chars.get(dot) != Some(&'.') {
+            return None;
+        }
+        let tld_end = chars
+            .iter()
+            .enumerate()
+            .skip(dot + 1)
+            .find(|&(_, &c)| !c.is_ascii_alphabetic())
+            .map_or(chars.len(), |(index, _)| index);
+        // a shorter top-level domain leaves a letter after it, which is a word character
+        (tld_end >= dot + 3 && is_word_boundary(chars, tld_end)).then_some(tld_end)
+    })
+}
+
+/// `AUTHOR_EMAIL.sub("", text)`: an address, from the first position of its local part that is a word
+/// boundary to the boundary after its top-level domain. The pattern has `\b`, which differs from the
+/// `regex` crate's.
+// upstream: json_metadata.py::AUTHOR_EMAIL
+fn remove_emails(text: &str) -> Cow<'_, str> {
+    if !text.contains('@') {
+        return Cow::Borrowed(text);
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let mut kept = String::new();
+    let mut copied = 0;
+    let mut search = 0;
+    while let Some(at) = chars
+        .iter()
+        .enumerate()
+        .skip(search)
+        .find_map(|(index, &c)| (c == '@').then_some(index))
+    {
+        search = at + 1;
+        // the local part cannot start inside the previous match
+        let local_start = (copied..at)
+            .rev()
+            .take_while(|&index| chars.get(index).copied().is_some_and(is_email_local))
+            .last()
+            .unwrap_or(at);
+        let Some(start) = (local_start..at).find(|&index| is_word_boundary(&chars, index)) else {
+            continue;
+        };
+        if let Some(end) = email_domain_end(&chars, at) {
+            kept.extend(chars.get(copied..start).unwrap_or_default());
+            copied = end;
+            search = end;
+        }
+    }
+    if copied == 0 {
+        return Cow::Borrowed(text);
+    }
+    kept.extend(chars.get(copied..).unwrap_or_default());
+    Cow::Owned(kept)
+}
 
 /// The name an author node gives, `None` where upstream finds none. The node is a string, an object or
 /// a list; every other value raises on `in`.
@@ -196,10 +273,8 @@ pub fn normalize_authors(
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
     let unchanged = || current_authors.map(str::to_owned);
-    let is_email = AUTHOR_EMAIL
-        .as_ref()
-        .is_some_and(|regex| regex.is_match(author_string));
-    if pystr::lower(author_string).starts_with("http") || is_email {
+    let lowered = pystr::lower(author_string);
+    if lowered.starts_with("http") || lowered.starts_with("www.") {
         return Ok(unchanged());
     }
     let mut new_authors: Vec<String> = current_authors
@@ -216,8 +291,9 @@ pub fn normalize_authors(
     if author_string.contains("&#") || author_string.contains("&amp;") {
         author_string = Cow::Owned(unescape(&author_string)?.into_owned());
     }
-    // remove html tags
-    let author_string = sub_all(&HTML_STRIP_TAGS, &author_string, "");
+    // remove html tags and email addresses
+    let stripped = sub_all(&HTML_STRIP_TAGS, &author_string, "");
+    let author_string = remove_emails(&stripped);
     // examine names
     let names: Vec<&str> = match AUTHOR_SPLIT.as_ref() {
         Some(regex) => regex.split(&author_string).collect(),

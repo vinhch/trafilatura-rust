@@ -23,6 +23,18 @@ fn test_normalize_authors() {
         authors(Some("Alice; Bob"), "john.doe@example.com").as_deref(),
         Some("Alice; Bob")
     );
+    assert_eq!(
+        authors(Some("Alice"), "www.facebook.com/alice").as_deref(),
+        Some("Alice")
+    );
+    assert_eq!(
+        authors(None, "Jan Hvizdak, postmaster@aqua-fish.net").as_deref(),
+        Some("Jan Hvizdak")
+    );
+    assert_eq!(
+        authors(None, "By Frank Ready fready@centredaily.com").as_deref(),
+        Some("Frank Ready")
+    );
     // The escape inputs are built with concat! so the source holds no literal backslash-u sequence.
     assert_eq!(
         authors(None, concat!("\\", "u00e9tienne")).as_deref(),
