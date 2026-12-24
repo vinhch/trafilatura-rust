@@ -275,12 +275,9 @@ pub fn process_parent(
     let mut visited = 0;
     for &content in parent {
         tick(&mut visited, call)?;
-        if !json.is_truthy(content) {
-            continue;
-        }
-        // `content.get` raises on a string, number, `true` or list
+        // a part that is no object is skipped, the others are kept
         if json.kind(content) != Kind::Object {
-            return Err(Raised.into());
+            continue;
         }
         // publisher may be a bare string, not a dict
         if let Some(publisher) = json
@@ -319,8 +316,11 @@ pub fn process_parent(
         let Some(chosen) = recognized.or_else(|| content_types.first().copied()) else {
             continue;
         };
-        // `.lower()` on a type that is no string raises
-        let content_type = pystr::lower(json.as_str(chosen).ok_or(Raised)?);
+        // `str()` of a first type that is no string never names a schema type, so the node sets nothing
+        let Some(text) = json.as_str(chosen) else {
+            continue;
+        };
+        let content_type = pystr::lower(text);
 
         // The "pagetype" should only be returned if the page is some kind of an article, category, website...
         if JSON_OGTYPE_SCHEMA.contains(&content_type.as_str())
@@ -412,9 +412,9 @@ pub fn extract_json(
     let mut visited = 0;
     for parent in as_list(json, Some(schema)) {
         tick(&mut visited, call)?;
-        // `parent.get` raises on a value that is no object
+        // a block that is no object is skipped
         if json.kind(parent) != Kind::Object {
-            return Err(Raised.into());
+            continue;
         }
         let is_schema_org = json
             .get(parent, "@context")

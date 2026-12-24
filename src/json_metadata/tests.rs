@@ -98,6 +98,36 @@ fn json_cases_match_python() {
 }
 
 #[test]
+fn blocks_and_parts_that_are_no_object_are_skipped() {
+    // oracle: extract_json(json.loads(text), Document()) gives author "Jane Doe", no exception
+    let text = r#"[1, null, "x", {"@context": "https://schema.org", "@graph": [2, [], {"@type": "Person", "name": "Jane Doe"}]}]"#;
+    let (document, result) = run(text, &Call::default());
+    assert_eq!(result, Ok(()));
+    assert_eq!(document.author.as_deref(), Some("Jane Doe"));
+}
+
+#[test]
+fn first_type_that_is_no_string_names_no_schema_type() {
+    // oracle: extract_json(json.loads(text), Document()) gives no pagetype and no exception for each
+    // type; the author is "Jane Doe" only where a later type is recognized
+    let rows = [
+        (r#"[5, "Person"]"#, Some("Jane Doe")),
+        (r#"[{"a": 1}]"#, None),
+        (r#"[["Person"]]"#, None),
+        ("5", None),
+    ];
+    for (type_value, author) in rows {
+        let text = format!(
+            r#"{{"@context": "https://schema.org", "@type": {type_value}, "name": "Jane Doe"}}"#
+        );
+        let (document, result) = run(&text, &Call::default());
+        assert_eq!(result, Ok(()), "{type_value}");
+        assert_eq!(document.author.as_deref(), author, "{type_value}");
+        assert_eq!(document.pagetype, None, "{type_value}");
+    }
+}
+
+#[test]
 fn parse_error_cases_match_python() {
     let call = Call::default();
     for (text, expected) in PARSE_ERROR_CASES {

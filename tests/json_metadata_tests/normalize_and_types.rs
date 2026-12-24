@@ -267,7 +267,7 @@ fn test_json_metadata_robustness() {
             .as_deref(),
         Some("John Doe; Jane Smith")
     );
-    // malformed JSON-LD (non-dict items) is swallowed by extract_metadata, not raised
+    // non-dict items are skipped
     assert!(
         common::metadata(
             r#"<html><body><script type="application/ld+json">[123]</script></body></html>"#,
@@ -277,6 +277,24 @@ fn test_json_metadata_robustness() {
         )
         .is_some()
     );
+}
+
+#[test]
+fn test_json_metadata_error_fallback() {
+    // An error in JSON-LD processing is kept out of the other metadata.
+    // Adaptation: upstream forces the error by patching `extract_meta_json` and reads the log record,
+    // which this crate does not emit. The error here is the `RecursionError` of `json.loads` on an
+    // author string that holds JSON nested 10,000 deep, which upstream's `except Exception` catches.
+    let deep = format!("{}{}", "[".repeat(10_000), "]".repeat(10_000));
+    let payload = format!(
+        r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "author": "{deep}"}}"#
+    );
+    let page = format!(
+        r#"<html><head><title>Test title</title><script type="application/ld+json">{payload}</script></head><body></body></html>"#
+    );
+    let metadata = extract(&page);
+    assert_eq!(metadata.title.as_deref(), Some("Test title"));
+    assert_eq!(metadata.author, None);
 }
 
 #[test]
@@ -445,4 +463,42 @@ fn test_extract_json_processes_list_once() {
         r#"[{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "A", "author": {"name": "Jane Doe"}}, {"@context": "https://schema.org", "@type": "NewsArticle", "headline": "B", "author": {"name": "Jane Doe"}}]"#,
     );
     assert_eq!(metadata.author.as_deref(), Some("Jane Doe"));
+}
+
+#[test]
+fn test_json_malformed_items() {
+    const AUTHOR: &str = r#"{"@type":"Person","name":"Jane Doe"}"#;
+    const ARTICLE: &str = r#""@context":"https://schema.org","@type":"NewsArticle","author":{"@type":"Person","name":"Jane Doe"},"headline":"Real Headline""#;
+    let article = |author: &str| format!("{{{}}}", ARTICLE.replace(AUTHOR, author));
+    let rows: [(String, Option<&str>); 9] = [
+        // one malformed item must not discard the others
+        (article(&format!("[null,{AUTHOR}]")), Some("Jane Doe")),
+        (article(&format!("[3,{AUTHOR}]")), Some("Jane Doe")),
+        (
+            format!(r#"[[{{"@type":"Thing"}}], {{{ARTICLE}}}]"#),
+            Some("Jane Doe"),
+        ),
+        (
+            format!(r#"{{"@context":"https://schema.org","@graph":[1, {{{ARTICLE}}}]}}"#),
+            Some("Jane Doe"),
+        ),
+        (format!("[null, {{{ARTICLE}}}]"), Some("Jane Doe")),
+        (article(r#"{"name":["Jane Doe", null]}"#), Some("Jane Doe")),
+        // an author string holding a JSON scalar is skipped, the rest of the block is kept
+        (article(r#""123""#), None),
+        // an author string may hold a serialized object or a plain name list
+        (article(r#""{\"name\": \"John Roe\"}""#), Some("John Roe")),
+        (
+            article(r#""Jane Doe and John Roe""#),
+            Some("Jane Doe; John Roe"),
+        ),
+    ];
+    for (payload, author) in rows {
+        let metadata = extract(&ld_page(&[&payload]));
+        assert_eq!(
+            (metadata.title.as_deref(), metadata.author.as_deref()),
+            (Some("Real Headline"), author),
+            "{payload}"
+        );
+    }
 }

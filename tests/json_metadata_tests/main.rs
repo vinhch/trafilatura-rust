@@ -37,6 +37,15 @@ fn meta_json(html: &str) -> Document {
     metadata
 }
 
+/// A page whose head holds one JSON-LD script per payload.
+fn ld_page(payloads: &[&str]) -> String {
+    let scripts: String = payloads
+        .iter()
+        .map(|payload| format!(r#"<script type="application/ld+json">{payload}</script>"#))
+        .collect();
+    format!("<html><head>{scripts}</head><body/></html>")
+}
+
 /// `process_parent(json_list, Document())` for a JSON list of objects.
 fn process_parent_of(text: &str) -> Document {
     let json = json_of(text);
