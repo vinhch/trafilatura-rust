@@ -48,6 +48,14 @@ pub static INVALID_XML_CHARS: LazyLock<Option<Regex>> =
 pub static HTML_STRIP_TAGS: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile(r"(<!--.*?-->|<[^>]*>)"));
 
+/// `text` without its comments and tags: upstream's `HTML_STRIP_TAGS.sub("", text)`.
+pub(crate) fn strip_tags(text: &str) -> Cow<'_, str> {
+    match HTML_STRIP_TAGS.as_ref() {
+        Some(regex) => regex.replace_all(text, ""),
+        None => text.into(),
+    }
+}
+
 /// Most members of a concatenated gzip or zstd stream; bgzip output needs about 320 for 20 MB.
 // upstream: utils.py::MAX_MEMBERS
 #[cfg(feature = "decompress")]

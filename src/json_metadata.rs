@@ -20,7 +20,7 @@ use crate::pyhtml::unescape;
 use crate::pyjson::{Invalid, Json, JsonRef, Kind, try_loads};
 use crate::pystr::{self, compile_py};
 use crate::settings::{Document, trim_value};
-use crate::utils::{HTML_STRIP_TAGS, as_list, language_code, trim};
+use crate::utils::{as_list, language_code, strip_tags, trim};
 
 /// Schema types of an article, lowercase.
 // upstream: json_metadata.py::JSON_ARTICLE_SCHEMA
@@ -615,7 +615,7 @@ pub fn normalize_json(string: &str) -> Result<String, ExtractError> {
         };
         text = Cow::Owned(unescape(&replaced)?.into_owned());
     }
-    Ok(trim(&sub_all(&HTML_STRIP_TAGS, &text, "")).into_owned())
+    Ok(trim(&strip_tags(&text)).into_owned())
 }
 
 mod author;

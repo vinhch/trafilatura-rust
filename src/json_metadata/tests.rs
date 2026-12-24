@@ -8,6 +8,7 @@ use super::*;
 use crate::cancel::{CancelToken, CheckTrip};
 use crate::error::InputLimit;
 use crate::pyjson::{MAX_JSON_VALUES, dense, dumps_str};
+use crate::utils::HTML_STRIP_TAGS;
 
 fn fields(document: &Document) -> [Option<&str>; 4] {
     [

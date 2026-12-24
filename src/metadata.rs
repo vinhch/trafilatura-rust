@@ -22,7 +22,7 @@ use crate::pyjson::{Invalid, LoneSurrogate, try_loads, try_loads_with};
 use crate::pystr::{self, PY_SPACE_CLASS};
 use crate::pyurl::urljoin;
 use crate::settings::{DateParams, Document, set_date_params, today_utc};
-use crate::utils::{HTML_STRIP_TAGS, language_code, trim};
+use crate::utils::{language_code, strip_tags, trim};
 
 mod page;
 mod title;
@@ -534,14 +534,6 @@ pub fn extract_meta_json(
         }
     }
     Ok(())
-}
-
-/// `text` without its tags: upstream's `HTML_STRIP_TAGS.sub("", text)`.
-fn strip_tags(text: &str) -> Cow<'_, str> {
-    match HTML_STRIP_TAGS.as_ref() {
-        Some(regex) => regex.replace_all(text, ""),
-        None => text.into(),
-    }
 }
 
 /// The OpenGraph properties of the `head`, as a [`Document`] with the seven keys of upstream's dict.
