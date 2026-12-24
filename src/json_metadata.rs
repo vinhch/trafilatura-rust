@@ -2,10 +2,10 @@
 //!
 //! An upstream exception that `extract_metadata`'s `except Exception` catches is [`JsonFailure::Raised`]:
 //! a nesting or integer limit of `json.loads`, the `RecursionError` of `is_schema_org_context` or of
-//! `normalize_json_values` and the `ValueError` of `html.unescape`. The `Document` keeps what was set before it, as upstream's one object
-//! does.
+//! `normalize_json_values` and the `ValueError` of `html.unescape`. The `Document` keeps what was set
+//! before it, as upstream's one object does.
 //!
-//! Deviation D-19: where upstream stores a JSON object or a list with no usable string in
+//! Deviation D-19: where upstream stores a truthy JSON object or a list with no usable string in
 //! the title, the title stays as it was.
 
 use std::borrow::Cow;

@@ -86,7 +86,8 @@ fn examine_meta_order_of_sources() {
     //   h = "<meta property=\"og:title\" content=\"OG Title\"><meta property=\"article:tag\" content=\"&quot;a&quot;, \x27b\x27, , c\"><meta property=\"article:tag\" content=\"&quot;&quot;\"><meta property=\"author\" content=\"Ann Lee\"><meta name=\"author\" content=\"Bob Ray\"><meta itemprop=\"author\" content=\"Cy Doe\"><meta name=\"title\" content=\"Name Title\"><meta itemprop=\"headline\" content=\"Item Headline\"><meta name=\"description\" content=\"Name Description\"><meta itemprop=\"description\" content=\"Item Description\"><meta name=\"keywords\" content=\"k1, k2\"><meta name=\"twitter:url\" content=\"https://tw.example/x\"><meta name=\"twitter:url\" content=\"https://tw.example/y\"><meta name=\"application-name\" content=\"App\"><meta name=\"twitter:app:name:iphone\" content=\"App Two\"><meta name=\"robots\" content=\"  \"><meta name=\"unknown\" content=\"x\"><meta charset=\"utf-8\">"
     //   d, b = examine_meta(load_html("<html><head>" + h + "</head><body></body></html>"))
     //   print([d.title, d.author, d.description, d.url, d.sitename, b, d.tags])'
-    //   prints title, author, description, url, the sitename (None), the backup and tags as asserted below
+    //   prints ['OG Title', 'Ann Lee; Bob Ray; Cy Doe', 'Name Description', 'https://tw.example/x', None, 'App',
+    //   ['a, b, , c', 'k1', ' k2']], the values asserted below
     assert_eq!(document.title.as_deref(), Some("OG Title"));
     assert_eq!(document.author.as_deref(), Some("Ann Lee; Bob Ray; Cy Doe"));
     assert_eq!(document.description.as_deref(), Some("Name Description"));

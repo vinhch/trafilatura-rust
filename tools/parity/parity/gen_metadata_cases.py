@@ -10,8 +10,8 @@ recording document that applies deviation D-19: a value that is not a string is 
 `author`, `sitename` or `pagetype`, except a truthy number or `true` in `title`: upstream keeps it in the slot,
 where it blocks the later title sources, and `title_from_headline` raises on it later (the case reads
 `title: None` with `d19`, and `extract_metadata` rejects the page). A falsy number, an object and a list with
-no string that cleans to a text are not stored (a list with one is stored as that string), and a list item of
-`categories` that is not a string is dropped; `d19` says one of those happened. The expected
+no string that cleans to a text are not stored (a list with one is stored as that string); `d19` says one
+of those, or the truthy number, happened. The expected
 values are what the rest of upstream's code then does with that document, so a case holds the D-19 result,
 not the Python one.
 
@@ -23,6 +23,7 @@ backslash-u escape that a tool might rewrite.
 """
 
 import ast
+import functools
 import json
 import os
 import re
@@ -427,7 +428,6 @@ def shape_cases() -> list[str]:
 
 def quiet(function):
     "Runs `function` with upstream's logging silenced: its test modules install a stdout log handler that would mix into the generated file."
-    import functools
 
     @functools.wraps(function)
     def wrapper(*args, **kwargs):
@@ -811,8 +811,8 @@ def json_cases() -> None:
         "// Upstream's `extract_json`, `extract_json_parse_error`, `normalize_authors` and `normalize_json` run on fixed inputs.",
         "",
         "/// A JSON-LD text and the `Document` upstream's `extract_json` leaves after `json.loads(text, strict=False)`. `raised` says",
-        "/// an exception stopped it; the fields are what had been set by then. `d19` says upstream stored a value that is not a",
-        "/// string (or a non-string list item), so the fields hold the D-19 result.",
+        "/// an exception stopped it; the fields are what had been set by then. `d19` says upstream stored a value that is no string",
+        "/// or holds no string that cleans to a text, so the fields hold the D-19 result.",
         "pub(super) struct JsonCase {",
         "    pub text: &'static str,",
         "    pub raised: bool,",

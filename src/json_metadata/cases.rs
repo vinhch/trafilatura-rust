@@ -4,8 +4,8 @@
 // Upstream's `extract_json`, `extract_json_parse_error`, `normalize_authors` and `normalize_json` run on fixed inputs.
 
 /// A JSON-LD text and the `Document` upstream's `extract_json` leaves after `json.loads(text, strict=False)`. `raised` says
-/// an exception stopped it; the fields are what had been set by then. `d19` says upstream stored a value that is not a
-/// string (or a non-string list item), so the fields hold the D-19 result.
+/// an exception stopped it; the fields are what had been set by then. `d19` says upstream stored a value that is no string
+/// or holds no string that cleans to a text, so the fields hold the D-19 result.
 pub(super) struct JsonCase {
     pub text: &'static str,
     pub raised: bool,
