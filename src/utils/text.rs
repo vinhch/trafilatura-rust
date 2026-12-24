@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::courlan::{fix_relative_urls, get_base_url};
+use crate::courlan::fix_relative_urls;
 use crate::dom::{NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::pyjson::{Json, JsonRef, Kind};
@@ -475,12 +475,6 @@ pub fn text_chars_test(string: Option<&str>) -> bool {
     string.is_some_and(|string| {
         !string.is_empty() && !pystr::is_all_space(string) && !is_only_joiners_and_space(string)
     })
-}
-
-/// The scheme and host of `url`, an empty string where the URL is malformed.
-// upstream: utils.py::safe_base_url
-pub fn safe_base_url(url: &str) -> String {
-    get_base_url(url)
 }
 
 /// `url` resolved against `baseurl`, an empty string where either is malformed.

@@ -242,9 +242,9 @@ function.
   that `urlsplit` raises when the NFKC form of a netloc holds one of `/?#@:` (`_checknetloc`).
   `_parse` unescapes only `&amp;` and the numeric forms of `&` (`&#0*38;`, `&#[xX]0*26;`), not the
   other references, and turns every `ValueError` of `urlsplit` into empty parts (the NFKC netloc case
-  above, and a malformed bracketed netloc such as `http://[::1`), so `get_base_url` and
-  `safe_base_url` never raise; `fix_relative_urls` lets it through and `safe_relative_url` returns `""`.
-  `safe_base_url` stays here until 21g removes it. Python 3.13 patch releases and 3.14 differ
+  above, and a malformed bracketed netloc such as `http://[::1`), so `get_base_url` never raises;
+  `fix_relative_urls` lets it through and `safe_relative_url` returns `""`.
+  Python 3.13 patch releases and 3.14 differ
   (`_check_bracketed_netloc`, `urljoin`): the oracle image's Python is the reference, a local
   interpreter is not.
 - `html.unescape` is not a table lookup. A name missing from the table falls back to its longest

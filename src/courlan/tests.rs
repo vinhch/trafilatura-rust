@@ -1,22 +1,22 @@
 use super::{
-    NUMERIC_AMP, clean, extract_domain, fix_relative_urls, is_valid_url, normalize_url,
-    validate_url,
+    NUMERIC_AMP, clean, extract_domain, fix_relative_urls, get_base_url, is_valid_url,
+    normalize_url, validate_url,
 };
 use crate::pyurl::cases::{
     CLEAN_QUERY_CASES, COURLAN_CASES, DECODE_PUNYCODE_CASES, EXTRACT_DOMAIN_CASES,
     NORMALIZE_URL_CASES, VALIDATE_URL_CASES,
 };
 use crate::pyurl::urlsplit;
-use crate::utils::{safe_base_url, safe_relative_url};
+use crate::utils::safe_relative_url;
 
 #[test]
 fn courlan_matches_upstream() {
     for &(baseurl, url, base_expected, relative_expected) in COURLAN_CASES {
         let shown: String = url.chars().take(40).collect();
         assert_eq!(
-            safe_base_url(url),
+            get_base_url(url),
             base_expected,
-            "safe_base_url({shown:?}..)"
+            "get_base_url({shown:?}..)"
         );
         assert_eq!(
             fix_relative_urls(baseurl, url).ok().as_deref(),

@@ -7,13 +7,13 @@ use regex::Regex;
 
 use crate::baseline::block_text;
 use crate::cancel::Call;
-use crate::courlan::{normalize_url, validate_url};
+use crate::courlan::{get_base_url, normalize_url, validate_url};
 use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::{prune_unwanted_nodes, tick};
 use crate::json_metadata::normalize_authors;
 use crate::pystr::{self, PY_SPACE_CLASS, ignore_case_i};
-use crate::utils::{line_processing, safe_base_url, trim_owned};
+use crate::utils::{line_processing, trim_owned};
 use crate::xpaths::{
     AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, Selector, TAGS_XPATHS, TITLE_XPATHS,
 };
@@ -223,7 +223,7 @@ fn meta_base_url(
             .find(|value| !value.is_empty())
             .unwrap_or_default();
         if attrtype.starts_with("og:") || attrtype.starts_with("twitter:") {
-            let base_url = safe_base_url(tree.get(element, "content").unwrap_or_default());
+            let base_url = get_base_url(tree.get(element, "content").unwrap_or_default());
             if !base_url.is_empty() {
                 return Ok(Some(base_url));
             }

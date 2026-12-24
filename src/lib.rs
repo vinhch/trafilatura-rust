@@ -122,8 +122,8 @@ pub mod __internals {
         TAG_CATALOG, set_date_params,
     };
     pub use crate::utils::{
-        HtmlInput, decode_file, detect_encoding, load_html, normalize_unicode, safe_base_url,
-        safe_relative_url, sanitize, textfilter, trim,
+        HtmlInput, decode_file, detect_encoding, load_html, normalize_unicode, safe_relative_url,
+        sanitize, textfilter, trim,
     };
     pub use crate::xml::{
         HeaderFields, PKG_VERSION, build_json_output, build_tei_output, check_tei, delete_element,
