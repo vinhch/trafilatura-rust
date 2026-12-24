@@ -13,7 +13,7 @@ use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pydatetime::DateTime;
 use crate::pyhtml::unescape;
-use crate::pystr::ignore_case_i;
+use crate::pystr::{casefold, ignore_case_i};
 use crate::utils::line_processing;
 use crate::xpaths::Selector;
 use crate::xpaths::select::{attr, descendants, first_attr, is_html, re_test};
@@ -397,8 +397,9 @@ impl Document {
     /// Cuts every text field over 10,000 code points to its first 9,999 and an ellipsis, unescapes it
     /// (not `url`, `hostname` and `image`, whose entity-like query parameters stay literal) and trims
     /// its lines; a field that ends up empty becomes `None`. `categories` and `tags` go item by item the
-    /// same way, and their empty items and exact duplicates drop. Fails with `InvalidValue` on a
-    /// character reference of more than 4300 digits in a field or item that is unescaped.
+    /// same way; their empty items and the items equal after case folding drop, the first spelling
+    /// staying. Fails with `InvalidValue` on a character reference of more than 4300 digits in a field
+    /// or item that is unescaped.
     // upstream: settings.py::Document.clean_and_trim
     pub(crate) fn clean_and_trim(&mut self) -> Result<(), ExtractError> {
         fn clean(slot: &mut Option<String>, unescaped: bool) -> Result<(), ExtractError> {
@@ -414,8 +415,9 @@ impl Document {
             let mut seen: HashSet<String> = HashSet::new();
             let mut cleaned = Vec::new();
             for item in items {
+                // regardless of case, the first spelling stays
                 if let Some(text) = trim_value(item, true)?
-                    && seen.insert(text.clone())
+                    && seen.insert(casefold(&text))
                 {
                     cleaned.push(text);
                 }

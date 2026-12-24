@@ -1,5 +1,5 @@
 //! Python string semantics where Rust's differ: whitespace, `splitlines`, `isprintable`, `isalpha`,
-//! `isalnum`, punctuation, `lower`, `title`, `isupper`, `repr`, the `unicode_escape` decode, `\w`
+//! `isalnum`, punctuation, `lower`, `casefold`, `title`, `isupper`, `repr`, the `unicode_escape` decode, `\w`
 //! and decimal digits.
 //!
 //! The tables are generated from the interpreter (`tools/parity/parity/gen_printable.py` and
@@ -23,7 +23,7 @@ use decimal::{DIGIT, ND_ZEROS};
 use lower::{CASE_IGNORABLE, CASED, LOWER};
 use printable::{PRINTABLE, SPACE, WORD};
 pub use printable::{PY_SPACE_CLASS, PY_WORD_CLASS};
-use title::{CASED_PROPERTY, TITLE, UPPER};
+use title::{CASED_PROPERTY, CASEFOLD, TITLE, UPPER};
 
 /// Python's `int()` refuses a decimal string of more digits than this
 /// (`sys.int_info.default_max_str_digits`); bases that are powers of two, such as hex, have no
@@ -318,6 +318,28 @@ pub fn title(s: &str) -> String {
         previous_is_cased = in_ranges(CASED_PROPERTY, c);
     }
     titled
+}
+
+/// Python `s.casefold()`: each character takes its full case folding, up to three characters (`ß`
+/// becomes `ss`, `ﬁ` becomes `fi`, `İ` becomes `i` and a combining dot above).
+// upstream: cpython Objects/unicodeobject.c::unicode_casefold_impl
+pub fn casefold(s: &str) -> String {
+    let mut folded = String::with_capacity(s.len());
+    for c in s.chars() {
+        if c.is_ascii() {
+            folded.push(c.to_ascii_lowercase());
+            continue;
+        }
+        match CASEFOLD
+            .binary_search_by_key(&u32::from(c), |&(code_point, _)| code_point)
+            .ok()
+            .and_then(|i| CASEFOLD.get(i))
+        {
+            Some(&(_, mapped)) => folded.push_str(mapped),
+            None => folded.push(c),
+        }
+    }
+    folded
 }
 
 /// Python `str.isupper` for one character.

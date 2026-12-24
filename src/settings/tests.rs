@@ -133,3 +133,30 @@ fn set_date_params_prefers_the_original_date() {
     );
     assert!(set_date_params(true).extensive_search);
 }
+
+#[test]
+fn clean_and_trim_list_items_equal_ignoring_case_keep_the_first_spelling() {
+    let strings = |items: &[&str]| {
+        items
+            .iter()
+            .map(|&item| item.to_owned())
+            .collect::<Vec<_>>()
+    };
+    // oracle: Document.from_dict({"tags": ["Tag", "tag", "TAG", "Other", "other"]}).clean_and_trim() -> ["Tag", "Other"];
+    // {"tags": ["ß", "SS", "x"], "categories": ["ﬁ", "FI", "Fi"]} -> ["ß", "x"] and ["ﬁ"];
+    // {"tags": ["İ", "i\u0307", "I"]} -> ["İ", "I"]
+    for (given, expected) in [
+        (
+            &["Tag", "tag", "TAG", "Other", "other"][..],
+            &["Tag", "Other"][..],
+        ),
+        (&["ß", "SS", "x"], &["ß", "x"]),
+        (&["ﬁ", "FI", "Fi"], &["ﬁ"]),
+        (&["İ", "i\u{307}", "I"], &["İ", "I"]),
+    ] {
+        let mut document = Document::new();
+        document.tags = Some(strings(given));
+        document.clean_and_trim().unwrap();
+        assert_eq!(document.tags, Some(strings(expected)), "{given:?}");
+    }
+}

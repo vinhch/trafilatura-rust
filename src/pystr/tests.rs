@@ -503,3 +503,18 @@ fn ignore_case_i_dotted_capital() {
         assert!(!re.is_match(text), "{text:?}");
     }
 }
+
+#[test]
+fn casefold_matches_python() {
+    for &(input, expected) in title::CASEFOLD_CASES {
+        assert_eq!(casefold(input), expected, "{input:?}");
+    }
+}
+
+#[test]
+fn casefold_matches_python_on_every_mapped_code_point() {
+    for &(code_point, expected) in title::CASEFOLD {
+        let c = char::from_u32(code_point).expect("the table holds scalar values");
+        assert_eq!(casefold(&c.to_string()), expected, "U+{code_point:04X}");
+    }
+}
