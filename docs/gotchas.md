@@ -224,6 +224,10 @@ function.
   `pyjson::loads` ports the grammar. Two keys that differ only in a lone surrogate (`topic_` followed
   by U+D800 or by U+D801) stay two keys although both read with U+FFFF, so `pyjson` keeps a side key
   of their UTF-16 units.
+  A lone surrogate in a string value is not a character in Rust, yet `normalize_json_values` strips
+  tags while it is still there (`<!--x-\ud800->y-->z` gives `z`, with the surrogate dropped first
+  `y-->z`), so the parse records the character offsets where each one stood and the tag scan treats
+  them as a character that `.` and `[^>]` match.
 - A recursive enum drops recursively. A JSON value type that holds itself drops one frame per level,
   so a 9998-level document overflows a 512 KiB thread stack on drop, even when the parser is a loop.
   `Json` is one flat `Vec` of nodes with index ranges; `deep_document_drops_on_small_stack` drops

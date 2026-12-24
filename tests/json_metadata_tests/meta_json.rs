@@ -63,6 +63,15 @@ fn test_extract_meta_json_escaped_characters() {
             r#""headline": "Why 3 @u003c 5", "publisher": {"@type": "Organization", "name": "<b>Acme</b> @u003e News"}"#,
             (Some("Why 3 < 5"), Some("Acme > News")),
         ),
+        // entities are decoded after the markup is stripped
+        (
+            r#""headline": "Using Vec&lt;T&gt; in Rust""#,
+            (Some("Using Vec<T> in Rust"), None),
+        ),
+        (
+            r#""headline": "3 &lt; 5 and 7 &gt; 2""#,
+            (Some("3 < 5 and 7 > 2"), None),
+        ),
     ];
     for (fields, (title, sitename)) in rows {
         let payload = esc(&format!(
@@ -87,6 +96,27 @@ fn test_extract_meta_json_entities_and_surrogates() {
         ));
         let metadata = meta_json(&ld_page(&[&payload]));
         assert_eq!(metadata.categories, Some(owned(&[expected])), "{section}");
+    }
+}
+
+#[test]
+fn json_lone_surrogates_are_removed_after_the_markup() {
+    // oracle: extract_meta_json(html.fromstring(page), Document()) on a page with the script
+    // `{"@context": "https://schema.org", "@type": "NewsArticle", "headline": <headline>,
+    // "articleSection": <section>}`, a backslash built with chr(92), prints the title and categories
+    // in the last column: the surrogate is still in the string when the comment is stripped, so it
+    // does not close the comment early, and a literal U+FFFF stays
+    let rows = [
+        ("<!--x-@ud800->y-->z", "A@uffffB", "z", "A\u{ffff}B"),
+        ("Food@ud800", "@uffff@ud800", "Food", "\u{ffff}"),
+    ];
+    for (headline, section, title, category) in rows {
+        let payload = esc(&format!(
+            r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "{headline}", "articleSection": "{section}"}}"#
+        ));
+        let metadata = meta_json(&ld_page(&[&payload]));
+        assert_eq!(metadata.title.as_deref(), Some(title), "{headline}");
+        assert_eq!(metadata.categories, Some(owned(&[category])), "{section}");
     }
 }
 

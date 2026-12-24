@@ -581,7 +581,7 @@ fn lone_surrogate_policy_applies_to_string_values_only() {
     let text = bs(r#"{"k@ud800": ["Food@ud800", "@uffff"]}"#);
     for (lone, expected) in [
         (LoneSurrogate::Replace, ["Food\u{FFFF}", "\u{FFFF}"]),
-        (LoneSurrogate::Drop, ["Food", "\u{FFFF}"]),
+        (LoneSurrogate::Record, ["Food", "\u{FFFF}"]),
     ] {
         let json = try_loads_with(&text, false, lone, &Call::default())
             .unwrap()
@@ -594,4 +594,33 @@ fn lone_surrogate_policy_applies_to_string_values_only() {
             .collect();
         assert_eq!(values, expected, "{lone:?}");
     }
+}
+
+#[test]
+fn recorded_surrogates_are_character_offsets_per_string() {
+    // a lone high surrogate that a low escape follows joins into one character and is no lone one
+    let text = bs(&format!(
+        r#"["Food@ud800", "@uffff", "a@ud800{}@ud801", "@ud800@udfff@ud800b", "x@ud800", "plain"]"#,
+        '\u{e9}'
+    ));
+    let json = try_loads_with(&text, false, LoneSurrogate::Record, &Call::default())
+        .unwrap()
+        .unwrap();
+    let rows: [(&str, &[usize]); 6] = [
+        ("Food", &[4]),
+        ("\u{FFFF}", &[]),
+        ("a\u{e9}", &[1, 2]),
+        ("\u{103ff}b", &[1]),
+        ("x", &[1]),
+        ("plain", &[]),
+    ];
+    for (item, (expected, offsets)) in json.items(json.root()).zip(rows) {
+        assert_eq!(json.as_str(item), Some(expected));
+        assert_eq!(json.string_surrogates(item), offsets, "{expected}");
+    }
+    let mut json = json;
+    let item = json.items(json.root()).next().unwrap();
+    json.set_string(item, "Food!").unwrap();
+    assert_eq!(json.as_str(item), Some("Food!"));
+    assert_eq!(json.string_surrogates(item), &[] as &[usize]);
 }

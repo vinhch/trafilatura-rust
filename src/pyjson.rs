@@ -75,6 +75,10 @@ pub struct Json {
     children: Vec<u32>,
     entries: Vec<Entry>,
     root: u32,
+    /// For each string node that held a lone surrogate under `LoneSurrogate::Record`, by ascending
+    /// node: its range of `lone_offsets`.
+    lone_nodes: Vec<(u32, Range<usize>)>,
+    lone_offsets: Vec<usize>,
 }
 
 fn span(start: u32, len: u32) -> Range<usize> {
@@ -149,8 +153,22 @@ impl Json {
         })
     }
 
+    /// The character offsets in the text of the string node `r` where a lone surrogate escape stood,
+    /// in ascending order, one per surrogate; empty for any other kind, and for a string that held
+    /// none or was set with [`Json::set_string`]. Only `LoneSurrogate::Record` fills it.
+    pub(crate) fn string_surrogates(&self, r: JsonRef) -> &[usize] {
+        let found = self
+            .lone_nodes
+            .binary_search_by_key(&r.0, |(node, _)| *node);
+        found
+            .ok()
+            .and_then(|at| self.lone_nodes.get(at))
+            .and_then(|(_, range)| self.lone_offsets.get(range.clone()))
+            .unwrap_or_default()
+    }
+
     /// Makes `text` the text of the string node `r`; any other kind stays as it is. The old text
-    /// stays in the buffer, unread. Fails with `InputTooLarge(JsonSize)` when the buffer would pass
+    /// stays in the buffer, unread, and the surrogates of the string are forgotten. Fails with `InputTooLarge(JsonSize)` when the buffer would pass
     /// 32-bit offsets.
     pub(crate) fn set_string(&mut self, r: JsonRef, text: &str) -> Result<(), ExtractError> {
         if self.kind(r) != Kind::Str {
@@ -163,6 +181,13 @@ impl Json {
         if let Some(node) = self.nodes.get_mut(r.0 as usize) {
             node.start = start;
             node.len = len;
+        }
+        if let Ok(at) = self
+            .lone_nodes
+            .binary_search_by_key(&r.0, |(node, _)| *node)
+            && let Some((_, range)) = self.lone_nodes.get_mut(at)
+        {
+            range.end = range.start;
         }
         Ok(())
     }
@@ -252,6 +277,8 @@ struct Parser<'a> {
     pos: usize,
     strict: bool,
     lone: LoneSurrogate,
+    /// Byte offsets, in the string value being read, where a lone surrogate stood.
+    lone_bytes: Vec<usize>,
     out: Json,
     pending: Vec<u32>,
     pending_entries: Vec<PendingEntry>,
@@ -324,12 +351,15 @@ impl<'a> Parser<'a> {
             pos: 0,
             strict,
             lone,
+            lone_bytes: Vec::new(),
             out: Json {
                 nodes: Vec::new(),
                 strings: String::new(),
                 children: Vec::new(),
                 entries: Vec::new(),
                 root: 0,
+                lone_nodes: Vec::new(),
+                lone_offsets: Vec::new(),
             },
             pending: Vec::new(),
             pending_entries: Vec::new(),
@@ -381,7 +411,9 @@ impl<'a> Parser<'a> {
                     self.pos += 1;
                     let (start, _) = self.string(false)?;
                     let len = self.out.strings.len() - start;
-                    Some(self.push_node(Kind::Str, start, len)?)
+                    let node = self.push_node(Kind::Str, start, len)?;
+                    self.keep_lone_offsets(node, start);
+                    Some(node)
                 }
                 _ => Some(self.scalar(first)?),
             };
@@ -445,6 +477,25 @@ impl<'a> Parser<'a> {
                 }
             }
         }
+    }
+
+    /// Moves the surrogates seen while reading the string node `node`, whose text starts at `start`
+    /// in `strings`, to the side table of the document as character offsets.
+    fn keep_lone_offsets(&mut self, node: u32, start: usize) {
+        if self.lone_bytes.is_empty() {
+            return;
+        }
+        let text = self.out.strings.get(start..).unwrap_or_default();
+        let first = self.out.lone_offsets.len();
+        let (mut from, mut chars) = (0, 0);
+        for &byte in &self.lone_bytes {
+            chars += text.get(from..byte).map_or(0, |part| part.chars().count());
+            from = byte;
+            self.out.lone_offsets.push(chars);
+        }
+        let end = self.out.lone_offsets.len();
+        self.out.lone_nodes.push((node, first..end));
+        self.lone_bytes.clear();
     }
 
     /// Consumes `[` or `{` and the whitespace after it, within the nesting cap.
@@ -638,7 +689,8 @@ impl<'a> Parser<'a> {
                 so_far.encode_utf16().collect()
             });
             tracked.push(u16::try_from(code).unwrap_or(0xFFFF));
-        } else if self.lone == LoneSurrogate::Drop {
+        } else if self.lone == LoneSurrogate::Record {
+            self.lone_bytes.push(self.out.strings.len() - start);
             return Ok(());
         }
         self.out.strings.push('\u{FFFF}');
@@ -697,8 +749,9 @@ pub enum Invalid {
 pub(crate) enum LoneSurrogate {
     /// U+FFFF, as Python's `json.loads` followed by a UTF-8 encode would show it.
     Replace,
-    /// Nothing: the character is gone from the value.
-    Drop,
+    /// Nothing: the character is gone from the value, and [`Json::string_surrogates`] gives the
+    /// character offset where it stood.
+    Record,
 }
 
 /// A list of `n` values in all, the list itself included: `[1,1,...,1]`. Needs `n >= 1`.

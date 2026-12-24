@@ -1,6 +1,8 @@
 //! `normalize_json_values` of upstream `json_metadata.py`: the text of every string in a parsed
 //! JSON-LD value.
 
+use std::borrow::Cow;
+
 use crate::cancel::Call;
 use crate::html_processing::tick;
 use crate::pyhtml::unescape;
@@ -40,8 +42,84 @@ fn has_charref(text: &str) -> bool {
     })
 }
 
-/// Replaces each string value of `json` (never a key) by `trim(HTML_STRIP_TAGS.sub("", unescape(value)))`,
-/// as upstream does after the parse. Upstream recurses, so a value nested past Python's recursion
+/// One character of a string that still holds its lone surrogates: `None` is a surrogate.
+type Unit = Option<char>;
+
+/// Whether `units` holds the text `pattern` at `at`; a surrogate matches no pattern character.
+fn holds(units: &[Unit], at: usize, pattern: &str) -> bool {
+    pattern
+        .chars()
+        .enumerate()
+        .all(|(offset, c)| units.get(at + offset) == Some(&Some(c)))
+}
+
+/// `HTML_STRIP_TAGS.sub("", text)` for a text that holds lone surrogates at the character offsets
+/// `lone`, then the surrogates dropped. A surrogate is matched by `.` and by `[^>]` only, as Python's
+/// regex sees it. Linear: a `<!--` or `<` that cannot close is not scanned again from a later start.
+// upstream: utils.py::HTML_STRIP_TAGS
+fn strip_tags_with_surrogates(text: &str, lone: &[usize]) -> String {
+    let mut units: Vec<Unit> = Vec::with_capacity(text.len());
+    let mut offsets = lone.iter().peekable();
+    for (at, c) in text.chars().enumerate() {
+        while offsets.next_if(|&&offset| offset <= at).is_some() {
+            units.push(None);
+        }
+        units.push(Some(c));
+    }
+    units.extend(offsets.map(|_| None));
+
+    let mut out = String::with_capacity(text.len());
+    // a comment that starts before this index cannot close: `-->` is absent up to a newline or the end
+    let mut comment_dead_until = 0;
+    let mut tag_dead = false;
+    let mut at = 0;
+    while let Some(&unit) = units.get(at) {
+        if unit == Some('<') {
+            if holds(&units, at, "<!--") && at + 4 > comment_dead_until {
+                match comment_end(&units, at + 4) {
+                    Ok(end) => {
+                        at = end;
+                        continue;
+                    }
+                    Err(stopped) => comment_dead_until = stopped,
+                }
+            }
+            if !tag_dead {
+                match units
+                    .get(at + 1..)
+                    .and_then(|rest| rest.iter().position(|&u| u == Some('>')))
+                {
+                    Some(close) => {
+                        at += close + 2;
+                        continue;
+                    }
+                    None => tag_dead = true,
+                }
+            }
+        }
+        out.extend(unit);
+        at += 1;
+    }
+    out
+}
+
+/// The index after the `-->` that ends the comment whose body starts at `from`: the body is any
+/// characters but a newline. `Err` is the index where the scan stopped, a newline or the end.
+fn comment_end(units: &[Unit], from: usize) -> Result<usize, usize> {
+    let mut at = from;
+    loop {
+        if holds(units, at, "-->") {
+            return Ok(at + 3);
+        }
+        match units.get(at) {
+            None | Some(Some('\n')) => return Err(at),
+            Some(_) => at += 1,
+        }
+    }
+}
+
+/// Replaces each string value of `json` (never a key) by `trim(unescape(HTML_STRIP_TAGS.sub("", value)))`
+/// with its lone surrogates dropped, as upstream does after the parse. Upstream recurses, so a value nested past Python's recursion
 /// limit is [`JsonFailure::Raised`] here, at the depth `MAX_FRAMES` gives, found by a walk over an
 /// explicit stack. Checks `call` about every `CHECK_INTERVAL` nodes.
 // upstream: json_metadata.py::normalize_json_values
@@ -71,15 +149,21 @@ fn normalize_string(json: &mut Json, node: JsonRef, level: usize) -> Result<(), 
     let Some(text) = json.as_str(node) else {
         return Ok(());
     };
+    let lone = json.string_surrogates(node);
+    // markup goes first so that an escaped angle bracket stays text, the surrogates with it
+    let stripped = if lone.is_empty() {
+        sub_all(&HTML_STRIP_TAGS, text, "")
+    } else {
+        Cow::Owned(strip_tags_with_surrogates(text, lone))
+    };
     if level + STRING_FRAMES > MAX_FRAMES
-        || (level + CHARREF_FRAMES > MAX_FRAMES && has_charref(text))
+        || (level + CHARREF_FRAMES > MAX_FRAMES && has_charref(&stripped))
     {
         return Err(Raised.into());
     }
-    let unescaped = unescape(text)?;
-    let stripped = sub_all(&HTML_STRIP_TAGS, &unescaped, "");
-    let normalized = trim(&stripped);
-    if normalized == text {
+    let unescaped = unescape(&stripped)?;
+    let normalized = trim(&unescaped);
+    if normalized == text && lone.is_empty() {
         return Ok(());
     }
     let normalized = normalized.into_owned();

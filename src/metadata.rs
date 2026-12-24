@@ -469,7 +469,7 @@ pub fn extract_meta_json(
         // strict=False: `trim` handles \n\r\t, but strict JSON rejects the whole 0x00-0x1F range.
         // Parsed before normalizing: decoding the escapes of the raw text would turn an escaped quote
         // into a string delimiter and escaped angle brackets into tags spanning fields.
-        match try_loads_with(&minified, false, LoneSurrogate::Drop, call)? {
+        match try_loads_with(&minified, false, LoneSurrogate::Record, call)? {
             Ok(mut json) => {
                 normalize_json_values(&mut json, call)?;
                 extract_json(&json, json.root(), metadata, call)?;

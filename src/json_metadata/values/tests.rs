@@ -8,7 +8,7 @@ fn parse(text: &str) -> Json {
     try_loads_with(
         &text.replace('@', "\\"),
         false,
-        LoneSurrogate::Drop,
+        LoneSurrogate::Record,
         &Call::default(),
     )
     .unwrap()
@@ -44,7 +44,8 @@ fn show(json: &Json, node: JsonRef) -> String {
 #[test]
 fn string_values_are_normalized_and_keys_are_not() {
     // oracle: scripts/oracle.sh 'from trafilatura.json_metadata import normalize_json_values' with
-    //   print(ascii(normalize_json_values(json.loads(text, strict=False)))) for each text
+    //   print(ascii(normalize_json_values(json.loads(text, strict=False)))) for each text, a backslash
+    //   built with chr(92)
     let rows = [
         (
             r#"["Food &amp; Drink", "<b>News</b>", "  a   b ", 1, null, true, ""]"#,
@@ -55,8 +56,22 @@ fn string_values_are_normalized_and_keys_are_not() {
             r#"{"a &amp; b": "x", "n": {"k": ["z&"]}}"#,
         ),
         (
+            r#"{"a": "x &lt;i&gt; y", "b": "&lt;!--x--&gt;", "c": "<i a=&amp;>x"}"#,
+            r#"{"a": "x <i> y", "b": "<!--x-->", "c": "x"}"#,
+        ),
+        (
             r#"["Food@ud800", "@uffff", "a@ud83dz"]"#,
             "[\"Food\", \"\\u{ffff}\", \"az\"]",
+        ),
+        (
+            r#"["A@uffffB", "@uffff@ud800"]"#,
+            "[\"A\\u{ffff}B\", \"\\u{ffff}\"]",
+        ),
+        // a lone surrogate takes part in the tag scan, and goes after it
+        (r#"["<!--x-@ud800->y-->z"]"#, r#"["z"]"#),
+        (
+            r#"["<a@ud800>x", "a@ud800<b>c", "<!--@ud800-->k", "a<@ud800>b", "<!-@ud800-x-->y", "<!--a@nb@ud800-->c"]"#,
+            r#"["x", "ac", "k", "ab", "y", "c"]"#,
         ),
         (
             r#"["&#55357;x", "A &#xD800; B"]"#,
@@ -92,6 +107,9 @@ fn nesting_past_the_recursion_limit_raises() {
         ("[", r#""x""#, "]", 990, 991),
         ("[", r#""a & b""#, "]", 990, 991),
         ("[", r#""a &amp; b""#, "]", 989, 990),
+        ("[", r#""&lt;i&gt;""#, "]", 989, 990),
+        // a character reference inside a tag goes with the tag
+        ("[", r#""<i a=&amp;>x""#, "]", 990, 991),
     ];
     for (open, leaf, close, deepest, first_raising) in rows {
         for (depth, raises) in [(deepest, false), (first_raising, true)] {
@@ -120,4 +138,50 @@ fn a_cancelled_call_stops_the_walk() {
         normalize_json_values(&mut json, &Call::default().trip(&trip)),
         Err(JsonFailure::Stop(ExtractError::Cancelled))
     );
+}
+
+#[test]
+fn tag_scan_without_surrogates_equals_the_regex() {
+    let rows = [
+        "a<b>c",
+        "<!--x-->y",
+        "<!--x\ny-->z",
+        "<!-->k",
+        "<!---->m",
+        "<!--a<!--b-->c-->d",
+        "<!--x\n<!--y-->z>w",
+        "<a",
+        "a>b<",
+        "<!--",
+        "<<a>>",
+        "<!-x->y",
+        "no markup",
+        "",
+    ];
+    for text in rows {
+        assert_eq!(
+            strip_tags_with_surrogates(text, &[]),
+            sub_all(&HTML_STRIP_TAGS, text, ""),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn tag_scan_with_surrogates_takes_linear_time_on_openers_that_never_close() {
+    // a hang guard: every start would scan to the end if the dead ranges were not remembered, which
+    // takes minutes at this size
+    for opener in ["<!--", "<", "<!--x\n"] {
+        let text = opener.repeat(100_000);
+        assert_eq!(
+            strip_tags_with_surrogates(&text, &[0, 3]),
+            sub_all(&HTML_STRIP_TAGS, &text, ""),
+            "{opener:?}"
+        );
+    }
+}
+
+#[test]
+fn surrogates_at_the_end_and_past_it_are_dropped() {
+    assert_eq!(strip_tags_with_surrogates("ab", &[0, 2, 2, 9]), "ab");
 }
