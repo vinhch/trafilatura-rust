@@ -404,6 +404,63 @@ def shape_cases() -> list[str]:
     return texts
 
 
+def quiet(function):
+    "Runs `function` with upstream's logging silenced: its test modules install a stdout log handler that would mix into the generated file."
+    import functools
+
+    @functools.wraps(function)
+    def wrapper(*args, **kwargs):
+        from parity.generate import quiet_upstream
+
+        with quiet_upstream():
+            return function(*args, **kwargs)
+
+    return wrapper
+
+
+def caret(text: str) -> str:
+    "`text` with each backslash written `^`, the form `bs` reads."
+    return text.replace(chr(92), "^")
+
+
+def added_json_texts() -> list[str]:
+    "Inputs of the 21g rows, after the cases above so that those keep their order."
+    from parity.oracle_fast_unit import upstream_params
+
+    node_types = ["NGO", "Corporation", "TechArticle", "DiscussionForumPosting", "Report", ["Report"], ["Thing", "DiscussionForumPosting"], [True]]
+    texts = []
+    for node_type in node_types:
+        texts.append(
+            dumps(schema(**{"@type": node_type}, name="Example Name", headline="Example Headline", articleSection="News",
+                         author={"@type": "Person", "name": "Nested Author"}, publisher={"@type": "Organization", "name": "Example News"}))
+        )
+        texts.append(dumps(schema(**{"@type": node_type}, name="International Crisis Group", legalName="Legal Name")))
+        texts.append(dumps(schema(**{"@type": node_type}, headline="Head Line", author="Jane Doe")))
+    texts.append(dumps(schema(**{"@graph": [{"@type": "NGO", "name": "International Crisis Group"}]})))
+    texts.append(dumps(schema(**{"@graph": [{"@type": "Corporation", "name": "FinCompare GmbH"}]})))
+    texts.append(dumps(schema(**{"@graph": [{"@type": "WebPage", "name": ["x"]}, {"@type": "WebPage", "name": "Example Site Online"}]})))
+    texts.append(dumps(schema(**{"@graph": [{"@type": "WebPage", "name": "My Story - Example News"}, {"@type": "WebSite", "name": "Example News"}]})))
+    texts.append(dumps(schema(**{"@graph": [{"@type": "WebPage", "name": "My Story - Example News"}]})))
+    for section in (["Weather", None, 3], ["Food &amp; Drink", "<b>News</b>"], [{"x": 1}, "News"]):
+        texts.append(dumps(article(articleSection=section)))
+    for author in (
+        {"@type": "person", "name": "Jane Doe"},
+        {"@type": "person", "name": ["A", 1]},
+        {"@type": "Person", "name": ["A", 1]},
+        {"@type": "Person", "givenName": "Jane", "additionalName": ["M."], "familyName": "Doe"},
+        {"@type": "Person", "name": "Jane Doe", "givenName": "J."},
+        {"@type": "Person", "givenName": None, "familyName": None},
+    ):
+        texts.append(dumps(article(author=author)))
+        texts.append(dumps(article(author=[author])))
+    texts.append(dumps({"@context": "https://schema.org", "@type": [True]}))
+    for params in upstream_params("json_metadata_tests.py", "test_json_context")[1]:
+        context = params["context"]
+        texts.append(f'{{"@context": {context}, "@type": "NewsArticle", "author": {{"@type": "Person", "name": "Jane Doe"}}}}')
+    texts += [params["payload"] for params in upstream_params("json_metadata_tests.py", "test_json_malformed_items")[1]]
+    return texts
+
+
 def json_texts() -> list[str]:
     texts = []
     parse_errors = []
@@ -419,6 +476,7 @@ def json_texts() -> list[str]:
     print(f"upstream scripts with a lone surrogate, left out: {len(with_surrogate)}", file=sys.stderr)
     texts = [text for text in texts if text not in with_surrogate]
     texts += shape_cases() + author_cases() + type_cases() + sitename_cases() + title_category_cases()
+    texts += added_json_texts()
     return list(dict.fromkeys(texts))
 
 
@@ -539,7 +597,27 @@ def parse_error_inputs() -> list[str]:
         '"publisher"',
         '"articleSection"',
     ]]
+    texts += added_parse_error_inputs()
     return list(dict.fromkeys(texts))
+
+
+def added_parse_error_inputs() -> list[str]:
+    "Texts of the 21g rows (list `@type` and `articleSection`, wrapped blocks, several authors), after the cases above."
+    from parity.oracle_fast_unit import upstream_params
+
+    module, regex_fallback = upstream_params("json_metadata_tests.py", "test_json_regex_fallback")
+    base = {"@context": "https://schema.org", "headline": "Real Headline", "author": {"name": "Jane Doe"}}
+    texts = [module.broken({**base, **params["schema"]}) for params in regex_fallback]
+    wrapped = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Head Line", "author": {"@type": "Person", "name": "Jane Doe"}}
+    texts.append(module.broken(wrapped))
+    texts.append(module.broken({"@context": "https://schema.org", "@type": "NewsArticle", "headline": "JSON Title", "articleSection": []}))
+    texts += [
+        '{"@type": ["NewsArticle", "WebPage"], "articleSection": ["News", "Politics"], "headline": "Head Line"',
+        '{"@type": ["Thing", "NewsArticle"], "articleSection": "News", "headline": "Head Line",',
+        '{"@type": "Thing", "mainEntityOfPage": {"@type": "WebPage"}, "headline": "Head Line"',
+        '{"author":{"name":"Jane Doe"}},{"author":{"name":"John Roe"}}',
+    ]
+    return texts
 
 
 def parse_error_lines() -> list[str]:
@@ -636,6 +714,23 @@ def normalize_authors_inputs() -> list[tuple[str | None, str]]:
         ("A", ";"), ("", ""), ("", "123"), (";", "123"), ("; ", ""), ("; ;", "a b"),
         ("ab", "abc"), ("abc", "ab"), ("a", "b; a b"), ("Jane Doe", "Doe; Jane"),
     ]
+    pairs += added_authors_pairs()
+    return pairs
+
+
+def added_authors_pairs() -> list[tuple[str | None, str]]:
+    "The (current, new) inputs of upstream's author tables that the cases above lack, and the credit and dateline forms of 21g."
+    from parity.oracle_fast_unit import upstream_params
+
+    pairs: list[tuple[str | None, str]] = [("John Doe", "John Doe"), ("Alice", "www.facebook.com/alice")]
+    pairs += [(params["current"], caret(params["new"])) for params in upstream_params("json_metadata_tests.py", "test_normalize_authors")[1]]
+    for test in ("test_normalize_authors_datelines", "test_normalize_authors_credit_prefixes"):
+        pairs += [(None, caret(params["byline"])) for params in upstream_params("json_metadata_tests.py", test)[1]]
+    pairs += [
+        (None, "This article was written by Jane Doe"), (None, "Reviewed by Jane Doe"), (None, "por Juan P\N{LATIN SMALL LETTER E WITH ACUTE}rez"),
+        (None, "door Jan de Vries"), (None, "Matthew Young in Loon-Plage, France"), (None, "Story by Linda Cockburn"),
+        (None, "Story By Lydia Slater, Photographs by Pamela Hanson"),
+    ]
     return pairs
 
 
@@ -683,6 +778,7 @@ def normalize_json_lines() -> list[str]:
     return lines
 
 
+@quiet
 def json_cases() -> None:
     from parity.generate import check_libxml2
     check_libxml2()
@@ -831,6 +927,72 @@ def metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
     ]
 
 
+def added_metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
+    "Pages of the parametrized upstream tests that 21g ports, after the pages above; the page of each case is built as its test builds it."
+    from parity.oracle_fast_unit import upstream_params
+
+    def head_page(head: str) -> str:
+        return f"<html><head>{head}</head><body/></html>"
+
+    def params(file_name: str, test: str) -> list[dict]:
+        return upstream_params(file_name, test)[1]
+
+    metadata_tests, json_tests = "metadata_tests.py", "json_metadata_tests.py"
+    json_module = upstream_params(json_tests, "test_json_wrapped")[0]
+    ld_page, broken = json_module.ld_page, json_module.broken
+    pages: list[tuple[str, str | None, tuple[str, ...]]] = []
+    pages += [(p["doc"], None, ()) for p in params(metadata_tests, "test_catstags")]
+    pages += [
+        (f"<html><head>{p['head']}</head><body>{p['body']}</body></html>", None, ())
+        for p in params(metadata_tests, "test_tags_and_categories_sources")
+    ]
+    pages += [(p["page"], None, ()) for p in params(metadata_tests, "test_markup_language")]
+    pages += [(head_page(p["head"]), None, ()) for p in params(metadata_tests, "test_sitename")]
+    pages += [(head_page(p["head"]), p["default_url"], ()) for p in params(metadata_tests, "test_url")]
+    pages += [(head_page(p["head"]), None, ()) for p in params(metadata_tests, "test_extract_url")]
+    pages += [
+        (head_page(f'<meta property="og:image" content="{p["image"]}"/>'), p["url"], ())
+        for p in params(metadata_tests, "test_relative_meta_image")
+    ]
+    for p in params(metadata_tests, "test_title_site_suffix"):
+        site = f'<meta property="og:site_name" content="{p["sitename"]}"/>' if p["sitename"] else ""
+        pages.append((head_page(f'<meta property="og:title" content="{p["title"]}"/>{site}'), p["url"], ()))
+    for p in params(metadata_tests, "test_title_from_headline"):
+        page = f'<html><head><meta property="og:title" content="{p["title"]}"/></head><body>{p["body"]}</body></html>'
+        pages.append((page, "https://www.example.org/a", ()))
+    head = '<meta property="og:title" content="Example Gazette | Rain expected across the region"/>'
+    head += '<meta property="og:site_name" content="Example Gazette"/>'
+    pages.append((f"<html><head>{head}</head><body><h1>Example Gazette</h1></body></html>", "https://www.example.org/a", ()))
+    pages.append((head_page("<title>C++ - | Site.com</title>"), None, ()))
+    pages.append((head_page("<title>Mr. Smith goes to Washington | example.com</title>"), None, ()))
+    pages.append((head_page('<meta name="twitter:site" content="@ExampleNews"/><meta name="application-name" content="Example App"/>'), None, ()))
+    pages.append((head_page('<meta property="og:site_name" content="Example News"/><title>Story of the day | Example News</title>'), None, ()))
+    pages += [(ld_page(p["payload"]), None, ()) for p in params(json_tests, "test_json_malformed_items")]
+    pages += [
+        (ld_page(f'{{"@context": {p["context"]}, "@type": "NewsArticle", "author": {{"@type": "Person", "name": "Jane Doe"}}}}'), None, ())
+        for p in params(json_tests, "test_json_context")
+    ]
+    wrapped = {"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Head Line", "author": "Jane Doe"}
+    broken_wrapped = broken({**wrapped, "author": {"@type": "Person", "name": "Jane Doe"}})
+    for p in params(json_tests, "test_json_wrapped"):
+        pages.append((ld_page(p["prefix"] + dumps(wrapped) + p["suffix"]), None, ()))
+        pages.append((ld_page(p["prefix"] + broken_wrapped + p["suffix"]), None, ()))
+    for p in params(json_tests, "test_extract_meta_json_escaped_characters"):
+        pages.append((ld_page(f'{{"@context": "https://schema.org", "@type": "NewsArticle", {p["fields"]}}}'), None, ()))
+    for p in params(json_tests, "test_extract_meta_json_entities_and_surrogates"):
+        pages.append((ld_page(f'{{"@context": "https://schema.org", "@type": "NewsArticle", "articleSection": "{p["section"]}"}}'), None, ()))
+    control = (
+        '{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "name": "Acme Corp"}, '
+        '{"@type": "Article", "headline": "Graph based headline", "description": "Body text with a stray control char\x01 inside it."}]}'
+    )
+    pages += [(ld_page(control + p["suffix"]), None, ()) for p in params(json_tests, "test_extract_meta_json_control_char")]
+    for p in params(json_tests, "test_json_regex_fallback"):
+        pages.append((ld_page(broken({"@context": "https://schema.org", **p["schema"], "headline": "Real Headline", "author": {"name": "Jane Doe"}})), None, ()))
+    for p in params(json_tests, "test_json_values"):
+        pages.append((ld_page(*(q if isinstance(q, str) else json.dumps(q) for q in p["payloads"])), None, ()))
+    return pages
+
+
 def run_metadata(html: str, default_url: str | None, blacklist: tuple[str, ...]):
     from lxml.html import fromstring
     from trafilatura.metadata import extract_metadata
@@ -841,6 +1003,7 @@ def run_metadata(html: str, default_url: str | None, blacklist: tuple[str, ...])
     return extract_metadata(tree, default_url, date_config, author_blacklist=set(blacklist))
 
 
+@quiet
 def cases() -> None:
     from parity.generate import check_libxml2
     check_libxml2()
@@ -849,7 +1012,9 @@ def cases() -> None:
     oracle_setup()
 
     lines = []
-    for html, default_url, blacklist in metadata_snippets():
+    snippets = metadata_snippets()
+    snippets += [snippet for snippet in dict.fromkeys(added_metadata_snippets()) if snippet not in snippets]
+    for html, default_url, blacklist in snippets:
         document = run_metadata(html, default_url, blacklist)
         strings = ", ".join(f"{name}: {option(getattr(document, name))}" for name in CASE_STRING_FIELDS)
         blacklisted = ", ".join(rust_str(name) for name in blacklist)

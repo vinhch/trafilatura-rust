@@ -122,6 +122,12 @@ def _parameter_sets(f) -> list[dict]:
     return cases
 
 
+def upstream_params(file_name: str, test: str) -> tuple[types.ModuleType, list[dict]]:
+    """Upstream's tests/<file_name> as a module, and the keyword arguments of each case of its parametrized `test`."""
+    module = _load(file_name)[0]
+    return module, _parameter_sets(getattr(module, test))
+
+
 def _run_unit_test(
     name: str, file_name: str = "unit_tests.py", forced: tuple[str, ...] = ("extract",)
 ) -> str:
@@ -256,6 +262,9 @@ FILE_CASES = {
     "unit_tests.py": ["test_url_with_options", "test_comments_preserve_nested_inline_text"],
     "metadata_tests.py": ["test_tei_publisher_from_hostname"],
     "xml_tei_tests.py": ["test_graphic_src_converted_to_url"],
+    "filters_tests.py": ["test_markup_language_without_detector"],
+    "json_metadata_tests.py": ["test_json_non_string_values"],
+    "realworld_tests.py": ["test_author_dateline", "test_author_credit_prefixes"],
 }
 
 
