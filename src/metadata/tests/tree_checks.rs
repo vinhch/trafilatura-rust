@@ -1,0 +1,105 @@
+use super::*;
+
+#[test]
+fn tree_readers_stop_when_cancelled() {
+    let token = CancelToken::new();
+    token.cancel();
+    let call = Call::default().cancel(&token);
+    let mut tree = document("<title>a</title>", "<h1>Heading</h1><p>x</p>");
+    let root = tree.root();
+    assert_eq!(
+        extract_title(&mut tree, root, &call),
+        Err(ExtractError::Cancelled)
+    );
+    assert_eq!(
+        extract_sitename(&tree, root, &call),
+        Err(ExtractError::Cancelled)
+    );
+    assert_eq!(
+        extract_url(&tree, root, None, &call),
+        Err(ExtractError::Cancelled)
+    );
+    assert_eq!(
+        extract_author(&tree, root, &call),
+        Err(ExtractError::Cancelled)
+    );
+    assert_eq!(
+        extract_catstags("tag", &mut tree, root, &call),
+        Err(ExtractError::Cancelled)
+    );
+    assert_eq!(
+        extract_license(&mut tree, root, &call),
+        Err(ExtractError::Cancelled)
+    );
+}
+
+#[test]
+fn tree_field_patterns_compile() {
+    assert!(HTMLTITLE_REGEX.is_some());
+    assert!(LICENSE_REGEX.is_some());
+    assert!(TEXT_LICENSE_REGEX.is_some());
+    assert!(META_URL.is_some());
+}
+
+#[test]
+fn title_element_separators() {
+    // oracle: HTMLTITLE_REGEX.pattern class code points; examine_title_element(parse_document(html))[1:]
+    for code in [
+        0x2013, 0x2022, 0xb7, 0x2014, 0x7c, 0x2044, 0x2a, 0x22c6, 0x7e, 0x2039, 0xab, 0x3c, 0x203a,
+        0xbb, 0x3e, 0x3a, 0x2d,
+    ] {
+        let separator = char::from_u32(code).unwrap();
+        let tree = document(&format!("<title>Aa {separator} Bb</title>"), "");
+        assert_eq!(
+            examine_title_element(&tree, tree.root(), &Call::default())
+                .unwrap()
+                .1
+                .as_deref(),
+            Some("Aa"),
+            "{code:x}"
+        );
+    }
+    for code in [0x2f, 0x2b, 0x2c, 0x5f, 0x2212, 0x2015] {
+        let separator = char::from_u32(code).unwrap();
+        let tree = document(&format!("<title>Aa {separator} Bb</title>"), "");
+        assert_eq!(
+            examine_title_element(&tree, tree.root(), &Call::default())
+                .unwrap()
+                .1,
+            None,
+            "{code:x}"
+        );
+    }
+}
+
+#[test]
+fn title_element_parts_follow_the_last_separator_and_need_both_sides() {
+    // oracle: examine_title_element(parse_document(html))
+    for (title, expected) in [
+        (
+            "Aa - Bb - Cc",
+            ("Aa - Bb - Cc", Some("Aa - Bb"), Some("Cc")),
+        ),
+        ("- Bb", ("- Bb", None, None)),
+        ("Aa -", ("Aa -", None, None)),
+    ] {
+        let tree = document(&format!("<title>{title}</title>"), "");
+        let (full, first, second) =
+            examine_title_element(&tree, tree.root(), &Call::default()).unwrap();
+        assert_eq!(
+            (full.as_str(), first.as_deref(), second.as_deref()),
+            expected,
+            "{title}"
+        );
+    }
+}
+
+#[test]
+fn title_element_outside_the_head_is_ignored() {
+    // oracle: examine_title_element(parse_document(html))
+    let tree = document("", "<title>Aa - Bb</title>");
+    assert_eq!(
+        examine_title_element(&tree, tree.root(), &Call::default()).unwrap(),
+        (String::new(), None, None)
+    );
+}
