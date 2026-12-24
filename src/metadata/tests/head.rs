@@ -96,7 +96,6 @@ fn examine_meta_order_of_sources() {
         document.tags,
         Some(vec![
             "a, b, , c".to_owned(),
-            String::new(),
             "k1".to_owned(),
             " k2".to_owned()
         ])
@@ -131,6 +130,32 @@ fn examine_meta_content_strips_tags() {
     //   print(repr(examine_meta(load_html("<html><head>" + h + "</head><body></body></html>")).description))'
     //   prints 'x'
     assert_eq!(document.description.as_deref(), Some("x"));
+}
+
+#[test]
+fn examine_meta_splits_a_single_article_tag_on_its_commas() {
+    // oracle: scripts/oracle.sh 'from trafilatura.utils import load_html
+    //   from trafilatura.metadata import examine_meta
+    //   print(examine_meta(load_html("<html><head>" + head + "</head><body></body></html>"))[0].tags)'
+    //   for each head below
+    for (head, expected) in [
+        // more than one comma: a list, empty parts dropped
+        (
+            r#"<meta property="article:tag" content="a,b,,c">"#,
+            vec!["a", "b", "c"],
+        ),
+        // one comma: a name
+        (
+            r#"<meta property="article:tag" content="a,b"><meta name="keywords" content="x,y,z">"#,
+            vec!["a,b", "x", "y", "z"],
+        ),
+        // a part that is only whitespace is dropped, one that holds more is kept as it is
+        (r#"<meta name="keywords" content=" , x ,">"#, vec![" x "]),
+        (r#"<meta property="article:tag" content=", ,">"#, vec![]),
+    ] {
+        let expected: Vec<String> = expected.into_iter().map(str::to_owned).collect();
+        assert_eq!(examine(head).tags, Some(expected), "{head}");
+    }
 }
 
 #[test]

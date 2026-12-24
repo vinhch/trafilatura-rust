@@ -140,8 +140,20 @@ fn test_catstags_nested_blocks() {
 #[test]
 fn test_tags_and_categories_sources() {
     // Meta tags, links and JSON-LD keywords, see #1175.
-    let cases: [(String, &str, Vec<&str>, Vec<&str>); 3] = [
+    let cases: [(String, &str, Vec<&str>, Vec<&str>); 5] = [
+        (
+            r#"<meta property="article:tag" content="lxml,html,xml">"#.to_owned(),
+            "",
+            vec!["lxml", "html", "xml"],
+            vec![],
+        ),
         (r#"<meta name="keywords" content="lxml, LXML">"#.to_owned(), "", vec!["lxml"], vec![]),
+        (
+            r#"<meta name="keywords" content=",">"#.to_owned(),
+            r#"<div class="tags"><a href="/tag/lxml">lxml</a></div>"#,
+            vec!["lxml"],
+            vec![],
+        ),
         // a single article:tag with two parts can be a name
         (
             r#"<meta property="article:tag" content="Smith, John">"#.to_owned(),

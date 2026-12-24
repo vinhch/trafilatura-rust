@@ -537,6 +537,8 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
     // bootstrap from potential OpenGraph tags
     let mut metadata = extract_opengraph(tree, root, call)?;
     let mut tags: Vec<String> = Vec::new();
+    // positions in `tags` of the `article:tag` values
+    let mut article_tags: Vec<usize> = Vec::new();
     let mut backup_sitename: Option<String> = None;
 
     for elem in head_meta(tree, root, call, |node| tree.get(node, "content").is_some())? {
@@ -556,6 +558,7 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
                 continue;
             }
             if property_attr == "article:tag" {
+                article_tags.push(tags.len());
                 tags.push(normalize_tags(content_attr)?);
             } else if PROPERTY_AUTHOR.contains(&property_attr.as_str()) {
                 metadata.author =
@@ -607,6 +610,17 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
         }
         // a meta with none of these attributes: upstream logs it at debug level, which is not ported
     }
+
+    // a single article:tag may hold the whole list, two parts can be a name ("Smith, John")
+    if let [position] = article_tags.as_slice()
+        && let Some(tag) = tags
+            .get(*position)
+            .filter(|tag| tag.matches(',').count() > 1)
+    {
+        let parts: Vec<String> = tag.split(',').map(str::to_owned).collect();
+        tags.splice(*position..=*position, parts);
+    }
+    tags.retain(|tag| !pystr::strip(tag).is_empty());
 
     // backups
     or_value(&mut metadata.sitename, backup_sitename.as_deref());
