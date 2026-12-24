@@ -1,8 +1,8 @@
 //! Metadata from JSON-LD, ported from upstream `json_metadata.py`.
 //!
 //! An upstream exception that `extract_metadata`'s `except Exception` catches is [`JsonFailure::Raised`]:
-//! a nesting or integer limit of `json.loads`, the `RecursionError` of `is_schema_org_context` and the
-//! `ValueError` of `html.unescape`. The `Document` keeps what was set before it, as upstream's one object
+//! a nesting or integer limit of `json.loads`, the `RecursionError` of `is_schema_org_context` or of
+//! `normalize_json_values` and the `ValueError` of `html.unescape`. The `Document` keeps what was set before it, as upstream's one object
 //! does.
 //!
 //! Deviation D-19: where upstream stores a JSON value that is not a string in a string field of the
@@ -741,10 +741,12 @@ pub fn normalize_json(string: &str) -> Result<String, ExtractError> {
 }
 
 mod author;
+mod values;
 
 use author::process_authors;
 
 pub use author::normalize_authors;
+pub(crate) use values::normalize_json_values;
 
 #[cfg(test)]
 mod cases;

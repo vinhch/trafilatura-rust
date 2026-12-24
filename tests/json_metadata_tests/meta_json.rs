@@ -21,15 +21,73 @@ fn test_extract_meta_json_control_char() {
     // regression: a non-whitespace control character (not neutralized by normalize_json's trim,
     // unlike \n, \r and \t) must not make the JSON-LD parse fail and fall back to the crude regex
     // extractor, which cannot see past the first (non-article) @graph node.
+    // The suffix is upstream's parameter: markup after the object needs stripping first.
     let payload = "{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"Organization\", \"name\": \"Acme Corp\"}, {\"@type\": \"Article\", \"headline\": \"Graph based headline\", \"description\": \"Body text with a stray control char\x01 inside it.\"}]}";
-    let doc = format!(
-        "<html><head><script type=\"application/ld+json\">{payload}</script></head><body></body></html>"
-    );
-    let (tree, root) = parse_html(&doc);
-    let mut metadata = blank_document();
-    extract_meta_json(&tree, root, &mut metadata, &Call::default()).unwrap();
-    assert_eq!(metadata.pagetype.as_deref(), Some("article"));
-    assert_eq!(metadata.title.as_deref(), Some("Graph based headline"));
+    for suffix in ["", "<br>"] {
+        let doc = format!(
+            "<html><head><script type=\"application/ld+json\">{payload}{suffix}</script></head><body></body></html>"
+        );
+        let (tree, root) = parse_html(&doc);
+        let mut metadata = blank_document();
+        extract_meta_json(&tree, root, &mut metadata, &Call::default()).unwrap();
+        assert_eq!(metadata.pagetype.as_deref(), Some("article"), "{suffix}");
+        assert_eq!(
+            metadata.title.as_deref(),
+            Some("Graph based headline"),
+            "{suffix}"
+        );
+        assert_eq!(metadata.sitename.as_deref(), Some("Acme Corp"), "{suffix}");
+    }
+}
+
+/// `text` with each `@u` read as a backslash and `u`: the JSON escape a test writes without typing it.
+fn esc(text: &str) -> String {
+    text.replace("@u", "\\u")
+}
+
+#[test]
+fn test_extract_meta_json_escaped_characters() {
+    // An escaped quote must not end the string and escaped angle brackets must not form a tag spanning fields.
+    let rows = [
+        // escapes are decoded by the parser, not in the raw text
+        (
+            r#""headline": "A @u0022quoted@u0022 title""#,
+            (Some("A \"quoted\" title"), None),
+        ),
+        // also with a raw line break in the string
+        (
+            "\"headline\": \"A @u0022quoted@u0022\ntitle\"",
+            (Some("A \"quoted\" title"), None),
+        ),
+        (
+            r#""headline": "Why 3 @u003c 5", "publisher": {"@type": "Organization", "name": "<b>Acme</b> @u003e News"}"#,
+            (Some("Why 3 < 5"), Some("Acme > News")),
+        ),
+    ];
+    for (fields, (title, sitename)) in rows {
+        let payload = esc(&format!(
+            r#"{{"@context": "https://schema.org", "@type": "NewsArticle", {fields}}}"#
+        ));
+        let metadata = meta_json(&ld_page(&[&payload]));
+        assert_eq!(metadata.title.as_deref(), title, "{fields}");
+        if sitename.is_some() {
+            assert_eq!(metadata.sitename.as_deref(), sitename, "{fields}");
+        }
+    }
+}
+
+#[test]
+fn test_extract_meta_json_entities_and_surrogates() {
+    // Parsed JSON-LD strings contain no backslash, entities and lone surrogates must be removed anyway.
+    // Adaptation: a Rust string cannot hold a surrogate, so the upstream check that the JSON output
+    // encodes as UTF-8 has nothing to assert.
+    for (section, expected) in [("Food &amp; Drink", "Food & Drink"), ("Food@ud800", "Food")] {
+        let payload = esc(&format!(
+            r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "articleSection": "{section}"}}"#
+        ));
+        let metadata = meta_json(&ld_page(&[&payload]));
+        assert_eq!(metadata.categories, Some(owned(&[expected])), "{section}");
+    }
 }
 
 #[test]
@@ -90,4 +148,33 @@ fn test_process_parent_keeps_good_sitename() {
         metadata.sitename.as_deref(),
         Some("A Long Established Site Name")
     );
+}
+
+#[test]
+fn json_context_depth_cut_on_the_public_path() {
+    // oracle: extract(page, output_format="json", with_metadata=True, fast=True), called at the top of
+    // the module, on a page of two scripts: the first `{"@context": <value>, "@type": "NewsArticle",
+    // "headline": "B"}`, the second a schema.org article with the headline "A". The title shows
+    // whether the first script raised (A: no, none: yes). A row is the shape of the context levels,
+    // the leaf, the deepest nesting that does not raise and the first that does. `normalize_json_values`
+    // runs before the context walk, so a string leaf is cut earlier than the walk alone cuts it.
+    let second = r#"{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "A"}"#;
+    let rows = [
+        ("[", "1", "]", 496, 497),
+        ("[", r#""x""#, "]", 496, 497),
+        (r#"{"@vocab": "#, "1", "}", 992, 993),
+        (r#"{"@vocab": "#, r#""x""#, "}", 990, 991),
+    ];
+    for (open, leaf, close, deepest, first_raising) in rows {
+        for (depth, raises) in [(deepest, false), (first_raising, true)] {
+            let first = format!(
+                r#"{{"@context": {}{leaf}{}, "@type": "NewsArticle", "headline": "B"}}"#,
+                open.repeat(depth),
+                close.repeat(depth)
+            );
+            let metadata = extract(&ld_page(&[&first, second]));
+            let title = if raises { None } else { Some("A") };
+            assert_eq!(metadata.title.as_deref(), title, "{open} {leaf} at {depth}");
+        }
+    }
 }

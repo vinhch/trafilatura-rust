@@ -233,6 +233,33 @@ fn deep_json_ld_stops_the_script_loop() {
 }
 
 #[test]
+fn deep_context_stops_the_script_loop_on_small_stack() {
+    // oracle: extract_meta_json(load_html(page), Document()) on a page of a script
+    //   `{"@context": <depth lists around 1>, "@type": "Article", "headline": "T"}` and a second script
+    //   with the headline "Second" raises RecursionError and leaves the title None, for depth 9996,
+    //   9997, 9998 and 10000
+    std::thread::Builder::new()
+        .stack_size(512 * 1024)
+        .spawn(|| {
+            for depth in [9996_usize, 9997, 9998, 10_000] {
+                let deep = format!(
+                    r#"{{"@context":{}1{},"@type":"Article","headline":"T"}}"#,
+                    "[".repeat(depth),
+                    "]".repeat(depth)
+                );
+                let second =
+                    r#"{"@context":"https://schema.org","@type":"Article","headline":"Second"}"#;
+                let (document, result) = read_scripts(&[&deep, second]);
+                assert_eq!(result, Err(JsonFailure::Raised), "{depth}");
+                assert_eq!(document.title, None, "{depth}");
+            }
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+#[test]
 fn long_integer_json_ld_stops_the_script_loop() {
     let long = format!(
         r#"{{"@context":"https://schema.org","@type":"Article","headline":"T","x":{}}}"#,

@@ -15,9 +15,10 @@ use crate::html_processing::tick;
 use crate::htmldate::find_date;
 use crate::json_metadata::{
     JsonFailure, extract_json, extract_json_parse_error, normalize_authors, normalize_json,
+    normalize_json_values,
 };
 use crate::pyhtml::unescape;
-use crate::pyjson::{Invalid, try_loads};
+use crate::pyjson::{Invalid, LoneSurrogate, try_loads, try_loads_with};
 use crate::pystr::{self, PY_SPACE_CLASS};
 use crate::settings::{DateParams, Document, set_date_params, today_utc};
 use crate::utils::{HTML_STRIP_TAGS, language_code, trim};
@@ -465,11 +466,24 @@ pub fn extract_meta_json(
             }),
             None => unwrapped,
         };
-        let element_text = normalize_json(&minified)?;
-        // strict=False: `trim` handles \n\r\t, but strict JSON rejects the whole 0x00-0x1F range
-        match try_loads(&element_text, false, call)? {
-            Ok(json) => extract_json(&json, json.root(), metadata, call)?,
-            Err(Invalid::Decode) => extract_json_parse_error(&element_text, metadata, call)?,
+        // strict=False: `trim` handles \n\r\t, but strict JSON rejects the whole 0x00-0x1F range.
+        // Parsed before normalizing: decoding the escapes of the raw text would turn an escaped quote
+        // into a string delimiter and escaped angle brackets into tags spanning fields.
+        match try_loads_with(&minified, false, LoneSurrogate::Drop, call)? {
+            Ok(mut json) => {
+                normalize_json_values(&mut json, call)?;
+                extract_json(&json, json.root(), metadata, call)?;
+            }
+            Err(Invalid::Decode) => {
+                let element_text = normalize_json(&minified)?;
+                match try_loads(&element_text, false, call)? {
+                    Ok(json) => extract_json(&json, json.root(), metadata, call)?,
+                    Err(Invalid::Decode) => {
+                        extract_json_parse_error(&element_text, metadata, call)?;
+                    }
+                    Err(Invalid::Raised) => return Err(JsonFailure::Raised),
+                }
+            }
             Err(Invalid::Raised) => return Err(JsonFailure::Raised),
         }
     }

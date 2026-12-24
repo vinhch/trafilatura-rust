@@ -464,7 +464,7 @@ fn loads_checks_call() {
     // tick once.
     let parse_list = |items: usize| {
         let text = format!("[{}]", vec!["0"; items].join(","));
-        let mut parser = Parser::new(&text, false);
+        let mut parser = Parser::new(&text, false, LoneSurrogate::Replace);
         parser.visited = 1;
         parser.run(&call)
     };
@@ -574,4 +574,24 @@ fn is_truthy_follows_python() {
     let json = parse(text, true).unwrap();
     let truthy: Vec<bool> = json.items(json.root()).map(|r| json.is_truthy(r)).collect();
     assert_eq!(truthy, expected);
+}
+
+#[test]
+fn lone_surrogate_policy_applies_to_string_values_only() {
+    let text = bs(r#"{"k@ud800": ["Food@ud800", "@uffff"]}"#);
+    for (lone, expected) in [
+        (LoneSurrogate::Replace, ["Food\u{FFFF}", "\u{FFFF}"]),
+        (LoneSurrogate::Drop, ["Food", "\u{FFFF}"]),
+    ] {
+        let json = try_loads_with(&text, false, lone, &Call::default())
+            .unwrap()
+            .unwrap();
+        let (key, list) = json.entries(json.root()).next().unwrap();
+        assert_eq!(key, "k\u{FFFF}", "{lone:?}");
+        let values: Vec<&str> = json
+            .items(list)
+            .map(|item| json.as_str(item).unwrap())
+            .collect();
+        assert_eq!(values, expected, "{lone:?}");
+    }
 }

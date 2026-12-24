@@ -28,6 +28,7 @@ readonly stack_tests=(
   extraction::tests::caller_tree::xml_output_depth_boundary_of_parsed_pages
   extraction::tests::caller_tree::deep_heading_chain_is_rejected_by_xml_depth_on_small_stack
   main_extractor::tests::dispatch::deep_nesting_fits_512k_stack
+  metadata::tests::head::deep_context_stops_the_script_loop_on_small_stack
   pyjson::tests::deep_document_drops_on_small_stack
   xml::tests::stack::output_deep_nesting_fits_512k_stack
   xml::tests::stack::remove_blank_text_deep_nesting_fits_512k_stack

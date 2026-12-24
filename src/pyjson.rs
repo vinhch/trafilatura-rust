@@ -149,6 +149,24 @@ impl Json {
         })
     }
 
+    /// Makes `text` the text of the string node `r`; any other kind stays as it is. The old text
+    /// stays in the buffer, unread. Fails with `InputTooLarge(JsonSize)` when the buffer would pass
+    /// 32-bit offsets.
+    pub(crate) fn set_string(&mut self, r: JsonRef, text: &str) -> Result<(), ExtractError> {
+        if self.kind(r) != Kind::Str {
+            return Ok(());
+        }
+        let start = offset_u32(self.strings.len())?;
+        let len = offset_u32(text.len())?;
+        offset_u32(self.strings.len().saturating_add(text.len()))?;
+        self.strings.push_str(text);
+        if let Some(node) = self.nodes.get_mut(r.0 as usize) {
+            node.start = start;
+            node.len = len;
+        }
+        Ok(())
+    }
+
     fn node(&self, r: JsonRef) -> Option<Node> {
         self.nodes.get(r.0 as usize).copied()
     }
@@ -172,12 +190,13 @@ impl From<ExtractError> for Stop {
     }
 }
 
+fn offset_u32(n: usize) -> Result<u32, ExtractError> {
+    u32::try_from(n)
+        .map_err(|_| ExtractError::Rejected(Rejection::InputTooLarge(InputLimit::JsonSize)))
+}
+
 fn to_u32(n: usize) -> Result<u32, Stop> {
-    u32::try_from(n).map_err(|_| {
-        Stop::Call(ExtractError::Rejected(Rejection::InputTooLarge(
-            InputLimit::JsonSize,
-        )))
-    })
+    offset_u32(n).map_err(Stop::Call)
 }
 
 /// Keys of one large object. A key that held a lone surrogate is identified by its UTF-16 units,
@@ -232,6 +251,7 @@ struct Parser<'a> {
     text: &'a str,
     pos: usize,
     strict: bool,
+    lone: LoneSurrogate,
     out: Json,
     pending: Vec<u32>,
     pending_entries: Vec<PendingEntry>,
@@ -298,11 +318,12 @@ fn is_zero(text: &[u8]) -> bool {
 }
 
 impl<'a> Parser<'a> {
-    fn new(text: &'a str, strict: bool) -> Self {
+    fn new(text: &'a str, strict: bool, lone: LoneSurrogate) -> Self {
         Self {
             text,
             pos: 0,
             strict,
+            lone,
             out: Json {
                 nodes: Vec::new(),
                 strings: String::new(),
@@ -617,6 +638,8 @@ impl<'a> Parser<'a> {
                 so_far.encode_utf16().collect()
             });
             tracked.push(u16::try_from(code).unwrap_or(0xFFFF));
+        } else if self.lone == LoneSurrogate::Drop {
+            return Ok(());
         }
         self.out.strings.push('\u{FFFF}');
         Ok(())
@@ -668,6 +691,16 @@ pub enum Invalid {
     Raised,
 }
 
+/// What a string value reads as where the text has a lone surrogate escape. An object key always
+/// reads it as U+FFFF.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LoneSurrogate {
+    /// U+FFFF, as Python's `json.loads` followed by a UTF-8 encode would show it.
+    Replace,
+    /// Nothing: the character is gone from the value.
+    Drop,
+}
+
 /// A list of `n` values in all, the list itself included: `[1,1,...,1]`. Needs `n >= 1`.
 #[cfg(test)]
 pub(crate) fn dense(n: usize) -> String {
@@ -681,7 +714,18 @@ pub fn try_loads(
     strict: bool,
     call: &Call<'_>,
 ) -> Result<Result<Json, Invalid>, ExtractError> {
-    let mut parser = Parser::new(text, strict);
+    try_loads_with(text, strict, LoneSurrogate::Replace, call)
+}
+
+/// [`try_loads`] with the reading of a lone surrogate in a string value chosen by `lone`.
+// upstream: json.loads (CPython)
+pub(crate) fn try_loads_with(
+    text: &str,
+    strict: bool,
+    lone: LoneSurrogate,
+    call: &Call<'_>,
+) -> Result<Result<Json, Invalid>, ExtractError> {
+    let mut parser = Parser::new(text, strict, lone);
     match parser.run(call) {
         Ok(()) => Ok(Ok(parser.out)),
         Err(Stop::Decode) => Ok(Err(Invalid::Decode)),

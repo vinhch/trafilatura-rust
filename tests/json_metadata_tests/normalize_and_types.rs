@@ -342,8 +342,8 @@ fn test_json_regex_fallback_keeps_earlier_values() {
 
 #[test]
 fn test_json_values() {
-    // Field values in valid JSON-LD. Upstream's case "strings in lists are normalized too" is not
-    // ported yet: it needs the normalization of parsed values (`normalize_json_values`).
+    // Field values in valid JSON-LD. Upstream's list case "strings in lists are normalized too" is
+    // the last assertion: its field is a list, which the table of strings cannot hold.
     const ARTICLE_LD: &str = r#""@context": "https://schema.org", "@type": "NewsArticle""#;
     let article = |extra: &str| format!("{{{ARTICLE_LD}{extra}}}");
     let person = |parts: &str| {
@@ -430,6 +430,11 @@ fn test_json_values() {
             assert_eq!(actual, value, "{field}: {payloads:?}");
         }
     }
+    // strings in lists are normalized too
+    let metadata = extract(&ld_page(&[&article(
+        r#", "articleSection": ["Food &amp; Drink", "<b>News</b>"]"#,
+    )]));
+    assert_eq!(metadata.categories, Some(owned(&["Food & Drink", "News"])));
 }
 
 #[test]
