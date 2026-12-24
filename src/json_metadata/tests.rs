@@ -421,3 +421,82 @@ fn author_prefixes_follow_the_python_classes() {
         ("a b c d e by Jane Doe", "A B C D E By Jane Doe"),
     ]);
 }
+
+/// A `@context` of nested lists (`L`) and `@vocab` objects (`V`), outermost first, around `leaf`.
+fn nested_context(shape: &str, leaf: &str) -> String {
+    let open: String = shape
+        .chars()
+        .map(|kind| if kind == 'L' { "[" } else { r#"{"@vocab": "# })
+        .collect();
+    let close: String = shape
+        .chars()
+        .rev()
+        .map(|kind| if kind == 'L' { "]" } else { "}" })
+        .collect();
+    format!("{open}{leaf}{close}")
+}
+
+#[test]
+fn context_walk_raises_where_python_hits_its_recursion_limit() {
+    const SCHEMA: &str = r#""https://schema.org""#;
+    let article = |context: &str| {
+        format!(
+            r#"{{"@context": {context}, "@type": "NewsArticle", "author": {{"@type": "Person", "name": "Jane Doe"}}}}"#
+        )
+    };
+    // oracle: extract(page, output_format="json", with_metadata=True) on a page with the context in
+    // a script, direct from the module (see docs/deviations.md D-10). A matching context shows
+    // as the author; the others come with a second valid script, whose author shows that the first
+    // one did not raise. A row is the shape, the leaf, and whether upstream raises.
+    let rows = [
+        ("L".repeat(496), SCHEMA, false),
+        ("L".repeat(497), SCHEMA, true),
+        ("L".repeat(496), "1", false),
+        ("L".repeat(497), "1", true),
+        ("V".repeat(992), "1", false),
+        ("V".repeat(993), "1", true),
+        (format!("LLL{}", "V".repeat(986)), SCHEMA, false),
+        (format!("LLL{}", "V".repeat(987)), SCHEMA, true),
+        (format!("L{}", "V".repeat(989)), "[]", false),
+        (format!("L{}", "V".repeat(990)), "[]", true),
+        (format!("L{}", "V".repeat(989)), "{}", false),
+        (format!("L{}", "V".repeat(990)), "{}", true),
+        (format!("L{}", "V".repeat(990)), "1", false),
+        (format!("L{}", "V".repeat(991)), "1", true),
+        // not observable through `extract`, where normalize_json_values cuts a string leaf 990 deep;
+        // the walk charges a leaf of any kind alike, as the rows above show
+        ("V".repeat(992), SCHEMA, false),
+        ("V".repeat(993), SCHEMA, true),
+    ];
+    for (shape, leaf, raises) in rows {
+        let (document, result) = run(&article(&nested_context(&shape, leaf)), &Call::default());
+        let label = format!("{} levels of {shape:.4}, leaf {leaf}", shape.len());
+        if raises {
+            assert_eq!(result, Err(JsonFailure::Raised), "{label}");
+        } else {
+            assert_eq!(result, Ok(()), "{label}");
+        }
+        let matches = leaf == SCHEMA && !raises;
+        assert_eq!(document.author.is_some(), matches, "{label}");
+    }
+}
+
+#[test]
+fn context_list_is_walked_in_order_and_ends_at_the_first_match() {
+    // oracle: extract(page, output_format="json", with_metadata=True) with the context of 600 nested lists
+    // around the schema string (ok_extract of the walk list) gives the author for the second
+    // context and none for the first (the deep item raises before the match is reached)
+    let deep = nested_context(&"L".repeat(600), r#""https://schema.org""#);
+    let author = |context: &str| {
+        let text = format!(
+            r#"{{"@context": {context}, "@type": "NewsArticle", "author": {{"@type": "Person", "name": "Jane Doe"}}}}"#
+        );
+        run(&text, &Call::default())
+    };
+    let (document, result) = author(&format!(r#"["https://schema.org", {deep}]"#));
+    assert_eq!(result, Ok(()));
+    assert_eq!(document.author.as_deref(), Some("Jane Doe"));
+    let (document, result) = author(&format!(r#"[{deep}, "https://schema.org"]"#));
+    assert_eq!(result, Err(JsonFailure::Raised));
+    assert_eq!(document.author, None);
+}

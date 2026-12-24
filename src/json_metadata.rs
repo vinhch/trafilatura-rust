@@ -136,10 +136,18 @@ pub static JSON_TYPE: LazyLock<Option<Regex>> =
 pub static JSON_CATEGORY: LazyLock<Option<Regex>> =
     LazyLock::new(|| compile(r#"(?s)"articleSection": ?"([^"\\]+)"#));
 
-/// A `@context` that is schema.org; applied with `re.match`, so anchored at the start.
+/// A `@context` string that is schema.org, with or without `www.`; applied with `re.match`, so
+/// anchored at the start.
 // upstream: json_metadata.py::JSON_SCHEMA_ORG
 pub static JSON_SCHEMA_ORG: LazyLock<Option<Regex>> =
-    LazyLock::new(|| compile(r"(?i)\Ahttps?://schema\.org"));
+    LazyLock::new(|| compile(r"(?i)\Ahttps?://(?:www\.)?schema\.org"));
+
+/// The most Python frames `is_schema_org_context` may have entered above a node. Upstream spends one
+/// frame per `@vocab` level and two per list level (the generator of `any()` and the call it makes), and
+/// its `RecursionError` ends the walk here under `extract`: a chain of 496 lists still ends in a
+/// string, one of 497 raises.
+// deviation: D-10
+const CONTEXT_MAX_FRAMES: usize = 992;
 
 /// A `\uXXXX` escape left in a string.
 // upstream: json_metadata.py::JSON_UNICODE_REPLACE
@@ -397,6 +405,58 @@ pub fn process_parent(
     Ok(())
 }
 
+/// Whether a JSON-LD `@context` refers to schema.org: a string, an object with a schema.org `@vocab`, or
+/// a list holding one of these. Upstream recurses; a `RecursionError` there is [`JsonFailure::Raised`]
+/// here, at the depth `CONTEXT_MAX_FRAMES` gives, found by a walk over an explicit stack.
+// upstream: json_metadata.py::is_schema_org_context
+// deviation: D-10
+fn is_schema_org_context(
+    json: &Json,
+    context: JsonRef,
+    call: &Call<'_>,
+) -> Result<bool, JsonFailure> {
+    let mut visited = 0;
+    // each node with the frames upstream has entered above it
+    let mut pending = vec![(context, 0_usize)];
+    while let Some((node, frames)) = pending.pop() {
+        tick(&mut visited, call)?;
+        if frames > CONTEXT_MAX_FRAMES {
+            return Err(Raised.into());
+        }
+        match json.kind(node) {
+            Kind::Str => {
+                let matches = json.as_str(node).is_some_and(|text| {
+                    JSON_SCHEMA_ORG
+                        .as_ref()
+                        .is_some_and(|regex| regex.is_match(text))
+                });
+                if matches {
+                    return Ok(true);
+                }
+            }
+            Kind::Object => match json.get(node, "@vocab") {
+                Some(vocab) => pending.push((vocab, frames + 1)),
+                // upstream calls itself on the absent `@vocab` too
+                None if frames + 1 > CONTEXT_MAX_FRAMES => return Err(Raised.into()),
+                None => {}
+            },
+            Kind::List => {
+                // the generator of `any()` runs even when the list is empty
+                if frames + 1 > CONTEXT_MAX_FRAMES {
+                    return Err(Raised.into());
+                }
+                let mut items: Vec<(JsonRef, usize)> =
+                    json.items(node).map(|item| (item, frames + 2)).collect();
+                // the stack pops the first item first
+                items.reverse();
+                pending.extend(items);
+            }
+            Kind::Null | Kind::Bool | Kind::Number => {}
+        }
+    }
+    Ok(false)
+}
+
 /// Parses and extracts the metadata of JSON-LD data: `schema` is one node or a list of them. Each
 /// node with a schema.org `@context` gives its own parts or the nodes of its `@graph` or
 /// `liveBlogUpdate`; the parts are processed once.
@@ -416,15 +476,10 @@ pub fn extract_json(
         if json.kind(parent) != Kind::Object {
             continue;
         }
-        let is_schema_org = json
-            .get(parent, "@context")
-            .and_then(|context| json.as_str(context))
-            .is_some_and(|context| {
-                !context.is_empty()
-                    && JSON_SCHEMA_ORG
-                        .as_ref()
-                        .is_some_and(|regex| regex.is_match(context))
-            });
+        let is_schema_org = match json.get(parent, "@context") {
+            Some(context) => is_schema_org_context(json, context, call)?,
+            None => false,
+        };
         if !is_schema_org {
             continue;
         }

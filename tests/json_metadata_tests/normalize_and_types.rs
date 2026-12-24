@@ -466,6 +466,35 @@ fn test_extract_json_processes_list_once() {
 }
 
 #[test]
+fn test_json_context() {
+    // Only schema.org blocks are processed, whatever the form of their @context.
+    let rows: [(&str, Option<&str>); 7] = [
+        // valid schema.org forms other than a plain string
+        (r#""https://www.schema.org""#, Some("Jane Doe")),
+        (
+            r#"["https://schema.org", {"@language": "en"}]"#,
+            Some("Jane Doe"),
+        ),
+        (r#"{"@vocab": "https://schema.org/"}"#, Some("Jane Doe")),
+        // another vocabulary is skipped
+        (r#""https://example.org""#, None),
+        ("[]", None),
+        (r#"{"@vocab": "https://example.org/"}"#, None),
+        ("1", None),
+    ];
+    for (context, author) in rows {
+        let payload = format!(
+            r#"{{"@context": {context}, "@type": "NewsArticle", "author": {{"@type": "Person", "name": "Jane Doe"}}}}"#
+        );
+        assert_eq!(
+            extract(&ld_page(&[&payload])).author.as_deref(),
+            author,
+            "{context}"
+        );
+    }
+}
+
+#[test]
 fn test_json_malformed_items() {
     const AUTHOR: &str = r#"{"@type":"Person","name":"Jane Doe"}"#;
     const ARTICLE: &str = r#""@context":"https://schema.org","@type":"NewsArticle","author":{"@type":"Person","name":"Jane Doe"},"headline":"Real Headline""#;
