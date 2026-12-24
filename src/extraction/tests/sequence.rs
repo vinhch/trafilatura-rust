@@ -370,7 +370,7 @@ fn every_sequence_check_stops_the_call() {
     // f6 scans in the rescue and in the release, e1 and f1 in the release only).
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&baseline, &options, call)),
-        110,
+        105,
         "f6"
     );
     assert_eq!(

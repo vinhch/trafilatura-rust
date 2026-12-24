@@ -1,6 +1,5 @@
 use super::super::title::{names_site, split_title, title_from_headline};
 use super::*;
-use crate::baseline::{block_text, block_text_read};
 
 #[test]
 fn split_title_splits_before_the_last_separator_run() {
@@ -164,49 +163,4 @@ fn headline_and_name_lengths_count_characters_not_bytes() {
         "\u{e4}\u{f6}\u{fc}\u{e4}\u{f6}\u{fc}\u{e4}",
         4
     ));
-}
-
-#[test]
-fn block_text_read_equals_block_text_without_copying() {
-    let body = concat!(
-        "<div>a<p>b</p>c<br>d<span> e </span>f</div>tail",
-        "<h1>x<div>y\u{1}z</div> w<h1>inner<p>p</p>q</h1>r</h1>",
-        "<p>last</p>"
-    );
-    let mut tree = document("", body);
-    let root = tree.root();
-    let nodes: Vec<NodeId> = tree.iter(root, &[]).collect();
-    let before = tree.len();
-    let read: Vec<String> = nodes
-        .iter()
-        .map(|&node| block_text_read(&tree, node, &Call::default()).unwrap())
-        .collect();
-    assert_eq!(tree.len(), before);
-    for (node, read) in nodes.into_iter().zip(read) {
-        assert_eq!(read, block_text(&mut tree, node, &Call::default()).unwrap());
-    }
-}
-
-#[test]
-fn nested_headings_are_read_without_growing_the_arena() {
-    // 200 nested `h1` elements: copying each one would add about 20,000 nodes
-    let depth = 200;
-    let body = format!(
-        "{}{}{}",
-        "<h1>".repeat(depth),
-        "heading text ".repeat(20),
-        "</h1>".repeat(depth)
-    );
-    let tree = document("", &body);
-    let root = tree.root();
-    let before = tree.len();
-    let found = title_from_headline(
-        "Some unrelated title | Site",
-        &tree,
-        root,
-        None,
-        &Call::default(),
-    );
-    assert_eq!(found, Ok(None));
-    assert_eq!(tree.len(), before);
 }

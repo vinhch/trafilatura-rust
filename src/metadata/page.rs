@@ -136,7 +136,7 @@ pub fn examine_title_element(
 /// non-empty `h1` or the first `h2`; `None` when all are empty.
 // upstream: metadata.py::extract_title
 pub fn extract_title(
-    tree: &mut Tree,
+    tree: &Tree,
     root: NodeId,
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
@@ -291,7 +291,7 @@ pub fn title_hostname(
 // upstream: metadata.py::extract_catstags
 pub fn extract_catstags(
     metatype: &str,
-    tree: &mut Tree,
+    tree: &Tree,
     root: NodeId,
     call: &Call<'_>,
 ) -> Result<Vec<String>, ExtractError> {
@@ -361,7 +361,7 @@ pub fn extract_catstags(
 /// `strict` mode counts only when it names a Creative Commons license.
 // upstream: metadata.py::parse_license_element
 pub fn parse_license_element(
-    tree: &mut Tree,
+    tree: &Tree,
     element: NodeId,
     strict: bool,
     call: &Call<'_>,
@@ -394,7 +394,7 @@ pub fn parse_license_element(
 /// a footer that names a Creative Commons one.
 // upstream: metadata.py::extract_license
 pub fn extract_license(
-    tree: &mut Tree,
+    tree: &Tree,
     root: NodeId,
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {

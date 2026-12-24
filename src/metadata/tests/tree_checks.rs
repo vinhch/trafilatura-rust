@@ -5,10 +5,10 @@ fn tree_readers_stop_when_cancelled() {
     let token = CancelToken::new();
     token.cancel();
     let call = Call::default().cancel(&token);
-    let mut tree = document("<title>a</title>", "<h1>Heading</h1><p>x</p>");
+    let tree = document("<title>a</title>", "<h1>Heading</h1><p>x</p>");
     let root = tree.root();
     assert_eq!(
-        extract_title(&mut tree, root, &call),
+        extract_title(&tree, root, &call),
         Err(ExtractError::Cancelled)
     );
     assert_eq!(
@@ -24,11 +24,11 @@ fn tree_readers_stop_when_cancelled() {
         Err(ExtractError::Cancelled)
     );
     assert_eq!(
-        extract_catstags("tag", &mut tree, root, &call),
+        extract_catstags("tag", &tree, root, &call),
         Err(ExtractError::Cancelled)
     );
     assert_eq!(
-        extract_license(&mut tree, root, &call),
+        extract_license(&tree, root, &call),
         Err(ExtractError::Cancelled)
     );
 }

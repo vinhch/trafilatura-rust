@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-use crate::baseline::block_text_read;
+use crate::baseline::block_text;
 use crate::cancel::Call;
 use crate::courlan::extract_domain;
 use crate::dom::{NodeId, Tree};
@@ -184,7 +184,7 @@ fn page_headlines(
     let mut headlines = Vec::new();
     for candidate in candidates {
         let text = match candidate {
-            Candidate::Heading(node) => block_text_read(tree, node, call)?,
+            Candidate::Heading(node) => block_text(tree, node, call)?,
             Candidate::Content(text) => text,
         };
         let headline = pystr::split_whitespace(&text).collect::<Vec<_>>().join(" ");

@@ -372,10 +372,10 @@ fn render_text(raw: &str, limits: &ParseLimits, call: &Call<'_>) -> Result<Strin
     let raw = unescape(raw)?;
     let raw = remove_control_characters(&raw);
     if has_markup(&raw)
-        && let Some(mut fragment) = caught(parse_fragment(&raw, limits, call))?
+        && let Some(fragment) = caught(parse_fragment(&raw, limits, call))?
     {
         let root = fragment.root();
-        return block_text(&mut fragment, root, call);
+        return block_text(&fragment, root, call);
     }
     Ok(trim(&raw).into_owned())
 }
@@ -681,26 +681,19 @@ fn html2txt_body(
     spaced_text(tree, body, call)
 }
 
-/// The text of `element` with word boundaries kept at block tags; `element` is left as it is.
+/// The text of `element` with word boundaries kept at block tags; `tree` is left as it is.
 // upstream: baseline.py::block_text
-pub fn block_text(
-    tree: &mut Tree,
-    element: NodeId,
-    call: &Call<'_>,
-) -> Result<String, ExtractError> {
-    let copy = tree.copy(element, call)?;
-    spaced_text(tree, copy, call)
+pub fn block_text(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<String, ExtractError> {
+    spaced_text(tree, element, call)
 }
 
-/// [`block_text`] read from the live tree: the same text, with no copy of the subtree, so a heading
-/// nested in headings costs its own size once. `tree` is left as it is.
-// upstream: baseline.py::block_text
-pub fn block_text_read(
-    tree: &Tree,
-    element: NodeId,
-    call: &Call<'_>,
-) -> Result<String, ExtractError> {
-    // a block element's text and tail get a space in front, or a lone space for none
+/// Collects the text of `element`, spacing block boundaries so adjacent runs don't stick (minified
+/// pages): a block element's text and tail get a space in front, a lone space for none, and lose their
+/// control characters. Upstream does this by editing a copy; this walk reads the live tree, so a
+/// heading nested in headings costs its own size once. The tail of `element` is not part of its text.
+// A change here also goes to `html2txt_len`, which replays it read-only.
+// upstream: baseline.py::_spaced_text
+fn spaced_text(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<String, ExtractError> {
     fn push_piece(out: &mut String, piece: Option<&str>, block: bool) {
         if !block {
             out.extend(piece);
@@ -725,7 +718,6 @@ pub fn block_text_read(
                 continue;
             }
         }
-        // the tail of `element` is not part of its text
         if node == element {
             break;
         }
@@ -736,31 +728,6 @@ pub fn block_text_read(
             (None, None) => break,
         }
     }
-    Ok(pystr::split_whitespace(&text).collect::<Vec<_>>().join(" "))
-}
-
-/// ` text` for a block's text or tail: a space in front, a lone space for none.
-fn spaced(text: Option<&str>) -> String {
-    match text {
-        Some(text) if !text.is_empty() => format!(" {}", remove_control_characters(text)),
-        _ => " ".to_string(),
-    }
-}
-
-/// Collects the text, spacing block boundaries in place so adjacent runs don't stick (minified
-/// pages).
-// A change here also goes to `html2txt_len`, which replays it read-only.
-// upstream: baseline.py::_spaced_text
-fn spaced_text(tree: &mut Tree, element: NodeId, call: &Call<'_>) -> Result<String, ExtractError> {
-    let blocks = collect_tagged(tree, call, tree.iter(element, &[]), &BLOCK_ELEMS)?;
-    for block in blocks {
-        let node = tree.node(block);
-        let (text, tail) = (spaced(node.text.as_deref()), spaced(node.tail.as_deref()));
-        let node = tree.node_mut(block);
-        node.text = Some(text.into());
-        node.tail = Some(tail.into());
-    }
-    let text = tree.text_content(element);
     Ok(pystr::split_whitespace(&text).collect::<Vec<_>>().join(" "))
 }
 

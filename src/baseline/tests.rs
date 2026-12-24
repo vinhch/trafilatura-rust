@@ -757,3 +757,57 @@ fn len_every_check_stops() {
     let root = tree.root();
     assert!(assert_every_check_stops(|call| html2txt_len(&tree, root, call)) > 0);
 }
+
+/// The text `block_text` has upstream: a copy of `element` whose block elements have their text and
+/// tail respaced in place, read with `text_content`.
+fn text_of_respaced_copy(tree: &mut Tree, element: NodeId) -> String {
+    let copy = tree.copy(element, &Call::default()).unwrap();
+    let blocks: Vec<NodeId> = tree
+        .iter(copy, &[])
+        .filter(|&node| BLOCK_ELEMS.contains(&tree.tag(node)))
+        .collect();
+    let respace = |piece: Option<&str>| match piece {
+        Some(piece) if !piece.is_empty() => format!(" {}", remove_control_characters(piece)),
+        _ => " ".to_owned(),
+    };
+    for block in blocks {
+        let node = tree.node(block);
+        let (text, tail) = (respace(node.text.as_deref()), respace(node.tail.as_deref()));
+        let node = tree.node_mut(block);
+        node.text = Some(text.into());
+        node.tail = Some(tail.into());
+    }
+    let text = tree.text_content(copy);
+    pystr::split_whitespace(&text).collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn block_text_reads_what_a_respaced_copy_holds() {
+    for body in [
+        "<div>a<p>b</p>c<br>d<span> e </span>f</div>tail<p>last</p>",
+        "<h1>x<div>y\u{1}z</div> w<h1>inner<p>p</p>q</h1>r</h1>",
+        "<p>a<!-- note -->b<?pi data?>c</p><div><!-- only --></div>t",
+        "<p>caf&eacute; &amp; &lt;b&gt; &#8203;x</p><div>&nbsp;</div>",
+        "<ul><li>one</li>\n\n<li>two <b>bold</b>, <i>it</i></li></ul>after",
+        "<div>  \t\n a   b  </div>   <span>   </span><div></div><div> </div>",
+        "<div><span>in</span><div>nested <span>deep<br>br</span> t1</div> t2</div> t3",
+        "<table><tr><td>c1</td><td>c2<p>x</p></td></tr></table><p>\u{b}ctl\u{7f}</p>",
+        "<p></p><p>   </p><b></b><div><b></b></div>",
+    ] {
+        let mut tree = parse_document(
+            &format!("<html><body>{body}</body></html>"),
+            &ParseLimits::default(),
+            &Call::default(),
+        )
+        .unwrap();
+        let root = tree.root();
+        let nodes: Vec<NodeId> = tree.iter(root, &[]).collect();
+        let read: Vec<String> = nodes
+            .iter()
+            .map(|&node| block_text(&tree, node, &Call::default()).unwrap())
+            .collect();
+        for (node, read) in nodes.into_iter().zip(read) {
+            assert_eq!(read, text_of_respaced_copy(&mut tree, node), "{body}");
+        }
+    }
+}

@@ -2,8 +2,8 @@ use super::*;
 
 /// `extract_title(html.fromstring(html))`.
 fn title_of(html: &str) -> Option<String> {
-    let (mut tree, root) = parse_html(html);
-    extract_title(&mut tree, root, &Call::default()).unwrap()
+    let (tree, root) = parse_html(html);
+    extract_title(&tree, root, &Call::default()).unwrap()
 }
 
 #[test]

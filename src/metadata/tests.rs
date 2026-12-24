@@ -64,9 +64,9 @@ fn paragraphs(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Vec<NodeId>,
 }
 
 fn title_of(head: &str, body: &str) -> Option<String> {
-    let mut tree = document(head, body);
+    let tree = document(head, body);
     let root = tree.root();
-    extract_title(&mut tree, root, &Call::default()).unwrap()
+    extract_title(&tree, root, &Call::default()).unwrap()
 }
 
 fn url_of(head: &str, default_url: Option<&str>) -> Option<String> {
@@ -80,15 +80,15 @@ fn sitename_of(head: &str) -> Option<String> {
 }
 
 fn catstags_of(metatype: &str, head: &str, body: &str) -> Vec<String> {
-    let mut tree = document(head, body);
+    let tree = document(head, body);
     let root = tree.root();
-    extract_catstags(metatype, &mut tree, root, &Call::default()).unwrap()
+    extract_catstags(metatype, &tree, root, &Call::default()).unwrap()
 }
 
 fn license_of(body: &str) -> Option<String> {
-    let mut tree = document("", body);
+    let tree = document("", body);
     let root = tree.root();
-    extract_license(&mut tree, root, &Call::default()).unwrap()
+    extract_license(&tree, root, &Call::default()).unwrap()
 }
 
 fn owned(items: &[&str]) -> Vec<String> {
