@@ -487,6 +487,10 @@ fn author_prefixes_follow_the_python_classes() {
         ("\u{663} by Jane Doe", "Jane Doe"),
         ("a b c d by Jane Doe", "Jane Doe"),
         ("a b c d e by Jane Doe", "A B C D E By Jane Doe"),
+        // the `(?:ed|t)` group takes dotless i and dotted I
+        // oracle: scripts/oracle.sh 'from trafilatura.json_metadata import normalize_authors; print(ascii(normalize_authors(None, text)))'
+        ("\u{131}t von John Smith", "John Smith"),
+        ("\u{130}t von John Smith", "John Smith"),
     ]);
 }
 

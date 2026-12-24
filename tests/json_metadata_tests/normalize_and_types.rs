@@ -124,6 +124,8 @@ fn test_normalize_authors_datelines() {
             "Jane Doe; John Roe",
         ),
         ("Jane Doe in Paris, John Roe", "Jane Doe; John Roe"),
+        // oracle: scripts/oracle.sh 'from trafilatura.json_metadata import normalize_authors; print(ascii(normalize_authors(None, "Jane Roe, in Paris with Bob Lee")))'
+        ("Jane Roe, in Paris with Bob Lee", "Jane Roe; With Bob Lee"),
         (
             "Jane Doe in Paris, John Roe, Mary Major",
             "Jane Doe; John Roe; Mary Major",
@@ -840,6 +842,16 @@ fn test_json_article_section_values() {
             "{section}"
         );
     }
+}
+
+#[test]
+fn test_json_article_image_reference_with_content_url() {
+    // oracle: extract_metadata(page, default_url="https://example.org/story").image is "a.jpg": a
+    // reference that carries its own contentUrl is not looked up by its @id
+    let schema = r##"{"@context": "https://schema.org", "@graph": [{"@id": "#i", "@type": "ImageObject", "url": "b.jpg"}, {"@type": "NewsArticle", "image": {"@id": "#i", "contentUrl": "a.jpg"}}]}"##;
+    let page = ld_page(&[schema]);
+    let metadata = common::metadata(&page, Some("https://example.org/story"), true, &[]).unwrap();
+    assert_eq!(metadata.image.as_deref(), Some("a.jpg"));
 }
 
 #[test]

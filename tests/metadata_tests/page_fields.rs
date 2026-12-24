@@ -819,6 +819,18 @@ fn test_relative_meta_image() {
         ("..cdn.org/i.jpg", Some(page), "..cdn.org/i.jpg"),
         ("http://cdn.org/x.png", Some(page), "http://cdn.org/x.png"),
         ("https://cdn.org/x.png", Some(page), "https://cdn.org/x.png"),
+        // oracle: extract_metadata(page, default_url="https://example.org/a/b").image: an https URL is
+        // not joined, which would drop the empty query and fragment
+        (
+            "https://cdn.org/i.jpg?",
+            Some(page),
+            "https://cdn.org/i.jpg?",
+        ),
+        (
+            "https://cdn.org/i.jpg#",
+            Some(page),
+            "https://cdn.org/i.jpg#",
+        ),
         // the scheme prefix test is case-sensitive; urljoin keeps a URL of another scheme as it is
         (
             "HTTP://example.org/x.png",

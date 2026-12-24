@@ -73,6 +73,10 @@ fn string_values_are_normalized_and_keys_are_not() {
             r#"["<a@ud800>x", "a@ud800<b>c", "<!--@ud800-->k", "a<@ud800>b", "<!-@ud800-x-->y", "<!--a@nb@ud800-->c"]"#,
             r#"["x", "ac", "k", "ab", "y", "c"]"#,
         ),
+        // oracle: normalize_json_values(json.loads(text, strict=False)) for each text below; the
+        // surrogate sits after the `--` of the comment end, and a newline ends the comment body
+        (r#"["<!--x--@ud800>y-->z"]"#, r#"["z"]"#),
+        (r#"["<!--x@ny>z-->w@ud800"]"#, r#"["z-->w"]"#),
         (
             r#"["&#55357;x", "A &#xD800; B"]"#,
             "[\"\u{fffd}x\", \"A \u{fffd} B\"]",

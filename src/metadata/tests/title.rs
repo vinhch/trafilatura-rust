@@ -78,6 +78,19 @@ fn title_from_headline_drops_a_heading_that_squashes_to_the_site_name() {
 }
 
 #[test]
+fn title_from_headline_keeps_a_title_whose_kicker_is_as_long_as_the_headline() {
+    // oracle: scripts/oracle.sh 'from trafilatura.metadata import title_from_headline' with
+    //   title_from_headline(title, tree) for the h1 "Some headline" (13 characters): the kicker
+    //   "Thirteen cha:" (13) leaves the title, "Twelve ch:" (10) takes the headline
+    let body = "<h1>Some headline</h1>";
+    assert_eq!(headline_of("Thirteen cha: Some headline", body, None), None);
+    assert_eq!(
+        headline_of("Twelve ch: Some headline", body, None).as_deref(),
+        Some("Some headline")
+    );
+}
+
+#[test]
 fn title_from_headline_breaks_a_length_tie_in_document_order() {
     // Both headings fold to the title; upstream sorts a set, so its pick follows the hash seed and
     // no oracle value holds (D-39).

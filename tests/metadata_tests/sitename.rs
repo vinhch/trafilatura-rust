@@ -28,6 +28,11 @@ fn test_sitename() {
             "<title>sitemaps.org - Home</title>".to_owned(),
             Some("sitemaps.org"),
         ),
+        // oracle: extract_metadata(page).sitename for this title: the first host-like segment wins
+        (
+            "<title>alpha.org | beta.org</title>".to_owned(),
+            Some("alpha.org"),
+        ),
         (
             "<title>Hello World | example.com</title>".to_owned(),
             Some("example.com"),
