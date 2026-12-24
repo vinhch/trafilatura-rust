@@ -105,6 +105,54 @@ fn examine_meta_order_of_sources() {
 }
 
 #[test]
+fn examine_meta_backup_is_the_first_value_of_the_first_name() {
+    // oracle: scripts/oracle.sh 'from trafilatura.utils import load_html
+    //   from trafilatura.metadata import examine_meta
+    //   for h in [
+    //     "<meta name=\"twitter:app:name:ipad\" content=\"A\"><meta name=\"twitter:app:name:iphone\" content=\"B\"><meta name=\"twitter:app:name:ipad\" content=\"C\">",
+    //     "<meta name=\"twitter:app:name:ipad\" content=\"A\"><meta name=\"twitter:site\" content=\"S\"><meta name=\"twitter:app:name:iphone\" content=\"B\"><meta name=\"twitter:site\" content=\"S2\"><meta name=\"application-name\" content=\"P\"><meta name=\"application-name\" content=\"Q\">",
+    //     "<meta name=\"twitter:app:name:iphone\" content=\"B\"><meta name=\"twitter:site\" content=\"S\"><meta name=\"twitter:app:name:ipad\" content=\"A\"><meta name=\"twitter:site\" content=\"S2\">"]:
+    //     print(examine_meta(load_html("<html><head>" + h + "</head><body></body></html>"))[1])'
+    //   prints A, P, S, the values asserted below
+    let first_name = examine_with_backup(
+        r#"<meta name="twitter:app:name:ipad" content="A">
+        <meta name="twitter:app:name:iphone" content="B">
+        <meta name="twitter:app:name:ipad" content="C">"#,
+    );
+    let backup_order = examine_with_backup(
+        r#"<meta name="twitter:app:name:ipad" content="A">
+        <meta name="twitter:site" content="S">
+        <meta name="twitter:app:name:iphone" content="B">
+        <meta name="twitter:site" content="S2">
+        <meta name="application-name" content="P">
+        <meta name="application-name" content="Q">"#,
+    );
+    let site_over_app_names = examine_with_backup(
+        r#"<meta name="twitter:app:name:iphone" content="B">
+        <meta name="twitter:site" content="S">
+        <meta name="twitter:app:name:ipad" content="A">
+        <meta name="twitter:site" content="S2">"#,
+    );
+    assert_eq!(first_name.1.as_deref(), Some("A"));
+    assert_eq!(backup_order.1.as_deref(), Some("P"));
+    assert_eq!(site_over_app_names.1.as_deref(), Some("S"));
+}
+
+// A hang guard: every meta carries a name of its own, so a scan of the names seen so far per meta
+// takes minutes where one set lookup per meta finishes far inside the bound.
+#[test]
+fn examine_meta_backup_names_are_looked_up_in_a_set() {
+    let count = 200_000;
+    let head: String = (0..count)
+        .map(|index| format!(r#"<meta name="twitter:app:name:{index}" content="x">"#))
+        .collect();
+    let started = std::time::Instant::now();
+    let (_, backup) = examine_with_backup(&head);
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert_eq!(backup.as_deref(), Some("x"));
+}
+
+#[test]
 fn examine_meta_twitter_url_yields_to_og_url() {
     let document = examine(
         r#"<meta property="og:url" content="https://example.org/og">

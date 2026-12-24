@@ -608,6 +608,7 @@ pub fn examine_meta(
     let mut article_tags: Vec<usize> = Vec::new();
     // the first value per backup name, in document order
     let mut backups: Vec<(String, String)> = Vec::new();
+    let mut backup_names: HashSet<String> = HashSet::new();
 
     for elem in head_meta(tree, root, call, |node| tree.get(node, "content").is_some())? {
         let raw = tree.get(elem, "content").unwrap_or_default();
@@ -652,7 +653,7 @@ pub fn examine_meta(
             } else if METANAME_IMAGE.contains(&name_attr) {
                 or_value(&mut metadata.image, Some(content_attr));
             } else if BACKUP_ORDER.contains(&name_attr) || name_attr.contains("twitter:app:name") {
-                if !backups.iter().any(|(key, _)| key == name_attr) {
+                if backup_names.insert(name_attr.to_owned()) {
                     backups.push((name_attr.to_owned(), content_attr.to_owned()));
                 }
             } else if name_attr == "twitter:url"
