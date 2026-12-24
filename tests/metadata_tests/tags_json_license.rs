@@ -140,7 +140,9 @@ fn test_catstags_nested_blocks() {
 #[test]
 fn test_tags_and_categories_sources() {
     // Meta tags, links and JSON-LD keywords, see #1175.
-    let cases: [(String, &str, Vec<&str>, Vec<&str>); 5] = [
+    let cases: [(String, &str, Vec<&str>, Vec<&str>); 7] = [
+        (String::new(), r#"<a href="/t/lxml" rel="tag">lxml</a>"#, vec!["lxml"], vec![]),
+        (String::new(), r#"<a href="/c/news" rel="category tag">News</a>"#, vec![], vec!["News"]),
         (
             r#"<meta property="article:tag" content="lxml,html,xml">"#.to_owned(),
             "",

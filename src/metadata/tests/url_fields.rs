@@ -118,6 +118,58 @@ fn catstags_href_regex_returns_the_raw_texts() {
 }
 
 #[test]
+fn catstags_rel_links_are_the_last_resort() {
+    // oracle: scripts/oracle.sh, extract_catstags(metatype, load_html(head and body in a page)) per case
+    let both = r#"<a rel="nofollow  tag" href="/x">T</a><a rel="category tag" href="/y">C</a>"#;
+    for (metatype, head, body, expected) in [
+        ("tag", "", r#"<a rel="TAG" href="/x">T</a>"#, vec!["T"]),
+        ("tag", "", both, vec!["T"]),
+        ("category", "", both, vec!["C"]),
+        // no href, an empty text and a rel token that only starts with the type
+        (
+            "tag",
+            "",
+            r#"<a rel="tag">no href</a><a rel="tag" href="/z"> </a><a rel="tag" href="/z">Z</a>"#,
+            vec!["Z"],
+        ),
+        ("tag", "", r#"<a rel="tags" href="/z">Z</a>"#, vec![]),
+        // the category meta fallback and the href links come first, a link element is no link
+        (
+            "category",
+            r#"<meta property="article:section" content="Sec">"#,
+            r#"<a rel="category" href="/z">Z</a>"#,
+            vec!["Sec"],
+        ),
+        (
+            "tag",
+            "",
+            r#"<div class="tags"><a href="/tag/a">A</a></div><a rel="tag" href="/z">Z</a>"#,
+            vec!["A"],
+        ),
+        ("tag", r#"<link rel="tag" href="/z">"#, "<p>x</p>", vec![]),
+        // tokens are split on any Python whitespace, duplicates stay
+        (
+            "tag",
+            "",
+            "<a rel=\"nofollow\u{a0}tag\" href=\"/x\">T</a>",
+            vec!["T"],
+        ),
+        (
+            "tag",
+            "",
+            r#"<a rel="tag" href="/a">A</a><a rel="tag" href="/a">A</a>"#,
+            vec!["A", "A"],
+        ),
+    ] {
+        assert_eq!(
+            catstags_of(metatype, head, body),
+            owned(&expected),
+            "{body}"
+        );
+    }
+}
+
+#[test]
 fn catstags_article_section_fallback_is_for_categories_only() {
     // oracle: extract_catstags(metatype, parse_document(html))
     let head = r#"<meta property="article:section" content="Sec"><meta name="my-subject" content="Subj">

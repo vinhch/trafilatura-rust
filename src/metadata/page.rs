@@ -290,7 +290,9 @@ pub fn extract_sitename(
 /// The categories (`metatype` `category`) or tags (any other) of the page: the texts of the links
 /// whose `href` holds `/<metatype>/` in singular or plural, as found; `Document::clean_and_trim`
 /// drops the empty texts and the duplicates. Categories fall back to the `article:section` and
-/// `subject` meta tags.
+/// `subject` meta tags. With nothing found, the non-empty texts of the `a[@rel][@href]` links whose
+/// `rel` holds `metatype` as a token; a tag link whose `rel` also holds `category` is no tag, as
+/// WordPress marks its category links `category tag`.
 // upstream: metadata.py::extract_catstags
 pub fn extract_catstags(
     metatype: &str,
@@ -336,6 +338,26 @@ pub fn extract_catstags(
                 .into_iter()
                 .filter_map(|element| tree.get(element, "content").map(str::to_owned)),
         );
+    }
+    // rel links
+    if results.is_empty() {
+        let links = collect_nodes(tree, root, call, |node| {
+            tree.tag(node) == "a"
+                && tree.get(node, "href").is_some()
+                && tree.get(node, "rel").is_some_and(|rel| {
+                    let rel = pystr::lower(rel);
+                    let has_token =
+                        |wanted: &str| pystr::split_whitespace(&rel).any(|token| token == wanted);
+                    has_token(metatype) && (is_category || !has_token("category"))
+                })
+        })?;
+        for link in links {
+            tick(&mut visited, call)?;
+            let text = block_text(tree, link, call)?;
+            if !text.is_empty() {
+                results.push(text);
+            }
+        }
     }
     Ok(results)
 }
