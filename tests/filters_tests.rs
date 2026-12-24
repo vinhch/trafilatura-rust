@@ -178,3 +178,36 @@ fn test_filters_xml_blacklist() {
     assert!(extract_xml(doc, &[]).is_some());
     assert!(extract_xml(doc, &["https://example.org"]).is_none());
 }
+
+const LANG_PAGE: &str = concat!(
+    r#"<html lang="de"><body><article><p>How many ages hence shall this our lofty scene be acted over, "#,
+    "in states unborn and accents yet unknown!</p></article></body></html>"
+);
+
+#[test]
+fn test_markup_language_without_detector() {
+    // Without py3langid, the markup value is kept and target_language discards nothing (#1183).
+    // Adaptation: the crate has no detector (OI-4), the case upstream builds by patching LANGID_FLAG.
+    let mut options = Extractor::new(
+        zero_config(),
+        Format::Txt,
+        false,
+        false,
+        None,
+        true,
+        false,
+        HashSet::new(),
+        HashSet::new(),
+    );
+    options.lang = Some("en".to_string());
+    let (tree, root) = lxml_fromstring(LANG_PAGE);
+    let call = Call::default();
+    let document = internal_extraction(
+        Source::Tree(&tree, root),
+        None,
+        &ctx_for(&options, &call),
+        &ParseLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(document.language.as_deref(), Some("de"));
+}

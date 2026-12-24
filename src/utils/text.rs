@@ -379,6 +379,20 @@ fn lang_attr_matches(value: &str, target: &str) -> bool {
     value.get(piece_start..) == Some(target)
 }
 
+/// The first two-letter ISO 639-1 code in a declared language such as `en-US`, `fr_FR` or `de, en`;
+/// `None` for `utf-8` or `eng`.
+// upstream: utils.py::language_code
+pub(crate) fn language_code(value: &str) -> Option<String> {
+    // `re.split(r"[\s,;]+", value)`: the empty parts it can give never pass the length test
+    value
+        .split(|c: char| pystr::is_space(c) || c == ',' || c == ';')
+        .find_map(|part| {
+            let primary = part.split(['-', '_']).next().unwrap_or_default();
+            let code = pystr::lower(primary);
+            (code.len() == 2 && code.bytes().all(|b| b.is_ascii_alphabetic())).then_some(code)
+        })
+}
+
 /// Checks the meta elements for language information, and the `html` element's `lang` when
 /// `strict`; the pages that state nothing pass.
 // upstream: utils.py::check_html_lang

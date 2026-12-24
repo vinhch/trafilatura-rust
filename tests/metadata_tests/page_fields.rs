@@ -813,3 +813,41 @@ fn test_author_discard_markers() {
         assert_eq!(extract(&page).author, None, "{marker}");
     }
 }
+
+const LANG_LD: &str = r#"<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "inLanguage": "es-ES"}</script>"#;
+
+#[test]
+fn test_markup_language() {
+    // The language declared in the markup fills the metadata, the text is not analyzed here (#1183).
+    let cases: [(String, Option<&str>); 7] = [
+        (
+            r#"<html lang="en-US"><head></head></html>"#.into(),
+            Some("en"),
+        ),
+        (
+            r#"<html><head><meta http-equiv="Content-Language" content="de, en"></head></html>"#
+                .into(),
+            Some("de"),
+        ),
+        (
+            r#"<html><head><meta property="og:locale" content="fr_FR"></head></html>"#.into(),
+            Some("fr"),
+        ),
+        (format!("<html><head>{LANG_LD}</head></html>"), Some("es")),
+        (r#"<html lang="utf-8"><head></head></html>"#.into(), None),
+        // an invalid value falls through to the next source
+        (
+            r#"<html lang="eng"><head><meta property="og:locale" content="fr_FR"></head></html>"#
+                .into(),
+            Some("fr"),
+        ),
+        // the markup comes before JSON-LD
+        (
+            format!(r#"<html lang="it"><head>{LANG_LD}</head></html>"#),
+            Some("it"),
+        ),
+    ];
+    for (page, expected) in &cases {
+        assert_eq!(extract(page).language.as_deref(), *expected, "{page}");
+    }
+}

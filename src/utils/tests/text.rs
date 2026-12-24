@@ -889,3 +889,36 @@ fn document_base_url_matches_python() {
         );
     }
 }
+
+#[test]
+fn language_code_matches_python() {
+    // oracle: language_code(value) for each value, run at the pinned commit
+    let cases: [(&str, Option<&str>); 17] = [
+        ("en-US", Some("en")),
+        ("de_DE", Some("de")),
+        ("utf-8", None),
+        ("eng", None),
+        ("fr, en", Some("fr")),
+        ("", None),
+        // `\s` is Unicode whitespace: NBSP, NEL, U+1680, U+2028, U+001F
+        ("\u{a0}en", Some("en")),
+        ("\u{85}pt", Some("pt")),
+        ("\u{1680}es", Some("es")),
+        ("en\u{2028}de", Some("en")),
+        ("x\u{1f}it", Some("it")),
+        // the code is lowercased first, then must be two ASCII letters
+        ("EN_us", Some("en")),
+        ("\u{212a}a", Some("ka")),
+        ("\u{e9}\u{e9}-x", None),
+        ("e\u{301}", None),
+        ("\u{130}a", None),
+        // an empty primary subtag skips the part; the next part is tried
+        ("_en", None),
+    ];
+    for (value, expected) in cases {
+        assert_eq!(language_code(value).as_deref(), expected, "{value:?}");
+    }
+    for (value, expected) in [("; ;de", Some("de")), ("x-y de", Some("de")), ("a1", None)] {
+        assert_eq!(language_code(value).as_deref(), expected, "{value:?}");
+    }
+}

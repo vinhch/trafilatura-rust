@@ -21,7 +21,7 @@ use crate::pyhtml::unescape;
 use crate::pyjson::{Invalid, Json, JsonRef, Kind, try_loads};
 use crate::pystr::{self, compile_py};
 use crate::settings::Document;
-use crate::utils::{HTML_STRIP_TAGS, as_list, trim};
+use crate::utils::{HTML_STRIP_TAGS, as_list, language_code, trim};
 
 /// Schema types of an article, lowercase.
 // upstream: json_metadata.py::JSON_ARTICLE_SCHEMA
@@ -293,6 +293,14 @@ pub fn process_parent(
             if is_plausible_sitename(metadata, name, None) {
                 metadata.sitename = name.map(str::to_owned);
             }
+        }
+
+        // the language declared in the markup comes first
+        if metadata.language.as_deref().is_none_or(str::is_empty) {
+            metadata.language = json
+                .get(content, "inLanguage")
+                .and_then(|value| json.as_str(value))
+                .and_then(language_code);
         }
 
         let Some(type_value) = json

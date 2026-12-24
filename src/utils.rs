@@ -710,7 +710,7 @@ pub use text::{
     return_printables_and_spaces, safe_relative_url, sanitize, sanitize_tree, text_chars_test,
     textfilter, trim,
 };
-pub(crate) use text::{document_base_url, trim_owned};
+pub(crate) use text::{document_base_url, language_code, trim_owned};
 
 #[cfg(test)]
 mod tests;

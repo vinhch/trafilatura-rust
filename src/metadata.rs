@@ -20,7 +20,7 @@ use crate::pyhtml::unescape;
 use crate::pyjson::{Invalid, try_loads};
 use crate::pystr::{self, PY_SPACE_CLASS};
 use crate::settings::{DateParams, Document, set_date_params, today_utc};
-use crate::utils::{HTML_STRIP_TAGS, trim};
+use crate::utils::{HTML_STRIP_TAGS, language_code, trim};
 
 mod page;
 
@@ -164,6 +164,8 @@ pub fn extract_metadata(
 
     // initialize dict and try to strip meta tags
     let mut metadata = examine_meta(tree, root, call)?;
+    // declared language, JSON-LD comes next and the detector has the last word
+    metadata.language = extract_language(tree, root, call)?;
 
     // to check: remove it and replace with author_blacklist in test case
     if metadata
@@ -362,6 +364,42 @@ fn head_meta(
                 .is_some_and(|parent| parent != root && tree.tag(parent) == "head")
             && keep(node)
     })
+}
+
+/// The language declared in the markup: the `lang` of an `html` element, then a `content-language`
+/// meta, then an `og:locale` meta; the first value `language_code` accepts. Checks `call` about
+/// every `CHECK_INTERVAL` nodes.
+// upstream: metadata.py::extract_language
+fn extract_language(
+    tree: &Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let mut visited = 0;
+    let mut html_langs = Vec::new();
+    let mut content_languages = Vec::new();
+    let mut locales = Vec::new();
+    for node in tree.iter(root, &["html", "meta"]) {
+        tick(&mut visited, call)?;
+        if tree.tag(node) == "html" {
+            html_langs.extend(tree.get(node, "lang"));
+            continue;
+        }
+        let Some(content) = tree.get(node, "content") else {
+            continue;
+        };
+        if pystr::lower(tree.get(node, "http-equiv").unwrap_or_default()) == "content-language" {
+            content_languages.push(content);
+        }
+        if pystr::lower(tree.get(node, "property").unwrap_or_default()) == "og:locale" {
+            locales.push(content);
+        }
+    }
+    Ok(html_langs
+        .into_iter()
+        .chain(content_languages)
+        .chain(locales)
+        .find_map(language_code))
 }
 
 /// `field` where it is truthy, else `value`: Python's `field or value`.
