@@ -783,6 +783,80 @@ fn wrap(marker: &str, inner: &str) -> String {
 }
 
 #[test]
+fn test_relative_meta_image() {
+    // Relative meta images are resolved against the page URL.
+    let page = "https://example.org/a/b";
+    let cases = [
+        // test_relative_meta_image of upstream
+        ("/img/share.png", None, "/img/share.png"),
+        (
+            "/img/share.png",
+            Some(page),
+            "https://example.org/img/share.png",
+        ),
+        ("../x.png", Some(page), "https://example.org/x.png"),
+        (
+            "//cdn.example.org/x.png",
+            Some(page),
+            "https://cdn.example.org/x.png",
+        ),
+        ("share", Some(page), "https://example.org/a/share"),
+        // host-like and bare values stay as they are
+        ("cdn.example.org/x.png", Some(page), "cdn.example.org/x.png"),
+        ("x.png", Some(page), "x.png"),
+        (
+            "data:image/png;base64,AAAA",
+            Some(page),
+            "data:image/png;base64,AAAA",
+        ),
+        // oracle: extract_metadata(page, default_url=url).image for each case below
+        (
+            "httpimg/a.png",
+            Some(page),
+            "https://example.org/a/httpimg/a.png",
+        ),
+        ("cdn.org/i.jpg", Some(page), "cdn.org/i.jpg"),
+        ("..cdn.org/i.jpg", Some(page), "..cdn.org/i.jpg"),
+        ("http://cdn.org/x.png", Some(page), "http://cdn.org/x.png"),
+        ("https://cdn.org/x.png", Some(page), "https://cdn.org/x.png"),
+        // the scheme prefix test is case-sensitive; urljoin keeps a URL of another scheme as it is
+        (
+            "HTTP://example.org/x.png",
+            Some(page),
+            "HTTP://example.org/x.png",
+        ),
+        ("HTTPS://cdn.org/x.png", Some(page), "https://cdn.org/x.png"),
+    ];
+    for (image, url, expected) in cases {
+        let doc = head_page(&format!(r#"<meta property="og:image" content="{image}"/>"#));
+        let metadata = common::metadata(&doc, url, true, &[]).unwrap();
+        assert_eq!(metadata.image.as_deref(), Some(expected), "{image} {url:?}");
+    }
+}
+
+#[test]
+fn relative_meta_image_empty_content_gives_no_image() {
+    // oracle: extract_metadata(page, default_url="https://example.org/a/b").image is None for content=""
+    let doc = head_page(r#"<meta property="og:image" content=""/>"#);
+    let metadata = common::metadata(&doc, Some("https://example.org/a/b"), true, &[]).unwrap();
+    assert_eq!(metadata.image, None);
+}
+
+#[test]
+fn relative_meta_image_urljoin_error_rejects_the_page() {
+    // oracle: extract_metadata(page, default_url="https://example.org/a/b") raises ValueError
+    // ("Invalid IPv6 URL") for og:image content="//[::1"
+    let doc = head_page(r#"<meta property="og:image" content="//[::1"/>"#);
+    let result = common::try_metadata(&doc, Some("https://example.org/a/b"), true, &[]).unwrap();
+    assert_eq!(
+        result.map(|_| ()),
+        Err(ExtractError::Rejected(
+            trafilatura_rust::Rejection::InvalidValue
+        ))
+    );
+}
+
+#[test]
 fn test_author_markers() {
     // Each author marker is found by its own selector, before a decoy of the next one.
     for (decoy, markers) in AUTHOR_MARKERS {

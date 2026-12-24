@@ -20,6 +20,7 @@ use crate::json_metadata::{
 use crate::pyhtml::unescape;
 use crate::pyjson::{Invalid, LoneSurrogate, try_loads, try_loads_with};
 use crate::pystr::{self, PY_SPACE_CLASS};
+use crate::pyurl::urljoin;
 use crate::settings::{DateParams, Document, set_date_params, today_utc};
 use crate::utils::{HTML_STRIP_TAGS, language_code, trim};
 
@@ -157,8 +158,8 @@ const OG_AUTHOR: &[&str] = &["og:author", "og:article:author"];
 /// The metadata of the page at `root`, as a [`Document`] with empty body and comments. `date_config`
 /// is the date parameters, or `None` for the defaults built from `extensive`; an absent `max_date`
 /// is today's UTC date, and `filedate` is the `max_date` used. Fails with `InvalidValue` on a
-/// character reference of more than 4300 digits and on a JSON-LD title that is a truthy number or
-/// `true`, and with the call's error when `call` stops.
+/// character reference of more than 4300 digits, on a JSON-LD title that is a truthy number or
+/// `true` and on an image URL `urljoin` rejects, and with the call's error when `call` stops.
 // upstream: metadata.py::extract_metadata (`filecontent` is always a tree here, so `load_html` is not ported)
 pub fn extract_metadata(
     tree: &mut Tree,
@@ -301,6 +302,23 @@ pub fn extract_metadata(
                 .to_owned(),
             };
         metadata.title = Some(new_title);
+    }
+
+    // a dot in the first segment means a host or junk, e.g. 'cdn.org/i.jpg'
+    if let (Some(image), Some(url)) = (metadata.image.as_deref(), metadata.url.as_deref())
+        && !image.is_empty()
+        && !url.is_empty()
+        && !image.starts_with("http://")
+        && !image.starts_with("https://")
+        && !image
+            .split('/')
+            .next()
+            .is_some_and(|segment| segment.trim_matches('.').contains('.'))
+    {
+        // upstream's ValueError escapes `extract_metadata`
+        let joined =
+            urljoin(url, image).map_err(|_| ExtractError::Rejected(Rejection::InvalidValue))?;
+        metadata.image = Some(joined);
     }
 
     Ok(metadata)

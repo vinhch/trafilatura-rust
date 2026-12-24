@@ -15,7 +15,7 @@ use trafilatura_rust::__internals::{
     HtmlInput, Json, MAX_FILE_SIZE, NodeId, ParseLimits, Tree, extract_metadata, load_html, loads,
     parse_document,
 };
-use trafilatura_rust::{Call, Document};
+use trafilatura_rust::{Call, Document, ExtractError};
 
 /// `extract_metadata` as upstream's tests call it: `html` parsed with `load_html` and default
 /// limits, `date_config` `None`, `extensive` as the caller passes it (upstream's default is true).
@@ -28,6 +28,20 @@ pub fn metadata(
     extensive: bool,
     author_blacklist: &[&str],
 ) -> Option<Document> {
+    try_metadata(html, default_url, extensive, author_blacklist).map(|result| {
+        result.expect("extract_metadata fails only on cancellation or a huge character reference")
+    })
+}
+
+/// [`metadata`] without the expectation on the call: the error `extract_metadata` returns, where
+/// upstream raises.
+#[allow(dead_code)] // used by the metadata test binary
+pub fn try_metadata(
+    html: &str,
+    default_url: Option<&str>,
+    extensive: bool,
+    author_blacklist: &[&str],
+) -> Option<Result<Document, ExtractError>> {
     let call = Call::default();
     let mut tree = load_html(
         HtmlInput::Str(html),
@@ -41,18 +55,15 @@ pub fn metadata(
         .iter()
         .map(|name| (*name).to_owned())
         .collect();
-    Some(
-        extract_metadata(
-            &mut tree,
-            root,
-            default_url,
-            None,
-            extensive,
-            &blacklist,
-            &call,
-        )
-        .expect("extract_metadata fails only on cancellation or a huge character reference"),
-    )
+    Some(extract_metadata(
+        &mut tree,
+        root,
+        default_url,
+        None,
+        extensive,
+        &blacklist,
+        &call,
+    ))
 }
 
 /// `extract_metadata(html)` with upstream's defaults, for a page that parses.
