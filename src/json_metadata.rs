@@ -420,6 +420,13 @@ pub fn process_parent(
                 metadata.categories = Some(categories_of(json, section, call)?);
             }
 
+            // keywords, last source of tags as some sites list unrelated ones
+            if metadata.tags.as_ref().is_none_or(Vec::is_empty)
+                && let Some(keywords) = json.get(content, "keywords")
+            {
+                metadata.tags = Some(json_keywords(json, keywords, call)?);
+            }
+
             // try to extract title
             if metadata.title.as_deref().is_none_or(str::is_empty) {
                 let name = json.get(content, "name");
@@ -774,9 +781,11 @@ pub fn normalize_json(string: &str) -> Result<String, ExtractError> {
 }
 
 mod author;
+mod keywords;
 mod values;
 
 use author::process_authors;
+use keywords::json_keywords;
 
 pub use author::normalize_authors;
 pub(crate) use values::normalize_json_values;

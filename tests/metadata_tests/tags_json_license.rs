@@ -137,12 +137,27 @@ fn test_catstags_nested_blocks() {
     }
 }
 
+/// `ld_keywords(keywords)`: a JSON-LD article whose `keywords` is the JSON text `keywords`.
+fn ld_keywords(keywords: &str) -> String {
+    format!(
+        r#"<script type="application/ld+json">{{"@context": "https://schema.org", "@type": "Article", "keywords": {keywords}}}</script>"#
+    )
+}
+
 #[test]
 fn test_tags_and_categories_sources() {
     // Meta tags, links and JSON-LD keywords, see #1175.
-    let cases: [(String, &str, Vec<&str>, Vec<&str>); 7] = [
+    let many = format!(
+        "\"{}\"",
+        (0..51)
+            .map(|i| format!("word{i}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let cases: [(String, &str, Vec<&str>, Vec<&str>); 12] = [
         (String::new(), r#"<a href="/t/lxml" rel="tag">lxml</a>"#, vec!["lxml"], vec![]),
         (String::new(), r#"<a href="/c/news" rel="category tag">News</a>"#, vec![], vec!["News"]),
+        (ld_keywords(r#""lxml, html""#), "", vec!["lxml", "html"], vec![]),
         (
             r#"<meta property="article:tag" content="lxml,html,xml">"#.to_owned(),
             "",
@@ -170,6 +185,28 @@ fn test_tags_and_categories_sources() {
             vec!["lxml, html, xml", "Smith, John"],
             vec![],
         ),
+        // tag links come before JSON-LD keywords
+        (
+            ld_keywords(r#""lxml, html""#),
+            r#"<div class="tags"><a href="/tag/xml">xml</a></div>"#,
+            vec!["xml"],
+            vec![],
+        ),
+        // a category link is no tag
+        (
+            ld_keywords(r#""lxml, html""#),
+            r#"<a href="/c/news" rel="category tag">News</a>"#,
+            vec!["lxml", "html"],
+            vec!["News"],
+        ),
+        // JSON-LD keywords without URLs and overlong lists
+        (
+            ld_keywords(r#"["lxml", "https://example.org/tag/html"]"#),
+            "",
+            vec!["lxml"],
+            vec![],
+        ),
+        (ld_keywords(&many), "", vec![], vec![]),
     ];
     for (head, body, tags, categories) in cases {
         let metadata = extract(&format!(

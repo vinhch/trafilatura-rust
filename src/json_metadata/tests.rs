@@ -129,6 +129,68 @@ fn first_type_that_is_no_string_names_no_schema_type() {
 }
 
 #[test]
+fn json_keywords_match_python() {
+    // oracle: scripts/oracle.sh, extract_json(json.loads(text), Document()).tags for each row
+    let words = |count: usize| -> Vec<String> { (0..count).map(|i| format!("w{i}")).collect() };
+    let quoted = |items: &[String]| {
+        let items: Vec<String> = items.iter().map(|item| format!("\"{item}\"")).collect();
+        format!("[{}]", items.join(","))
+    };
+    let mut with_urls = words(49);
+    with_urls.extend(["https://a.b".to_owned(), "http://c.d".to_owned()]);
+    let rows: [(String, &str, Option<Vec<String>>); 13] = [
+        (
+            r#""a, b ,,https://x/y, http://z""#.into(),
+            "Article",
+            Some(words_of(&["a", "b"])),
+        ),
+        (
+            r#"["a", 1, null, " b ", "", "https://x", {"k": "v"}, ["n"]]"#.into(),
+            "Article",
+            Some(words_of(&["a", "b"])),
+        ),
+        (r#"{"x": "y"}"#.into(), "Article", Some(Vec::new())),
+        ("5".into(), "Article", Some(Vec::new())),
+        ("null".into(), "Article", Some(Vec::new())),
+        (r#""""#.into(), "Article", Some(Vec::new())),
+        // the limit is 50 keywords: 50 stay, 51 give none, URLs do not count
+        (
+            format!("\"{}\"", words(50).join(", ")),
+            "Article",
+            Some(words(50)),
+        ),
+        (
+            format!("\"{}\"", words(51).join(", ")),
+            "Article",
+            Some(Vec::new()),
+        ),
+        (quoted(&with_urls), "Article", Some(words(49))),
+        (quoted(&words(51)), "Article", Some(Vec::new())),
+        // only an article lists keywords
+        (r#""a,b""#.into(), "Person", None),
+        (r#""a,b""#.into(), "WebPage", None),
+        // a URL is told by its lowercase scheme
+        (
+            r#""ftp://x, HTTP://y, a""#.into(),
+            "Article",
+            Some(words_of(&["ftp://x", "HTTP://y", "a"])),
+        ),
+    ];
+    for (keywords, kind, expected) in rows {
+        let text = format!(
+            r#"{{"@context": "https://schema.org", "@type": "{kind}", "keywords": {keywords}}}"#
+        );
+        let (document, result) = run(&text, &Call::default());
+        assert_eq!(result, Ok(()), "{text}");
+        assert_eq!(document.tags, expected, "{text}");
+    }
+}
+
+fn words_of(items: &[&str]) -> Vec<String> {
+    items.iter().map(|item| (*item).to_owned()).collect()
+}
+
+#[test]
 fn parse_error_cases_match_python() {
     let call = Call::default();
     for (text, expected) in PARSE_ERROR_CASES {

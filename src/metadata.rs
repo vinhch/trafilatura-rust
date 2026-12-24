@@ -181,6 +181,11 @@ pub fn extract_metadata(
     // declared language, JSON-LD comes next and the detector has the last word
     metadata.language = extract_language(tree, root, call)?;
 
+    // tag links come before JSON-LD keywords, the last resort
+    if metadata.tags.as_deref().is_none_or(<[String]>::is_empty) {
+        metadata.tags = Some(extract_catstags("tag", tree, root, call)?);
+    }
+
     // to check: remove it and replace with author_blacklist in test case
     if metadata
         .author
@@ -266,11 +271,6 @@ pub fn extract_metadata(
         .is_none_or(<[String]>::is_empty)
     {
         metadata.categories = Some(extract_catstags("category", tree, root, call)?);
-    }
-
-    // tags
-    if metadata.tags.as_deref().is_none_or(<[String]>::is_empty) {
-        metadata.tags = Some(extract_catstags("tag", tree, root, call)?);
     }
 
     // license
