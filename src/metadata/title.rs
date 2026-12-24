@@ -2,7 +2,8 @@
 //! name as a title suffix and the page's own headline.
 
 use std::cmp::Reverse;
-use std::collections::HashSet;
+use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -153,52 +154,97 @@ fn headline_content(tree: &Tree, node: NodeId) -> Option<&str> {
     tree.get(node, "content")
 }
 
-/// A page element that holds a headline: the text of an `h1` is read once the walk is over.
-enum Candidate {
+/// A hash of `text`: equal texts hash equal, and the walk compares the texts where hashes repeat.
+fn hash_of(text: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Where a headline's text sits: the subtree of an `h1`, or the `content` of an element.
+#[derive(Clone, Copy)]
+enum Source {
     Heading(NodeId),
-    Content(String),
+    Content(NodeId),
+}
+
+/// A headline the page holds: its place and what the walk needs to order and dedupe it, so the text
+/// itself is read again where it is used, one at a time.
+struct Headline {
+    source: Source,
+    /// The length of the text in characters.
+    length: usize,
+    /// A hash of the text.
+    hash: u64,
+}
+
+/// The whitespace-normalized text of `source`.
+fn headline_text(tree: &Tree, source: Source, call: &Call<'_>) -> Result<String, ExtractError> {
+    match source {
+        Source::Heading(node) => block_text(tree, node, call),
+        Source::Content(node) => {
+            let content = headline_content(tree, node).unwrap_or_default();
+            Ok(pystr::split_whitespace(content)
+                .collect::<Vec<_>>()
+                .join(" "))
+        }
+    }
 }
 
 /// The headlines of the page below `root`, longest first: the `h1` texts and `itemprop="headline"`
 /// contents with their whitespace normalized, of at least ten characters and not the site name (`site`,
-/// squashed), each once; the candidate step of `title_from_headline`. Checks `call` about every
-/// `CHECK_INTERVAL` nodes.
+/// squashed), each once; the candidate step of `title_from_headline`. It keeps no text: each candidate
+/// is read once for its length and hash, and read again only to settle a hash that repeats. Checks
+/// `call` about every `CHECK_INTERVAL` nodes.
 fn page_headlines(
     tree: &Tree,
     root: NodeId,
     site: &str,
     call: &Call<'_>,
-) -> Result<Vec<String>, ExtractError> {
+) -> Result<Vec<Headline>, ExtractError> {
     let mut visited = 0;
-    let mut candidates = Vec::new();
+    let mut sources = Vec::new();
     for node in tree.iter(root, &[]) {
         tick(&mut visited, call)?;
         if tree.tag(node) == "h1" {
-            candidates.push(Candidate::Heading(node));
+            sources.push(Source::Heading(node));
         }
-        if let Some(content) = headline_content(tree, node) {
-            candidates.push(Candidate::Content(content.to_owned()));
+        if headline_content(tree, node).is_some() {
+            sources.push(Source::Content(node));
         }
     }
-    let mut seen = HashSet::new();
-    let mut headlines = Vec::new();
-    for candidate in candidates {
-        let text = match candidate {
-            Candidate::Heading(node) => block_text(tree, node, call)?,
-            Candidate::Content(text) => text,
-        };
-        let headline = pystr::split_whitespace(&text).collect::<Vec<_>>().join(" ");
-        let length = headline.chars().count();
-        if length >= 10 && squash(&headline) != site && seen.insert(headline.clone()) {
-            headlines.push((length, headline));
+    let mut headlines: Vec<Headline> = Vec::new();
+    let mut by_hash: HashMap<u64, Vec<usize>> = HashMap::new();
+    for source in sources {
+        let text = headline_text(tree, source, call)?;
+        let length = text.chars().count();
+        if length < 10 || squash(&text) == site {
+            continue;
+        }
+        let hash = hash_of(&text);
+        let earlier = by_hash.entry(hash).or_default();
+        let mut repeated = false;
+        for &index in earlier.iter() {
+            let Some(other) = headlines.get(index) else {
+                continue;
+            };
+            if other.length == length && headline_text(tree, other.source, call)? == text {
+                repeated = true;
+                break;
+            }
+        }
+        if !repeated {
+            earlier.push(headlines.len());
+            headlines.push(Headline {
+                source,
+                length,
+                hash,
+            });
         }
     }
     // deviation: D-39 (upstream sorts a set: equal lengths follow its hash seed, here document order)
-    headlines.sort_by_key(|(length, _)| Reverse(*length));
-    Ok(headlines
-        .into_iter()
-        .map(|(_, headline)| headline)
-        .collect())
+    headlines.sort_by_key(|headline| Reverse(headline.length));
+    Ok(headlines)
 }
 
 /// Whether `normalized`, the whitespace-normalized title, is the headline with more around it: it starts
@@ -239,15 +285,26 @@ pub(super) fn title_from_headline(
         .collect::<Vec<_>>()
         .join(" ");
     let headlines = page_headlines(tree, root, &squash(sitename.unwrap_or_default()), call)?;
-    if headlines.is_empty() || headlines.contains(&normalized) {
+    if headlines.is_empty() {
         return Ok(None);
+    }
+    // a title that is one of the headlines stays
+    let (length, hash) = (normalized.chars().count(), hash_of(&normalized));
+    for headline in &headlines {
+        if headline.length == length
+            && headline.hash == hash
+            && headline_text(tree, headline.source, call)? == normalized
+        {
+            return Ok(None);
+        }
     }
     let folded = fold_typography(&normalized);
     let mut visited = 0;
-    for headline in headlines {
+    for headline in &headlines {
         tick(&mut visited, call)?;
-        if holds_headline(&normalized, &folded, &headline) {
-            return Ok(Some(headline).filter(|headline| headline != title));
+        let text = headline_text(tree, headline.source, call)?;
+        if holds_headline(&normalized, &folded, &text) {
+            return Ok(Some(text).filter(|text| text != title));
         }
     }
     Ok(None)
