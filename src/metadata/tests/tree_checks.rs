@@ -35,7 +35,6 @@ fn tree_readers_stop_when_cancelled() {
 
 #[test]
 fn tree_field_patterns_compile() {
-    assert!(HTMLTITLE_REGEX.is_some());
     assert!(LICENSE_REGEX.is_some());
     assert!(TEXT_LICENSE_REGEX.is_some());
     assert!(META_URL.is_some());
@@ -44,7 +43,7 @@ fn tree_field_patterns_compile() {
 
 #[test]
 fn title_element_separators() {
-    // oracle: HTMLTITLE_REGEX.pattern class code points; examine_title_element(parse_document(html))[1:]
+    // oracle: TITLE_SEPARATORS code points; examine_title_element(parse_document(html))[1:]
     for code in [
         0x2013, 0x2022, 0xb7, 0x2014, 0x7c, 0x2044, 0x2a, 0x22c6, 0x7e, 0x2039, 0xab, 0x3c, 0x203a,
         0xbb, 0x3e, 0x3a, 0x2d,

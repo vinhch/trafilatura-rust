@@ -24,8 +24,10 @@ use crate::settings::{DateParams, Document, set_date_params, today_utc};
 use crate::utils::{HTML_STRIP_TAGS, language_code, trim};
 
 mod page;
+mod title;
 
 use page::{META_URL, extract_author, extract_catstags, extract_license, title_hostname};
+use title::strip_site_suffix;
 
 #[cfg(feature = "__internals")]
 pub use page::extract_metainfo;
@@ -281,6 +283,16 @@ pub fn extract_metadata(
     // safety checks
     metadata.filedate = date_config.max_date;
     metadata.clean_and_trim()?;
+
+    if let Some(title) = metadata.title.as_deref().filter(|title| !title.is_empty()) {
+        let stripped = strip_site_suffix(
+            title,
+            metadata.sitename.as_deref(),
+            metadata.hostname.as_deref(),
+        )
+        .to_owned();
+        metadata.title = Some(stripped);
+    }
 
     Ok(metadata)
 }

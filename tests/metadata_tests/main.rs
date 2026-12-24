@@ -25,3 +25,4 @@ use trafilatura_rust::{Call, ExtractError};
 mod page_fields;
 mod sitename;
 mod tags_json_license;
+mod title;

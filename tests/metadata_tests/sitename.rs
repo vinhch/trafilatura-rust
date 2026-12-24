@@ -3,7 +3,7 @@
 use super::*;
 
 /// `<html><head>{head}</head><body/></html>`.
-fn head_page(head: &str) -> String {
+pub(super) fn head_page(head: &str) -> String {
     format!("<html><head>{head}</head><body/></html>")
 }
 

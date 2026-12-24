@@ -11,22 +11,14 @@ use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::{prune_unwanted_nodes, tick};
 use crate::json_metadata::normalize_authors;
-use crate::pystr::{self, PY_SPACE_CLASS, compile_py, ignore_case_i};
+use crate::pystr::{self, compile_py, ignore_case_i};
 use crate::utils::trim_owned;
 use crate::xpaths::{
     AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, Selector, TAGS_XPATHS, TITLE_XPATHS,
 };
 
+use super::title::split_title;
 use super::{collect_nodes, compile};
-
-// The separators are those of upstream's class, in its order. `\s` is Python's, `$` is `\n?\z` and
-// `re.match` starts at `\A`; the pattern is a literal that compiles (`tree_field_patterns_compile`).
-// upstream: metadata.py::HTMLTITLE_REGEX
-pub static HTMLTITLE_REGEX: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    compile(&format!(
-        r"\A(.+)?[{PY_SPACE_CLASS}]+[–•·—|⁄*⋆~‹«<›»>:-][{PY_SPACE_CLASS}]+(.+)\n?\z"
-    ))
-});
 
 /// A host name as a whole: dotted labels of word characters and `-`, then a top-level label of two or more
 /// letters or an `xn--` form. `\w` and `\d` are Python's, so `[^\W\d_]` is a word character that is no
@@ -133,15 +125,9 @@ pub fn examine_title_element(
         return Ok((String::new(), None, None));
     };
     let title = trim_owned(tree.text_content(title_element));
-    let parts = HTMLTITLE_REGEX
-        .as_ref()
-        .and_then(|regex| regex.captures(&title))
-        .map(|found| {
-            let part = |index| found.get(index).map(|text| text.as_str().to_owned());
-            (part(1), part(2))
-        });
+    let parts = split_title(&title).map(|(first, second)| (first.to_owned(), second.to_owned()));
     Ok(match parts {
-        Some((first, second)) => (title, first, second),
+        Some((first, second)) => (title, Some(first), Some(second)),
         None => (title, None, None),
     })
 }

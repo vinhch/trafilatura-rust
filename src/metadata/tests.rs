@@ -1,8 +1,7 @@
 use std::collections::HashSet;
 
 use super::page::{
-    HOSTNAME_REGEX, HTMLTITLE_REGEX, LICENSE_REGEX, TEXT_LICENSE_REGEX, examine_title_element,
-    extract_metainfo,
+    HOSTNAME_REGEX, LICENSE_REGEX, TEXT_LICENSE_REGEX, examine_title_element, extract_metainfo,
 };
 use super::*;
 use crate::cancel::{CancelToken, assert_every_check_stops};
@@ -48,6 +47,7 @@ fn invalid_value() -> ExtractError {
 
 mod extract;
 mod head;
+mod title;
 mod title_author;
 mod tree_checks;
 mod url_fields;
