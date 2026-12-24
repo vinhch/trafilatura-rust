@@ -12,7 +12,7 @@ fn tree_readers_stop_when_cancelled() {
         Err(ExtractError::Cancelled)
     );
     assert_eq!(
-        extract_sitename(&tree, root, &call),
+        title_hostname(&tree, root, &call),
         Err(ExtractError::Cancelled)
     );
     assert_eq!(

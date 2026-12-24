@@ -575,49 +575,6 @@ fn test_dates() {
 }
 
 #[test]
-fn test_sitename() {
-    // Test extraction of site name
-    let tests = [
-        (
-            r#"<html><head><meta name="article:publisher" content="@"/></head><body/></html>"#,
-            None,
-        ),
-        (
-            r#"<html><head><meta name="article:publisher" content="The Newspaper"/></head><body/></html>"#,
-            Some("The Newspaper"),
-        ),
-        (
-            r#"<html><head><meta property="article:publisher" content="The Newspaper"/></head><body/></html>"#,
-            Some("The Newspaper"),
-        ),
-        (
-            "<html><head><title>sitemaps.org - Home</title></head><body/></html>",
-            Some("sitemaps.org"),
-        ),
-        // fallback: derive the site name from the URL host
-        (
-            r#"<html><head><meta property="og:url" content="https://www.example.org/article"/></head><body/></html>"#,
-            Some("example.org"),
-        ),
-        // backup site name from application-name
-        (
-            r#"<html><head><meta name="application-name" content="MySite"/></head><body/></html>"#,
-            Some("MySite"),
-        ),
-        // a no-dot lowercase publisher is title-cased
-        (
-            r#"<html><head><meta name="article:publisher" content="newspaper"/></head><body/></html>"#,
-            Some("Newspaper"),
-        ),
-    ];
-
-    for (doc, expected) in tests {
-        let metadata = extract(doc);
-        assert_eq!(metadata.sitename.as_deref(), expected, "{doc}");
-    }
-}
-
-#[test]
 fn test_meta() {
     // Test extraction out of meta-elements. Adaptation: an lxml XPath object is a one-selector slice
     // of a Selector fn that walks the same elements.

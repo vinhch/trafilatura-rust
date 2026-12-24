@@ -28,13 +28,17 @@ fn scripts_page(texts: &[&str]) -> Tree {
 fn read_scripts(texts: &[&str]) -> (Document, Result<(), JsonFailure>) {
     let tree = scripts_page(texts);
     let mut document = Document::new();
-    let result = extract_meta_json(&tree, tree.root(), &mut document, &Call::default());
+    let result = extract_meta_json(&tree, tree.root(), &mut document, None, &Call::default());
     (document, result)
 }
 
-fn examine(head: &str) -> Document {
+fn examine_with_backup(head: &str) -> (Document, Option<String>) {
     let tree = page(head);
     examine_meta(&tree, tree.root(), &Call::default()).unwrap()
+}
+
+fn examine(head: &str) -> Document {
+    examine_with_backup(head).0
 }
 
 fn invalid_value() -> ExtractError {
@@ -70,7 +74,7 @@ fn url_of(head: &str, default_url: Option<&str>) -> Option<String> {
 
 fn sitename_of(head: &str) -> Option<String> {
     let tree = document(head, "");
-    extract_sitename(&tree, tree.root(), &Call::default()).unwrap()
+    title_hostname(&tree, tree.root(), &Call::default()).unwrap()
 }
 
 fn catstags_of(metatype: &str, head: &str, body: &str) -> Vec<String> {

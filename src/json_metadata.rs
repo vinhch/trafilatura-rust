@@ -311,15 +311,19 @@ fn first_usable_item<'a>(
     Ok(first)
 }
 
-/// Finds and extracts the selected metadata from the JSON parts in `parent`.
+/// Finds and extracts the selected metadata from the JSON parts in `parent`. The name of a WebPage part
+/// is the last resort for the sitename: it applies only when `backup`, the backup sitename of the meta
+/// tags, is empty and it is plausible after all parts.
 // upstream: json_metadata.py::process_parent
 pub fn process_parent(
     json: &Json,
     parent: &[JsonRef],
     metadata: &mut Document,
+    backup: Option<&str>,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
     let mut visited = 0;
+    let mut webpage_name: Option<&str> = None;
     for &content in parent {
         tick(&mut visited, call)?;
         // a part that is no object is skipped, the others are kept
@@ -386,7 +390,12 @@ pub fn process_parent(
                 .find(|&value| json.is_truthy(value))
                 .or(alternate_name);
             let candidate = candidate.and_then(|value| json.as_str(value));
-            if is_plausible_sitename(metadata, candidate, Some(&content_type)) {
+            // a WebPage name is usually the page title: last resort only
+            if content_type == "webpage" {
+                if webpage_name.is_none_or(str::is_empty) {
+                    webpage_name = candidate.or(webpage_name);
+                }
+            } else if is_plausible_sitename(metadata, candidate, Some(&content_type)) {
                 metadata.sitename = candidate.map(str::to_owned);
             }
         } else if content_type == "person" {
@@ -451,6 +460,11 @@ pub fn process_parent(
                 }
             }
         }
+    }
+    if backup.is_none_or(str::is_empty)
+        && is_plausible_sitename(metadata, webpage_name, Some("webpage"))
+    {
+        metadata.sitename = webpage_name.map(str::to_owned);
     }
     Ok(())
 }

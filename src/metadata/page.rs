@@ -274,8 +274,8 @@ pub fn extract_url(
 
 /// The part of the title element, before or after its separator, that holds a dot; `None` when
 /// neither does. Fails with `Cancelled` when `call` is cancelled.
-// upstream: metadata.py::extract_sitename
-pub fn extract_sitename(
+// upstream: metadata.py::extract_metadata (the sitename block)
+pub fn title_hostname(
     tree: &Tree,
     root: NodeId,
     call: &Call<'_>,

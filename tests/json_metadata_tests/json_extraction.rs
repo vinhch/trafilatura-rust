@@ -1,4 +1,4 @@
-//! size: one upstream test, test_json_extraction, with its inline JSON-LD fixtures
+//! size: two upstream tests, test_json_extraction and test_meta_json, with their inline JSON-LD fixtures
 
 use super::*;
 
@@ -46,6 +46,11 @@ fn test_json_extraction() {
         Some("Sam McPhee; Tara Cosoleto")
     );
     assert_eq!(metadata.pagetype.as_deref(), Some("newsarticle"));
+}
+
+#[test]
+fn test_meta_json() {
+    // upstream's JSON_PAGES, in its order, checked one after the other
     let metadata = meta_json(
         r##"<html><body><script type="application/ld+json" class="yoast-schema-graph">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#webpage","url":"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/","name":"Jean Sévillia : "L'État français et l'État algérien doivent reconnaître les crimes commis des deux côtés" - Boulevard Voltaire","datePublished":"2018-09-13T12:21:13+00:00","dateModified":"2018-09-14T12:33:14+00:00","inLanguage":"fr-FR"},{"@type":"Article","@id":"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#article","isPartOf":{"@id":"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#webpage"},"author":{"@id":"https://www.bvoltaire.fr/#/schema/person/96c0ed8f089950c46afc2044cb23e8da"},"headline":"Jean Sévillia : &#8220;L&#8217;État français et l&#8217;État algérien doivent reconnaître les crimes commis des deux côtés&#8221;","datePublished":"2018-09-13T12:21:13+00:00","dateModified":"2018-09-14T12:33:14+00:00","mainEntityOfPage":{"@id":"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#webpage"},"publisher":{"@id":"https://www.bvoltaire.fr/#organization"},"image":{"@id":"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#primaryimage"},"keywords":"Guerre d'Algérie","articleSection":"Audio,Editoriaux,Entretiens,Histoire","inLanguage":"fr-FR"},{"@type":"Person","@id":"https://www.bvoltaire.fr/#/schema/person/96c0ed8f089950c46afc2044cb23e8da","name":"Jean Sévillia","image":{"@type":"ImageObject","@id":"https://www.bvoltaire.fr/#personlogo","inLanguage":"fr-FR","url":"https://secure.gravatar.com/avatar/1dd0ad5cb1fc3695880af1725477b22e?s=96&d=mm&r=g","caption":"Jean Sévillia"},"description":"Rédacteur en chef adjoint au Figaro Magazine, membre du comité scientifique du Figaro Histoire, et auteur de biographies et d’essais historiques.","sameAs":["https://www.bvoltaire.fr/"]}]}</script></body></html>"##,
     );
@@ -807,32 +812,6 @@ fn test_json_extraction() {
     );
     assert_eq!(metadata.sitename.as_deref(), Some("BBC News"));
     assert_eq!(metadata.pagetype.as_deref(), Some("reportagenewsarticle"));
-    let mut metadata = blank_document();
-    metadata.sitename = Some("https://bbcnews.com".to_owned());
-    fill_meta_json(
-        &mut metadata,
-        r##"
-    <html><body>
-    <script type="application/ld+json">
-    {
-            "@context": "http:\/\/schema.org",
-            "@type": "ReportageNewsArticle",
-            "url": "https:\/\/www.bbc.com\/news\/entertainment-arts-51582573",
-            "publisher": {
-                "@type": "NewsMediaOrganization",
-                "name": "BBC News",
-                "publishingPrinciples": "http:\/\/www.bbc.co.uk\/news\/help-41670342",
-                "logo": {
-                    "@type": "ImageObject",
-                    "url": "https:\/\/www.bbc.co.uk\/news\/special\/2015\/newsspec_10857\/bbc_news_logo.png?cb=1"
-                }
-            },
-        }
-    </script>
-    </body></html>"##,
-    );
-    assert_eq!(metadata.sitename.as_deref(), Some("BBC News"));
-    assert_eq!(metadata.pagetype.as_deref(), Some("reportagenewsarticle"));
     let metadata = meta_json(
         r##"
     <html><body>
@@ -1010,4 +989,35 @@ fn test_json_extraction() {
     "##,
     );
     assert_eq!(metadata.pagetype.as_deref(), Some("website"));
+}
+
+#[test]
+fn test_meta_json_replaces_url_sitename() {
+    // A sitename that is only a URL is replaced by the JSON-LD publisher name.
+    let mut metadata = blank_document();
+    metadata.sitename = Some("https://bbcnews.com".to_owned());
+    fill_meta_json(
+        &mut metadata,
+        r##"
+    <html><body>
+    <script type="application/ld+json">
+    {
+            "@context": "http:\/\/schema.org",
+            "@type": "ReportageNewsArticle",
+            "url": "https:\/\/www.bbc.com\/news\/entertainment-arts-51582573",
+            "publisher": {
+                "@type": "NewsMediaOrganization",
+                "name": "BBC News",
+                "publishingPrinciples": "http:\/\/www.bbc.co.uk\/news\/help-41670342",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https:\/\/www.bbc.co.uk\/news\/special\/2015\/newsspec_10857\/bbc_news_logo.png?cb=1"
+                }
+            },
+        }
+    </script>
+    </body></html>"##,
+    );
+    assert_eq!(metadata.sitename.as_deref(), Some("BBC News"));
+    assert_eq!(metadata.pagetype.as_deref(), Some("reportagenewsarticle"));
 }

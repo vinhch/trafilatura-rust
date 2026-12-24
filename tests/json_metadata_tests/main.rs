@@ -27,7 +27,7 @@ mod normalize_and_types;
 /// `extract_meta_json(html.fromstring(html), metadata)` into `metadata`.
 fn fill_meta_json(metadata: &mut Document, html: &str) {
     let (tree, root) = parse_html(html);
-    extract_meta_json(&tree, root, metadata, &Call::default()).unwrap();
+    extract_meta_json(&tree, root, metadata, None, &Call::default()).unwrap();
 }
 
 /// `extract_meta_json` of `html` into an empty `Document()`.
@@ -55,10 +55,15 @@ fn broken(schema: &str) -> String {
 
 /// `process_parent(json_list, Document())` for a JSON list of objects.
 fn process_parent_of(text: &str) -> Document {
+    process_parent_with_backup(text, None)
+}
+
+/// `process_parent(json_list, Document(), backup_sitename)` for a JSON list of objects.
+fn process_parent_with_backup(text: &str, backup: Option<&str>) -> Document {
     let json = json_of(text);
     let parent: Vec<_> = json.items(json.root()).collect();
     let mut metadata = blank_document();
-    process_parent(&json, &parent, &mut metadata, &Call::default()).unwrap();
+    process_parent(&json, &parent, &mut metadata, backup, &Call::default()).unwrap();
     metadata
 }
 
@@ -66,7 +71,7 @@ fn process_parent_of(text: &str) -> Document {
 fn extract_json_of(text: &str) -> Document {
     let json = json_of(text);
     let mut metadata = blank_document();
-    extract_json(&json, json.root(), &mut metadata, &Call::default()).unwrap();
+    extract_json(&json, json.root(), &mut metadata, None, &Call::default()).unwrap();
     metadata
 }
 

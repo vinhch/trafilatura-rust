@@ -128,12 +128,14 @@ fn extract_json_image(
 /// Parses and extracts the metadata of JSON-LD data: `schema` is one node or a list of them. Each
 /// node with a schema.org `@context` gives its own parts or the nodes of its `@graph` or
 /// `liveBlogUpdate`; the parts are processed once. An empty `image` of `metadata` becomes the image of the
-/// first article part that has one. Checks `call` about every `CHECK_INTERVAL` parts.
+/// first article part that has one. `backup` goes to `process_parent`. Checks `call` about every
+/// `CHECK_INTERVAL` parts.
 // upstream: json_metadata.py::extract_json
 pub fn extract_json(
     json: &Json,
     schema: JsonRef,
     metadata: &mut Document,
+    backup: Option<&str>,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
     // collect content from every valid block, then process once (no short-circuit on a flat object)
@@ -195,5 +197,5 @@ pub fn extract_json(
         }
     }
 
-    process_parent(json, &parents, metadata, call)
+    process_parent(json, &parents, metadata, backup, call)
 }

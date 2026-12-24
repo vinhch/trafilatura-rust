@@ -1,0 +1,113 @@
+//! `test_sitename` of upstream `tests/metadata_tests.py`, split from `page_fields.rs` for its size.
+
+use super::*;
+
+/// `<html><head>{head}</head><body/></html>`.
+fn head_page(head: &str) -> String {
+    format!("<html><head>{head}</head><body/></html>")
+}
+
+#[test]
+fn test_sitename() {
+    // Test extraction of site name
+    let app_name = r#"<meta name="twitter:app:name:iphone" content="App - Free Care"/>"#;
+    let tests = [
+        (
+            r#"<meta name="article:publisher" content="@"/>"#.to_owned(),
+            None,
+        ),
+        (
+            r#"<meta name="article:publisher" content="The Newspaper"/>"#.to_owned(),
+            Some("The Newspaper"),
+        ),
+        (
+            r#"<meta property="article:publisher" content="The Newspaper"/>"#.to_owned(),
+            Some("The Newspaper"),
+        ),
+        (
+            "<title>sitemaps.org - Home</title>".to_owned(),
+            Some("sitemaps.org"),
+        ),
+        (
+            "<title>Hello World | example.com</title>".to_owned(),
+            Some("example.com"),
+        ),
+        (
+            "<title>Hello World | example.xn--p1ai</title>".to_owned(),
+            Some("example.xn--p1ai"),
+        ),
+        // fallback: derive the site name from the URL host
+        (
+            r#"<meta property="og:url" content="https://www.example.org/article"/>"#.to_owned(),
+            Some("example.org"),
+        ),
+        // backup site name from application-name
+        (
+            r#"<meta name="application-name" content="MySite"/>"#.to_owned(),
+            Some("MySite"),
+        ),
+        // a no-dot lowercase publisher is title-cased
+        (
+            r#"<meta name="article:publisher" content="newspaper"/>"#.to_owned(),
+            Some("Newspaper"),
+        ),
+        // Twitter and app names are backups after JSON-LD, ranked application-name > twitter:site > twitter:app:name
+        (
+            concat!(
+                r#"<meta name="twitter:site" content="Twitter Account Name"/>"#,
+                r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","#,
+                r#""publisher":{"@type":"Organization","name":"Publisher"}}</script>"#
+            )
+            .to_owned(),
+            Some("Publisher"),
+        ),
+        (app_name.to_owned(), Some("App - Free Care")),
+        (
+            format!(r#"<meta name="twitter:site" content="@site"/>{app_name}"#),
+            Some("Site"),
+        ),
+        (
+            format!(
+                r#"<meta name="twitter:site" content="@site"/>{app_name}<meta name="application-name" content="App Name"/>"#
+            ),
+            Some("App Name"),
+        ),
+        // a WebPage name ranks below the backups
+        (
+            concat!(
+                r#"<meta name="twitter:site" content="@ExampleNews"/>"#,
+                r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","#,
+                r#""name":"My Story about things"}</script>"#
+            )
+            .to_owned(),
+            Some("ExampleNews"),
+        ),
+        // also when the WebPage comes in another script block
+        (
+            concat!(
+                r#"<meta name="twitter:site" content="@ExampleNews"/>"#,
+                r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","#,
+                r#""headline":"My Story"}</script>"#,
+                r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","#,
+                r#""name":"My Story about things"}</script>"#
+            )
+            .to_owned(),
+            Some("ExampleNews"),
+        ),
+        // a name starting with "http" is no URL
+        (
+            r#"<meta name="application-name" content="HTTP Toolkit"/>"#.to_owned(),
+            Some("HTTP Toolkit"),
+        ),
+        // capitalize lowercase names only, keep mixed-case brands
+        (
+            r#"<meta property="og:site_name" content="nytimes"/>"#.to_owned(),
+            Some("Nytimes"),
+        ),
+    ];
+
+    for (head, expected) in tests {
+        let metadata = extract(&head_page(&head));
+        assert_eq!(metadata.sitename.as_deref(), expected, "{head}");
+    }
+}

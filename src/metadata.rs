@@ -25,7 +25,7 @@ use crate::utils::{HTML_STRIP_TAGS, language_code, trim};
 
 mod page;
 
-use page::{META_URL, extract_author, extract_catstags, extract_license, extract_sitename};
+use page::{META_URL, extract_author, extract_catstags, extract_license, title_hostname};
 
 #[cfg(feature = "__internals")]
 pub use page::extract_metainfo;
@@ -100,7 +100,6 @@ const METANAME_PUBLISHER: &[&str] = &[
     "publisher",
     "sailthru.publisher",
     "rbpubname",
-    "twitter:site",
 ];
 // upstream: metadata.py::METANAME_TAG
 const METANAME_TAG: &[&str] = &[
@@ -136,8 +135,8 @@ const METANAME_IMAGE: &[&str] = &[
 ];
 // upstream: metadata.py::PROPERTY_AUTHOR
 const PROPERTY_AUTHOR: &[&str] = &["author", "article:author"];
-// upstream: metadata.py::TWITTER_ATTRS
-const TWITTER_ATTRS: &[&str] = &["twitter:site", "application-name"];
+// upstream: metadata.py::BACKUP_ORDER (also the `name` keys META_FIELDS maps to `backup`)
+const BACKUP_ORDER: &[&str] = &["application-name", "twitter:site"];
 // upstream: metadata.py::EXTRA_META. Only the unknown-attribute debug line reads it, which is not ported.
 #[allow(dead_code)]
 const EXTRA_META: &[&str] = &["charset", "http-equiv", "property"];
@@ -177,7 +176,7 @@ pub fn extract_metadata(
     }
 
     // initialize dict and try to strip meta tags
-    let mut metadata = examine_meta(tree, root, call)?;
+    let (mut metadata, backup_sitename) = examine_meta(tree, root, call)?;
     // declared language, JSON-LD comes next and the detector has the last word
     metadata.language = extract_language(tree, root, call)?;
 
@@ -196,10 +195,12 @@ pub fn extract_metadata(
     }
 
     // fix: try json-ld metadata and override
-    match extract_meta_json(tree, root, &mut metadata, call) {
+    match extract_meta_json(tree, root, &mut metadata, backup_sitename.as_deref(), call) {
         Ok(()) | Err(JsonFailure::Raised) => {}
         Err(JsonFailure::Stop(error)) => return Err(error),
     }
+    // Twitter and app names rank below meta tags and JSON-LD, above a WebPage name
+    or_value(&mut metadata.sitename, backup_sitename.as_deref());
 
     // title
     if is_unset(&metadata.title) {
@@ -240,7 +241,7 @@ pub fn extract_metadata(
 
     // sitename
     if is_unset(&metadata.sitename) {
-        metadata.sitename = extract_sitename(tree, root, call)?;
+        metadata.sitename = title_hostname(tree, root, call)?;
     }
     if let Some(sitename) = metadata.sitename.as_deref().filter(|name| !name.is_empty()) {
         // scrap Twitter ID
@@ -430,6 +431,7 @@ pub fn extract_meta_json(
     tree: &Tree,
     root: NodeId,
     metadata: &mut Document,
+    backup: Option<&str>,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
     let scripts = collect_nodes(tree, root, call, |node| {
@@ -467,12 +469,12 @@ pub fn extract_meta_json(
         match try_loads_with(&minified, false, LoneSurrogate::Record, call)? {
             Ok(mut json) => {
                 normalize_json_values(&mut json, call)?;
-                extract_json(&json, json.root(), metadata, call)?;
+                extract_json(&json, json.root(), metadata, backup, call)?;
             }
             Err(Invalid::Decode) => {
                 let element_text = normalize_json(&minified)?;
                 match try_loads(&element_text, false, call)? {
-                    Ok(json) => extract_json(&json, json.root(), metadata, call)?,
+                    Ok(json) => extract_json(&json, json.root(), metadata, backup, call)?,
                     Err(Invalid::Decode) => {
                         extract_json_parse_error(&element_text, metadata, call)?;
                     }
@@ -530,16 +532,22 @@ pub fn extract_opengraph(
 }
 
 /// The metadata of the `head` meta tags: OpenGraph first, then `property`, `name` and `itemprop`
-/// attributes, each only where nothing is set. Fails with `InvalidValue` on a character reference of
-/// more than 4300 digits in an author or tag.
+/// attributes, each only where nothing is set, and the backup sitename (`application-name`, then
+/// `twitter:site`, then the first other app name) that the caller ranks below JSON-LD. Fails with
+/// `InvalidValue` on a character reference of more than 4300 digits in an author or tag.
 // upstream: metadata.py::examine_meta
-pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Document, ExtractError> {
+pub fn examine_meta(
+    tree: &Tree,
+    root: NodeId,
+    call: &Call<'_>,
+) -> Result<(Document, Option<String>), ExtractError> {
     // bootstrap from potential OpenGraph tags
     let mut metadata = extract_opengraph(tree, root, call)?;
     let mut tags: Vec<String> = Vec::new();
     // positions in `tags` of the `article:tag` values
     let mut article_tags: Vec<usize> = Vec::new();
-    let mut backup_sitename: Option<String> = None;
+    // the first value per backup name, in document order
+    let mut backups: Vec<(String, String)> = Vec::new();
 
     for elem in head_meta(tree, root, call, |node| tree.get(node, "content").is_some())? {
         let raw = tree.get(elem, "content").unwrap_or_default();
@@ -586,8 +594,10 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
                 or_value(&mut metadata.sitename, Some(content_attr));
             } else if METANAME_IMAGE.contains(&name_attr) {
                 or_value(&mut metadata.image, Some(content_attr));
-            } else if TWITTER_ATTRS.contains(&name_attr) || name_attr.contains("twitter:app:name") {
-                backup_sitename = Some(content_attr.to_owned());
+            } else if BACKUP_ORDER.contains(&name_attr) || name_attr.contains("twitter:app:name") {
+                if !backups.iter().any(|(key, _)| key == name_attr) {
+                    backups.push((name_attr.to_owned(), content_attr.to_owned()));
+                }
             } else if name_attr == "twitter:url"
                 && metadata.url.as_deref().is_none_or(str::is_empty)
                 && is_valid_url(content_attr)
@@ -622,10 +632,14 @@ pub fn examine_meta(tree: &Tree, root: NodeId, call: &Call<'_>) -> Result<Docume
     }
     tags.retain(|tag| !pystr::strip(tag).is_empty());
 
-    // backups
-    or_value(&mut metadata.sitename, backup_sitename.as_deref());
     metadata.tags = Some(tags);
-    Ok(metadata)
+    // twitter:app:name variants come last, in document order
+    let backup = BACKUP_ORDER
+        .iter()
+        .find_map(|name| backups.iter().find(|(key, _)| key == name))
+        .or(backups.first())
+        .map(|(_, content)| content.clone());
+    Ok((metadata, backup))
 }
 
 #[cfg(test)]

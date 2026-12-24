@@ -222,6 +222,33 @@ fn test_extract_json_shapes() {
     // Corporation is skipped: its legalName would supersede a shorter og:site_name
     let metadata = process_parent_of(r#"[{"@type": "Corporation", "name": "FinCompare GmbH"}]"#);
     assert_eq!(metadata.sitename, None);
+    // a WebPage name (usually the page title) is only a last resort for the sitename
+    let webpage = r#"{"@type": "WebPage", "name": "My Story - Example News"}"#;
+    let website = r#"{"@type": "WebSite", "name": "Example News"}"#;
+    let metadata = process_parent_of(&format!("[{webpage}, {website}]"));
+    assert_eq!(metadata.sitename.as_deref(), Some("Example News"));
+    let metadata = process_parent_of(&format!("[{webpage}]"));
+    assert_eq!(
+        metadata.sitename.as_deref(),
+        Some("My Story - Example News")
+    );
+    let metadata = process_parent_with_backup(&format!("[{webpage}]"), Some("Example"));
+    assert_eq!(metadata.sitename, None);
+}
+
+#[test]
+fn test_json_webpage_name_across_blocks() {
+    // A WebSite or Organization name in a later script block should replace a WebPage name.
+    // Upstream marks this xfail(strict=True) ("script blocks are processed one by one, the WebPage name
+    // wins in the first"): the assertion below is its output at the pinned release, as parity requires.
+    let webpage = r#"{"@context": "https://schema.org", "@type": "WebPage", "name": "My Story - Example News"}"#;
+    let organization =
+        r#"{"@context": "https://schema.org", "@type": "Organization", "name": "Example News"}"#;
+    let metadata = extract(&ld_page(&[webpage, organization]));
+    assert_eq!(
+        metadata.sitename.as_deref(),
+        Some("My Story - Example News")
+    );
 }
 
 #[test]

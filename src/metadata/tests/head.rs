@@ -61,7 +61,7 @@ fn opengraph_reads_og_properties() {
 
 #[test]
 fn examine_meta_order_of_sources() {
-    let document = examine(
+    let (document, backup) = examine_with_backup(
         r#"<meta property="og:title" content="OG Title">
         <meta property="article:tag" content="&quot;a&quot;, 'b', , c">
         <meta property="article:tag" content="&quot;&quot;">
@@ -84,14 +84,15 @@ fn examine_meta_order_of_sources() {
     // oracle: scripts/oracle.sh 'from trafilatura.utils import load_html
     //   from trafilatura.metadata import examine_meta
     //   h = "<meta property=\"og:title\" content=\"OG Title\"><meta property=\"article:tag\" content=\"&quot;a&quot;, \x27b\x27, , c\"><meta property=\"article:tag\" content=\"&quot;&quot;\"><meta property=\"author\" content=\"Ann Lee\"><meta name=\"author\" content=\"Bob Ray\"><meta itemprop=\"author\" content=\"Cy Doe\"><meta name=\"title\" content=\"Name Title\"><meta itemprop=\"headline\" content=\"Item Headline\"><meta name=\"description\" content=\"Name Description\"><meta itemprop=\"description\" content=\"Item Description\"><meta name=\"keywords\" content=\"k1, k2\"><meta name=\"twitter:url\" content=\"https://tw.example/x\"><meta name=\"twitter:url\" content=\"https://tw.example/y\"><meta name=\"application-name\" content=\"App\"><meta name=\"twitter:app:name:iphone\" content=\"App Two\"><meta name=\"robots\" content=\"  \"><meta name=\"unknown\" content=\"x\"><meta charset=\"utf-8\">"
-    //   d = examine_meta(load_html("<html><head>" + h + "</head><body></body></html>"))
-    //   print([d.title, d.author, d.description, d.url, d.sitename, d.tags])'
-    //   prints title, author, description, url, sitename and tags as asserted below
+    //   d, b = examine_meta(load_html("<html><head>" + h + "</head><body></body></html>"))
+    //   print([d.title, d.author, d.description, d.url, d.sitename, b, d.tags])'
+    //   prints title, author, description, url, the sitename (None), the backup and tags as asserted below
     assert_eq!(document.title.as_deref(), Some("OG Title"));
     assert_eq!(document.author.as_deref(), Some("Ann Lee; Bob Ray; Cy Doe"));
     assert_eq!(document.description.as_deref(), Some("Name Description"));
     assert_eq!(document.url.as_deref(), Some("https://tw.example/x"));
-    assert_eq!(document.sitename.as_deref(), Some("App Two"));
+    assert_eq!(document.sitename, None);
+    assert_eq!(backup.as_deref(), Some("App"));
     assert_eq!(
         document.tags,
         Some(vec![
@@ -225,7 +226,7 @@ fn extract_meta_json_reads_both_script_types() {
         <script type="application/ld+json"></script>"#,
     );
     let mut document = Document::new();
-    let result = extract_meta_json(&tree, tree.root(), &mut document, &Call::default());
+    let result = extract_meta_json(&tree, tree.root(), &mut document, None, &Call::default());
     // oracle: scripts/oracle.sh 'from trafilatura.utils import load_html
     //   from trafilatura.metadata import extract_meta_json, Document
     //   j = "{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"headline\":\"%s\"}"
@@ -406,7 +407,7 @@ fn cancelled_call_stops_every_reader() {
         ExtractError::Cancelled
     );
     assert_eq!(
-        extract_meta_json(&tree, root, &mut Document::new(), &call),
+        extract_meta_json(&tree, root, &mut Document::new(), None, &call),
         Err(JsonFailure::Stop(ExtractError::Cancelled))
     );
 }
@@ -430,4 +431,19 @@ fn invert_citation_name_turns_last_first_around() {
     for (name, expected) in cases {
         assert_eq!(invert_citation_name(name), expected, "{name:?}");
     }
+}
+
+#[test]
+fn test_meta_name_sets_disjoint() {
+    // A meta name in two sets would silently change which field it fills.
+    let sets = [
+        METANAME_AUTHOR,
+        METANAME_DESCRIPTION,
+        METANAME_IMAGE,
+        METANAME_PUBLISHER,
+        METANAME_TAG,
+        METANAME_TITLE,
+    ];
+    let union: HashSet<&str> = sets.iter().flat_map(|set| set.iter().copied()).collect();
+    assert_eq!(sets.iter().map(|set| set.len()).sum::<usize>(), union.len());
 }

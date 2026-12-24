@@ -29,7 +29,7 @@ fn category_list(document: &Document) -> Option<Vec<&str>> {
 fn run(text: &str, call: &Call<'_>) -> (Document, Result<(), JsonFailure>) {
     let mut document = Document::new();
     let result = match try_loads(text, false, &Call::default()).unwrap() {
-        Ok(json) => extract_json(&json, json.root(), &mut document, call),
+        Ok(json) => extract_json(&json, json.root(), &mut document, None, call),
         Err(Invalid::Raised) => Err(JsonFailure::Raised),
         Err(Invalid::Decode) => panic!("not JSON: {text}"),
     };
@@ -304,7 +304,7 @@ fn many_authors_stop_on_cancel() {
     token.cancel();
     let call = Call::default().cancel(&token);
     let mut document = Document::new();
-    let result = extract_json(&json, json.root(), &mut document, &call);
+    let result = extract_json(&json, json.root(), &mut document, None, &call);
     assert_eq!(result, Err(JsonFailure::Stop(ExtractError::Cancelled)));
     assert_eq!(document.author, None);
 }
@@ -359,6 +359,7 @@ fn flat_list_is_processed_once() {
             &json,
             json.root(),
             &mut document,
+            None,
             &Call::default().trip(&trip),
         )
         .unwrap();
@@ -774,7 +775,7 @@ fn an_image_set_before_is_kept_and_a_blank_one_goes_where_an_article_has_none() 
         let json = json(graph);
         let mut document = Document::new();
         document.image = Some(preset.to_owned());
-        extract_json(&json, json.root(), &mut document, &Call::default()).unwrap();
+        extract_json(&json, json.root(), &mut document, None, &Call::default()).unwrap();
         document.image
     };
     assert_eq!(
@@ -808,6 +809,7 @@ fn image_loops_check_the_call() {
             &json,
             json.root(),
             &mut document,
+            None,
             &Call::default().trip(&trip),
         );
         assert_eq!(
@@ -833,6 +835,7 @@ fn a_long_image_list_checks_the_call_inside_the_list() {
         &json,
         json.root(),
         &mut document,
+        None,
         &Call::default().trip(&trip),
     );
     assert_eq!(result, Err(JsonFailure::Stop(ExtractError::Cancelled)));

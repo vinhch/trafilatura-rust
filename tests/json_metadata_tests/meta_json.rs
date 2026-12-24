@@ -29,7 +29,7 @@ fn test_extract_meta_json_control_char() {
         );
         let (tree, root) = parse_html(&doc);
         let mut metadata = blank_document();
-        extract_meta_json(&tree, root, &mut metadata, &Call::default()).unwrap();
+        extract_meta_json(&tree, root, &mut metadata, None, &Call::default()).unwrap();
         assert_eq!(metadata.pagetype.as_deref(), Some("article"), "{suffix}");
         assert_eq!(
             metadata.title.as_deref(),
@@ -127,7 +127,14 @@ fn test_extract_json_multiple_blocks() {
         r#"[{"@context": "https://schema.org", "@type": "WebPage", "name": "Flat object"}, {"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Graph Headline"}]}]"#,
     );
     let mut metadata = blank_document();
-    extract_json(&schema, schema.root(), &mut metadata, &Call::default()).unwrap();
+    extract_json(
+        &schema,
+        schema.root(),
+        &mut metadata,
+        None,
+        &Call::default(),
+    )
+    .unwrap();
     assert_eq!(metadata.title.as_deref(), Some("Graph Headline"));
 }
 
@@ -139,7 +146,14 @@ fn test_extract_json_null_author() {
         r#"{"@context": "https://schema.org", "@type": "Article", "headline": "Some Headline", "author": null}"#,
     );
     let mut metadata = blank_document();
-    extract_json(&schema, schema.root(), &mut metadata, &Call::default()).unwrap();
+    extract_json(
+        &schema,
+        schema.root(),
+        &mut metadata,
+        None,
+        &Call::default(),
+    )
+    .unwrap();
     assert_eq!(metadata.title.as_deref(), Some("Some Headline"));
     assert_eq!(metadata.author, None);
 }
@@ -173,7 +187,7 @@ fn test_process_parent_keeps_good_sitename() {
     metadata.sitename = Some("A Long Established Site Name".to_owned());
     let json = json_of(r#"[{"publisher": {"@type": "Organization", "name": "Pub"}}]"#);
     let parent: Vec<_> = json.items(json.root()).collect();
-    process_parent(&json, &parent, &mut metadata, &Call::default()).unwrap();
+    process_parent(&json, &parent, &mut metadata, None, &Call::default()).unwrap();
     assert_eq!(
         metadata.sitename.as_deref(),
         Some("A Long Established Site Name")
