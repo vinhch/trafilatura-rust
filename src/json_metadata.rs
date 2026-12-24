@@ -270,7 +270,6 @@ pub fn is_plausible_sitename(
 
 /// The categories of an article: the non-empty strings of its `articleSection`, a value that is no list
 /// counting as a list of one and `null` as an empty one.
-// upstream: json_metadata.py::process_parent
 fn categories_of(
     json: &Json,
     section: JsonRef,
@@ -469,26 +468,38 @@ fn is_schema_org_context(
     Ok(false)
 }
 
-/// Whether one of the `@type` strings of `node`, an object, names an article schema.
-fn is_article_node(json: &Json, node: JsonRef) -> bool {
-    as_list(json, json.get(node, "@type"))
-        .into_iter()
-        .filter_map(|kind| json.as_str(kind))
-        .any(|kind| JSON_ARTICLE_SCHEMA.contains(&pystr::lower(kind).as_str()))
+/// Whether one of the `@type` strings of `node`, an object, names an article schema. Checks `call`
+/// about every `CHECK_INTERVAL` types.
+fn is_article_node(json: &Json, node: JsonRef, call: &Call<'_>) -> Result<bool, ExtractError> {
+    let mut visited = 0;
+    for kind in as_list(json, json.get(node, "@type")) {
+        tick(&mut visited, call)?;
+        if json
+            .as_str(kind)
+            .is_some_and(|kind| JSON_ARTICLE_SCHEMA.contains(&pystr::lower(kind).as_str()))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The image of an article, read without inferring one from publisher logos: the first item of `value`
 /// that is a non-blank string, or an object whose `url` or `contentUrl` is one. An object with neither
-/// takes them from the node of `references` that its `@id` names.
+/// takes them from the node of `references` that its `@id` names. Checks `call` about every
+/// `CHECK_INTERVAL` items.
 // upstream: json_metadata.py::extract_json_image
 fn extract_json_image(
     json: &Json,
     value: JsonRef,
     references: &HashMap<&str, JsonRef>,
-) -> Option<String> {
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
     let truthy =
         |node: JsonRef, key: &str| json.get(node, key).filter(|&found| json.is_truthy(found));
+    let mut visited = 0;
     for item in as_list(json, Some(value)) {
+        tick(&mut visited, call)?;
         let candidate = if json.kind(item) == Kind::Object {
             let reference = json.get(item, "@id").and_then(|id| json.as_str(id));
             let node = match reference {
@@ -509,10 +520,10 @@ fn extract_json_image(
             .map(pystr::strip)
             .filter(|text| !text.is_empty());
         if let Some(text) = text {
-            return Some(text.to_owned());
+            return Ok(Some(text.to_owned()));
         }
     }
-    None
+    Ok(None)
 }
 
 /// Parses and extracts the metadata of JSON-LD data: `schema` is one node or a list of them. Each
@@ -572,12 +583,13 @@ pub fn extract_json(
         let mut visited = 0;
         for &node in &parents {
             tick(&mut visited, call)?;
-            if json.kind(node) != Kind::Object || !is_article_node(json, node) {
+            if json.kind(node) != Kind::Object || !is_article_node(json, node, call)? {
                 continue;
             }
-            metadata.image = json
-                .get(node, "image")
-                .and_then(|image| extract_json_image(json, image, &references));
+            metadata.image = match json.get(node, "image") {
+                Some(image) => extract_json_image(json, image, &references, call)?,
+                None => None,
+            };
             if metadata.image.is_some() {
                 break;
             }

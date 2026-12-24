@@ -283,7 +283,7 @@ fn flat_list_is_processed_once() {
     // process_parent in its part loop, once per call each, so a list of two objects checks four fewer
     // times than the two objects alone. Each object's author checks add the same on both sides: with
     // names, the second object sees the first one's author and still runs the fullest-form filter
-    // once. Measured: 12 against 8 + 8.
+    // once. Measured: 14 against 9 + 9.
     let article = |headline: &str| {
         format!(
             r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "{headline}", "author": {{"name": "Jane Doe"}}}}"#
@@ -728,11 +728,18 @@ fn an_image_set_before_is_kept_and_a_blank_one_goes_where_an_article_has_none() 
 
 #[test]
 fn image_loops_check_the_call() {
-    // checks, in order: the block loop, the context walk, the reference loop, the image loop, then
-    // process_parent; a trip in either image loop leaves the image unset, one after them finds it set
+    // checks, in order: the block loop, the context walk, the reference loop, the image node loop, the
+    // @type items of the node, the items of its image, then process_parent; a trip in any of the image
+    // walk leaves the image unset, one after it finds it set
     let text = r#"{"@context":"https://schema.org","@graph":[{"@type":"NewsArticle","image":"https://x/a.jpg"}]}"#;
     let json = try_loads(text, false, &Call::default()).unwrap().unwrap();
-    for (check, image) in [(3, None), (4, None), (5, Some("https://x/a.jpg"))] {
+    for (check, image) in [
+        (3, None),
+        (4, None),
+        (5, None),
+        (6, None),
+        (7, Some("https://x/a.jpg")),
+    ] {
         let trip = CheckTrip::at(check);
         let mut document = Document::new();
         let result = extract_json(
@@ -748,4 +755,24 @@ fn image_loops_check_the_call() {
         );
         assert_eq!(document.image.as_deref(), image, "check {check}");
     }
+}
+
+#[test]
+fn a_long_image_list_checks_the_call_inside_the_list() {
+    // the second tick of the image list is check 7, where process_parent would otherwise be
+    let blanks = vec![r#""""#; crate::cancel::CHECK_INTERVAL + 1].join(",");
+    let text = format!(
+        r#"{{"@context":"https://schema.org","@graph":[{{"@type":"NewsArticle","image":[{blanks},"https://x/a.jpg"]}}]}}"#
+    );
+    let json = try_loads(&text, false, &Call::default()).unwrap().unwrap();
+    let trip = CheckTrip::at(7);
+    let mut document = Document::new();
+    let result = extract_json(
+        &json,
+        json.root(),
+        &mut document,
+        &Call::default().trip(&trip),
+    );
+    assert_eq!(result, Err(JsonFailure::Stop(ExtractError::Cancelled)));
+    assert_eq!(document.image, None);
 }
