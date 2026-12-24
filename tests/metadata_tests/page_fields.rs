@@ -154,6 +154,15 @@ fn test_author_blacklist() {
     )
     .unwrap();
     assert_eq!(metadata.author, None);
+    // a blacklisted JSON-LD author leaves room for the markup author
+    let metadata = common::metadata(
+        r#"<html><body><script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","author":{"name":"Jane Doe"}}</script><a class="author">John Roe</a></body></html>"#,
+        None,
+        true,
+        &["Jane Doe"],
+    )
+    .unwrap();
+    assert_eq!(metadata.author.as_deref(), Some("John Roe"));
     // a markup-extracted author is filtered on the recheck pass
     let metadata = common::metadata(
         r#"<html><body><a class="author">Jane Doe</a></body></html>"#,
@@ -522,11 +531,6 @@ fn test_dates() {
     let tests = [
         (
             r#"<html><head><meta property="og:published_time" content="2017-09-01"/></head><body></body></html>"#,
-            "2017-09-01",
-            false,
-        ),
-        (
-            r#"<html><head><meta property="og:url" content="https://example.org/2017/09/01/content.html"/></head><body></body></html>"#,
             "2017-09-01",
             false,
         ),

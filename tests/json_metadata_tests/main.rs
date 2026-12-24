@@ -21,6 +21,7 @@ use trafilatura_rust::{Call, Document};
 use common::{blank_document, extract, json_of, parse_html};
 
 mod json_extraction;
+mod meta_json;
 mod normalize_and_types;
 
 /// `extract_meta_json(html.fromstring(html), metadata)` into `metadata`.

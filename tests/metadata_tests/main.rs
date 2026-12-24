@@ -14,18 +14,13 @@ mod common;
 
 use std::collections::HashSet;
 
-use common::{blank_document, extract, json_of, parse_html};
+use common::{extract, owned, parse_html};
 
 use trafilatura_rust::__internals::{
-    Config, DateParams, Extractor, Format, JSON_MINIFY, NodeId, Selector, Tree, check_authors,
-    extract_json, extract_json_parse_error, extract_meta_json, extract_metadata, extract_metainfo,
-    extract_title, extract_url, normalize_tags, process_parent,
+    Config, DateParams, Extractor, Format, NodeId, Selector, Tree, check_authors, extract_metadata,
+    extract_metainfo, extract_title, extract_url, normalize_tags,
 };
 use trafilatura_rust::{Call, ExtractError};
 
 mod page_fields;
 mod tags_json_license;
-
-fn owned(items: &[&str]) -> Vec<String> {
-    items.iter().map(|item| (*item).to_owned()).collect()
-}

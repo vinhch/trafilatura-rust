@@ -181,3 +181,8 @@ pub fn report_dir() -> PathBuf {
 
 #[cfg(test)]
 mod tests;
+
+/// `items` as owned strings.
+pub fn owned(items: &[&str]) -> Vec<String> {
+    items.iter().map(|item| (*item).to_owned()).collect()
+}
