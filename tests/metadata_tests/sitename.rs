@@ -32,6 +32,20 @@ fn test_sitename() {
             "<title>Hello World | example.com</title>".to_owned(),
             Some("example.com"),
         ),
+        // a title segment with a dot is only a site name if it looks like a host name
+        (
+            "<title>Mr. Smith goes to Washington | Example News</title>".to_owned(),
+            None,
+        ),
+        (
+            "<title>Version 2.0 released - Foo Project</title>".to_owned(),
+            None,
+        ),
+        ("<title>Foo Project - v2.0</title>".to_owned(), None),
+        (
+            "<title>Made in the U.S.A | Foo Project</title>".to_owned(),
+            None,
+        ),
         (
             "<title>Hello World | example.xn--p1ai</title>".to_owned(),
             Some("example.xn--p1ai"),

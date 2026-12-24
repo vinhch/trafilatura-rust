@@ -11,7 +11,7 @@ use crate::dom::{LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::{prune_unwanted_nodes, tick};
 use crate::json_metadata::normalize_authors;
-use crate::pystr::{self, PY_SPACE_CLASS, ignore_case_i};
+use crate::pystr::{self, PY_SPACE_CLASS, compile_py, ignore_case_i};
 use crate::utils::trim_owned;
 use crate::xpaths::{
     AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, Selector, TAGS_XPATHS, TITLE_XPATHS,
@@ -27,6 +27,13 @@ pub static HTMLTITLE_REGEX: LazyLock<Option<Regex>> = LazyLock::new(|| {
         r"\A(.+)?[{PY_SPACE_CLASS}]+[–•·—|⁄*⋆~‹«<›»>:-][{PY_SPACE_CLASS}]+(.+)\n?\z"
     ))
 });
+
+/// A host name as a whole: dotted labels of word characters and `-`, then a top-level label of two or more
+/// letters or an `xn--` form. `\w` and `\d` are Python's, so `[^\W\d_]` is a word character that is no
+/// digit and no `_`.
+// upstream: metadata.py::HOSTNAME_REGEX (`re.fullmatch`)
+pub static HOSTNAME_REGEX: LazyLock<Option<Regex>> =
+    LazyLock::new(|| compile_py(r"\A(?:[@W@-]+\.)+(?:[^[^@W@]@D@_]{2,}|xn--[a-z@D@-]+)\z"));
 
 // upstream: metadata.py::LICENSE_REGEX
 pub static LICENSE_REGEX: LazyLock<Option<Regex>> =
@@ -272,8 +279,8 @@ pub fn extract_url(
     Ok(url.or_else(|| default_url.map(str::to_owned)))
 }
 
-/// The part of the title element, before or after its separator, that holds a dot; `None` when
-/// neither does. Fails with `Cancelled` when `call` is cancelled.
+/// The part of the title element, before or after its separator, that is a host name as a whole
+/// ([`HOSTNAME_REGEX`]); `None` when neither is. Fails with `Cancelled` when `call` is cancelled.
 // upstream: metadata.py::extract_metadata (the sitename block)
 pub fn title_hostname(
     tree: &Tree,
@@ -281,10 +288,12 @@ pub fn title_hostname(
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
     let (_, first, second) = examine_title_element(tree, root, call)?;
-    Ok([first, second]
-        .into_iter()
-        .flatten()
-        .find(|part| part.contains('.')))
+    let is_hostname = |part: &String| {
+        HOSTNAME_REGEX
+            .as_ref()
+            .is_some_and(|regex| regex.is_match(part))
+    };
+    Ok([first, second].into_iter().flatten().find(is_hostname))
 }
 
 /// The categories (`metatype` `category`) or tags (any other) of the page: the texts of the links

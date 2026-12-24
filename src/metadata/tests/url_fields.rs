@@ -70,13 +70,16 @@ fn url_selectors_in_order() {
 
 #[test]
 fn sitename_needs_a_dot() {
-    // oracle: extract_sitename(parse_document(html))
+    // oracle: extract_metadata("<html><head><title>" + title + "</title></head><body/></html>").sitename
     for (title, expected) in [
         ("Page - example.org", Some("example.org")),
         ("Page - Example", None),
         ("example.org: Page", None),
-        ("a.b - c.d", Some("a.b")),
+        ("a.b - c.d", None),
         ("No separator.com", None),
+        ("Page - ex-ample.co.uk", Some("ex-ample.co.uk")),
+        ("Page - example.org2", None),
+        ("Page - x.1a", None),
     ] {
         assert_eq!(
             sitename_of(&format!("<title>{title}</title>")).as_deref(),
@@ -85,6 +88,31 @@ fn sitename_needs_a_dot() {
         );
     }
     assert_eq!(sitename_of(""), None);
+}
+
+#[test]
+fn hostname_regex_follows_the_python_classes() {
+    // oracle: extract_metadata("<html><head><title>Page - " + text + "</title></head><body/></html>").sitename
+    // for each text: `\w` takes a non-ASCII digit and `_` in a label but no combining mark; the top-level
+    // class `[^\W\d_]` takes none of the three; the `xn--` form is lower-case only
+    for (text, expected) in [
+        ("example.e\u{301}x", None),
+        ("ex\u{301}ample.com", None),
+        ("example.ab\u{663}", None),
+        ("ex\u{663}ample.com", Some("ex\u{663}ample.com")),
+        ("example.ab_", None),
+        ("ex_ample.com", Some("ex_ample.com")),
+        ("example.\u{e9}x", Some("example.\u{e9}x")),
+        ("example.xn--p1ai", Some("example.xn--p1ai")),
+        ("example.xn--P1ai", None),
+        ("example.c\u{301}o", None),
+    ] {
+        assert_eq!(
+            sitename_of(&format!("<title>Page - {text}</title>")).as_deref(),
+            expected,
+            "{text:?}"
+        );
+    }
 }
 
 #[test]
