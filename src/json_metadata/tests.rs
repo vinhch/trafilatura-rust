@@ -279,12 +279,11 @@ fn author_regexes_stop_on_cancel() {
 
 #[test]
 fn flat_list_is_processed_once() {
-    // extract_json and process_parent each tick at visited 0, once per call, so a list of two
-    // objects checks two fewer times than the two objects alone. Each object's author checks add
-    // the same on both sides: with names, the second object sees the first one's author and still
-    // runs the fullest-form filter once. With empty names, no name is kept, metadata.author stays
-    // None, and each object checks as it does alone. Measured: 8 against 5 + 5 with names, 6
-    // against 4 + 4 with empty names.
+    // extract_json ticks at visited 0 in its block loop, its reference loop and its image loop, and
+    // process_parent in its part loop, once per call each, so a list of two objects checks four fewer
+    // times than the two objects alone. Each object's author checks add the same on both sides: with
+    // names, the second object sees the first one's author and still runs the fullest-form filter
+    // once. Measured: 12 against 8 + 8.
     let article = |headline: &str| {
         format!(
             r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "{headline}", "author": {{"name": "Jane Doe"}}}}"#
@@ -306,7 +305,7 @@ fn flat_list_is_processed_once() {
     let (a, b) = (article("A"), article("B"));
     assert_eq!(
         checks(&format!("[{a}, {b}]")),
-        checks(&format!("[{a}]")) + checks(&format!("[{b}]")) - 2
+        checks(&format!("[{a}]")) + checks(&format!("[{b}]")) - 4
     );
 }
 
@@ -636,5 +635,117 @@ fn parse_error_type_and_category_lists() {
             categories.map(<[&str]>::to_vec),
             "{text}"
         );
+    }
+}
+
+#[test]
+fn article_images_follow_extract_json_image() {
+    // oracle: extract_json(json.loads(text), Document()).image for a schema.org @graph of the row's nodes
+    let rows: [(&str, Option<&str>); 12] = [
+        (
+            r#"[{"@type":"NewsArticle","image":"  https://x/a.jpg  "}]"#,
+            Some("https://x/a.jpg"),
+        ),
+        (
+            r#"[{"@type":"NewsArticle","image":["  ", "https://x/b.jpg"]}]"#,
+            Some("https://x/b.jpg"),
+        ),
+        (
+            r#"[{"@type":"NewsArticle","image":{"url":"","contentUrl":"https://x/c.jpg"}}]"#,
+            Some("https://x/c.jpg"),
+        ),
+        (
+            r#"[{"@type":"NewsArticle","image":{"url":3,"contentUrl":"https://x/d.jpg"}}]"#,
+            None,
+        ),
+        (
+            r##"[{"@type":"NewsArticle","image":{"@id":"#missing"}}]"##,
+            None,
+        ),
+        (
+            r##"[{"@type":"NewsArticle","image":{"@id":"#p","url":"https://x/f.jpg"}},{"@type":"ImageObject","@id":"#p","url":"https://x/other.jpg"}]"##,
+            Some("https://x/f.jpg"),
+        ),
+        (
+            r#"[{"@type":"Thing","image":"https://x/g.jpg"},{"@type":["Thing","newsarticle"],"image":"https://x/g2.jpg"}]"#,
+            Some("https://x/g2.jpg"),
+        ),
+        (
+            r#"[{"@type":"NewsArticle"},{"@type":"Article","image":"https://x/h.jpg"}]"#,
+            Some("https://x/h.jpg"),
+        ),
+        (
+            r##"[{"@type":"NewsArticle","image":{"@id":"#p"}},{"@id":"#p","url":"https://x/i1.jpg"},{"@id":"#p","url":"https://x/i2.jpg"}]"##,
+            Some("https://x/i2.jpg"),
+        ),
+        (
+            r##"[{"@type":"NewsArticle","image":{"@id":"#p"}},{"@id":"#p","image":"x"}]"##,
+            None,
+        ),
+        (r#"[{"@type":"NewsArticle","image":5}]"#, None),
+        (
+            r#"[{"@type":"NewsArticle","image":null},{"@type":"Article","image":"https://x/n.jpg"}]"#,
+            Some("https://x/n.jpg"),
+        ),
+    ];
+    for (graph, expected) in rows {
+        let text = format!(r#"{{"@context":"https://schema.org","@graph":{graph}}}"#);
+        let (document, result) = run(&text, &Call::default());
+        assert_eq!(result, Ok(()), "{graph}");
+        assert_eq!(document.image.as_deref(), expected, "{graph}");
+    }
+}
+
+#[test]
+fn an_image_set_before_is_kept_and_a_blank_one_goes_where_an_article_has_none() {
+    // oracle: extract_json(json.loads(text), Document(image=preset)).image gives "https://x/pre.jpg" and None
+    let json = |graph: &str| {
+        try_loads(
+            &format!(r#"{{"@context":"https://schema.org","@graph":{graph}}}"#),
+            false,
+            &Call::default(),
+        )
+        .unwrap()
+        .unwrap()
+    };
+    let image_after = |preset: &str, graph: &str| {
+        let json = json(graph);
+        let mut document = Document::new();
+        document.image = Some(preset.to_owned());
+        extract_json(&json, json.root(), &mut document, &Call::default()).unwrap();
+        document.image
+    };
+    assert_eq!(
+        image_after(
+            "https://x/pre.jpg",
+            r#"[{"@type":"NewsArticle","image":"https://x/new.jpg"}]"#
+        )
+        .as_deref(),
+        Some("https://x/pre.jpg")
+    );
+    assert_eq!(image_after("", r#"[{"@type":"NewsArticle"}]"#), None);
+}
+
+#[test]
+fn image_loops_check_the_call() {
+    // checks, in order: the block loop, the context walk, the reference loop, the image loop, then
+    // process_parent; a trip in either image loop leaves the image unset, one after them finds it set
+    let text = r#"{"@context":"https://schema.org","@graph":[{"@type":"NewsArticle","image":"https://x/a.jpg"}]}"#;
+    let json = try_loads(text, false, &Call::default()).unwrap().unwrap();
+    for (check, image) in [(3, None), (4, None), (5, Some("https://x/a.jpg"))] {
+        let trip = CheckTrip::at(check);
+        let mut document = Document::new();
+        let result = extract_json(
+            &json,
+            json.root(),
+            &mut document,
+            &Call::default().trip(&trip),
+        );
+        assert_eq!(
+            result,
+            Err(JsonFailure::Stop(ExtractError::Cancelled)),
+            "check {check}"
+        );
+        assert_eq!(document.image.as_deref(), image, "check {check}");
     }
 }

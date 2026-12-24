@@ -9,6 +9,7 @@
 //! `Document`, the field stays as it was.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use regex::{Captures, NoExpand, Regex};
@@ -468,9 +469,56 @@ fn is_schema_org_context(
     Ok(false)
 }
 
+/// Whether one of the `@type` strings of `node`, an object, names an article schema.
+fn is_article_node(json: &Json, node: JsonRef) -> bool {
+    as_list(json, json.get(node, "@type"))
+        .into_iter()
+        .filter_map(|kind| json.as_str(kind))
+        .any(|kind| JSON_ARTICLE_SCHEMA.contains(&pystr::lower(kind).as_str()))
+}
+
+/// The image of an article, read without inferring one from publisher logos: the first item of `value`
+/// that is a non-blank string, or an object whose `url` or `contentUrl` is one. An object with neither
+/// takes them from the node of `references` that its `@id` names.
+// upstream: json_metadata.py::extract_json_image
+fn extract_json_image(
+    json: &Json,
+    value: JsonRef,
+    references: &HashMap<&str, JsonRef>,
+) -> Option<String> {
+    let truthy =
+        |node: JsonRef, key: &str| json.get(node, key).filter(|&found| json.is_truthy(found));
+    for item in as_list(json, Some(value)) {
+        let candidate = if json.kind(item) == Kind::Object {
+            let reference = json.get(item, "@id").and_then(|id| json.as_str(id));
+            let node = match reference {
+                Some(id)
+                    if truthy(item, "url").is_none() && truthy(item, "contentUrl").is_none() =>
+                {
+                    references.get(id).copied().unwrap_or(item)
+                }
+                _ => item,
+            };
+            // `url or contentUrl`
+            truthy(node, "url").or_else(|| json.get(node, "contentUrl"))
+        } else {
+            Some(item)
+        };
+        let text = candidate
+            .and_then(|found| json.as_str(found))
+            .map(pystr::strip)
+            .filter(|text| !text.is_empty());
+        if let Some(text) = text {
+            return Some(text.to_owned());
+        }
+    }
+    None
+}
+
 /// Parses and extracts the metadata of JSON-LD data: `schema` is one node or a list of them. Each
 /// node with a schema.org `@context` gives its own parts or the nodes of its `@graph` or
-/// `liveBlogUpdate`; the parts are processed once.
+/// `liveBlogUpdate`; the parts are processed once. An empty `image` of `metadata` becomes the image of the
+/// first article part that has one. Checks `call` about every `CHECK_INTERVAL` parts.
 // upstream: json_metadata.py::extract_json
 pub fn extract_json(
     json: &Json,
@@ -507,6 +555,35 @@ pub fn extract_json(
             parents.push(parent);
         }
     }
+
+    // the image of the first article node
+    if metadata.image.as_deref().is_none_or(str::is_empty) {
+        let mut references = HashMap::new();
+        let mut visited = 0;
+        for &node in &parents {
+            tick(&mut visited, call)?;
+            if json.kind(node) != Kind::Object {
+                continue;
+            }
+            if let Some(id) = json.get(node, "@id").and_then(|id| json.as_str(id)) {
+                references.insert(id, node);
+            }
+        }
+        let mut visited = 0;
+        for &node in &parents {
+            tick(&mut visited, call)?;
+            if json.kind(node) != Kind::Object || !is_article_node(json, node) {
+                continue;
+            }
+            metadata.image = json
+                .get(node, "image")
+                .and_then(|image| extract_json_image(json, image, &references));
+            if metadata.image.is_some() {
+                break;
+            }
+        }
+    }
+
     process_parent(json, &parents, metadata, call)
 }
 
