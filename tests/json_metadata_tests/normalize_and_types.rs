@@ -224,6 +224,22 @@ fn test_extract_json_shapes() {
 }
 
 #[test]
+fn test_json_article_subtypes() {
+    // Article subtypes yield the title and author.
+    for article_type in ["TechArticle", "DiscussionForumPosting", "Report"] {
+        let schema = format!(
+            r#"{{"@context": "https://schema.org", "@type": "{article_type}", "headline": "Head Line", "author": "Jane Doe"}}"#
+        );
+        let metadata = extract(&ld_page(&[&schema]));
+        assert_eq!(
+            (metadata.title.as_deref(), metadata.author.as_deref()),
+            (Some("Head Line"), Some("Jane Doe")),
+            "{article_type}"
+        );
+    }
+}
+
+#[test]
 fn test_json_metadata_robustness() {
     // Malformed/edge JSON-LD shapes must not raise and should extract where possible.
     let call = Call::default();
@@ -392,7 +408,7 @@ fn test_json_node_type_arrays() {
         Option<&'static str>,
         Option<&'static str>,
     );
-    let rows: [Row; 17] = [
+    let rows: [Row; 18] = [
         (r#""Person""#, Some("Example Name"), None, None),
         (r#"["Person"]"#, Some("Example Name"), None, None),
         (r#"["Thing", "Person"]"#, Some("Example Name"), None, None),
@@ -430,8 +446,14 @@ fn test_json_node_type_arrays() {
         ),
         (
             r#"["TechArticle", "Article"]"#,
-            None,
+            Some("Nested Author"),
             Some("techarticle"),
+            None,
+        ),
+        (
+            r#""DiscussionForumPosting""#,
+            Some("Nested Author"),
+            Some("discussionforumposting"),
             None,
         ),
         (

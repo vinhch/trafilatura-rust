@@ -26,16 +26,24 @@ use crate::utils::{HTML_STRIP_TAGS, as_list, language_code, trim};
 /// Schema types of an article, lowercase.
 // upstream: json_metadata.py::JSON_ARTICLE_SCHEMA
 pub const JSON_ARTICLE_SCHEMA: &[&str] = &[
+    "advertisercontentarticle",
+    "analysisnewsarticle",
     "article",
+    "askpublicnewsarticle",
     "backgroundnewsarticle",
     "blogposting",
+    "discussionforumposting",
     "medicalscholarlyarticle",
     "newsarticle",
     "opinionnewsarticle",
+    "report",
     "reportagenewsarticle",
+    "reviewnewsarticle",
+    "satiricalarticle",
     "scholarlyarticle",
     "socialmediaposting",
     "liveblogposting",
+    "techarticle",
 ];
 
 /// Schema types that give the page type, lowercase.
