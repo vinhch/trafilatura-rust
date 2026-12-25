@@ -122,7 +122,7 @@ The tables name each item and what it is for; [docs.rs](https://docs.rs/trafilat
 | `Xml` | XML, as upstream's `control_xml_output` writes it |
 | `XmlTei` | TEI XML with a `teiHeader`; forces metadata on |
 | `Json` | JSON, as upstream's `build_json_output` writes it |
-| `Csv` | One tab-separated row of the metadata fields, the text and the comments |
+| `Csv` | One tab-separated row of 18 fields: url, id, fingerprint, hostname, title, image, date, text, comments, license, pagetype, author, description, sitename, categories, tags, language, filedate; an empty field is `null`, categories and tags are joined by `;` |
 | `Python` | The `Document` with `text` and `comments` as strings; `bare_extraction` only |
 
 ### Config

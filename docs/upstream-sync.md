@@ -29,7 +29,7 @@ tab that it is enabled.
    After moving the pin, regenerate every generated table that follows the pin or the oracle:
    `gen_xpath_cases`, `gen_html_processing_cases`, `gen_main_extractor_cases`,
    `gen_xml_output_cases`, `gen_output_format_cases`, `gen_extraction_cases`, `gen_metadata_cases`,
-   `gen_dedup_cases`, `gen_repeated_output_cases`, `gen_tree_cases`, `gen_encoding_cases` and both
+   `gen_dedup_cases`, `gen_repeated_output_cases`, `gen_evidence_cases`, `gen_tree_cases`, `gen_encoding_cases` and both
    outputs of `gen_url`, plus `tests/unit_tests/oracle_fast_cases.rs` (its header holds the command;
    `tools/parity/tests/test_oracle_fast_unit.py` fails until it matches the pin). The selector
    generator fails with "token table out of date" until each new token has a
@@ -37,7 +37,7 @@ tab that it is enabled.
    `gen_main_extractor_cases` and add a case for each line it lists. `gen_decimal` holds the
    Unicode digit data of the oracle image's Python, not upstream's: rerun it when that image's Python
    or its Unicode data changes. The size and digest of `html.entities.html5` recorded in
-   `entity_table_matches_python` (`src/pyhtml.rs`) come from that Python too: rerun the snippet in its
+   `entity_table_matches_python` (`src/pyhtml/tests.rs`) come from that Python too: rerun the snippet in its
    comment when it changes, and when a `web_atoms` bump fails that test, diff the table before
    updating the values. `gen_nfc` and `gen_printable` hold Unicode data of the same Python and follow
    the same trigger; `gen_libxml2_tables` follows the libxml2 version only, so rerun it with the
