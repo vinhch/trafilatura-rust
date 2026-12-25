@@ -1,5 +1,5 @@
 //! The URL helpers upstream takes from the courlan package: `urlutils.py` here, `filters.py` in
-//! `filters` and `clean.py` in `clean`.
+//! `filters`, `clean.py` in `clean` and `hosts.py` in `hosts`.
 
 mod clean;
 mod filters;

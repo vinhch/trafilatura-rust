@@ -1,6 +1,6 @@
 use super::{
     NUMERIC_AMP, clean, extract_domain, fix_relative_urls, get_base_url, is_valid_url,
-    normalize_url, validate_url,
+    normalize_url, strip_trailing_dot, validate_url,
 };
 use crate::pyurl::cases::{
     CLEAN_QUERY_CASES, COURLAN_CASES, DECODE_PUNYCODE_CASES, EXTRACT_DOMAIN_CASES,
@@ -131,5 +131,20 @@ fn normalize_url_port_over_the_python_digit_limit_is_normalized() {
             panic!("urlsplit raises for a port of {} digits", zeros.len() + 2);
         };
         assert_eq!(normalize_url(&parsed), expected, "port {zeros}{port}");
+    }
+}
+
+#[test]
+fn strip_trailing_dot_drops_one_dot_before_a_port() {
+    // oracle: scripts/oracle.sh 'from courlan.urlutils import _strip_trailing_dot as f; print(f(host))'
+    // and normalize_url("http://a.:b/") is "http://a:b"
+    for (host, expected) in [
+        ("a.:b", "a:b"),
+        ("a.:80", "a:80"),
+        ("a.", "a"),
+        ("a..:80", "a..:80"),
+        ("u@a.:80", "u@a.:80"),
+    ] {
+        assert_eq!(strip_trailing_dot(host), expected, "{host:?}");
     }
 }

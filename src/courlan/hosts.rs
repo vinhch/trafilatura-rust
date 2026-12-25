@@ -1,4 +1,4 @@
-//! `courlan/hosts.py`: host helpers shared by `clean` and `filters`, and the registrable domain of `extract_domain`.
+//! `courlan/hosts.py`: host helpers shared by `clean` and `urlutils` (`courlan.rs`), and the registrable domain of `extract_domain`.
 
 use std::borrow::Cow;
 
