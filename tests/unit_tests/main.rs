@@ -22,15 +22,18 @@
 //!   (mutates `MANUALLY_CLEANED` in place; the crate's lists are constants, D-8).
 //! - The slow path (D-1, Phase 11): `test_sanitize_tree_*`, `test_readability_*`, `test_external`,
 //!   `test_is_probably_readerable`, `test_prefer_readability_rejects_raw_json`,
-//!   `test_compare_extraction_justext_*`, `test_recall_escalation_justext`, and the justext and
-//!   readability lines of `test_extraction_options`.
+//!   `test_compare_extraction_justext_*`, `test_recall_escalation_justext`,
+//!   `test_recall_escalation_justext_over_longer_retry`, `test_recall_escalation_rejected_justext`,
+//!   and the justext and readability lines of `test_extraction_options`.
 //! - Python objects and caches: `test_extractor_parity` (compares Python `Extractor` attributes;
 //!   `Options::build` is the one translation), `test_reset_caches` and the cache lines of
 //!   `test_trim` (the crate keeps no caches, `docs/architecture.md` no process-global state),
 //!   `test_document_isolation` (Python object identity; owned `Document` fields cannot alias),
 //!   `test_python_output` (`as_dict` key count; the crate has no `as_dict`, and the parity metadata
-//!   comparison checks the same keys).
-//! - Language detection (OI-4): `test_wrong_language_discarded`, `test_lang_detection`.
+//!   comparison checks the same keys), `test_html_parser_per_call` (a Python thread-safety fix of the
+//!   shared parser; the crate parses per call).
+//! - Language detection (OI-4): `test_wrong_language_discarded`, `test_lang_detection`,
+//!   `test_language_in_metadata`.
 //! - Single lines: `load_html(123)`, `extract(None, ...)` and the `output_format="xyz"` raises (the
 //!   input and the format are typed), `core.Extractor(source=)`, the YAML parse of
 //!   `test_markdown_metadata_yaml_safe`, the `prune_xpath` line of
