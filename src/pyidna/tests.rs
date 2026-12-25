@@ -215,13 +215,14 @@ fn fenwick_encode_equals_the_pass_per_code_point() {
     }
 }
 
-// Hang guard: 16,000 segments of 25 code points joined by U+3002, about 40,000 distinct code points and
-// 1.3 MB. Each segment passes the validator, so the whole decoded text is encoded again to compare it
+// Hang guard: 40,000 segments of 25 code points joined by U+3002, 1,000,000 code points of which about
+// 40,000 are distinct, 3.3 MB. The pass per distinct code point takes 73.6 s here in the dev profile
+// (7 times the guard), the Fenwick encode 0.4 s. Each segment passes the validator, so the whole decoded text is encoded again to compare it
 // with the label.
 #[test]
 fn unicode_host_segmented_xn_label_terminates_in_bound() {
     let pool = 40_000;
-    let segments: Vec<String> = (0..16_000_u32)
+    let segments: Vec<String> = (0..40_000_u32)
         .map(|segment| {
             (0..25)
                 .filter_map(|offset| char::from_u32(0x2_0000 + (segment * 25 + offset) % pool))
