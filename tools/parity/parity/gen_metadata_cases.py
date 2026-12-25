@@ -90,11 +90,6 @@ def recording_document():
             if name in STRING_FIELDS and value is not None and not isinstance(value, str):
                 object.__setattr__(self, "d19", True)
                 return
-            if name == "categories" and value is not None:
-                kept = [item for item in value if isinstance(item, str)]
-                if len(kept) != len(value):
-                    object.__setattr__(self, "d19", True)
-                value = kept
             super().__setattr__(name, value)
 
     return Recording()
