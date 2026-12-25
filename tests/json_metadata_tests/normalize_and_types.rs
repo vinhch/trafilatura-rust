@@ -468,12 +468,25 @@ fn test_json_values() {
 
 #[test]
 fn test_json_non_string_values() {
-    // Lists and objects in string slots. Upstream also runs `extract` over five output formats; this
-    // port reads the metadata, which is what those formats serialize.
+    // Lists and objects in string slots must not reach the output serializers.
     let payload = r#"{"@context":"https://schema.org","@type":"NewsArticle","headline":["a","b"],"articleSection":[{"x":1},"News"]}"#;
     let page = format!(
-        r#"<html><head><script type="application/ld+json">{payload}</script><meta name="keywords" content="a&#1;,b"></head><body></body></html>"#
+        r#"<html><head><script type="application/ld+json">{payload}</script><meta name="keywords" content="a&#1;,b"></head><body><article><p>{}</p></article></body></html>"#,
+        "Some article text here. ".repeat(20)
     );
+    // oracle: scripts/oracle.sh, bool(extract(page, output_format=f, with_metadata=True)) is True for
+    // txt, xml, xmltei, html and json
+    for format in [
+        Format::Txt,
+        Format::Xml,
+        Format::XmlTei,
+        Format::Html,
+        Format::Json,
+    ] {
+        let extractor = Options::new().format(format).with_metadata(true).build();
+        let output = extractor.extract(&Input::text(&page), &Call::default());
+        assert!(output.is_ok_and(|text| !text.is_empty()), "{format:?}");
+    }
     let metadata = extract(&page);
     assert_eq!(metadata.title.as_deref(), Some("a"));
     assert_eq!(metadata.categories, Some(owned(&["News"])));

@@ -13,10 +13,10 @@
 mod common;
 
 use trafilatura_rust::__internals::{
-    JSON_AUTHOR_1, JSON_AUTHOR_2, extract_json, extract_json_author, extract_meta_json,
-    normalize_authors, normalize_json, process_parent,
+    JSON_AUTHOR_1, JSON_AUTHOR_2, build_json_output, extract_json, extract_json_author,
+    extract_meta_json, normalize_authors, normalize_json, process_parent,
 };
-use trafilatura_rust::{Call, Document};
+use trafilatura_rust::{Call, Document, Format, Input, Options};
 
 use common::{blank_document, extract, json_of, parse_html};
 

@@ -89,13 +89,20 @@ fn test_extract_meta_json_escaped_characters() {
 fn test_extract_meta_json_entities_and_surrogates() {
     // Parsed JSON-LD strings contain no backslash, entities and lone surrogates must be removed anyway.
     // Adaptation: a Rust string cannot hold a surrogate, so the upstream check that the JSON output
-    // encodes as UTF-8 has nothing to assert.
+    // encodes as UTF-8 has nothing to assert; the `"categories"` entry of the output is checked.
+    // oracle: build_json_output(extract_meta_json(html.fromstring(page), Document())) holds
+    // `"categories": "Food & Drink"` and `"categories": "Food"` for the two rows
     for (section, expected) in [("Food &amp; Drink", "Food & Drink"), ("Food@ud800", "Food")] {
         let payload = esc(&format!(
             r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "articleSection": "{section}"}}"#
         ));
-        let metadata = meta_json(&ld_page(&[&payload]));
+        let mut metadata = meta_json(&ld_page(&[&payload]));
         assert_eq!(metadata.categories, Some(owned(&[expected])), "{section}");
+        let output = build_json_output(&mut metadata, true, None, &Call::default()).unwrap();
+        assert!(
+            output.contains(&format!(r#""categories": "{expected}""#)),
+            "{section}: {output}"
+        );
     }
 }
 
