@@ -473,13 +473,13 @@ fn head_cells_are_renamed_only_below_a_head_row() {
 
 #[test]
 fn noscript_lifting_is_linear_in_the_noscripts_of_one_parent() {
-    let count = 50_000;
+    let count = 100_000;
     let body: String = (0..count)
         .map(|n| format!(r#"<noscript><img src="/i{n}.jpg"></noscript>"#))
         .collect();
     let started = std::time::Instant::now();
     let cleaned = cleaned_with_images(&body);
-    // hang guard only: a walk of the parent per noscript takes minutes
+    // hang guard only: a walk of the parent per noscript makes about 2 * count * count node visits
     assert!(started.elapsed() < std::time::Duration::from_secs(10));
     assert_eq!(cleaned.matches("<img ").count(), count);
 }

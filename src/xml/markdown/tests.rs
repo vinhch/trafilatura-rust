@@ -190,14 +190,15 @@ fn escape_and_convert_math_borrows_math_free_text() {
 #[test]
 fn math_scanners_stay_linear_on_unclosed_openers() {
     let started = std::time::Instant::now();
-    let text = "\\(".repeat(50_000) + &"\\[".repeat(50_000);
+    // a scan to the end of the text per opener (no memo of the next closer) is quadratic in these
+    let text = "\\(".repeat(200_000) + &"\\[".repeat(200_000);
     assert_eq!(convert_math(&text), text);
     assert!(escape_and_convert_math(&text).len() > text.len());
-    // one line with no newline: a newline search per opener that runs to the end is quadratic
-    // oracle: xml._escape_and_convert_math("$a " * 5) == "$a " * 5
-    let dollars = "$a ".repeat(50_000);
+    // one line with no newline, so the newline search of every opener runs to the end of the text
+    // oracle: xml._escape_and_convert_math("$a " * n) == "$a " * n for any n; the call ran with n = 5
+    let dollars = "$a ".repeat(200_000);
     assert_eq!(escape_and_convert_math(&dollars), dollars);
-    // hang guard only: a quadratic scanner takes minutes
+    // hang guard only: the input is sized so that a quadratic scanner is many times this bound
     assert!(started.elapsed() < std::time::Duration::from_secs(10));
 }
 
