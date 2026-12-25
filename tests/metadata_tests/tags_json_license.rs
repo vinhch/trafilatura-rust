@@ -262,6 +262,20 @@ fn test_extract_title_fallbacks() {
 
 #[test]
 fn test_license() {
+    // rel tokens: `license` among others, in any case, split on any whitespace
+    for (rel, expected) in [
+        ("license noopener", Some("Publication terms")),
+        ("noopener license noreferrer", Some("Publication terms")),
+        ("LICENSE", Some("Publication terms")),
+        ("\tlicense\nnoopener", Some("Publication terms")),
+        // the rel token must be complete
+        ("not-license", None),
+    ] {
+        let metadata = extract(&format!(
+            r#"<html><body><a href="https://example.org/terms" rel="{rel}">Publication terms</a></body></html>"#
+        ));
+        assert_eq!(metadata.license.as_deref(), expected, "{rel:?}");
+    }
     // Test extraction of CC licenses
     // a rel
     let metadata = extract(
