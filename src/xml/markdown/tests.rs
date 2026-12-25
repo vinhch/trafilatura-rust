@@ -190,8 +190,11 @@ fn escape_and_convert_math_borrows_math_free_text() {
 #[test]
 fn math_scanners_stay_linear_on_unclosed_openers() {
     let started = std::time::Instant::now();
-    // a scan to the end of the text per opener (no memo of the next closer) is quadratic in these
-    let text = "\\(".repeat(200_000) + &"\\[".repeat(200_000);
+    // a scan to the end of the text per opener (no memo of the next closer) is quadratic in these;
+    // the space before each `\[` lets it reach the closer search
+    // oracle: xml._convert_math(t) == t and len(xml._escape_and_convert_math(t)) > len(t) for any n;
+    // the calls ran with t = "\\(" * 5 + " \\[" * 5
+    let text = "\\(".repeat(200_000) + &" \\[".repeat(200_000);
     assert_eq!(convert_math(&text), text);
     assert!(escape_and_convert_math(&text).len() > text.len());
     // one line with no newline, so the newline search of every opener runs to the end of the text
