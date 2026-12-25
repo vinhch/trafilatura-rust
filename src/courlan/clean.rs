@@ -138,7 +138,8 @@ fn normalize_fragment(fragment: &str) -> String {
     normalize_part(&fragment)
 }
 
-/// The normalized scheme and the netloc (userinfo, host and port) of `parsed`.
+/// The normalized scheme and the netloc (userinfo, host and port) of `parsed`; upstream also returns the
+/// host with its port, which `normalize_url` discards.
 // upstream: courlan/clean.py::normalize_netloc_parts
 fn normalize_netloc_parts(parsed: &SplitResult) -> (String, String) {
     let (userinfo, hostport) = parsed
