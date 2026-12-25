@@ -707,7 +707,7 @@ fn test_heading_permalink_symbols() {
                 markdown.starts_with("## Installation\n"),
                 "{heading}: {markdown}"
             );
-            let txt = extract(&document, &kw.clone()).unwrap();
+            let txt = extract(&document, &kw).unwrap();
             assert!(txt.starts_with("Installation\n"), "{heading}: {txt}");
             let xml = extract(&document, &kw.format(ApiFormat::Xml)).unwrap();
             assert!(

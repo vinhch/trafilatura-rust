@@ -45,7 +45,7 @@ jobs:
           path: upstream
       # The gnuasan target gives AddressSanitizer on stable. Like the pin in _ci.yml, this one moves
       # with rust-version by hand (docs/development.md).
-      - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
         with:
           targets: x86_64-unknown-linux-gnuasan
       - name: Install cargo-fuzz
@@ -90,7 +90,7 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           path: upstream
       # Like the pin in _ci.yml, this one moves with rust-version by hand (docs/development.md).
-      - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
       - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-mutants@27.1.0

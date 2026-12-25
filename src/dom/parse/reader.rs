@@ -1,8 +1,6 @@
 //! The reader behind the tokenizer: html5gum's string reader, with a deadline check every
 //! `READ_CHECK_BYTES` bytes handed out, so a run that yields no token still reaches `Call::check`.
 
-use std::convert::Infallible;
-
 use html5gum::{Readable, Reader};
 
 use crate::cancel::Call;
@@ -94,10 +92,6 @@ impl Reader for CheckedReader<'_, '_> {
         let len = match window.to_reader().read_until(needle, &mut scratch) {
             Ok(Some(chunk)) => chunk.len(),
             Ok(None) => 0,
-            Err(never) => {
-                let never: Infallible = never;
-                match never {}
-            }
         };
         // The chunk is a prefix of the window, so `len` is at most `self.input.len()`; the fallback hands
         // out the whole non-empty input rather than panic.

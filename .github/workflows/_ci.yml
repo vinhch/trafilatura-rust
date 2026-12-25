@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Dependabot cannot move this pin: the ref is a branch tip, not a release. It must stay equal to
       # rust-version in Cargo.toml, so this job is also the MSRV check.
-      - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
         with:
           # test.sh checks with rustfmt and clippy; the minimal profile carries neither.
           components: rustfmt, clippy
@@ -96,13 +96,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The master commit: the release-branch pin of the test job hard-codes 1.98.1 and takes no `toolchain`
+      # The master commit: the release-branch pin of the test job hard-codes 1.101.0 and takes no `toolchain`
       # input, and cargo-minimal-versions would then run silently on stable through RUSTC_BOOTSTRAP. The
       # nightly is pinned by date and moves with the other toolchain pins (docs/development.md);
       # --direct needs -Z direct-minimal-versions.
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
-          toolchain: nightly-2026-11-05
+          toolchain: nightly-2026-12-25
       - name: Show the toolchain
         run: rustc --version
       - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4

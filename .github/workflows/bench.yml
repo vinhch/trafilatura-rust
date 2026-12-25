@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0
       # Must stay equal to rust-version in Cargo.toml, as in _ci.yml (docs/development.md).
-      - uses: dtolnay/rust-toolchain@18f0487477426dce244608110aa2660c2893deb7 # 1.98.1
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
       - name: Read the upstream pin
         id: pin
         run: echo "commit=$(sed -n 's/^commit = "\(.*\)"$/\1/p' Cargo.toml)" >> "$GITHUB_OUTPUT"

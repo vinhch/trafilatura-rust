@@ -39,10 +39,10 @@ fn text_lengths_round_trip_through_parse() {
                 format!("<html>{blank}<p>x</p>"),
                 vec![blank.clone(), "x".to_owned()],
             ),
-            (format!("<head> {run}"), vec![" ".to_owned(), run.clone()]),
+            (format!("<head> {run}"), vec![" ".to_owned(), run]),
             (
                 format!("<head>{blank}<p>x</p>"),
-                vec![blank.clone(), "x".to_owned()],
+                vec![blank, "x".to_owned()],
             ),
         ];
         for (html, expected) in cases {
