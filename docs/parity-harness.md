@@ -54,7 +54,7 @@ Generating takes about 10 minutes, so the set is packed (zstd level 19, about 23
   `uv` on Linux and in Docker elsewhere, both from `tools/parity/uv.lock`.
 - After a change to the generator, delete the archive and `.temp/fixtures/<version>`, run
   `scripts/fixtures.sh --generate --pack`, and commit the new archive. A `uv.lock` change needs the
-  same only when it can alter upstream's output: a bump of `lxml`, `htmldate`, `courlan`, `justext`,
+  same only when it can alter upstream's output: a bump of `lxml`, `htmldate`, `courlan`,
   `charset_normalizer`, or of a package they depend on (`dateparser`). A
   security bump of anything else does not. A bump that can alter upstream's output, and a change of
   the oracle image's Python, also mean rerunning every generator of the generated test data below
