@@ -116,7 +116,8 @@ fn recover_recall_selects_lb_list_code_and_div() {
 
 #[test]
 fn test_paragraph_text_threshold() {
-    // The markups and minimums follow upstream test_paragraph_text_threshold; the pairs are derived
+    // The markups follow upstream test_paragraph_text_threshold, whose minimums the test below feeds
+    // through `extract_content`; the pairs are derived
     // from that test and checked by hand against `//p//text()`, not from an oracle run:
     // (bool(texts), len("".join(texts))) with texts = etree.fromstring(markup).xpath("//p//text()")
     // for each markup below. The comment and the processing instruction of the seventh markup are
@@ -147,14 +148,65 @@ fn test_paragraph_text_threshold() {
         for subtree in std::iter::once(root).chain(tree.children(root).last()) {
             let pair = paragraph_text(&tree, tree.root_of(subtree), &call).unwrap();
             assert_eq!(pair, expected, "{markup}");
-            for minimum in [0, 1, 3, 5, 6, 7, 8, 20, 100] {
-                let (found, length) = pair;
-                assert_eq!(
-                    found && length >= minimum,
-                    expected.0 && expected.1 >= minimum,
-                    "{markup} at {minimum}"
-                );
-            }
+        }
+    }
+}
+
+#[test]
+fn paragraph_text_length_decides_whether_div_is_extracted() {
+    // oracle: scripts/oracle.sh with extract_content(html.fromstring(page), o)[1] where
+    // o = Extractor(**kw) with o.min_extracted_size = 60 and
+    // page = <html><body><article><div>Divtext here.</div><p>x * n</p></article></body></html>;
+    // "Divtext" in the text is True at n = 59, 60 and 179 and False at 180 and 181 (balanced, the
+    // minimum times 3), and for precision (factor 1) True at n = 59 and False at 60, 179, 180, 181
+    for (precision, cases) in [
+        (
+            false,
+            [
+                (59, true),
+                (60, true),
+                (179, true),
+                (180, false),
+                (181, false),
+            ],
+        ),
+        (
+            true,
+            [
+                (59, true),
+                (60, false),
+                (179, false),
+                (180, false),
+                (181, false),
+            ],
+        ),
+    ] {
+        let mut options = Extractor::new(
+            Config::default(),
+            Format::Python,
+            precision,
+            false,
+            None,
+            false,
+            false,
+            Default::default(),
+            Default::default(),
+        );
+        options.min_extracted_size = 60;
+        let call = Call::default();
+        for (length, has_div) in cases {
+            let page = format!(
+                "<html><body><article><div>Divtext here.</div><p>{}</p></article></body></html>",
+                "x".repeat(length)
+            );
+            let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
+            let root = tree.root();
+            let (_, text) = extract_content(&mut tree, root, &ctx_for(&options, &call)).unwrap();
+            assert_eq!(
+                text.contains("Divtext"),
+                has_div,
+                "precision {precision}, {length} characters"
+            );
         }
     }
 }
