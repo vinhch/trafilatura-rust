@@ -66,13 +66,6 @@ pub(super) static RE_FILTER: LazyLock<Option<Regex>> = LazyLock::new(|| {
     compile(&format!(r"(?i)\A(?-i:[^{PY_WORD_CLASS}])*(?:{words})$"))
 });
 
-/// Characters before which a newline is kept by `LINES_TRIMMING`.
-///
-/// Upstream's class is `[p{P}>]`: Python `re` has no `\p{P}`, so it holds the literal characters
-/// `p`, `{`, `P`, `}` and `>`, not punctuation. Ported as it behaves.
-// upstream: utils.py::LINES_TRIMMING
-const LINES_TRIMMING_KEEPS_NEWLINE_AFTER: [char; 5] = ['p', '{', 'P', '}', '>'];
-
 /// Longest image source, in characters, that is looked at.
 const MAX_IMAGE_SRC_LEN: usize = 8192;
 
@@ -111,21 +104,6 @@ pub fn remove_control_characters(string: &str) -> Cow<'_, str> {
             .filter_map(return_printables_and_spaces)
             .collect(),
     )
-}
-
-/// `LINES_TRIMMING.sub(" ", text)`: each newline not preceded by a character of
-/// `LINES_TRIMMING_KEEPS_NEWLINE_AFTER` becomes a space.
-fn trim_lines(text: &str) -> String {
-    let mut previous = None;
-    text.chars()
-        .map(|c| {
-            let keep = c != '\n'
-                || previous
-                    .is_some_and(|before| LINES_TRIMMING_KEEPS_NEWLINE_AFTER.contains(&before));
-            previous = Some(c);
-            if keep { c } else { ' ' }
-        })
-        .collect()
 }
 
 /// Removes the unnecessary spaces within a text: every run of whitespace becomes one space.
@@ -187,8 +165,12 @@ pub fn line_processing(line: &str, preserve_space: bool, trailing_space: bool) -
         // text made only of joiners is invisible: drop it as well
         return (!is_only_joiners_and_space(&cleaned)).then(|| cleaned.into_owned());
     }
-    // remove newlines that are not related to punctuation or markup
-    let new_line = trim_owned(trim_lines(&cleaned));
+    // normalize space characters (including newlines and Unicode spaces)
+    let trimmed = match trim(&cleaned) {
+        Cow::Owned(trimmed) => Some(trimmed),
+        Cow::Borrowed(_) => None,
+    };
+    let new_line = trimmed.unwrap_or_else(|| cleaned.into_owned());
     // prune empty lines
     if new_line.chars().all(pystr::is_space) || is_only_joiners_and_space(&new_line) {
         return None;

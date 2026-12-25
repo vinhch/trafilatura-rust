@@ -370,8 +370,7 @@ prints their paths.
   per profile and summed per run, each entry of `FRAMES` with `blocks` (allocation count), `blocks_share` (of
   all blocks) and `peak_share` (of the bytes live at the global peak). A program point counts toward a frame
   when any frame of its stack, normalized as `parity.measure_ir` normalizes symbols (trailing hash, generic
-  argument lists and the `<Path>::m` brackets dropped), equals the pattern whole; `trim` does not match
-  `trim_lines`. The frames are whole paths only with debug info: line tables alone leave bare names such as
+  argument lists and the `<Path>::m` brackets dropped), equals the pattern whole. The frames are whole paths only with debug info: line tables alone leave bare names such as
   `copy`, which no pattern matches, so `--dhat` builds with `limited`. dhat charges a realloc to the block's
   first allocation site, so a copy's arena growth is charged to `Tree::new`, and the shares of `tree_copy` and
   `detached_copy` exclude the copy's arena node storage. `FRAMES`: `tree_copy` (`Tree::copy`), `detached_copy`

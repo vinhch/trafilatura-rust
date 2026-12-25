@@ -181,9 +181,6 @@ function.
   printable (`\x85` for U+0085, never the raw character). The metadata header of the text formats
   writes `categories` and `tags` this way, so a list is not a JSON array. `pystr::repr` ports it over
   `is_printable`.
-- A character class upstream did not mean. `utils.py` `LINES_TRIMMING` is `(?<![p{P}>])\n`: Python
-  `re` has no `\p{P}`, so the class is the literal characters `p`, `{`, `P`, `}`, `>`. Port the
-  literal behavior and keep a comment saying so.
 - Lengths are code points. Python `len(text)` and `text[:n]` count code points; Rust `str::len` counts
   bytes and byte slicing panics mid-character. Every size threshold (`MIN_EXTRACTED_SIZE` and the
   others) compares `chars().count()`. On an lxml element, `len(element)` is its child count, not a
