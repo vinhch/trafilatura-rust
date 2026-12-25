@@ -9,8 +9,8 @@ use crate::html_processing::tick;
 use crate::pyhtml::push_complete_reference;
 
 /// The length of the complete entity at the start of `after` (the text following a `&`), `;`
-/// included: `_HTML_ENTITY_RE`, `&(#(?:[0-9]+|[xX][0-9a-fA-F]+);|[A-Za-z][A-Za-z0-9]+;)`.
-// upstream: xml.py::_HTML_ENTITY_RE
+/// included: `_HTML_ENTITY_RE`, `&(#(?:[0-9]+|[xX][0-9a-fA-F]+);|[A-Za-z][A-Za-z0-9]+;)`, the
+/// pattern `_unescape_text` substitutes.
 fn entity_len(after: &str) -> Option<usize> {
     let bytes = after.as_bytes();
     let (start, digit): (usize, fn(&u8) -> bool) = match bytes {
@@ -90,8 +90,8 @@ pub(super) fn tree_holds_entity(
 }
 
 /// Decodes the text, the tail and the `title` and `alt` of a `graphic` of every element under
-/// `root`, `root`'s own tail included. Checks `call` about every `CHECK_INTERVAL` elements.
-// upstream: xml.py::xmltotxt
+/// `root`, `root`'s own tail included. This is the decode loop at the top of `xmltotxt`, split off
+/// so `xml_to_text` runs it on its copy. Checks `call` about every `CHECK_INTERVAL` elements.
 pub(super) fn unescape_tree(
     tree: &mut Tree,
     root: NodeId,

@@ -432,7 +432,8 @@ fn assert_normalized(cases: &[(&str, &str)]) {
 // The next four tests pin each translated pattern of the author normalizer at the edge of the Python
 // class it stands for: a combining mark is no word character, a non-ASCII digit is a digit and `_` is
 // a word character.
-// oracle: scripts/oracle.sh 'from trafilatura.json_metadata import normalize_authors; print(ascii(normalize_authors(None, text)))'
+// oracle: ascii(normalize_authors(None, text)) for each text of the four tables; each expected value
+// is its printed result
 
 #[test]
 fn author_numbers_follow_the_python_classes() {
@@ -556,9 +557,11 @@ fn context_walk_raises_where_python_hits_its_recursion_limit() {
 
 #[test]
 fn context_list_is_walked_in_order_and_ends_at_the_first_match() {
-    // oracle: extract(page, output_format="json", with_metadata=True) with a context list of the schema
-    // string and 600 nested lists gives the author when the string comes first, and none when the nested
-    // lists come first (they raise before the string is reached)
+    // The `@context` list is read in order and the read ends at the first match: with the schema
+    // string first the author is found, with the 600 nested lists first they raise before the
+    // string is reached and no author is set.
+    // oracle: extract(page, output_format="json", with_metadata=True) for the two orders of a
+    // context list of the schema string and 600 nested lists
     let deep = nested_context(&"L".repeat(600), r#""https://schema.org""#);
     let author = |context: &str| {
         let text = format!(

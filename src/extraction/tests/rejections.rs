@@ -225,7 +225,9 @@ fn too_short_rejected() {
 fn too_short_reports_char_counts() {
     // The article text has 27 chars and 33 UTF-8 bytes; the comment has 11 chars and 13 bytes.
     // The baseline rescue skips the captured reply, so the text is the article alone: 27 chars.
-    // oracle: bare_extraction of this page with min_output_size=100 and min_output_comm_size=100 is None
+    // oracle: bare_extraction(page, options=Extractor(output_format="python", fast=True,
+    // comments=True, with_metadata=False, config=config with MIN_OUTPUT_SIZE and MIN_OUTPUT_COMM_SIZE
+    // 100)) returns None and logs "text and comments not long enough: 27 11 None"
     let text = "Café déjà vu, naïve résumé.";
     let reply = "<div id=\"comments\"><p>Réponse ici</p></div>";
     let mut options = bare_options(Format::Python, true);
