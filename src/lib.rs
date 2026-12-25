@@ -79,9 +79,7 @@ pub mod __internals {
         html2txt_tree,
     };
     pub use crate::context::Ctx;
-    pub use crate::deduplication::{
-        HashInput, Simhash, content_fingerprint, duplicate_test, generate_bow_hash, sample_tokens,
-    };
+    pub use crate::deduplication::{Simhash, content_fingerprint, duplicate_test, sample_tokens};
     pub use crate::dom::{
         LiveIter, LocalName, Node, NodeId, ParseLimits, Tree, dump, dump_from, parse_document,
         parse_fragment,

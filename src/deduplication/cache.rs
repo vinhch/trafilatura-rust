@@ -18,18 +18,12 @@ pub(crate) type Key = [u8; 16];
 pub enum DedupError {
     /// The cache size is below 1.
     CacheSize,
-    /// The simhash length is outside 1..=64, the bits of the `u64` hash.
-    SimhashLength,
-    /// The digest size is outside 1..=64 bytes.
-    DigestSize,
 }
 
 impl fmt::Display for DedupError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::CacheSize => "cache size must be at least 1",
-            Self::SimhashLength => "simhash length is out of range",
-            Self::DigestSize => "digest size is out of range",
         })
     }
 }
