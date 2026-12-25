@@ -247,6 +247,15 @@ fn tei_publisher_is_hostname_when_sitename_equals_it() {
             "{hostname} {sitename}"
         );
     }
+    // oracle: scripts/oracle.sh 'from trafilatura.xml import _define_publisher_string as f
+    // from trafilatura.settings import Document; d = Document(); d.sitename = "\U00010d50"
+    // d.hostname = "\U00010d70"; print(ascii(f(d)))' -> '\U00010d50 (\U00010d70)'; and
+    // "\U00010d50".lower() is "\U00010d50": Python's Unicode data predates the pair, Rust's
+    // `to_lowercase` maps it
+    assert_eq!(
+        publisher(Some("\u{10D70}"), Some("\u{10D50}")).as_deref(),
+        Some("\u{10D50} (\u{10D70})")
+    );
     // a different sitename keeps `sitename (hostname)`, stripped
     assert_eq!(
         publisher(Some("www.example.org"), Some(" Example ")).as_deref(),

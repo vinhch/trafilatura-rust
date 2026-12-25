@@ -12,7 +12,7 @@ use crate::cancel::Call;
 use crate::dom::{LiveIter, LocalName, NodeId, Tree};
 use crate::error::ExtractError;
 use crate::html_processing::tick;
-use crate::pystr::strip;
+use crate::pystr::{lower, strip};
 use crate::settings::Document;
 
 /// The upstream version, from `Cargo.toml` through `build.rs`.
@@ -274,10 +274,10 @@ pub fn write_fullheader(tree: &mut Tree, teidoc: NodeId, fields: &HeaderFields<'
 // upstream: xml.py::_define_publisher_string
 fn define_publisher_string(fields: &HeaderFields<'_>) -> String {
     let bare = |name: &str| {
-        let lower = name.to_lowercase();
-        match lower.strip_prefix("www.") {
+        let lowered = lower(name);
+        match lowered.strip_prefix("www.") {
             Some(rest) => rest.to_owned(),
-            None => lower,
+            None => lowered,
         }
     };
     match (truthy(fields.hostname), truthy(fields.sitename)) {
