@@ -1,3 +1,5 @@
+use std::convert::Infallible;
+
 use super::*;
 use encoding_cases::{ENCODING_CASES, EncodingCase};
 
@@ -7,6 +9,20 @@ use crate::utils::text::{
 };
 
 const SIZE: usize = MAX_FILE_SIZE;
+
+fn no_check() -> impl FnMut() -> Result<(), Infallible> {
+    || Ok(())
+}
+
+/// The ranked codec guesses for `content`, with a check that never fails.
+fn guesses_of(content: &[u8]) -> Vec<String> {
+    detect_encoding_with(content, &mut no_check()).unwrap()
+}
+
+/// `content` decoded as `load_html` does after decompression, with a check that never fails.
+fn decoded_text(content: &[u8]) -> Cow<'_, str> {
+    decode_bytes(Cow::Borrowed(content), &mut no_check()).unwrap()
+}
 
 fn load_bytes(bytes: &[u8]) -> Result<Tree, ExtractError> {
     load_html(

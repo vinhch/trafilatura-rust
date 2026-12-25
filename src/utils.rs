@@ -1,7 +1,6 @@
 //! Input decoding, HTML loading and the text helpers, ported from upstream `utils.py`.
 
 use std::borrow::Cow;
-use std::convert::Infallible;
 use std::sync::LazyLock;
 
 use charset_norm::codecs::{Errors, decode};
@@ -77,16 +76,8 @@ enum CapError {
 
 /// Gzip or zstd output past `max_size`, which `load_html` rejects as `InputTooLarge`.
 #[cfg_attr(not(feature = "decompress"), allow(dead_code))]
+#[derive(Debug)]
 struct Oversized;
-
-/// Decompresses `content` by magic number, or by trying brotli then zlib, capped at `max_size`,
-/// when the `decompress` feature is on; the input is returned unchanged otherwise, and when it is
-/// not compressed, corrupt, truncated or too large. With the feature, an oversized gzip or zstd
-/// input is rejected by `load_html`, not here.
-// upstream: utils.py::handle_compressed_file
-pub fn handle_compressed_file(content: &[u8], max_size: usize) -> Cow<'_, [u8]> {
-    decompress(content, max_size).unwrap_or(Cow::Borrowed(content))
-}
 
 /// Appends `source` to `out` up to its end. `Oversized` when `out` passes `max_size`; `Failed`
 /// when `source` errors first.
@@ -179,7 +170,7 @@ fn bounded_unbrotli(content: &[u8], max_size: usize) -> Option<Vec<u8>> {
     (!out.is_empty()).then_some(out)
 }
 
-/// Names `detect_encoding` drops from the detector's guesses: UTF-8 was ruled out before it ran.
+/// Names `detect_encoding_with` drops from the detector's guesses: UTF-8 was ruled out before it ran.
 // upstream: utils.py::UNICODE_ALIASES
 const UNICODE_ALIASES: [&str; 2] = ["utf-8", "utf_8"];
 
@@ -188,18 +179,10 @@ const UNICODE_ALIASES: [&str; 2] = ["utf-8", "utf_8"];
 /// UTF-8 text with stray bytes.
 ///
 /// Inputs of 10 000 bytes or more are judged on their first and last 5000 bytes, then on the whole
-/// input when those give no match.
+/// input when those give no match. `check` runs before each `from_bytes` call; its error is
+/// returned.
 // upstream: utils.py::detect_encoding
-#[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-pub fn detect_encoding(content: &[u8]) -> Vec<String> {
-    match detect_encoding_with(content, &mut || Ok::<(), Infallible>(())) {
-        Ok(names) => names,
-        Err(never) => match never {},
-    }
-}
-
-/// `detect_encoding` that runs `check` before each `from_bytes` call and returns its error.
-fn detect_encoding_with<E>(
+pub fn detect_encoding_with<E>(
     content: &[u8],
     check: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<Vec<String>, E> {
@@ -236,23 +219,11 @@ fn tail(content: &[u8]) -> Option<&[u8]> {
     content.get(content.len().checked_sub(5000)?..)
 }
 
-/// Decompresses `content` if needed and decodes it to text: strict UTF-8 first, then the guessed
-/// encodings, then UTF-8 with U+FFFD for what is invalid. Borrows when no copy is needed. An
-/// oversized gzip or zstd gives the raw bytes, as upstream does.
-// upstream: utils.py::decode_file
-#[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-pub fn decode_file(content: &[u8], max_size: usize) -> Cow<'_, str> {
-    match decode_bytes(handle_compressed_file(content, max_size), &mut || {
-        Ok::<(), Infallible>(())
-    }) {
-        Ok(text) => text,
-        Err(never) => match never {},
-    }
-}
-
-/// The decompression step of `decode_file` and `load_html`. Gzip and zstd output past `max_size`
-/// gives `Err(Oversized)`; corrupt or truncated input, and brotli or zlib output past the cap,
-/// give the bytes unchanged, as upstream does.
+/// Decompresses `content` by magic number, or by trying brotli then zlib, capped at `max_size`,
+/// when the `decompress` feature is on; the bytes come back unchanged without it. Gzip and zstd
+/// output past `max_size` gives `Err(Oversized)`; input that is not compressed, corrupt or
+/// truncated, and brotli or zlib output past the cap, give the bytes unchanged, as upstream does.
+// upstream: utils.py::handle_compressed_file
 fn decompress(content: &[u8], max_size: usize) -> Result<Cow<'_, [u8]>, Oversized> {
     // deviation: D-4 (without the `decompress` feature the bytes are used as they are)
     #[cfg(not(feature = "decompress"))]
@@ -280,9 +251,11 @@ fn decompress(content: &[u8], max_size: usize) -> Result<Cow<'_, [u8]>, Oversize
     }
 }
 
-/// The decoding step of `decode_file`, after decompression. `check` runs before each detection
-/// pass and each decode guess; its error is returned.
-fn decode_bytes<'a, E>(
+/// Decodes `content`, already decompressed, to text: strict UTF-8 first, then the guessed encodings,
+/// then UTF-8 with U+FFFD for what is invalid. Borrows when no copy is needed. `check` runs before
+/// each detection pass and each decode guess; its error is returned.
+// upstream: utils.py::decode_file
+pub fn decode_bytes<'a, E>(
     content: Cow<'a, [u8]>,
     check: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<Cow<'a, str>, E> {

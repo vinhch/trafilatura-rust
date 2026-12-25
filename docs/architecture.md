@@ -92,7 +92,7 @@ Upstream's own dependencies carry extraction logic, so the parts trafilatura cal
 | --- | --- | --- |
 | `htmldate` (date extraction) | ported as a module named `htmldate` | exists: `find_date` (`htmldate/core.rs`) runs upstream's stages on a copy of the tree; its inputs are `DateParams` (`max_date` from the caller) and the D-21 clock |
 | `courlan` (URL normalization and filtering) | ported as a module named `courlan` | partial: `get_base_url`, `fix_relative_urls` and `extract_domain` (`courlan.rs`), `validate_url` and `is_valid_url` (`courlan/filters.rs`), `normalize_url` (`courlan/clean.rs`) and the host helpers `canonical_ip`, `split_port` and `get_registrable_domain`, the last over the `psl` crate (`courlan/hosts.rs`), exist; the other courlan functions are not ported |
-| `charset_normalizer` | replaced by the `charset-norm` crate behind a parity gate (`dependencies.md`) | done: `detect_encoding` and `decode_file` (`utils.rs`) return what upstream's return |
+| `charset_normalizer` | replaced by the `charset-norm` crate behind a parity gate (`dependencies.md`) | done: `detect_encoding_with` and `decode_bytes` (`utils.rs`) return what upstream's `detect_encoding` and `decode_file` return |
 | `py3langid` (language check, optional upstream) | open item OI-4 in `phase-plan.md` | undecided |
 
 ## Runtime contract

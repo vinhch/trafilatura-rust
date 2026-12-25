@@ -165,7 +165,7 @@ fn legacy_single_byte_page_decodes_to_text() {
     );
 }
 
-/// The head and tail sample `detect_encoding` judges first (`src/utils.rs`): the first and the last
+/// The head and tail sample `detect_encoding_with` judges first (`src/utils.rs`): the first and the last
 /// 5,000 bytes of an input of 10,000 bytes or more.
 fn sample_as_detect_encoding_takes(bytes: &[u8]) -> Vec<u8> {
     [&bytes[..5000], &bytes[bytes.len() - 5000..]].concat()

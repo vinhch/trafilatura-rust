@@ -13,6 +13,8 @@ mod common;
 #[path = "../hunks/mod.rs"]
 mod hunks;
 
+use std::borrow::Cow;
+use std::convert::Infallible;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +22,7 @@ use blake2::digest::consts::U16;
 use blake2::{Blake2b, Digest};
 use serde_json::{Map, Value, json};
 use trafilatura_rust::__internals::{
-    HtmlInput, MAX_FILE_SIZE, ParseLimits, decode_file, detect_encoding, dump, load_html,
+    HtmlInput, MAX_FILE_SIZE, ParseLimits, decode_bytes, detect_encoding_with, dump, load_html,
 };
 use trafilatura_rust::{Call, Document, ExtractError, Focus, Format, Input, Options, Rejection};
 
@@ -329,8 +331,8 @@ fn script_text_drop_keeps_output() {
     );
 }
 
-/// `detect_encoding` and `decode_file` on every non-UTF-8 corpus page give what charset_normalizer gives
-/// upstream: the ranked guesses, and the decoded text by length and digest.
+/// `detect_encoding_with` and `decode_bytes` on every non-UTF-8 corpus page give what upstream's
+/// `detect_encoding` and `decode_file` give: the ranked guesses, and the decoded text by length and digest.
 #[test]
 fn corpus_encoding_matches_charset_normalizer() {
     let Some((_, upstream, index)) = load_corpus() else {
@@ -356,6 +358,7 @@ fn corpus_encoding_matches_charset_normalizer() {
         row_ids, index_ids,
         "the encoding table and the fixtures list different non-UTF-8 pages"
     );
+    let mut no_check = || Ok::<(), Infallible>(());
     let mut failures = Vec::new();
     for row in CORPUS_ENCODING_CASES {
         let source = non_utf8
@@ -363,8 +366,8 @@ fn corpus_encoding_matches_charset_normalizer() {
             .find_map(|(id, source)| (*id == row.id).then_some(*source))
             .unwrap();
         let bytes = std::fs::read(upstream.join(source)).unwrap();
-        let guesses = detect_encoding(&bytes);
-        let decoded = decode_file(&bytes, MAX_FILE_SIZE);
+        let guesses = detect_encoding_with(&bytes, &mut no_check).unwrap();
+        let decoded = decode_bytes(Cow::Borrowed(&bytes), &mut no_check).unwrap();
         let digest: [u8; 16] = Blake2b::<U16>::digest(decoded.as_bytes()).into();
         if guesses != row.guesses {
             failures.push(format!(

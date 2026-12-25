@@ -62,9 +62,9 @@ fn encoding_case(name: &str) -> &'static EncodingCase {
 
 #[test]
 fn test_input_detect_encoding() {
-    assert_eq!(detect_encoding("高山云雾出好茶".as_bytes()), ["utf-8"]);
+    assert_eq!(guesses_of("高山云雾出好茶".as_bytes()), ["utf-8"]);
     for name in ["gb18030", "gb18030_x1000"] {
-        let guessed = detect_encoding(encoding_case(name).input);
+        let guessed = guesses_of(encoding_case(name).input);
         assert!(guessed.iter().any(|guess| guess == "gb18030"), "{name}");
     }
 }
@@ -85,8 +85,8 @@ fn detect_encoding_matches_charset_normalizer() {
     let failures: Vec<String> = ENCODING_CASES
         .iter()
         .filter_map(|case| {
-            let guesses = detect_encoding(case.input);
-            let decoded = decode_file(case.input, MAX_FILE_SIZE);
+            let guesses = guesses_of(case.input);
+            let decoded = decoded_text(case.input);
             let mut problems = Vec::new();
             if guesses != case.guesses {
                 problems.push(format!("guesses {guesses:?}, oracle {:?}", case.guesses));
@@ -276,14 +276,14 @@ fn load_html_rejects_blank() {
 #[test]
 fn decode_utf8_borrows() {
     assert!(matches!(
-        decode_file(b"<html>\xc3\xa4</html>", SIZE),
+        decoded_text(b"<html>\xc3\xa4</html>"),
         Cow::Borrowed("<html>\u{e4}</html>")
     ));
 }
 
 #[test]
 fn decode_keeps_bom() {
-    assert!(decode_file(b"\xef\xbb\xbf<html>", SIZE).starts_with('\u{feff}'));
+    assert!(decoded_text(b"\xef\xbb\xbf<html>").starts_with('\u{feff}'));
 }
 
 #[test]
@@ -328,7 +328,7 @@ fn never_fails(calls: &mut usize) -> impl FnMut() -> Result<(), Infallible> {
 
 /// The guesses `decode_with` tries for `bytes`: up to and including the first strict success, or all.
 fn guesses_tried(bytes: &[u8]) -> usize {
-    let guesses = detect_encoding(bytes);
+    let guesses = guesses_of(bytes);
     guesses
         .iter()
         .position(|name| decode(bytes, name, Errors::Strict).is_ok())
@@ -339,7 +339,7 @@ fn guesses_tried(bytes: &[u8]) -> usize {
 fn pre_parse_checks(bytes: &[u8]) -> usize {
     let trip = crate::cancel::CheckTrip::counting();
     load_html_with(bytes, &trip).unwrap();
-    let text = decode_file(bytes, SIZE);
+    let text = decoded_text(bytes);
     let beginning = pystr::lower(&text.chars().take(50).collect::<String>());
     let html = repair_faulty_html(&text, &beginning);
     let parse_trip = crate::cancel::CheckTrip::counting();
@@ -370,7 +370,7 @@ fn non_utf8_detection_checks_between_passes() {
 #[test]
 fn decode_guesses_check_between_guesses() {
     let bytes = encoding_case("undefined_byte_outside_sample").input;
-    let guesses = detect_encoding(bytes);
+    let guesses = guesses_of(bytes);
     let mut calls = 0;
     decode_with(bytes, &guesses, &mut never_fails(&mut calls)).unwrap();
     assert_eq!(calls, guesses_tried(bytes));
@@ -393,7 +393,7 @@ fn small_non_utf8_input_checks_before_parse() {
     let page = "<html><body><p>Le café, la crème brûlée et l'été à Zürich: ça va très bien.</p><p>Le café est prêt.</p></body></html>";
     let small: Vec<u8> = page.chars().map(|c| c as u8).collect(); // latin-1 bytes
     let small = small.as_slice();
-    assert!(!detect_encoding(small).is_empty());
+    assert!(!guesses_of(small).is_empty());
     let n = pre_parse_checks(small);
     assert_eq!(n, 1 + guesses_tried(small) + 1);
     let trip = crate::cancel::CheckTrip::at(n);

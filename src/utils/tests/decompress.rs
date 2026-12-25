@@ -50,20 +50,18 @@ fn zstd(data: &[u8]) -> Vec<u8> {
 
 #[test]
 fn test_decode() {
-    assert!(!decode_file(b" ", SIZE).is_empty());
+    assert!(!decoded_text(b" ").is_empty());
     for compressed in [
         gzip(HTML.as_bytes()),
         zlib(HTML.as_bytes()),
         zstd(HTML.as_bytes()),
     ] {
-        assert_eq!(
-            handle_compressed_file(&compressed, SIZE).as_ref(),
-            HTML.as_bytes()
-        );
-        assert_eq!(decode_file(&compressed, SIZE), HTML);
+        let unpacked = decompress(&compressed, SIZE).unwrap();
+        assert_eq!(unpacked.as_ref(), HTML.as_bytes());
+        assert_eq!(decode_bytes(unpacked, &mut no_check()).unwrap(), HTML);
     }
     assert_eq!(
-        handle_compressed_file(BROTLI_HTML, SIZE).as_ref(),
+        decompress(BROTLI_HTML, SIZE).unwrap().as_ref(),
         b"<html>a</html>"
     );
 }
@@ -79,15 +77,12 @@ fn compressed_html_is_not_binary() {
 #[test]
 fn decompress_gzip_and_cap() {
     let bomb = gzip(&vec![b'0'; 25_000_000]);
-    assert_eq!(
-        handle_compressed_file(&bomb, SIZE).as_ref(),
-        bomb.as_slice()
-    );
-    assert_eq!(handle_compressed_file(&bomb, 30_000_000).len(), 25_000_000);
+    assert!(matches!(decompress(&bomb, SIZE), Err(Oversized)));
+    assert_eq!(decompress(&bomb, 30_000_000).unwrap().len(), 25_000_000);
     // Exactly at the cap is accepted, one over is not.
     let data = gzip(&[b'a'; 100]);
-    assert_eq!(handle_compressed_file(&data, 100).len(), 100);
-    assert_eq!(handle_compressed_file(&data, 99).as_ref(), data.as_slice());
+    assert_eq!(decompress(&data, 100).unwrap().len(), 100);
+    assert!(matches!(decompress(&data, 99), Err(Oversized)));
 }
 
 #[test]
@@ -103,7 +98,7 @@ fn decompress_keeps_corrupt_input() {
         half,
         cut,
     ] {
-        assert_eq!(handle_compressed_file(bad, SIZE).as_ref(), bad);
+        assert_eq!(decompress(bad, SIZE).unwrap().as_ref(), bad);
     }
 }
 
@@ -111,17 +106,17 @@ fn decompress_keeps_corrupt_input() {
 fn decompress_multi_member_and_padding() {
     let multi = [gzip(b"<html>part1 "), gzip(b"part2</html>")].concat();
     assert_eq!(
-        handle_compressed_file(&multi, SIZE).as_ref(),
+        decompress(&multi, SIZE).unwrap().as_ref(),
         b"<html>part1 part2</html>"
     );
     let padded = [gzip(b"<html>a "), vec![0; 8], gzip(b"b</html>"), vec![0; 8]].concat();
     assert_eq!(
-        handle_compressed_file(&padded, SIZE).as_ref(),
+        decompress(&padded, SIZE).unwrap().as_ref(),
         b"<html>a b</html>"
     );
     let frames = [zstd(b"<html>a "), zstd(b"b</html>")].concat();
     assert_eq!(
-        handle_compressed_file(&frames, SIZE).as_ref(),
+        decompress(&frames, SIZE).unwrap().as_ref(),
         b"<html>a b</html>"
     );
 }
@@ -130,13 +125,10 @@ fn decompress_multi_member_and_padding() {
 fn decompress_member_flood() {
     let member = gzip(b"a");
     let flood = member.repeat(MAX_MEMBERS + 1);
-    assert_eq!(
-        handle_compressed_file(&flood, SIZE).as_ref(),
-        flood.as_slice()
-    );
+    assert_eq!(decompress(&flood, SIZE).unwrap().as_ref(), flood.as_slice());
     let limit = member.repeat(MAX_MEMBERS);
     assert_eq!(
-        handle_compressed_file(&limit, SIZE).as_ref(),
+        decompress(&limit, SIZE).unwrap().as_ref(),
         vec![b'a'; MAX_MEMBERS]
     );
 }
@@ -144,15 +136,12 @@ fn decompress_member_flood() {
 #[test]
 fn decompress_zstd_and_brotli_bombs() {
     let bomb = zstd(&vec![b'0'; 25_000_000]);
+    assert!(matches!(decompress(&bomb, SIZE), Err(Oversized)));
     assert_eq!(
-        handle_compressed_file(&bomb, SIZE).as_ref(),
-        bomb.as_slice()
-    );
-    assert_eq!(
-        handle_compressed_file(BROTLI_ZEROS, 1000).as_ref(),
+        decompress(BROTLI_ZEROS, 1000).unwrap().as_ref(),
         BROTLI_ZEROS
     );
-    assert_eq!(handle_compressed_file(BROTLI_ZEROS, SIZE).len(), 100_000);
+    assert_eq!(decompress(BROTLI_ZEROS, SIZE).unwrap().len(), 100_000);
 }
 
 fn load_at(bytes: &[u8], max_size: usize) -> Result<Tree, ExtractError> {
@@ -284,17 +273,6 @@ fn pack_bits(bits: &[bool]) -> Vec<u8> {
                 .fold(0_u8, |byte, (at, &bit)| byte | (u8::from(bit) << at))
         })
         .collect()
-}
-
-#[test]
-fn decode_file_keeps_raw_bytes_when_oversized() {
-    let compressed = gzip(&[b'0'; 2000]);
-    let decoded = decode_file(&compressed, 1000);
-    assert_eq!(
-        decoded,
-        decode_bytes(Cow::Borrowed(&compressed), &mut || Ok::<(), Infallible>(())).unwrap()
-    );
-    assert!(!decoded.is_empty());
 }
 
 #[test]

@@ -214,7 +214,7 @@ fn next_pseudo_random(state: &mut u32) -> u32 {
 const NON_UTF8_PREFIX: &str = "<html><body><p>\n";
 const NON_UTF8_SUFFIX: &str = "</p></body></html>";
 
-/// Bytes `detect_encoding` samples from each end of the input (`src/utils.rs`).
+/// Bytes `detect_encoding_with` samples from each end of the input (`src/utils.rs`).
 const DETECT_SAMPLE_BYTES: usize = 5000;
 
 /// The multi-byte codecs the page is built to decode whole: the ones charset-norm tries with no BOM
@@ -265,7 +265,7 @@ fn shared_pairs() -> Vec<[u8; 2]> {
 /// so that charset-norm's detection takes its most expensive path:
 /// - the payload is pairs every codec of `MULTI_BYTE_CODECS` decodes, so each candidate the detector
 ///   tries decodes the whole input before it is judged (`len` is even for the UTF-16 candidates);
-/// - the first and the last 5,000 bytes, which `detect_encoding` samples first, use all the shared
+/// - the first and the last 5,000 bytes, which `detect_encoding_with` samples first, use all the shared
 ///   pairs (lead byte 0xA1..=0xFE), a mix that scores too messy for every codec: an empty match
 ///   list, so the whole-input `from_bytes` runs;
 /// - the middle uses only the pairs with a lead byte 0xB0..=0xD7 (common hanzi, hangul and kanji rows),
