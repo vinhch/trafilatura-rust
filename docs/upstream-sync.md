@@ -71,9 +71,13 @@ tab that it is enabled.
    `htmldate` version in `tools/parity/uv.lock` the same way: diff `htmldate/core.py`,
    `htmldate/extractors.py`, `htmldate/validators.py`, `htmldate/utils.py` and `htmldate/settings.py`
    between the two versions, then rerun `gen_htmldate_cases`. A new courlan release changes
-   `REGISTRABLE_CASES` and `EXTRACT_DOMAIN_CASES` when rerun: run the tests to see whether `psl`, whose suffix
-   list is its own release's, still agrees with the snapshot of `courlan/_psl_data.py` (D-18 names its date), and update `psl` in
-   `Cargo.lock` (`cargo update -p psl`) when a newer list closes a difference (D-18,
-   `docs/dependencies.md`).
+   `REGISTRABLE_CASES` and `EXTRACT_DOMAIN_CASES` when rerun. Whether `psl`, whose suffix list is its own
+   release's, still agrees with the snapshot of `courlan/_psl_data.py` (D-18 names its date) is not
+   something `scripts/test.sh` shows: it passes with a stale D-18 count. Measure it with the ignored test
+   `registrable_domain_agrees_with_courlan_on_every_rule`, which returns at once unless
+   `COURLAN_MEASURE_DIR` is set; the commands that stage the files and run it are in the docstring of
+   `tools/parity/parity/gen_psl_measure.py`. Update `MEASURED_DIFFERENCES` and the count in D-18 to the
+   result, and update `psl` in `Cargo.lock` (`cargo update -p psl`) when a newer list closes a
+   difference (D-18, `docs/dependencies.md`).
 7. Re-check every `deviations.md` row against the new release: a row stays while the difference it
    records exists; upstream may have fixed what a row works around, and the row then goes.
