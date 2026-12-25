@@ -278,7 +278,7 @@ fn picture_source(
 /// the image was: it joins the previous sibling's tail, or the parent's text. Serves
 /// `convert_tags`; it matches no single upstream function.
 fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
-    // add_previous would carry the tail text along to land after the link
+    // add_previous would carry the tail text along, out of the link and in front of it
     if let Some(tail) = tree
         .node(graphic)
         .tail
