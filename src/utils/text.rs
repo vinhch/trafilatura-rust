@@ -412,9 +412,9 @@ pub fn check_html_lang(tree: &Tree, root: NodeId, target_language: &str, strict:
     }
     // HTML lang attribute: sometimes a wrong indication
     if strict {
-        // `//html[@lang]` starts at the document root: every document-level element under the first one
+        // `//html[@lang]` starts at the document root: every document-level element, from any of them
         let top = tree.iterancestors(root, &[]).last().unwrap_or(root);
-        let starts = if tree.document_roots.first() == Some(&top) {
+        let starts = if tree.document_roots.contains(&top) {
             tree.document_roots.as_slice()
         } else {
             std::slice::from_ref(&top)

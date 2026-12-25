@@ -117,8 +117,8 @@ pub(crate) fn self_and_descendants(
 }
 
 /// `//*[pred]` from `ctx`: the matches in document order, walked from the topmost ancestor of `ctx`.
-/// Under the first document-level element that is every document-level element in order; otherwise
-/// (a detached subtree) that topmost ancestor alone.
+/// Under any document-level element that is every document-level element in order, as lxml walks the
+/// whole document; otherwise (a detached subtree) that topmost ancestor alone.
 pub(crate) fn subtree(
     tree: &Tree,
     ctx: NodeId,
@@ -126,7 +126,7 @@ pub(crate) fn subtree(
     keep: impl Fn(&Tree, NodeId) -> bool,
 ) -> Result<Vec<NodeId>, ExtractError> {
     let top = tree.root_of(ctx);
-    let starts = if tree.document_roots.first() == Some(&top) {
+    let starts = if tree.document_roots.contains(&top) {
         tree.document_roots.as_slice()
     } else {
         std::slice::from_ref(&top)

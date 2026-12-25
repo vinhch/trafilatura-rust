@@ -647,6 +647,15 @@ fn check_html_lang_lowercases_like_python_str_lower() {
 }
 
 #[test]
+fn check_html_lang_from_a_later_document_root_reads_every_html() {
+    // `//html[@lang]` is absolute in XPath: lxml finds the first html's lang from a context in the second
+    let tree = tree(r#"<html lang="de"><p>a</p></html><html><p>b</p>"#);
+    let later = tree.document_roots[1];
+    assert!(check_html_lang(&tree, later, "de", true));
+    assert!(!check_html_lang(&tree, later, "en", true));
+}
+
+#[test]
 fn language_filter_stub_keeps_text() {
     let mut document = Document::new();
     assert!(!language_filter(

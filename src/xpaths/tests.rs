@@ -129,6 +129,19 @@ fn subtree_from_a_detached_context_walks_only_that_subtree() {
 }
 
 #[test]
+fn subtree_from_a_later_document_root_walks_the_document() {
+    // `//*` is absolute in XPath: lxml walks the whole document from any context in it
+    let tree = parse("<p>a</p></html><p>b</p>");
+    let later = tree.document_roots[1];
+    let p = tree.children(later).next().unwrap();
+    let from_root = subtree(&tree, tree.root(), &Call::default(), |_, _| true).unwrap();
+    let from_later = subtree(&tree, p, &Call::default(), |_, _| true).unwrap();
+    // html, body, p "a", then the second html and its p "b"
+    assert_eq!(from_root.len(), 5);
+    assert_eq!(from_later, from_root);
+}
+
+#[test]
 fn subtree_stops_when_cancelled() {
     let tree = parse(POSTS);
     let token = CancelToken::new();
