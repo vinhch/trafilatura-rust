@@ -470,3 +470,16 @@ fn head_cells_are_renamed_only_below_a_head_row() {
         "<html><body><table><div><td>x</td></div><tbody><tr><td>y</td></tr></tbody></table></body></html>"
     );
 }
+
+#[test]
+fn noscript_lifting_is_linear_in_the_noscripts_of_one_parent() {
+    let count = 50_000;
+    let body: String = (0..count)
+        .map(|n| format!(r#"<noscript><img src="/i{n}.jpg"></noscript>"#))
+        .collect();
+    let started = std::time::Instant::now();
+    let cleaned = cleaned_with_images(&body);
+    // hang guard only: a walk of the parent per noscript takes minutes
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert_eq!(cleaned.matches("<img ").count(), count);
+}

@@ -974,3 +974,24 @@ fn test_markup_language_source_order() {
         assert_eq!(extract(page).language.as_deref(), *expected, "{page}");
     }
 }
+
+#[test]
+fn image_source_that_urljoin_rejects_drops_the_document_only_with_images() {
+    // oracle: bare_extraction(page, options=Extractor(output_format="python", fast=True,
+    // with_metadata=True, url="https://example.org/", images=...)) is None with images=True (the
+    // log says "discarding data") and the paragraph text with images=False
+    let text = "This is a long enough paragraph of article text to be kept by the extractor.";
+    let page = format!(
+        r#"<html><head><title>T</title></head><body><article><p>{text}</p><img src="//[::1/x.jpg" alt="a"></article></body></html>"#
+    );
+    let bare = |images| {
+        let input = trafilatura_rust::Input::text(&page).url("https://example.org/");
+        let options = trafilatura_rust::Options::new()
+            .with_metadata(true)
+            .images(images);
+        options.build().bare_extraction(&input, &Call::default())
+    };
+    let rejected = ExtractError::Rejected(trafilatura_rust::Rejection::InvalidValue);
+    assert_eq!(bare(true).map(|_| ()), Err(rejected));
+    assert_eq!(bare(false).unwrap().text.as_deref(), Some(text));
+}

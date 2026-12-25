@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use super::{text_of, xml};
-use crate::cancel::Call;
+use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip, assert_every_check_stops};
 use crate::error::{ExtractError, Rejection};
 use crate::xml::unescape::unescape_text;
 use crate::xml::xml_to_text;
@@ -124,6 +124,12 @@ fn quote_markers_follow_the_quote_rules() {
             "> a\n>\n> b\n\nt",
         ),
         ("<doc>x<quote></quote>tail</doc>", "x\n\ntail "),
+        // a line of spaces, a no-break space or a tab is a marked line, not a paragraph break
+        ("<doc><quote>a\n \nb</quote></doc>", "> a\n>  \n> b\n"),
+        (
+            "<doc><quote>a\n\u{a0}\n\t\nb</quote>t</doc>",
+            "> a\n> \u{a0}\n> \t\n> b\n\nt",
+        ),
         (
             "<doc><quote><p>a</p><quote><p>b</p></quote>after</quote>t</doc>",
             "> a\n>\n> > b\n>\n> after\n\nt",
@@ -135,4 +141,69 @@ fn quote_markers_follow_the_quote_rules() {
         let text = xml_to_text(&mut tree, Some(root), true, None, &Call::default());
         assert_eq!(text.as_deref(), Ok(expected), "{source}");
     }
+}
+
+#[test]
+fn xml_to_text_raises_on_long_reference_in_a_tail_or_graphic_attribute() {
+    // oracle: xml.xmltotxt(root, include_formatting) raises ValueError for each of the three
+    // places, with "&#" + "1" * 5000 + ";" in the tail of a child, in the `alt` and in the `title`
+    // of a `graphic`, for include_formatting False and True
+    let reference = format!("&#{};", "1".repeat(5000));
+    // (source, the graphic attribute that holds the reference; None for the tail of the first child)
+    let places = [
+        ("<doc><p>a</p></doc>", None),
+        ("<doc><graphic/></doc>", Some("alt")),
+        ("<doc><graphic/></doc>", Some("title")),
+    ];
+    for (source, attribute) in places {
+        for include_formatting in [false, true] {
+            let mut tree = xml(source);
+            let root = tree.root();
+            let child = tree.first_child(root).unwrap();
+            match attribute {
+                Some(name) => tree.set(child, name, &reference),
+                None => tree.node_mut(child).tail = Some(reference.as_str().into()),
+            }
+            assert_eq!(
+                xml_to_text(
+                    &mut tree,
+                    Some(root),
+                    include_formatting,
+                    None,
+                    &Call::default()
+                ),
+                Err(ExtractError::Rejected(Rejection::InvalidValue)),
+                "{source} formatting {include_formatting}"
+            );
+        }
+    }
+}
+
+#[test]
+fn quote_lines_are_checked_every_check_interval() {
+    // one check per CHECK_INTERVAL marked lines on top of the walk's own: the same lines outside a
+    // quote add none
+    let lines = "x\n".repeat(3 * CHECK_INTERVAL);
+    let count = |tag| {
+        let source = format!("<doc><{tag}>{lines}</{tag}></doc>");
+        let counting = CheckTrip::counting();
+        let mut tree = xml(&source);
+        let root = tree.root();
+        xml_to_text(
+            &mut tree,
+            Some(root),
+            true,
+            None,
+            &Call::default().trip(&counting),
+        )
+        .unwrap();
+        counting.checks()
+    };
+    assert_eq!(count("quote"), count("p") + 3);
+    let total = assert_every_check_stops(|call| {
+        let mut tree = xml(&format!("<doc><quote>{lines}</quote></doc>"));
+        let root = tree.root();
+        xml_to_text(&mut tree, Some(root), true, None, call)
+    });
+    assert_eq!(total, count("quote"));
 }

@@ -1,4 +1,4 @@
-use super::super::title::{names_site, split_title, title_from_headline};
+use super::super::title::{names_site, split_title, strip_site_suffix, title_from_headline};
 use super::*;
 
 #[test]
@@ -176,4 +176,28 @@ fn headline_and_name_lengths_count_characters_not_bytes() {
         "\u{e4}\u{f6}\u{fc}\u{e4}\u{f6}\u{fc}\u{e4}",
         4
     ));
+}
+
+#[test]
+fn strip_site_suffix_reads_the_host_labels() {
+    // oracle: strip_site_suffix(title, None, hostname) for each row
+    for (title, hostname, expected) in [
+        // `news` is a generic first label, and `example` does not name the segment
+        ("Story - News", Some("news.example.com"), "Story - News"),
+        ("Story - News", Some("www.news.example.com"), "Story - News"),
+        ("Story - News", None, "Story - News"),
+        // one leading `www.` is dropped, so the first label is `www` only for a second one
+        ("Story - Www", Some("www.example.com"), "Story - Www"),
+        ("Story - Www", Some("www.www.example.com"), "Story"),
+        ("Story - Mysite", Some("www.mysite.org"), "Story"),
+        ("Story - Edition", Some("edition.cnn.com"), "Story"),
+        ("Story - Cnn", Some("edition.cnn.com"), "Story"),
+        ("Story - Example", Some("EXAMPLE.com"), "Story"),
+    ] {
+        assert_eq!(
+            strip_site_suffix(title, None, hostname),
+            expected,
+            "{title:?} {hostname:?}"
+        );
+    }
 }

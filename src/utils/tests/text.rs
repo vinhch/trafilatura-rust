@@ -448,6 +448,9 @@ fn image_src_matches_python() {
         ("", None),
         (r#"data-src="a.txt""#, None),
         (r#"src="b.png" data-src-x="c.png""#, Some("b.png")),
+        // two valid data-src* values: the first in attribute order wins, not the first by name
+        (r#"data-src-b="b.jpg" data-src-a="a.jpg""#, Some("b.jpg")),
+        (r#"data-src-a="a.jpg" data-src-b="b.jpg""#, Some("a.jpg")),
         (r#"data-lazy-src="l.jpg" src="b.png""#, Some("l.jpg")),
         (r#"data-original="o.jpg" src="b.png""#, Some("o.jpg")),
         (

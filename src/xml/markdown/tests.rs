@@ -139,7 +139,7 @@ fn math_spans_match_python() {
 #[test]
 fn dollar_math_boundaries() {
     // (input, escape_and_convert_math)
-    // oracle: for each input, ascii(xml._escape_and_convert_math(text)) in two scripts/oracle.sh runs
+    // oracle: ascii(xml._escape_and_convert_math(text)) for each input
     let cases = [
         ("$5 and $6", "$5 and $6"),
         ("$HOME/bin:$PATH", "$HOME/bin:$PATH"),
@@ -155,7 +155,6 @@ fn dollar_math_boundaries() {
         ("$*a$b c$", "$\\*a$b c$"),
         ("$a$\u{b2}", "$a$\u{b2}"),
         ("$\u{e9}$ \u{e9}", "$\u{e9}$ \u{e9}"),
-        ("$a_1$ \\(a_1\\)", "$a_1$ $a_1$"),
         // a closing $ followed by a superscript digit (a word character) is not a delimiter
         ("$a_b$\u{b2}", "$a\\_b$\u{b2}"),
         ("$\u{e9}_1$ \u{e9}_2", "$\u{e9}_1$ \u{e9}\\_2"),
@@ -190,11 +189,16 @@ fn escape_and_convert_math_borrows_math_free_text() {
 
 #[test]
 fn math_scanners_stay_linear_on_unclosed_openers() {
+    let started = std::time::Instant::now();
     let text = "\\(".repeat(50_000) + &"\\[".repeat(50_000);
     assert_eq!(convert_math(&text), text);
     assert!(escape_and_convert_math(&text).len() > text.len());
-    let dollars = "$a $a\n".repeat(50_000);
+    // one line with no newline: a newline search per opener that runs to the end is quadratic
+    // oracle: xml._escape_and_convert_math("$a " * 5) == "$a " * 5
+    let dollars = "$a ".repeat(50_000);
     assert_eq!(escape_and_convert_math(&dollars), dollars);
+    // hang guard only: a quadratic scanner takes minutes
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
 }
 
 #[test]

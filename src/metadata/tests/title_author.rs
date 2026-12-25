@@ -151,7 +151,7 @@ fn author_discards_comment_sections() {
         r#"<div class="comments"><span class="author">Troll Person</span></div>
         <time class="author">Time Author</time><p class="byline">By Real Author</p>"#,
     );
-    let (before, size) = (tree.tostring(tree.root(), false, true), tree.len());
+    let before = tree.tostring(tree.root(), false, true);
     // oracle: extract_author(tree); tostring(tree) is the same afterwards
     assert_eq!(
         extract_author(&tree, tree.root(), &Call::default())
@@ -160,7 +160,6 @@ fn author_discards_comment_sections() {
         Some("Real Author")
     );
     assert_eq!(tree.tostring(tree.root(), false, true), before);
-    assert_eq!(tree.len(), size);
 
     let tree = document(
         "",

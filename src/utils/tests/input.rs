@@ -594,12 +594,15 @@ fn relocate_head_content_stops_when_cancelled() {
     )
     .unwrap();
     let n = pre_parse_checks(small) + parse_trip.checks();
-    let trip = crate::cancel::CheckTrip::at(n + 1);
-    assert_eq!(
-        load_html_with(bytes, &trip).unwrap_err(),
-        ExtractError::Cancelled
-    );
-    assert_eq!(trip.checks(), n + 1);
+    // the first and the second check of the gathering loop, one CHECK_INTERVAL of children apart
+    for index in [n + 1, n + 2] {
+        let trip = crate::cancel::CheckTrip::at(index);
+        assert_eq!(
+            load_html_with(bytes, &trip).unwrap_err(),
+            ExtractError::Cancelled
+        );
+        assert_eq!(trip.checks(), index);
+    }
 }
 
 #[test]

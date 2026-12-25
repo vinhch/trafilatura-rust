@@ -1,4 +1,5 @@
 use super::*;
+use crate::cancel::{CHECK_INTERVAL, CheckTrip};
 
 #[test]
 fn tree_readers_stop_when_cancelled() {
@@ -106,4 +107,27 @@ fn title_element_outside_the_head_is_ignored() {
         examine_title_element(&tree, tree.root(), &Call::default()).unwrap(),
         (String::new(), None, None)
     );
+}
+
+#[test]
+fn catstags_rel_links_are_checked_every_check_interval() {
+    // Links that no selector or href pattern takes reach the rel fallback. Each collected link adds
+    // the check of its own text walk and one check per CHECK_INTERVAL links to the loop's count; the
+    // same links with a rel that does not match add neither.
+    let links = 3 * CHECK_INTERVAL;
+    let count = |rel: &str| {
+        let body = format!(r#"<a rel="{rel}" href="/x">t</a>"#).repeat(links);
+        let tree = document("", &body);
+        let counting = CheckTrip::counting();
+        let found =
+            extract_catstags("tag", &tree, tree.root(), &Call::default().trip(&counting)).unwrap();
+        (found.len(), counting.checks())
+    };
+    let (taken, taken_checks) = count("tag");
+    let (skipped, skipped_checks) = count("nofollow");
+    assert_eq!((taken, skipped), (links, 0));
+    assert_eq!(taken_checks, skipped_checks + links + 3);
+
+    let tree = document("", &r#"<a rel="tag" href="/x">t</a>"#.repeat(links));
+    assert_every_check_stops(|call| extract_catstags("tag", &tree, tree.root(), call));
 }
