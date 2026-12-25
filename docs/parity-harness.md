@@ -466,7 +466,7 @@ Rust test files that hold values from upstream Python are written by generators 
 refuses another one), the packages of `uv.lock` and the oracle image's Python. Each file carries an
 `@generated` header with its regenerate command and is never edited by hand; a rerun on the same pin
 writes it byte for byte. A generator section and its test table exist for a function that a public API
-item reaches through production calls, or that the transition rule of `AGENTS.md` keeps until F-112;
+item reaches through production calls;
 when the function is deleted (`AGENTS.md`, Porting rules), the section, the table and the test that
 reads them go with it, except what Kept anyway keeps.
 

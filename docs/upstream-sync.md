@@ -60,9 +60,7 @@ tab that it is enabled.
    (except what `AGENTS.md`, Kept anyway, keeps).
 5. Port the upstream tests that observe the behavior, by name, also where step 4 changed no code. A test upstream deleted is deleted
    here, and so is a test of a function that no public API item reaches (except what `AGENTS.md`,
-   Kept anyway, keeps). A function that the
-   transition rule of `AGENTS.md` keeps until F-112 keeps its tests and takes the new upstream tests
-   that observe it.
+   Kept anyway, keeps).
 6. Check the version bumps of upstream's own dependencies in `pyproject.toml` (`htmldate`, `courlan`,
    `charset_normalizer`, `lxml`): a dependency release can change extraction output with no change in
    trafilatura itself. Diff the ported parts of that package too. `courlan.rs` ports the version in

@@ -63,14 +63,17 @@ not when it looks similar or scores well on a benchmark.
   - Kept anyway. The reference path of a twin listed in `docs/architecture.md` (Protected structures)
     stays while the twin exists, because that rule requires a test that compares the twin with it.
     Test and measurement infrastructure stays: code that ports no upstream behavior, has no
-    `// upstream:` trace of its own and exists to build test input or to read production state (the
-    tree dump, the cancellation proof harness, the arena accessors, the `Document` builders and
-    accessors that tests use). The set is closed: the items named here or in the infrastructure list of
-    F-112 (`docs/phase-plan.md`), including `Source::Tree`, the only feed of the caller-tree stack
-    tests, by decision; adding one needs the maintainer's approval. It sits behind `#[cfg(test)]` or
+    `// upstream:` trace of its own and exists to build test input or to read production state. The
+    set is closed, and adding to it needs the maintainer's approval: the tree dump `dom::dump` and
+    `dom::dump_from` with their helpers, the cancellation proof harness in `src/cancel.rs`, the rerun
+    counter `Call::{count_reruns, note_rerun}`, the arena accessors `Tree::capacity` and
+    `Tree::all_nodes`, `Tree::add_text`, `Tree::is_valueless`, `pyjson::dense`, the `Document` builders
+    and accessors `empty`, `set_body`, `set_comments_body`, `body_tree`, `body` and `comments_body`,
+    and `Source::Tree`, by decision the only feed of the caller-tree stack tests. It sits behind
+    `#[cfg(test)]` or
     `__internals`, or under `cfg_attr(not(feature = "__internals"), allow(dead_code))` or
     `cfg_attr(not(test), allow(dead_code))` where `cfg` would not compile it (a variant that production
-    code matches) or where it already sits (the items of that list). It stays while a counting caller
+    code matches) or where it already sits. It stays while a counting caller
     uses it. A caller counts when it does work of its own: a test that asserts the result or state of a
     function that a chain from a public API item reaches, beyond the helper's own result, even when it
     reads that result through the helper (`dump(parse(html))` counts, `dump` of a hand-built tree does
@@ -91,10 +94,6 @@ not when it looks similar or scores well on a benchmark.
     records; a row whose difference moves to another function is rewritten there. Never leave one
     behind under `#[allow(dead_code)]` (or a `cfg_attr` of it), `#[cfg(test)]`,
     `#[cfg(feature = "__internals")]` or a test that still calls it, except what Kept anyway keeps.
-  - Transition. Functions, constants, types and variants that predate this rule and that no chain
-    reaches stay until the sweep of F-112 (`docs/phase-plan.md`): such a function keeps its ported
-    tests and takes the upstream changes and the new upstream tests that observe it; a change that
-    touches one need not delete it, and no new one may join them.
 - Put each port in the Rust module `docs/architecture.md` maps to the upstream file: one Rust module
   per upstream file, a file or a directory (`name.rs` plus `name/`) whose files the module map lists,
   so a diff of one Python file points at one Rust module. A split of a file moves whole functions; a
@@ -222,8 +221,7 @@ the `<name>_tests` test target (`tests/<name>_tests.rs`, or `tests/<name>_tests/
 that follow the upstream file's test order), case by case, keeping each test name
 (`test_extract_with_metadata` becomes `fn test_extract_with_metadata`), so a changed upstream test
 points at one Rust test. Tests of out-of-scope modules and tests of a function that no public API item
-reaches are not ported; a function kept by the transition rule keeps its tests and takes the new
-upstream tests that observe it.
+reaches are not ported.
 
 A test never decides pass or fail on speed, except a hang guard, whose bound is the larger of 10 s and
 10 times the test's slowest measured time on CI (the junit report of the CI test job keeps passing output).

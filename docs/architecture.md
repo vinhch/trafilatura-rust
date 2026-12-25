@@ -9,9 +9,7 @@ that no code implements yet.
 
 Python module (under upstream `trafilatura/`) to Rust module (under `src/`), one per upstream file, a
 file or a directory (Porting rules in `AGENTS.md`). A row ports the functions of its upstream file that
-a public API item reaches; the rest is not ported, except what `AGENTS.md` (Kept anyway) keeps
-(functions older than the rule stay until F-112 in
-`phase-plan.md`). The status column says what
+a public API item reaches; the rest is not ported, except what `AGENTS.md` (Kept anyway) keeps. The status column says what
 exists today; phases are in `phase-plan.md`.
 
 | Upstream | Rust | Status | Scope |
