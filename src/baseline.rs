@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::cancel::Call;
-use crate::dom::{LocalName, NodeId, ParseLimits, Tree, parse_fragment};
+use crate::dom::{NodeId, ParseLimits, Tree, parse_fragment};
 use crate::error::{ExtractError, Rejection, caught};
 use crate::html_processing::tick;
 use crate::pyhtml::unescape;
@@ -592,30 +592,6 @@ fn load(
         Err(ExtractError::Rejected(Rejection::EmptyTree)) => Ok(None),
         Err(error) => Err(error),
     }
-}
-
-/// Uses a baseline extraction targeting content in embedded JSON or text elements: tries a series
-/// of sources and takes the first that yields enough text (JSON-LD properties and Discourse
-/// posts, article tags, paragraphs, teaser descriptions, the raw text of the page body).
-///
-/// Returns the tree, a `body` element in it holding the extracted paragraphs, the text and its
-/// length in characters. A document that does not load (an empty tree) gives an empty `body`,
-/// `""` and 0.
-// upstream: baseline.py::baseline
-#[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-pub fn baseline(
-    input: HtmlInput<'_>,
-    limits: &ParseLimits,
-    call: &Call<'_>,
-) -> Result<(Tree, NodeId, String, usize), ExtractError> {
-    let Some(mut tree) = load(input, limits, call)? else {
-        let tree = Tree::new(LocalName::from("body"), Box::default());
-        let body = tree.root();
-        return Ok((tree, body, String::new(), 0));
-    };
-    let root = tree.root();
-    let (body, text, len) = baseline_in(&mut tree, root, limits, call)?;
-    Ok((tree, body, text, len))
 }
 
 /// `baseline` on an element of `tree`: the element is copied first (the baseline modifies its

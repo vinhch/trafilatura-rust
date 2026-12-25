@@ -262,16 +262,6 @@ pub(crate) fn check_extracted_reference(
     validate_and_convert(reference, Format::Ymd, &options.min, &options.max)
 }
 
-/// `check_date_input`: the date of an ISO string, else `default` (no input, or a string that is no ISO date).
-// upstream: validators.py::check_date_input
-// Test-only: the table tests the rule; `get_max_date` inlines it so that the clock is read lazily.
-#[cfg(test)]
-pub(crate) fn check_date_input(date_object: Option<&str>, default: DateTime) -> DateTime {
-    date_object
-        .and_then(DateTime::from_isoformat)
-        .unwrap_or(default)
-}
-
 /// The end of the current UTC day, naive: 23:59:59.999999.
 // deviation: D-21 (UTC, not the local day; the clock is read here and by `today_utc`, D-15)
 fn end_of_current_utc_day() -> DateTime {

@@ -904,7 +904,7 @@ fn test_tree_input_baseline() {
             "{body:?}"
         );
         let (_, tree_text, _) = baseline_tree(&mut tree, root, &limits, &call).unwrap();
-        let (_, _, string_text, _) = baseline(HtmlInput::Str(&page), &limits, &call).unwrap();
+        let (_, _, string_text, _) = baseline_of(HtmlInput::Str(&page), &limits, &call).unwrap();
         assert_eq!(tree_text, string_text, "{body:?}");
         assert_eq!(dump(&tree), before, "{body:?}");
     }

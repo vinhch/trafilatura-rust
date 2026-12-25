@@ -29,13 +29,10 @@ use super::search_cases::{
 };
 use super::settings::{CLEANING_LIST, MIN_DATE};
 use super::utils::{Extractor, NotAfter, Pattern, clean_html, remove_if_attached, trim_text};
-use super::validator_cases::{
-    CHECK_DATE_INPUT_CASES, COMPARE_VALUES_CASES, FILTER_YMD_CASES, IS_VALID_DATE_STR_CASES,
-};
+use super::validator_cases::{COMPARE_VALUES_CASES, FILTER_YMD_CASES, IS_VALID_DATE_STR_CASES};
 use super::validators::{
-    Counter, Format, check_date_input, compare_values, correct_year, end_of_utc_day,
-    filter_ymd_candidate, get_max_date, is_valid_date_str, plausible_year_filter, update_reference,
-    validate_and_convert,
+    Counter, Format, compare_values, correct_year, end_of_utc_day, filter_ymd_candidate,
+    get_max_date, is_valid_date_str, plausible_year_filter, update_reference, validate_and_convert,
 };
 use crate::cancel::{Call, CancelToken, assert_every_check_stops};
 use crate::dom::{ParseLimits, Tree, parse_document};
@@ -50,18 +47,6 @@ const LATEST: DateTime = DateTime {
     year: 2024,
     month: 1,
     day: 31,
-    hour: 0,
-    minute: 0,
-    second: 0,
-    microsecond: 0,
-    offset: None,
-};
-
-/// The default of the date-input check in the generated table.
-const DEFAULT: DateTime = DateTime {
-    year: 2000,
-    month: 1,
-    day: 1,
     hour: 0,
     minute: 0,
     second: 0,
@@ -114,13 +99,6 @@ fn filter_ymd_candidate_matches_python() {
 }
 
 #[test]
-fn check_date_input_matches_python() {
-    for &(text, expected) in CHECK_DATE_INPUT_CASES {
-        assert_eq!(check_date_input(text, DEFAULT), expected, "{text:?}");
-    }
-}
-
-#[test]
 fn trim_text_matches_python() {
     // oracle: trim_text("\x1c a  b\n") is "a b"
     assert_eq!(trim_text("\x1c a  b\n"), "a b");
@@ -136,7 +114,7 @@ fn correct_year_matches_python() {
 
 #[test]
 fn get_max_date_default_is_end_of_utc_day() {
-    for input in [None, Some("garbage"), Some("")] {
+    for input in [None, Some("garbage"), Some(""), Some("2024-1-31")] {
         let max = get_max_date(input);
         assert_eq!(
             (

@@ -325,9 +325,7 @@ fn attributes(
     attrs.into_boxed_slice()
 }
 
-/// What one build did, for the limit tests.
-// Only tests read its fields.
-#[cfg_attr(not(test), allow(dead_code))]
+/// What one build did: the token count paces the cancellation check, and the limit tests read it.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub(super) struct BuildStats {
     /// Tokens the loop took from the emitter, the abort included.

@@ -14,18 +14,18 @@
 
 use serde_json::json;
 use trafilatura_rust::__internals::{
-    DEDUPE_SCAN_CAP, HtmlInput, LocalName, NodeId, ParseLimits, Tree, baseline, baseline_tree,
-    build_body, html2txt, html2txt_tree,
+    DEDUPE_SCAN_CAP, HtmlInput, LocalName, NodeId, ParseLimits, Tree, baseline_tree, build_body,
+    html2txt, html2txt_tree,
 };
 use trafilatura_rust::Call;
 
 #[allow(dead_code)]
 mod trees;
-use trees::lxml_fromstring;
+use trees::{baseline_of, lxml_fromstring};
 
 /// `baseline(doc)` on a string.
 fn baseline_str(doc: &str) -> (Tree, NodeId, String, usize) {
-    baseline(
+    baseline_of(
         HtmlInput::Str(doc),
         &ParseLimits::default(),
         &Call::default(),
@@ -75,14 +75,14 @@ fn test_baseline() {
     // Empty input
     for input in [HtmlInput::Bytes(b""), HtmlInput::Str("")] {
         let (tree, body, text, len) =
-            baseline(input, &ParseLimits::default(), &Call::default()).unwrap();
+            baseline_of(input, &ParseLimits::default(), &Call::default()).unwrap();
         assert_eq!(tree.tag(body), "body");
         assert_eq!(text, "");
         assert_eq!(len, 0);
     }
 
     // Invalid HTML
-    let (_, _, result, _) = baseline(
+    let (_, _, result, _) = baseline_of(
         HtmlInput::Bytes(b"<invalid html>"),
         &ParseLimits::default(),
         &Call::default(),
@@ -122,7 +122,7 @@ fn test_baseline() {
             </body>
         </html>
     "#;
-    let (_, _, result, _) = baseline(
+    let (_, _, result, _) = baseline_of(
         HtmlInput::Bytes(filecontent),
         &ParseLimits::default(),
         &Call::default(),
@@ -143,7 +143,7 @@ fn test_baseline() {
             </body>
         </html>
     "#;
-    let (_, _, result, _) = baseline(
+    let (_, _, result, _) = baseline_of(
         HtmlInput::Bytes(filecontent),
         &ParseLimits::default(),
         &Call::default(),
@@ -164,7 +164,7 @@ fn test_baseline() {
             </body>
         </html>
     "#;
-    let (_, _, result, _) = baseline(
+    let (_, _, result, _) = baseline_of(
         HtmlInput::Bytes(filecontent),
         &ParseLimits::default(),
         &Call::default(),

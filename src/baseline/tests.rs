@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use super::*;
 use crate::cancel::{CHECK_INTERVAL, CancelToken, CheckTrip, assert_every_check_stops};
-use crate::dom::parse_document;
+use crate::dom::{LocalName, parse_document};
 use crate::pyjson::{MAX_JSON_VALUES, dense, loads};
 
 /// A page whose only content is one JSON-LD script.
@@ -12,6 +12,23 @@ fn page(payload: &str) -> String {
     format!(
         r#"<html><head><script type="application/ld+json">{payload}</script></head><body></body></html>"#
     )
+}
+
+/// Upstream's `baseline(html)`: the document loads as `extract` loads it, then `baseline_tree` runs
+/// on it. A document that does not load (an empty tree) gives an empty `body`, `""` and 0.
+fn baseline(
+    input: HtmlInput<'_>,
+    limits: &ParseLimits,
+    call: &Call<'_>,
+) -> Result<(Tree, NodeId, String, usize), ExtractError> {
+    let Some(mut tree) = load(input, limits, call)? else {
+        let tree = Tree::new(LocalName::from("body"), Box::default());
+        let body = tree.root();
+        return Ok((tree, body, String::new(), 0));
+    };
+    let root = tree.root();
+    let (body, text, len) = baseline_tree(&mut tree, root, limits, call)?;
+    Ok((tree, body, text, len))
 }
 
 fn text_of(doc: &str) -> String {

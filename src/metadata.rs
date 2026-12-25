@@ -140,9 +140,6 @@ const METANAME_IMAGE: &[&str] = &[
 const PROPERTY_AUTHOR: &[&str] = &["author", "article:author"];
 // upstream: metadata.py::BACKUP_ORDER (also the `name` keys META_FIELDS maps to `backup`)
 const BACKUP_ORDER: &[&str] = &["application-name", "twitter:site"];
-// upstream: metadata.py::EXTRA_META. Only the unknown-attribute debug line reads it, which is not ported.
-#[allow(dead_code)]
-const EXTRA_META: &[&str] = &["charset", "http-equiv", "property"];
 // upstream: metadata.py::OG_PROPERTIES
 const OG_PROPERTIES: &[(&str, &str)] = &[
     ("og:title", "title"),

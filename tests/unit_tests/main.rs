@@ -45,7 +45,7 @@ use trafilatura_rust::__internals::{
     BODY_XPATH, Config, DEDUPE_SCAN_CAP, Extractor, Focus, Format, HtmlInput, LiveIter,
     MANUALLY_CLEANED, MANUALLY_STRIPPED, MAX_FILE_SIZE, MIN_DUPLICATE_LENGTH, NodeId,
     OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, ParseLimits, RAW_TREE_PRUNE_XPATH, Selector,
-    Source, TAG_CATALOG, Tree, alt, baseline, baseline_tree, convert_tags, convert_to_html,
+    Source, TAG_CATALOG, Tree, alt, baseline_tree, convert_tags, convert_to_html,
     delete_by_link_density, delete_element, dump, extract_content, handle_formatting, handle_image,
     handle_lists, handle_paragraphs, handle_quotes, handle_table, handle_textelem, handle_textnode,
     handle_titles, html2txt_tree, internal_extraction, link_density_test, link_density_test_tables,
@@ -65,7 +65,7 @@ mod common;
 #[allow(dead_code)]
 #[path = "../trees/mod.rs"]
 mod trees;
-use trees::{ctx_for, lxml_fromstring, xml_tree};
+use trees::{baseline_of, ctx_for, lxml_fromstring, xml_tree};
 
 mod basics;
 mod code_blocks;

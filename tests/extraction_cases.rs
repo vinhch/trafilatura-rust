@@ -20,11 +20,11 @@ mod trees;
 mod cases;
 
 use cases::{BASELINE_CASES, BaselineCase, EXTRACT_CASES, Expected, ExtractCase};
-use trafilatura_rust::__internals::{HtmlInput, ParseLimits, baseline};
+use trafilatura_rust::__internals::{HtmlInput, ParseLimits};
 use trafilatura_rust::{
     Call, ExtractError, Extractor, Focus, Format, Input, Options, Rejection, html2txt,
 };
-use trees::describe;
+use trees::{baseline_of, describe};
 
 /// How many differences a failure message spells out; the count covers all of them.
 const SHOWN: usize = 12;
@@ -140,7 +140,7 @@ fn extract_cases_match_upstream() {
 fn compare_baseline(case: &BaselineCase) -> Vec<String> {
     let mut found = Vec::new();
     let call = Call::default();
-    let got = baseline(HtmlInput::Str(case.html), &ParseLimits::default(), &call)
+    let got = baseline_of(HtmlInput::Str(case.html), &ParseLimits::default(), &call)
         .map(|(_, _, text, length)| (text, length));
     let same = match (&got, &case.baseline) {
         (Ok(got), Ok((text, length))) => got.0 == *text && got.1 == *length,

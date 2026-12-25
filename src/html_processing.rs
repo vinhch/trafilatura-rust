@@ -580,12 +580,9 @@ mod cleaning;
 mod convert;
 pub use cleaning::tree_cleaning_with;
 
-pub use convert::{build_html_output, convert_tags};
 #[cfg(feature = "__internals")]
-pub use convert::{
-    convert_deletions, convert_details, convert_headings, convert_line_breaks, convert_link,
-    convert_lists, convert_quotes, convert_to_html,
-};
+pub use convert::convert_to_html;
+pub use convert::{build_html_output, convert_tags};
 
 #[cfg(test)]
 mod cases;

@@ -113,7 +113,7 @@ fn test_input() {
         "<p>Long enough article paragraph\x1d for baseline\u{ffff} to trigger.</p>".repeat(3)
     );
     let (_, _, _, length) =
-        baseline(HtmlInput::Str(&page), &ParseLimits::default(), &call).unwrap();
+        baseline_of(HtmlInput::Str(&page), &ParseLimits::default(), &call).unwrap();
     assert!(length > 0);
     // fast=True upstream
     assert!(extract(&page, &Kw::new()).is_some());

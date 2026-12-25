@@ -69,14 +69,3 @@ pub(super) const FILTER_YMD_CASES: &[(Option<[&str; 3]>, i64, Option<&str>)] = &
     (Some(["\u{FF12}\u{FF10}\u{FF12}\u{FF10}", "01", "15"]), 0, Some("2020-01-15")),
     (Some(["\u{FF12}\u{FF10}\u{FF12}\u{FF10}", "01", "15"]), 2021, None),
 ];
-
-/// `check_date_input(text, 2000-01-01)`, `None` for no input.
-#[rustfmt::skip]
-pub(super) const CHECK_DATE_INPUT_CASES: &[(Option<&str>, DateTime)] = &[
-    (None, DateTime { year: 2000, month: 1, day: 1, hour: 0, minute: 0, second: 0, microsecond: 0, offset: None }),
-    (Some("2024-01-31"), DateTime { year: 2024, month: 1, day: 31, hour: 0, minute: 0, second: 0, microsecond: 0, offset: None }),
-    (Some("2024-01-31T10:00+02:00"), DateTime { year: 2024, month: 1, day: 31, hour: 10, minute: 0, second: 0, microsecond: 0, offset: Some(7200000000) }),
-    (Some("garbage"), DateTime { year: 2000, month: 1, day: 1, hour: 0, minute: 0, second: 0, microsecond: 0, offset: None }),
-    (Some(""), DateTime { year: 2000, month: 1, day: 1, hour: 0, minute: 0, second: 0, microsecond: 0, offset: None }),
-    (Some("2024-1-31"), DateTime { year: 2000, month: 1, day: 1, hour: 0, minute: 0, second: 0, microsecond: 0, offset: None }),
-];
