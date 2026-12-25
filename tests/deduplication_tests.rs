@@ -524,7 +524,6 @@ fn test_dedup_wrapper_div() {
 
 /// A wrapper div with children and no text of its own never reaches the dedup probe, so a small
 /// shared cache keeps the counts of the paragraphs.
-// upstream: main_extractor.py::handle_other_elements
 #[test]
 fn wrapper_div_leaves_the_cache_to_its_paragraphs() {
     let text = |word: &str| {
@@ -565,7 +564,6 @@ fn wrapper_div_leaves_the_cache_to_its_paragraphs() {
 /// A wrapper `div` with one child and no text of its own is skipped too: the key of its
 /// `itertext` (the child plus the child's tail) would take a slot of the small cache and evict the
 /// paragraphs' counts.
-// upstream: main_extractor.py::handle_other_elements
 #[test]
 fn single_child_wrapper_with_a_tail_leaves_the_cache_to_its_paragraphs() {
     let text = |word: &str| {

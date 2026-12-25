@@ -186,7 +186,6 @@ for name and age:</p>
     assert!(testresult.contains(rendition), "{testresult}");
 }
 
-// upstream: main_extractor.py::code_block_language
 // D-1: upstream extracts with fast=False; the fast-mode output is the same.
 #[test]
 fn code_language_word_class_matches_python() {
