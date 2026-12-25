@@ -24,8 +24,8 @@ use crate::pystr::strip;
 use crate::settings::{Document, Extractor, Format};
 use crate::utils::sanitize_tree;
 
-/// The tags whose elements keep their attributes in the XML output; `clean_attributes` clears the
-/// rest.
+/// The tags whose elements keep the attributes of `XML_VALID_ATTRS` in the XML output; `clean_attributes`
+/// clears every attribute of the other tags, except a non-empty `rend` on `code`.
 // upstream: xml.py::WITH_ATTRIBUTES
 const WITH_ATTRIBUTES: &[&str] = &[
     "cell", "row", "del", "graphic", "head", "hi", "item", "list", "ref",
