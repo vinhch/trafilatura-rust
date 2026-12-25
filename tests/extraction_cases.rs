@@ -136,7 +136,8 @@ fn extract_cases_match_upstream() {
     );
 }
 
-/// The differences between the crate's `baseline` and `html2txt` on a page and upstream's.
+/// The differences between `baseline_tree` on the loaded page and `html2txt` on it, and upstream's
+/// `baseline` and `html2txt`.
 fn compare_baseline(case: &BaselineCase) -> Vec<String> {
     let mut found = Vec::new();
     let call = Call::default();

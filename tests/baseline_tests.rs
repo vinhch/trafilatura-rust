@@ -72,7 +72,8 @@ fn jsonld_doc(payload: &str, body: &str) -> String {
 
 #[test]
 fn test_baseline() {
-    // upstream's empty-input assertion is not ported: it ran the deleted `baseline` on an empty tree
+    // upstream's empty-input assertion is not ported: no public API item runs `baseline_tree` after a
+    // failed load
 
     // Invalid HTML
     let (_, _, result, _) = baseline_of(

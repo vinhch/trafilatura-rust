@@ -443,8 +443,8 @@ fn html2txt_on_empty_load() {
     let call = Call::default();
     // oracle: scripts/oracle.sh 'from trafilatura.baseline import html2txt; print([html2txt(s) for s in ("", "123")])'
     //   prints '' for both inputs
-    // upstream's baseline("") and baseline("123") give an empty body; not ported: the deleted `baseline`
-    // made that body from an empty tree, which `baseline_tree` never sees
+    // upstream's baseline("") and baseline("123") give an empty body; not ported: that body comes from a
+    // load that fails, and no public API item runs `baseline_tree` after a failed load
     for doc in ["", "123"] {
         assert_eq!(
             html2txt(HtmlInput::Str(doc), true, &limits, &call).unwrap(),
