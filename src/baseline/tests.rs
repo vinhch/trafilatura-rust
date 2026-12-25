@@ -15,17 +15,13 @@ fn page(payload: &str) -> String {
 }
 
 /// Upstream's `baseline(html)`: the document loads as `extract` loads it, then `baseline_tree` runs
-/// on it. A document that does not load (an empty tree) gives an empty `body`, `""` and 0.
+/// on it. A document that does not load gives the load error.
 fn baseline(
     input: HtmlInput<'_>,
     limits: &ParseLimits,
     call: &Call<'_>,
 ) -> Result<(Tree, NodeId, String, usize), ExtractError> {
-    let Some(mut tree) = load(input, limits, call)? else {
-        let tree = Tree::new(LocalName::from("body"), Box::default());
-        let body = tree.root();
-        return Ok((tree, body, String::new(), 0));
-    };
+    let mut tree = load_html(input, MAX_FILE_SIZE, limits, call)?;
     let root = tree.root();
     let (body, text, len) = baseline_tree(&mut tree, root, limits, call)?;
     Ok((tree, body, text, len))
@@ -442,22 +438,18 @@ fn build_body_checks_call_per_text() {
 }
 
 #[test]
-fn html2txt_and_baseline_on_empty_load() {
+fn html2txt_on_empty_load() {
     let limits = ParseLimits::default();
     let call = Call::default();
-    // oracle: scripts/oracle.sh 'from trafilatura.baseline import baseline, html2txt
-    //   print([(s, html2txt(s), baseline(s)[0].tag, len(baseline(s)[0]), baseline(s)[1:]) for s in ("", "123")])'
-    //   prints '' '' body 0 ('', 0) for both inputs: html2txt gives '' and baseline gives an empty body
+    // oracle: scripts/oracle.sh 'from trafilatura.baseline import html2txt; print([html2txt(s) for s in ("", "123")])'
+    //   prints '' for both inputs
+    // upstream's baseline("") and baseline("123") give an empty body; not ported: the deleted `baseline`
+    // made that body from an empty tree, which `baseline_tree` never sees
     for doc in ["", "123"] {
         assert_eq!(
             html2txt(HtmlInput::Str(doc), true, &limits, &call).unwrap(),
             ""
         );
-        let (tree, body, text, len) = baseline(HtmlInput::Str(doc), &limits, &call).unwrap();
-        assert_eq!(tree.tag(body), "body");
-        assert_eq!(text, "");
-        assert_eq!(len, 0);
-        assert_eq!(tree.child_count(body), 0);
     }
 }
 

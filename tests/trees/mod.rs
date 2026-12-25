@@ -17,24 +17,16 @@ use trafilatura_rust::__internals::{
     ParseLimits, Tree, baseline_tree, convert_tags, extract_comments, extract_content, load_html,
     parse_document, tree_cleaning,
 };
-use trafilatura_rust::{Call, ExtractError, Rejection};
+use trafilatura_rust::{Call, ExtractError};
 
 /// Upstream's `baseline(html)`: the document loads as `extract` loads it, then `baseline_tree` runs
-/// on it. A document that does not load (an empty tree) gives an empty `body`, `""` and 0.
+/// on it. A document that does not load gives the load error.
 pub fn baseline_of(
     input: HtmlInput<'_>,
     limits: &ParseLimits,
     call: &Call<'_>,
 ) -> Result<(Tree, NodeId, String, usize), ExtractError> {
-    let mut tree = match load_html(input, MAX_FILE_SIZE, limits, call) {
-        Ok(tree) => tree,
-        Err(ExtractError::Rejected(Rejection::EmptyTree)) => {
-            let tree = Tree::new(LocalName::from("body"), Box::default());
-            let body = tree.root();
-            return Ok((tree, body, String::new(), 0));
-        }
-        Err(error) => return Err(error),
-    };
+    let mut tree = load_html(input, MAX_FILE_SIZE, limits, call)?;
     let root = tree.root();
     let (body, text, len) = baseline_tree(&mut tree, root, limits, call)?;
     Ok((tree, body, text, len))

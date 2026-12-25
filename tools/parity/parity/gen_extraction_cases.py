@@ -6,7 +6,7 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
 
 Everything runs on upstream's own parse (lxml's `get_html_parser()`), so the expected values come from the same
 tree as the Rust side. Every `Extractor` is built with `fast=True` (D-1) and `dedup=False`. Every page is a
-full `<html>` document, except the empty load `""`: a fragment such as `"123"` is rejected by the length
+full `<html>` document: a fragment such as `"123"`, or the empty load `""`, is rejected by the length
 check of `load_html` and is a unit test with the plain-lxml value.
 
 `ExtractCase`: a page, an output format (`txt`, `markdown`, `html`), the options and what `extract` returns:
@@ -25,7 +25,7 @@ logs as `discarding data`) or it escapes `extract`. Pages:
 `html2txt(page)` with cleaning. The pages are JSON-LD and Discourse scripts that pin each divergence of Python's
 `json.loads` from a stock JSON parser, the lone-surrogate rules for values and keys, the markup test of embedded
 values, the `@type` needle search, the article cutoff, the paragraph and JSON dedupe, the teaser against the body dump,
-and the empty load. Pages of thousands of nesting levels are unit tests, not cases.
+and the document without a body. Pages of thousands of nesting levels are unit tests, not cases.
 
 The generator prints the count of every kind of case to stderr.
 """
@@ -855,8 +855,7 @@ def dump_pages() -> None:
         "   \n  <div>   " + exact(1377, 60) + "   </div>  \n ",
     ):
         baseline_page(doc(body))
-    # a document without a body, and the empty load
-    baseline_page("")
+    # a document without a body
     baseline_page("<html><head><title>t</title></head></html>")
     baseline_page("<html><body></body></html>")
     baseline_page("<html><body> </body></html>")
