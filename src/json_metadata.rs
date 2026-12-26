@@ -336,7 +336,8 @@ pub fn process_parent(
 ) -> Result<(), JsonFailure> {
     let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     let result = process_parent_parts(json, parent, metadata, &mut authors, backup, call);
-    // the names added before a failure stay, as each `normalize_authors` call stored its own
+    // Stored on every exit so a raised script keeps the names added before the raise. After a
+    // cancellation the list may be partial; no output shows it, as `JsonFailure::Stop` drops the document.
     metadata.author = authors.value();
     result
 }

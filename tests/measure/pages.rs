@@ -1,6 +1,7 @@
-//! The worst-case pages of Phase 18: each probes a path the runtime contract bounds (`docs/architecture.md`,
-//! Runtime contract) at the input cap or at a node limit, so a later task can measure what a cap or a
-//! deadline check costs against it.
+//! The worst-case pages of Phase 18 and the trigger pages of Phase 25: each probes a path the runtime
+//! contract bounds (`docs/architecture.md`, Runtime contract) at the input cap or at a node limit, or a
+//! quadratic spot at three sizes, so a later task can measure what a cap, a deadline check or a fix costs
+//! against it.
 
 use super::{Expect, MIB, Synthetic, document, filled, short_paragraph};
 use std::fmt::Write as _;
@@ -358,7 +359,7 @@ fn head_page(name: &'static str, head: &str, body: &str, options: Options) -> Sy
 }
 
 /// One JSON-LD `@graph`: an Organization named `50 * n` characters, then `n` named `A`
-/// (`json_metadata` sitename, F-113).
+/// (`json_metadata` sitename).
 pub fn sitename_graph_page(name: &'static str, n: usize) -> Synthetic {
     let mut script = format!(
         r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@graph":[{{"@type":"Organization","name":"{}"}}"#,
@@ -371,7 +372,7 @@ pub fn sitename_graph_page(name: &'static str, n: usize) -> Synthetic {
     head_page(name, &script, "", Options::new().with_metadata(true))
 }
 
-/// A short `<article>`, then `n` paragraphs of one image each outside it (F-100(b)). The article is under
+/// A short `<article>`, then `n` paragraphs of one image each outside it. The article is under
 /// `min_extracted_size` and nothing else carries text, or the recovery of wild text would not run.
 pub fn image_only_page(name: &'static str, n: usize) -> Synthetic {
     let mut body = String::from("<article><p>Short article text.</p></article>");
@@ -416,7 +417,7 @@ pub fn tei_head_move_page(name: &'static str, n: usize) -> Synthetic {
 const FORUM_HEAD: &str = r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"DiscussionForumPosting","headline":"T"}</script>"#;
 
 /// A forum thread of `n` article paragraphs and `n` comment posts that the article does not hold
-/// (F-100(c)): the salvage looks each post up in the article text.
+/// (F-100): the salvage looks each post up in the article text.
 pub fn forum_salvage_page(name: &'static str, n: usize) -> Synthetic {
     let mut body = String::from("<article>");
     for k in 0..n {
@@ -437,7 +438,8 @@ const SALVAGE_POSTS: usize = 64;
 const SALVAGE_POST_BYTES: usize = 256 * 1024;
 
 /// A thread of `SALVAGE_POSTS` comment posts of `SALVAGE_POST_BYTES` of fixed-seed random lowercase
-/// words each: the salvage's needles hold about one trie node per post byte.
+/// words each. A memory-gate page for the F-100 salvage: its peak is the figure a one-pass design must
+/// stay within 1.25 times of.
 pub fn forum_salvage_posts_16m_page(name: &'static str) -> Synthetic {
     let mut state = 0x2545_F491_u32;
     let mut body = String::from("<article>");
@@ -480,7 +482,7 @@ pub fn phase25_trigger_page(name: &str) -> bool {
     .any(|prefix| name.starts_with(prefix))
 }
 
-/// `n` `<meta name="author">` tags (F-96, the meta scope).
+/// `n` `<meta name="author">` tags (F-115, the meta scope).
 pub fn authors_meta_page(name: &'static str, n: usize) -> Synthetic {
     let mut head = String::new();
     for k in 0..n {
@@ -489,7 +491,8 @@ pub fn authors_meta_page(name: &'static str, n: usize) -> Synthetic {
     head_page(name, &head, "", Options::new().with_metadata(true))
 }
 
-/// `n` JSON-LD scripts of one Person each (F-96, the scripts scope).
+/// `n` JSON-LD scripts of one Person each (F-115, the scripts scope: each script reseeds its list from
+/// the accumulated author string).
 pub fn authors_scripts_page(name: &'static str, n: usize) -> Synthetic {
     let mut head = String::new();
     for k in 0..n {
@@ -502,7 +505,7 @@ pub fn authors_scripts_page(name: &'static str, n: usize) -> Synthetic {
     head_page(name, &head, "", Options::new().with_metadata(true))
 }
 
-/// One JSON-LD Article whose `author` is a string of `n` names joined by `, ` (F-96, one call).
+/// One JSON-LD Article whose `author` is a string of `n` names joined by `, ` (F-115, one call).
 pub fn authors_one_call_page(name: &'static str, n: usize) -> Synthetic {
     let names: Vec<String> = (0..n).map(|k| format!("Author Number{k}x")).collect();
     let head = format!(

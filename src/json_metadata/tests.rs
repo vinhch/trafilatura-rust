@@ -967,7 +967,7 @@ fn extract_json_author_matches_reference() {
         r#""names":""#,
         "x",
         "XXXXXXXXXX",
-        "y",
+        "María José",
         "{",
         "}",
         "[",
