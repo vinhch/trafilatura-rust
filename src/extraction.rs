@@ -20,6 +20,7 @@ use crate::metadata::extract_metadata;
 use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
 use crate::settings::{DateParams, Document, Extractor, Field, Focus, Format};
+use crate::substring_set::contained;
 use crate::utils::{
     HtmlInput, check_html_lang, clean_copied_tree, document_base_url, language_filter,
     load_html_counted, normalize_unicode,
@@ -302,7 +303,7 @@ fn escalate(
 
 /// The thread-forum salvage: appends the captured posts whose text is not in the body to `postbody`
 /// and returns the recomputed text, `None` when no post was appended. Checks `call` for every
-/// child of the body and every post, as both scans are quadratic.
+/// child of the body and every post, and inside the one-pass search of the posts in the body text.
 // upstream: core.py::trafilatura_sequence (forum salvage)
 fn salvage(
     tree: &mut Tree,
@@ -319,14 +320,23 @@ fn salvage(
         }
     }
     let existing = texts.join("\n");
-    let mut salvaged = Vec::new();
+    let mut posts = Vec::new();
+    let mut post_texts = Vec::new();
     for post in tree.children(forum_posts) {
         call.check()?;
         let text = elem_text(tree, post);
-        if !text.is_empty() && !existing.contains(&text) {
-            salvaged.push(post);
+        if !text.is_empty() {
+            posts.push(post);
+            post_texts.push(text);
         }
     }
+    let needles: Vec<&str> = post_texts.iter().map(String::as_str).collect();
+    let in_body = contained(&existing, &needles, call)?;
+    let salvaged: Vec<NodeId> = posts
+        .into_iter()
+        .zip(in_body)
+        .filter_map(|(post, found)| (!found).then_some(post))
+        .collect();
     if salvaged.is_empty() {
         return Ok(None);
     }
