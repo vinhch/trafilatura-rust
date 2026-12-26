@@ -4,7 +4,7 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! State that dependencies keep across calls (F-108): the heap still live after `extract_batch` runs on
+//! State that dependencies keep across calls: the heap still live after `extract_batch` runs on
 //! N threads, split by the crate that allocated it, and the tag and attribute names of the corpus that
 //! reach `string_cache`'s dynamic set. A measurement, not a test: it runs only with
 //! `TRAFILATURA_MEASURE=1`, in release with full debug info, which gives dhat frames their module paths

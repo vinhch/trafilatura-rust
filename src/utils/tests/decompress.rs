@@ -342,8 +342,14 @@ fn every_decoder_checks_the_call_as_it_consumes_input() {
         &[0, 0, 0].repeat(SIZE_IN / 3),
         &[1, 0, 0],
     ];
-    // empty metadata blocks
-    let brotli_blocks = [&[0x0c][..], &[0x06].repeat(SIZE_IN), &[0x03]];
+    // empty metadata blocks, then an uncompressed block: an empty brotli result counts as not brotli
+    let brotli_blocks = [
+        &[0x0c][..],
+        &[0x06].repeat(SIZE_IN),
+        &[0x08, 0x00, 0x08],
+        b"ok",
+        &[0x03],
+    ];
     // 600 members of 2 KB: none reaches a check alone
     let member = [
         &[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3][..],
@@ -352,16 +358,20 @@ fn every_decoder_checks_the_call_as_it_consumes_input() {
         &[0; 8],
     ]
     .concat();
-    for (label, input) in [
-        ("gzip", gzip_blocks.concat()),
-        ("gzip members", member.repeat(600)),
-        ("zlib", zlib_blocks.concat()),
-        ("zstd", zstd_blocks.concat()),
-        ("brotli", brotli_blocks.concat()),
+    for (label, input, unpacked) in [
+        ("gzip", gzip_blocks.concat(), ""),
+        ("gzip members", member.repeat(600), ""),
+        ("zlib", zlib_blocks.concat(), ""),
+        ("zstd", zstd_blocks.concat(), ""),
+        ("brotli", brotli_blocks.concat(), "ok"),
     ] {
         let trip = CheckTrip::counting();
         let call = Call::default().trip(&trip);
-        decompress(&input, SIZE, &call).unwrap();
+        // a decoder that fails gives the input back
+        assert!(
+            matches!(decompress(&input, SIZE, &call), Ok(Cow::Owned(out)) if out == unpacked.as_bytes()),
+            "{label}"
+        );
         let least = (input.len() / DECOMPRESS_CHECK_BYTES).saturating_sub(1);
         assert!(trip.checks() >= least, "{label}: {} checks", trip.checks());
 
