@@ -8,6 +8,8 @@ mod nfc;
 
 use std::borrow::Cow;
 
+use crate::cancel::{CHECK_INTERVAL, Call};
+use crate::error::ExtractError;
 use crate::pystr::in_ranges;
 use nfc::{COMBINING_CLASSES, COMPOSITIONS, DECOMPOSITIONS, NFC_MAYBE, NFC_NO};
 
@@ -87,11 +89,14 @@ fn reorder(chars: &mut [char]) {
 }
 
 /// Canonical composition of canonically ordered, fully decomposed `chars`.
-fn compose(chars: &[char]) -> String {
+fn compose(chars: &[char], call: &Call<'_>) -> Result<String, ExtractError> {
     let mut out: Vec<char> = Vec::with_capacity(chars.len());
     // Index in `out` of the last starter, the only character a later one can compose into.
     let mut starter: Option<usize> = None;
-    for &c in chars {
+    for (position, &c) in chars.iter().enumerate() {
+        if position.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
         let class = combining_class(c);
         if let Some(index) = starter {
             // Blocked when a character between the starter and `c` has class 0 or a class not below
@@ -114,23 +119,28 @@ fn compose(chars: &[char]) -> String {
         }
         out.push(c);
     }
-    out.into_iter().collect()
+    Ok(out.into_iter().collect())
 }
 
 /// Python `unicodedata.normalize("NFC", s)` with Unicode 15.1 data; borrowed when `s` is already
 /// normalized by the quick check (every character below U+0300, or a stable starter), which covers
 /// ASCII and most real text without allocating.
+/// `call` is checked about every `CHECK_INTERVAL` characters of the decomposition and the
+/// composition of a string that is not stable.
 // upstream: unicodedata.normalize (CPython)
-pub fn normalize_nfc(s: &str) -> Cow<'_, str> {
+pub fn normalize_nfc<'a>(s: &'a str, call: &Call<'_>) -> Result<Cow<'a, str>, ExtractError> {
     if s.chars().all(is_stable) {
-        return Cow::Borrowed(s);
+        return Ok(Cow::Borrowed(s));
     }
     let mut chars = Vec::with_capacity(s.len());
-    for c in s.chars() {
+    for (index, c) in s.chars().enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
         decompose_into(c, &mut chars);
     }
     reorder(&mut chars);
-    Cow::Owned(compose(&chars))
+    Ok(Cow::Owned(compose(&chars, call)?))
 }
 
 #[cfg(test)]

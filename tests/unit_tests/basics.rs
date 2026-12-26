@@ -56,7 +56,9 @@ fn test_trim() {
     assert!(textfilter(&tree, p));
     // non-breaking spaces
     assert_eq!(
-        sanitize("Test&nbsp;Text", false, false).as_deref(),
+        sanitize("Test&nbsp;Text", false, false, &Call::default())
+            .unwrap()
+            .as_deref(),
         Some("Test Text")
     );
 }
@@ -129,7 +131,10 @@ fn test_input() {
     }
 
     // unicode normalization
-    assert_ne!(normalize_unicode("A\u{308}ffin"), "A\u{308}ffin");
+    assert_ne!(
+        normalize_unicode("A\u{308}ffin", &Call::default()).unwrap(),
+        "A\u{308}ffin"
+    );
     let result = extract("<html><body><p>A\u{308}ffin</p></body></html>", &Kw::zero()).unwrap();
     assert_ne!(result, "A\u{308}ffin");
     assert_eq!(result, "Äffin");

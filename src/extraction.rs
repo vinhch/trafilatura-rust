@@ -148,7 +148,7 @@ pub fn determine_returnstring(
         }
     };
     // an already normalized string is returned as it is
-    if let Cow::Owned(normalized) = normalize_unicode(&returnstring) {
+    if let Cow::Owned(normalized) = normalize_unicode(&returnstring, call)? {
         returnstring = normalized;
     }
     Ok(returnstring)
@@ -714,7 +714,10 @@ pub fn internal_extraction(
             document.id = record_id.map(str::to_owned);
             if let Some(raw_text) = &document.raw_text {
                 let title = document.title.as_deref().unwrap_or("None");
-                document.fingerprint = Some(content_fingerprint(&format!("{title} {raw_text}")));
+                document.fingerprint = Some(content_fingerprint(
+                    &format!("{title} {raw_text}"),
+                    scoped_ctx.call,
+                )?);
             }
         }
         document.text = Some(determine_returnstring(

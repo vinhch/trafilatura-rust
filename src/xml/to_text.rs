@@ -726,5 +726,5 @@ pub fn xml_to_text(
         parent_outer_width: None,
     };
     process_element(tree, root, &mut state, walk, false, false, counts, false)?;
-    Ok(sanitize(&state.out.text, true, false).unwrap_or_default())
+    Ok(sanitize(&state.out.text, true, false, call)?.unwrap_or_default())
 }

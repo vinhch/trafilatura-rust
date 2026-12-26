@@ -65,8 +65,14 @@ fn as_list_matches_python() {
 #[test]
 fn normalize_unicode_is_nfc() {
     // oracle: normalize_unicode("e" + chr(0x301) + " " + chr(0x212b)), normalize_unicode("\xe9")
-    assert_eq!(normalize_unicode("e\u{301} \u{212b}"), "\u{e9} \u{c5}");
-    assert!(matches!(normalize_unicode("\u{e9}"), Cow::Borrowed(_)));
+    assert_eq!(
+        normalize_unicode("e\u{301} \u{212b}", &Call::default()).unwrap(),
+        "\u{e9} \u{c5}"
+    );
+    assert!(matches!(
+        normalize_unicode("\u{e9}", &Call::default()).unwrap(),
+        Cow::Borrowed(_)
+    ));
 }
 
 mod binary;

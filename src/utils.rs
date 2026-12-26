@@ -74,10 +74,72 @@ enum CapError {
     Oversized,
 }
 
-/// Gzip or zstd output past `max_size`, which `load_html` rejects as `InputTooLarge`.
+/// Why `decompress` gives no bytes.
 #[cfg_attr(not(feature = "decompress"), allow(dead_code))]
 #[derive(Debug)]
-struct Oversized;
+enum Stop {
+    /// Gzip or zstd output past `max_size`, which `load_html` rejects as `InputTooLarge`.
+    Oversized,
+    /// A `Call::check` failed while a decoder read its input.
+    Call(ExtractError),
+}
+
+/// Compressed bytes the decoders consume between two `Call::check` calls.
+#[cfg(feature = "decompress")]
+const DECOMPRESS_CHECK_BYTES: usize = 256 * 1024;
+
+/// The compressed input behind every decoder, with a `Call::check` each `DECOMPRESS_CHECK_BYTES`
+/// consumed: empty blocks give no output, so one decoder read can consume the whole input. A failed
+/// check is an I/O error, which the decoder reports as corrupt input, and stays in `stopped`.
+#[cfg(feature = "decompress")]
+struct CheckedInput<'a, 'c> {
+    rest: &'a [u8],
+    since_check: usize,
+    call: &'c Call<'c>,
+    stopped: Option<ExtractError>,
+}
+
+#[cfg(feature = "decompress")]
+impl<'a, 'c> CheckedInput<'a, 'c> {
+    fn new(rest: &'a [u8], call: &'c Call<'c>) -> Self {
+        Self {
+            rest,
+            since_check: 0,
+            call,
+            stopped: None,
+        }
+    }
+}
+
+#[cfg(feature = "decompress")]
+impl std::io::BufRead for CheckedInput<'_, '_> {
+    fn fill_buf(&mut self) -> std::io::Result<&[u8]> {
+        if self.since_check >= DECOMPRESS_CHECK_BYTES {
+            if let Err(error) = self.call.check() {
+                self.stopped = Some(error);
+                return Err(std::io::ErrorKind::Other.into());
+            }
+            self.since_check = 0;
+        }
+        let room = DECOMPRESS_CHECK_BYTES - self.since_check;
+        Ok(self.rest.get(..room).unwrap_or(self.rest))
+    }
+
+    fn consume(&mut self, len: usize) {
+        self.rest = self.rest.get(len..).unwrap_or_default();
+        self.since_check = self.since_check.saturating_add(len);
+    }
+}
+
+#[cfg(feature = "decompress")]
+impl std::io::Read for CheckedInput<'_, '_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        use std::io::BufRead;
+        let len = std::io::Read::read(&mut self.fill_buf()?, buf)?;
+        self.consume(len);
+        Ok(len)
+    }
+}
 
 /// Appends `source` to `out` up to its end. `Oversized` when `out` passes `max_size`; `Failed`
 /// when `source` errors first.
@@ -106,14 +168,19 @@ fn skip_nul_padding(rest: &[u8]) -> &[u8] {
 
 // upstream: utils.py::_bounded_members (gzip)
 #[cfg(feature = "decompress")]
-fn bounded_gzip_members(content: &[u8], max_size: usize) -> Result<Vec<u8>, CapError> {
+fn bounded_gzip_members(
+    input: &mut CheckedInput<'_, '_>,
+    max_size: usize,
+) -> Result<Vec<u8>, CapError> {
     let mut out = Vec::new();
-    let mut rest = content;
     for _ in 0..MAX_MEMBERS {
-        let mut member = flate2::bufread::GzDecoder::new(rest);
-        capped(&mut member, max_size, &mut out)?;
-        rest = skip_nul_padding(member.into_inner());
-        if rest.is_empty() {
+        capped(
+            flate2::bufread::GzDecoder::new(&mut *input),
+            max_size,
+            &mut out,
+        )?;
+        input.rest = skip_nul_padding(input.rest);
+        if input.rest.is_empty() {
             return Ok(out);
         }
     }
@@ -122,20 +189,22 @@ fn bounded_gzip_members(content: &[u8], max_size: usize) -> Result<Vec<u8>, CapE
 
 // upstream: utils.py::_bounded_members (zstd)
 #[cfg(feature = "decompress")]
-fn bounded_zstd_frames(content: &[u8], max_size: usize) -> Result<Vec<u8>, CapError> {
+fn bounded_zstd_frames(
+    input: &mut CheckedInput<'_, '_>,
+    max_size: usize,
+) -> Result<Vec<u8>, CapError> {
     use ruzstd::decoding::StreamingDecoder;
     let mut out = Vec::new();
-    let mut rest = content;
     for _ in 0..MAX_MEMBERS {
-        let mut frame = StreamingDecoder::new_with_max_window_size(rest, ZSTD_MAX_WINDOW)
+        let mut frame = StreamingDecoder::new_with_max_window_size(&mut *input, ZSTD_MAX_WINDOW)
             .map_err(|_| CapError::Failed)?;
         capped(&mut frame, max_size, &mut out)?;
         // A frame cut short is not a whole document.
         if !frame.decoder.is_finished() {
             return Err(CapError::Failed);
         }
-        rest = skip_nul_padding(frame.into_inner());
-        if rest.is_empty() {
+        input.rest = skip_nul_padding(input.rest);
+        if input.rest.is_empty() {
             return Ok(out);
         }
     }
@@ -144,24 +213,19 @@ fn bounded_zstd_frames(content: &[u8], max_size: usize) -> Result<Vec<u8>, CapEr
 
 // upstream: utils.py::_bounded_inflate
 #[cfg(feature = "decompress")]
-fn bounded_inflate(content: &[u8], max_size: usize) -> Option<Vec<u8>> {
+fn bounded_inflate(input: &mut CheckedInput<'_, '_>, max_size: usize) -> Option<Vec<u8>> {
     let mut out = Vec::new();
-    capped(
-        flate2::bufread::ZlibDecoder::new(content),
-        max_size,
-        &mut out,
-    )
-    .ok()?;
+    capped(flate2::bufread::ZlibDecoder::new(input), max_size, &mut out).ok()?;
     Some(out)
 }
 
 // upstream: utils.py::_bounded_unbrotli
 // Trailing bytes after a valid brotli stream are read ahead and not noticed; upstream keeps the input.
 #[cfg(feature = "decompress")]
-fn bounded_unbrotli(content: &[u8], max_size: usize) -> Option<Vec<u8>> {
+fn bounded_unbrotli(input: &mut CheckedInput<'_, '_>, max_size: usize) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     capped(
-        brotli_decompressor::Decompressor::new(content, 4096),
+        brotli_decompressor::Decompressor::new(input, 4096),
         max_size,
         &mut out,
     )
@@ -224,29 +288,42 @@ fn tail(content: &[u8]) -> Option<&[u8]> {
 /// output past `max_size` gives `Err(Oversized)`; input that is not compressed, corrupt or
 /// truncated, and brotli or zlib output past the cap, give the bytes unchanged, as upstream does.
 // upstream: utils.py::handle_compressed_file
-fn decompress(content: &[u8], max_size: usize) -> Result<Cow<'_, [u8]>, Oversized> {
+fn decompress<'a>(
+    content: &'a [u8],
+    max_size: usize,
+    call: &Call<'_>,
+) -> Result<Cow<'a, [u8]>, Stop> {
     // deviation: D-4 (without the `decompress` feature the bytes are used as they are)
     #[cfg(not(feature = "decompress"))]
     {
-        let _ = max_size;
+        let _ = (max_size, call);
         Ok(Cow::Borrowed(content))
     }
     #[cfg(feature = "decompress")]
     {
-        let frames = if content.starts_with(&[0x1f, 0x8b, 0x08]) {
-            bounded_gzip_members(content, max_size)
+        // one reader for every decoder and member, so that short members add up to a check
+        let mut input = CheckedInput::new(content, call);
+        let unpacked = if content.starts_with(&[0x1f, 0x8b, 0x08]) {
+            bounded_gzip_members(&mut input, max_size).map(Some)
         } else if content.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]) {
-            bounded_zstd_frames(content, max_size)
+            bounded_zstd_frames(&mut input, max_size).map(Some)
         } else {
-            let unpacked =
-                bounded_unbrotli(content, max_size).or_else(|| bounded_inflate(content, max_size));
-            return Ok(unpacked.map_or(Cow::Borrowed(content), Cow::Owned));
+            Ok(bounded_unbrotli(&mut input, max_size).or_else(|| {
+                if input.stopped.is_some() {
+                    return None;
+                }
+                input.rest = content;
+                bounded_inflate(&mut input, max_size)
+            }))
         };
-        match frames {
-            Ok(out) => Ok(Cow::Owned(out)),
+        if let Some(error) = input.stopped {
+            return Err(Stop::Call(error));
+        }
+        match unpacked {
+            Ok(out) => Ok(out.map_or(Cow::Borrowed(content), Cow::Owned)),
             Err(CapError::Failed) => Ok(Cow::Borrowed(content)),
             // deviation: D-29 (upstream keeps the raw bytes when the output is too large)
-            Err(CapError::Oversized) => Err(Oversized),
+            Err(CapError::Oversized) => Err(Stop::Oversized),
         }
     }
 }
@@ -663,8 +740,11 @@ pub(crate) fn load_html_counted(
     let html = match input {
         HtmlInput::Bytes(bytes) => {
             // deviation: D-29 (upstream parses the raw bytes of oversized gzip or zstd)
-            let bytes = decompress(bytes, max_size).map_err(|Oversized| {
-                ExtractError::Rejected(Rejection::InputTooLarge(InputLimit::MaxFileSize))
+            let bytes = decompress(bytes, max_size, call).map_err(|stop| match stop {
+                Stop::Oversized => {
+                    ExtractError::Rejected(Rejection::InputTooLarge(InputLimit::MaxFileSize))
+                }
+                Stop::Call(error) => error,
             })?;
             if is_binary(&bytes) {
                 return Err(ExtractError::Rejected(Rejection::EmptyTree));

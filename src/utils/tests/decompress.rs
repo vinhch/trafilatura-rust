@@ -1,6 +1,7 @@
 use std::io::Write;
 
 use super::*;
+use crate::cancel::CheckTrip;
 
 const HTML: &str = "<html><head/><body><div>ABC</div></body></html>";
 
@@ -56,12 +57,14 @@ fn test_decode() {
         zlib(HTML.as_bytes()),
         zstd(HTML.as_bytes()),
     ] {
-        let unpacked = decompress(&compressed, SIZE).unwrap();
+        let unpacked = decompress(&compressed, SIZE, &Call::default()).unwrap();
         assert_eq!(unpacked.as_ref(), HTML.as_bytes());
         assert_eq!(decode_bytes(unpacked, &mut no_check()).unwrap(), HTML);
     }
     assert_eq!(
-        decompress(BROTLI_HTML, SIZE).unwrap().as_ref(),
+        decompress(BROTLI_HTML, SIZE, &Call::default())
+            .unwrap()
+            .as_ref(),
         b"<html>a</html>"
     );
 }
@@ -77,12 +80,23 @@ fn compressed_html_is_not_binary() {
 #[test]
 fn decompress_gzip_and_cap() {
     let bomb = gzip(&vec![b'0'; 25_000_000]);
-    assert!(matches!(decompress(&bomb, SIZE), Err(Oversized)));
-    assert_eq!(decompress(&bomb, 30_000_000).unwrap().len(), 25_000_000);
+    assert!(matches!(
+        decompress(&bomb, SIZE, &Call::default()),
+        Err(Stop::Oversized)
+    ));
+    assert_eq!(
+        decompress(&bomb, 30_000_000, &Call::default())
+            .unwrap()
+            .len(),
+        25_000_000
+    );
     // Exactly at the cap is accepted, one over is not.
     let data = gzip(&[b'a'; 100]);
-    assert_eq!(decompress(&data, 100).unwrap().len(), 100);
-    assert!(matches!(decompress(&data, 99), Err(Oversized)));
+    assert_eq!(decompress(&data, 100, &Call::default()).unwrap().len(), 100);
+    assert!(matches!(
+        decompress(&data, 99, &Call::default()),
+        Err(Stop::Oversized)
+    ));
 }
 
 #[test]
@@ -98,7 +112,10 @@ fn decompress_keeps_corrupt_input() {
         half,
         cut,
     ] {
-        assert_eq!(decompress(bad, SIZE).unwrap().as_ref(), bad);
+        assert_eq!(
+            decompress(bad, SIZE, &Call::default()).unwrap().as_ref(),
+            bad
+        );
     }
 }
 
@@ -106,17 +123,21 @@ fn decompress_keeps_corrupt_input() {
 fn decompress_multi_member_and_padding() {
     let multi = [gzip(b"<html>part1 "), gzip(b"part2</html>")].concat();
     assert_eq!(
-        decompress(&multi, SIZE).unwrap().as_ref(),
+        decompress(&multi, SIZE, &Call::default()).unwrap().as_ref(),
         b"<html>part1 part2</html>"
     );
     let padded = [gzip(b"<html>a "), vec![0; 8], gzip(b"b</html>"), vec![0; 8]].concat();
     assert_eq!(
-        decompress(&padded, SIZE).unwrap().as_ref(),
+        decompress(&padded, SIZE, &Call::default())
+            .unwrap()
+            .as_ref(),
         b"<html>a b</html>"
     );
     let frames = [zstd(b"<html>a "), zstd(b"b</html>")].concat();
     assert_eq!(
-        decompress(&frames, SIZE).unwrap().as_ref(),
+        decompress(&frames, SIZE, &Call::default())
+            .unwrap()
+            .as_ref(),
         b"<html>a b</html>"
     );
 }
@@ -125,10 +146,13 @@ fn decompress_multi_member_and_padding() {
 fn decompress_member_flood() {
     let member = gzip(b"a");
     let flood = member.repeat(MAX_MEMBERS + 1);
-    assert_eq!(decompress(&flood, SIZE).unwrap().as_ref(), flood.as_slice());
+    assert_eq!(
+        decompress(&flood, SIZE, &Call::default()).unwrap().as_ref(),
+        flood.as_slice()
+    );
     let limit = member.repeat(MAX_MEMBERS);
     assert_eq!(
-        decompress(&limit, SIZE).unwrap().as_ref(),
+        decompress(&limit, SIZE, &Call::default()).unwrap().as_ref(),
         vec![b'a'; MAX_MEMBERS]
     );
 }
@@ -136,12 +160,22 @@ fn decompress_member_flood() {
 #[test]
 fn decompress_zstd_and_brotli_bombs() {
     let bomb = zstd(&vec![b'0'; 25_000_000]);
-    assert!(matches!(decompress(&bomb, SIZE), Err(Oversized)));
+    assert!(matches!(
+        decompress(&bomb, SIZE, &Call::default()),
+        Err(Stop::Oversized)
+    ));
     assert_eq!(
-        decompress(BROTLI_ZEROS, 1000).unwrap().as_ref(),
+        decompress(BROTLI_ZEROS, 1000, &Call::default())
+            .unwrap()
+            .as_ref(),
         BROTLI_ZEROS
     );
-    assert_eq!(decompress(BROTLI_ZEROS, SIZE).unwrap().len(), 100_000);
+    assert_eq!(
+        decompress(BROTLI_ZEROS, SIZE, &Call::default())
+            .unwrap()
+            .len(),
+        100_000
+    );
 }
 
 fn load_at(bytes: &[u8], max_size: usize) -> Result<Tree, ExtractError> {
@@ -222,8 +256,14 @@ fn brotli_like_text_under_small_cap_is_unchanged() {
     page.extend(std::iter::repeat_n(b'x', 1200));
     page.extend_from_slice(b"</p></body></html>");
     let stream = brotli_uncompressed(&page);
-    assert_eq!(bounded_unbrotli(&stream, 1000), None);
-    assert_eq!(bounded_unbrotli(&stream, SIZE), Some(page));
+    assert_eq!(
+        bounded_unbrotli(&mut CheckedInput::new(&stream, &Call::default()), 1000),
+        None
+    );
+    assert_eq!(
+        bounded_unbrotli(&mut CheckedInput::new(&stream, &Call::default()), SIZE),
+        Some(page)
+    );
     let small = load_at(&stream, 1000).map(|tree| tree.tostring(tree.root(), false, false));
     let raw = load_at(&stream, 0).map(|tree| tree.tostring(tree.root(), false, false));
     assert!(small.is_ok());
@@ -283,4 +323,54 @@ fn html2txt_oversized_gzip_is_too_large() {
         crate::api::html2txt(&input, false, &Call::default()),
         Err(too_large())
     );
+}
+
+// Empty blocks and members give no output, so only a check on the input side stops the decoders.
+#[test]
+fn every_decoder_checks_the_call_as_it_consumes_input() {
+    const SIZE_IN: usize = 4 * DECOMPRESS_CHECK_BYTES;
+    let empty_stored = [0, 0, 0, 0xff, 0xff].repeat(SIZE_IN / 5);
+    let gzip_blocks = [
+        &[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3][..],
+        &empty_stored,
+        &[3, 0],
+        &[0; 8],
+    ];
+    let zlib_blocks = [&[0x78, 0x9c][..], &empty_stored, &[3, 0, 0, 0, 0, 1]];
+    let zstd_blocks = [
+        &[0x28, 0xb5, 0x2f, 0xfd, 0, 0][..],
+        &[0, 0, 0].repeat(SIZE_IN / 3),
+        &[1, 0, 0],
+    ];
+    // empty metadata blocks
+    let brotli_blocks = [&[0x0c][..], &[0x06].repeat(SIZE_IN), &[0x03]];
+    // 600 members of 2 KB: none reaches a check alone
+    let member = [
+        &[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3][..],
+        &[0, 0, 0, 0xff, 0xff].repeat(400),
+        &[3, 0],
+        &[0; 8],
+    ]
+    .concat();
+    for (label, input) in [
+        ("gzip", gzip_blocks.concat()),
+        ("gzip members", member.repeat(600)),
+        ("zlib", zlib_blocks.concat()),
+        ("zstd", zstd_blocks.concat()),
+        ("brotli", brotli_blocks.concat()),
+    ] {
+        let trip = CheckTrip::counting();
+        let call = Call::default().trip(&trip);
+        decompress(&input, SIZE, &call).unwrap();
+        let least = (input.len() / DECOMPRESS_CHECK_BYTES).saturating_sub(1);
+        assert!(trip.checks() >= least, "{label}: {} checks", trip.checks());
+
+        if least > 0 {
+            let trip = CheckTrip::at(1);
+            let limits = ParseLimits::default();
+            let call = Call::default().trip(&trip);
+            let loaded = load_html(HtmlInput::Bytes(&input), SIZE, &limits, &call);
+            assert!(matches!(loaded, Err(ExtractError::Cancelled)), "{label}");
+        }
+    }
 }

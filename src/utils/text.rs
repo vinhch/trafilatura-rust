@@ -193,26 +193,39 @@ pub fn line_processing(line: &str, preserve_space: bool, trailing_space: bool) -
 
 /// Converts text and discards incompatible and invalid characters; with `trailing_space` the text is
 /// one line and `None` when it is only space.
+/// `call` is checked about every `CHECK_INTERVAL` lines.
 // upstream: utils.py::sanitize
-pub fn sanitize(text: &str, preserve_space: bool, trailing_space: bool) -> Option<String> {
+pub fn sanitize(
+    text: &str,
+    preserve_space: bool,
+    trailing_space: bool,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
     // consider all text as a single line
     if trailing_space {
-        return line_processing(text, preserve_space, true);
+        return Ok(line_processing(text, preserve_space, true));
     }
     // process line by line
     let mut sanitized = String::with_capacity(text.len());
-    let kept_lines = pystr::splitlines(text)
-        .filter_map(|line| line_processing(line, preserve_space, false))
-        .filter(|line| !line.is_empty());
-    for (index, line) in kept_lines.enumerate() {
-        if index > 0 {
+    let mut has_line = false;
+    for (index, line) in pystr::splitlines(text).enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
+        let Some(line) =
+            line_processing(line, preserve_space, false).filter(|line| !line.is_empty())
+        else {
+            continue;
+        };
+        if has_line {
             sanitized.push('\n');
         }
+        has_line = true;
         // removing U+2424 per line, after the empty-line filter, equals upstream's removal over the
         // joined text, because the separator is not U+2424
         sanitized.extend(line.chars().filter(|&c| c != '\u{2424}'));
     }
-    Some(sanitized)
+    Ok(Some(sanitized))
 }
 
 /// Trims spaces, removes control characters and drops attributes whose name has a colon, for `root`
@@ -249,7 +262,8 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
             .text
             .as_deref()
             .filter(|text| !text.is_empty())
-            .map(|text| sanitize(text, preserve_space, trailing_space));
+            .map(|text| sanitize(text, preserve_space, trailing_space, call))
+            .transpose()?;
         if let Some(text) = text {
             node.text = text.map(Into::into);
         }
@@ -257,7 +271,8 @@ pub fn sanitize_tree(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> Result<(
             .tail
             .as_deref()
             .filter(|tail| !tail.is_empty())
-            .map(|tail| sanitize(tail, preserve_space, trailing_space));
+            .map(|tail| sanitize(tail, preserve_space, trailing_space, call))
+            .transpose()?;
         if let Some(tail) = tail {
             node.tail = tail.map(Into::into);
         }
@@ -531,6 +546,6 @@ pub fn as_list(json: &Json, value: Option<JsonRef>) -> Vec<JsonRef> {
 
 /// `s` in Unicode normal form NFC, the only form upstream passes; borrowed when already normalized.
 // upstream: utils.py::normalize_unicode
-pub fn normalize_unicode(s: &str) -> Cow<'_, str> {
-    normalize_nfc(s)
+pub fn normalize_unicode<'a>(s: &'a str, call: &Call<'_>) -> Result<Cow<'a, str>, ExtractError> {
+    normalize_nfc(s, call)
 }

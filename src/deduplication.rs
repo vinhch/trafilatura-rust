@@ -7,7 +7,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use blake2::digest::consts::U8;
 use blake2::{Blake2b, Digest};
 
-use crate::cancel::Call;
+use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::context::Ctx;
 use crate::dom::{NodeId, Tree};
 use crate::error::ExtractError;
@@ -143,22 +143,29 @@ pub fn duplicate_test(tree: &Tree, element: NodeId, ctx: &Ctx<'_>) -> bool {
 
 /// The fingerprint of `content` that metadata carries: the hex simhash of its sampled tokens, with
 /// no zero padding.
+/// `call` is checked between the passes of the token sampling and in the hash loop.
 // upstream: deduplication.py::content_fingerprint
-pub fn content_fingerprint(content: &str) -> String {
-    Simhash::new(content).to_hex()
+pub fn content_fingerprint(content: &str, call: &Call<'_>) -> Result<String, ExtractError> {
+    Ok(Simhash::new(content, call)?.to_hex())
 }
 
 /// The tokens of `input` that a simhash is taken over: alphanumeric words, combining marks allowed,
 /// punctuation stripped from their ends. Falls back to splitting on punctuation for text without spaces, such as
 /// Chinese. Keeps the tokens longer than the largest of 4, 3, 2 and 1 characters whose survivors
-/// reach half of `length`, and every token when none does.
+/// reach half of `length`, and every token when none does. `call` is checked before each pass.
 // upstream: deduplication.py::sample_tokens
-pub fn sample_tokens(input: &str, length: usize) -> Vec<&str> {
+pub fn sample_tokens<'a>(
+    input: &'a str,
+    length: usize,
+    call: &Call<'_>,
+) -> Result<Vec<&'a str>, ExtractError> {
+    call.check()?;
     let mut tokens: Vec<&str> = pystr::split_whitespace(input)
         .map(|token| token.trim_matches(|c: char| c.is_ascii_punctuation()))
         .filter(|token| is_word_token(token))
         .collect();
     if tokens.is_empty() {
+        call.check()?;
         // non-latin punctuation, e.g. mandarin 。
         tokens = input
             .split(|c: char| pystr::is_space(c) || pystr::is_punctuation(c))
@@ -168,16 +175,17 @@ pub fn sample_tokens(input: &str, length: usize) -> Vec<&str> {
 
     // the strictest minimum length first, so short tokens are dropped whenever enough longer ones remain
     for min_chars in (1..=4).rev() {
+        call.check()?;
         let sample: Vec<&str> = tokens
             .iter()
             .copied()
             .filter(|token| token.chars().count() > min_chars)
             .collect();
         if sample.len().saturating_mul(2) >= length {
-            return sample;
+            return Ok(sample);
         }
     }
-    tokens
+    Ok(tokens)
 }
 
 /// A token a simhash keeps: alphanumeric (`str.isalnum`, false for the empty string), or a
@@ -210,10 +218,10 @@ pub struct Simhash {
 
 impl Simhash {
     /// The 64-bit simhash of `input`.
-    pub fn new(input: &str) -> Self {
-        Self {
-            hash: create_hash(input),
-        }
+    pub fn new(input: &str, call: &Call<'_>) -> Result<Self, ExtractError> {
+        Ok(Self {
+            hash: create_hash(input, call)?,
+        })
     }
 
     /// The hash in lowercase hex, with no zero padding.
@@ -225,9 +233,13 @@ impl Simhash {
 
 /// Charikar simhash over `HASH_BITS` bits of the sampled tokens of `input`.
 // upstream: deduplication.py::Simhash.create_hash
-fn create_hash(input: &str) -> u64 {
+fn create_hash(input: &str, call: &Call<'_>) -> Result<u64, ExtractError> {
     let mut sums = vec![0i64; HASH_BITS];
-    for token in sample_tokens(input, HASH_BITS) {
+    let tokens = sample_tokens(input, HASH_BITS, call)?;
+    for (index, token) in tokens.into_iter().enumerate() {
+        if index.is_multiple_of(CHECK_INTERVAL) {
+            call.check()?;
+        }
         let hash_bits = token_hash(token);
         for (bit, sum) in sums.iter_mut().enumerate() {
             let contribution = if hash_bits & (1u64 << bit) != 0 {
@@ -239,10 +251,11 @@ fn create_hash(input: &str) -> u64 {
         }
     }
     // a bit is set when its sum is not negative, so no token at all sets every bit
-    sums.iter()
+    Ok(sums
+        .iter()
         .enumerate()
         .filter(|(_, sum)| **sum >= 0)
-        .fold(0u64, |hash, (bit, _)| hash | (1u64 << bit))
+        .fold(0u64, |hash, (bit, _)| hash | (1u64 << bit)))
 }
 
 /// The blake2b hash of a token, whose bits give the token's `+1` or `-1` contribution to each

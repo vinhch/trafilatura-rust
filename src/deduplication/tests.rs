@@ -5,6 +5,8 @@ use std::panic::AssertUnwindSafe;
 use super::cache::key_of;
 use super::cases::FINGERPRINT_CASES;
 use super::*;
+use crate::cancel::CHECK_INTERVAL;
+use crate::cancel::CheckTrip;
 use crate::dom::LocalName;
 use crate::error::Rejection;
 use crate::settings::{Config, Extractor, Format, LRU_SIZE};
@@ -12,17 +14,34 @@ use crate::settings::{Config, Extractor, Format, LRU_SIZE};
 #[test]
 fn fingerprint_matches_python() {
     for &(input, tokens, fingerprint) in FINGERPRINT_CASES {
-        assert_eq!(sample_tokens(input, HASH_BITS), tokens, "{input:?}");
-        assert_eq!(content_fingerprint(input), fingerprint, "{input:?}");
+        assert_eq!(
+            sample_tokens(input, HASH_BITS, &Call::default()).unwrap(),
+            tokens,
+            "{input:?}"
+        );
+        assert_eq!(
+            content_fingerprint(input, &Call::default()).unwrap(),
+            fingerprint,
+            "{input:?}"
+        );
     }
 }
 
 #[test]
 fn content_without_tokens_sets_every_bit() {
     // every bit's sum is zero, which is not negative, so every bit is set
-    assert_eq!(content_fingerprint(""), "ffffffffffffffff");
-    assert_eq!(content_fingerprint(" \t\n"), "ffffffffffffffff");
-    assert_eq!(content_fingerprint("!!! 。、！"), "ffffffffffffffff");
+    assert_eq!(
+        content_fingerprint("", &Call::default()).unwrap(),
+        "ffffffffffffffff"
+    );
+    assert_eq!(
+        content_fingerprint(" \t\n", &Call::default()).unwrap(),
+        "ffffffffffffffff"
+    );
+    assert_eq!(
+        content_fingerprint("!!! 。、！", &Call::default()).unwrap(),
+        "ffffffffffffffff"
+    );
 }
 
 #[test]
@@ -231,4 +250,21 @@ fn reset_forgets_seen_texts_and_queued_operations() {
     scope.count_and_record(key);
     scope.commit();
     assert_eq!(cache.peek_key(&key), Some(1));
+}
+
+#[test]
+fn content_fingerprint_checks_the_call_between_passes_and_tokens() {
+    let text = "abcde ".repeat(2 * CHECK_INTERVAL);
+    let trip = CheckTrip::counting();
+    let call = Call::default().trip(&trip);
+    content_fingerprint(&text, &call).unwrap();
+    // one before the tokens, one before the only length filter, two in the hash loop
+    assert_eq!(trip.checks(), 4);
+
+    for at in 1..=4 {
+        let trip = CheckTrip::at(at);
+        let call = Call::default().trip(&trip);
+        let stopped = content_fingerprint(&text, &call);
+        assert!(matches!(stopped, Err(ExtractError::Cancelled)), "{at}");
+    }
 }

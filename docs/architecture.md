@@ -118,11 +118,23 @@ difference below cites its D-n.
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
   (`dom/parse/reader.rs`) checks after every `READ_CHECK_BYTES` (256 KiB) bytes it hands out, so a run that
   yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget) and on the
-  byte-by-byte paths alike. `load_html` checks before each `from_bytes` call (the head and tail sample, then the
-  whole input when the sample matches nothing), before each decode guess and before `repair_faulty_html`; the
-  longest stretch left without a check there is one opaque charset-norm call or one whole-input decode or
-  repair (character sub, numeric-reference pass). The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six East Asian
-  encodings (release, docker linux/x86_64); the decode and repair stretches are not measured.
+  byte-by-byte paths alike. With the `decompress` feature every decoder reads through one reader that checks after
+  every `DECOMPRESS_CHECK_BYTES` (256 KiB) of compressed input, since empty blocks and members give no output.
+  `load_html` then checks before each `from_bytes` call (the head and tail sample, then the whole input when the
+  sample matches nothing), before each decode guess and before `repair_faulty_html`; the longest stretch left
+  without a check there is one opaque charset-norm call or one whole-input decode or repair (character sub,
+  numeric-reference pass). The charset-norm call took 2.742 s on a 64 MiB input of non-UTF-8 bytes that match six
+  East Asian encodings (release, docker linux/x86_64); the decode and repair stretches are not measured. The
+  passes over a whole output or a large text check too: `sanitize` about every `CHECK_INTERVAL` lines, the NFC
+  step in the decomposition and the composition of a string that is not stable, and the metadata fingerprint
+  before each token pass and in its hash loop. Measured on the same setup, on inputs at the caps, the longest
+  stretches left without a check in these paths are: decompression 38 ms (gzip or zlib of empty dynamic blocks,
+  64 MiB compressed; 8.1 s in all); NFC 1.47 s (64 MiB of U+0301 U+0323, one run that is sorted whole); the JSON
+  assembly after its walks 1.29 s (text and comments of 64 MiB of U+0001 each; 0.40 s for quotes); the CSV
+  quoting and join 0.94 s (two such fields of quotes); the unescape, control-character removal and trim of one
+  embedded-JSON value 0.59 s (64 MiB of `&` before 32 letters); one token pass of the fingerprint 0.57 s (64 MiB
+  of `a `); one line of `sanitize` 0.28 s (64 MiB of `&#13;&#10;&nbsp;`); the duplicate key of one text 0.18 s
+  (64 MiB). The output shapes were fed to the functions directly.
   The handle is `Call` (`cancel.rs`): an optional borrowed `CancelToken` (`Arc<AtomicBool>`, no
   dependency) and an optional deadline `Instant`. Loops check both about every 256 nodes
   (`CHECK_INTERVAL`: one atomic load and one `Instant::now()`), a constant tuned by benchmarks; cancel

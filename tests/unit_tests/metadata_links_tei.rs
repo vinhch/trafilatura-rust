@@ -52,9 +52,15 @@ fn has_child_path(tree: &Tree, root: NodeId, parent: &str, child: &str) -> bool 
 fn strip_double_tags_then_clean(tree: &mut Tree, root: NodeId, call: &Call<'_>) -> String {
     strip_double_tags(tree, root, call).unwrap();
     remove_empty_elements(tree, root, call).unwrap();
-    sanitize(&tree.tostring(root, false, false), false, false)
-        .unwrap()
-        .replace('\n', "")
+    sanitize(
+        &tree.tostring(root, false, false),
+        false,
+        false,
+        &Call::default(),
+    )
+    .unwrap()
+    .unwrap()
+    .replace('\n', "")
 }
 
 /// The source of the last block of upstream's `test_tei`: elements with the same tag nested in an

@@ -124,7 +124,9 @@ fn source_text(page: &Page) -> String {
     tree.strip_elements(root, &["script", "style"], false, &Call::default())
         .unwrap();
     let text = tree.itertext_lxml(root).collect::<Vec<_>>().join(" ");
-    normalize_unicode(&trim(&text)).into_owned()
+    normalize_unicode(&trim(&text), &Call::default())
+        .unwrap()
+        .into_owned()
 }
 
 /// Text segments must not be output more often than they appear in the source (GH#951).

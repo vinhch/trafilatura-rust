@@ -1,6 +1,8 @@
 use std::borrow::Cow;
 
 use super::*;
+use crate::cancel::CHECK_INTERVAL;
+use crate::cancel::CheckTrip;
 use crate::dom::parse_fragment;
 use crate::settings::Document;
 
@@ -190,7 +192,9 @@ fn sanitize_matches_python() {
     ];
     for &(text, preserve, trailing, expected) in table {
         assert_eq!(
-            sanitize(text, preserve, trailing).as_deref(),
+            sanitize(text, preserve, trailing, &Call::default())
+                .unwrap()
+                .as_deref(),
             expected,
             "{text:?} {preserve} {trailing}"
         );
@@ -933,4 +937,18 @@ fn language_code_matches_python() {
     for (value, expected) in [("; ;de", Some("de")), ("x-y de", Some("de")), ("a1", None)] {
         assert_eq!(language_code(value).as_deref(), expected, "{value:?}");
     }
+}
+
+#[test]
+fn sanitize_checks_the_call_between_lines() {
+    let text = "a\n".repeat(4 * CHECK_INTERVAL);
+    let trip = CheckTrip::counting();
+    let call = Call::default().trip(&trip);
+    sanitize(&text, true, false, &call).unwrap();
+    assert_eq!(trip.checks(), 4);
+
+    let trip = CheckTrip::at(2);
+    let call = Call::default().trip(&trip);
+    let stopped = sanitize(&text, true, false, &call);
+    assert!(matches!(stopped, Err(ExtractError::Cancelled)));
 }
