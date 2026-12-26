@@ -2,7 +2,7 @@
 //! Runtime contract) at the input cap or at a node limit, so a later task can measure what a cap or a
 //! deadline check costs against it.
 
-use super::{Expect, MIB, Synthetic, document, filled};
+use super::{Expect, MIB, Synthetic, document, filled, short_paragraph};
 use std::fmt::Write as _;
 
 use trafilatura_rust::{Format, Options};
@@ -339,4 +339,175 @@ pub(super) fn legacy_single_byte_page(name: &'static str) -> Synthetic {
         options: Options::new(),
         expect: Expect::Ok,
     }
+}
+
+const LD_JSON_OPEN: &str = r#"<script type="application/ld+json">"#;
+
+/// A page with `head` in its `<head>` and `body` followed by a short paragraph, so the page has text to extract.
+fn head_page(name: &'static str, head: &str, body: &str, options: Options) -> Synthetic {
+    Synthetic {
+        name,
+        input: format!(
+            "<html><head>{head}</head><body>{body}{}</body></html>",
+            short_paragraph()
+        )
+        .into_bytes(),
+        options,
+        expect: Expect::Ok,
+    }
+}
+
+/// One JSON-LD `@graph`: an Organization named `50 * n` characters, then `n` named `A`
+/// (`json_metadata` sitename, F-113).
+pub fn sitename_graph_page(name: &'static str, n: usize) -> Synthetic {
+    let mut script = format!(
+        r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@graph":[{{"@type":"Organization","name":"{}"}}"#,
+        "a".repeat(50 * n)
+    );
+    for _ in 0..n {
+        script.push_str(r#",{"@type":"Organization","name":"A"}"#);
+    }
+    script.push_str("]}</script>");
+    head_page(name, &script, "", Options::new().with_metadata(true))
+}
+
+/// A short `<article>`, then `n` paragraphs of one image each outside it (F-100(b)). The article is under
+/// `min_extracted_size` and nothing else carries text, or the recovery of wild text would not run.
+pub fn image_only_page(name: &'static str, n: usize) -> Synthetic {
+    let mut body = String::from("<article><p>Short article text.</p></article>");
+    for k in 0..n {
+        write!(body, r#"<p><img src="i{k}.png"></p>"#).unwrap();
+    }
+    Synthetic {
+        name,
+        input: document(&body).into_bytes(),
+        options: Options::new().images(true),
+        expect: Expect::Ok,
+    }
+}
+
+/// A JSON-LD script whose `n` authors are followed by text that does not parse, so the metadata scan
+/// retries it.
+pub fn json_author_retry_page(name: &'static str, n: usize) -> Synthetic {
+    let mut script =
+        format!(r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@type":"Article","#);
+    for _ in 0..n {
+        script.push_str(r#""author":{"name":"Jane Doe"},"#);
+    }
+    script.push_str("broken</script>");
+    head_page(name, &script, "", Options::new().with_metadata(true))
+}
+
+/// `n` heads, each in a `<span>` with a tail, inside one paragraph, in TEI.
+pub fn tei_head_move_page(name: &'static str, n: usize) -> Synthetic {
+    let mut body = String::from("<article><p>Intro text.");
+    for k in 0..n {
+        write!(body, "<span><h2>Head {k}</h2> tail {k} </span>").unwrap();
+    }
+    body.push_str("</p></article>");
+    Synthetic {
+        name,
+        input: document(&body).into_bytes(),
+        options: Options::new().format(Format::XmlTei),
+        expect: Expect::Ok,
+    }
+}
+
+const FORUM_HEAD: &str = r#"<script type="application/ld+json">{"@context":"https://schema.org","@type":"DiscussionForumPosting","headline":"T"}</script>"#;
+
+/// A forum thread of `n` article paragraphs and `n` comment posts that the article does not hold
+/// (F-100(c)): the salvage looks each post up in the article text.
+pub fn forum_salvage_page(name: &'static str, n: usize) -> Synthetic {
+    let mut body = String::from("<article>");
+    for k in 0..n {
+        write!(body, "<p>Article paragraph number {k}x of the thread.</p>").unwrap();
+    }
+    body.push_str(r#"</article><div id="comments">"#);
+    for k in 0..n {
+        write!(body, "<p>Comment post number {k}x of the thread.</p>").unwrap();
+    }
+    body.push_str("</div>");
+    head_page(name, FORUM_HEAD, &body, Options::new())
+}
+
+/// Posts of the `forum_salvage_posts_16m` page.
+const SALVAGE_POSTS: usize = 64;
+
+/// Bytes of each post of the `forum_salvage_posts_16m` page.
+const SALVAGE_POST_BYTES: usize = 256 * 1024;
+
+/// A thread of `SALVAGE_POSTS` comment posts of `SALVAGE_POST_BYTES` of fixed-seed random lowercase
+/// words each: the salvage's needles hold about one trie node per post byte.
+pub fn forum_salvage_posts_16m_page(name: &'static str) -> Synthetic {
+    let mut state = 0x2545_F491_u32;
+    let mut body = String::from("<article>");
+    body.push_str(&short_paragraph());
+    body.push_str(r#"</article><div id="comments">"#);
+    for _ in 0..SALVAGE_POSTS {
+        body.push_str("<p>");
+        let end = body.len() + SALVAGE_POST_BYTES;
+        while body.len() < end {
+            let letters = 2 + next_pseudo_random(&mut state) % 7;
+            for _ in 0..letters {
+                let letter = u8::try_from(next_pseudo_random(&mut state) % 26).unwrap_or(0);
+                body.push(char::from(b'a' + letter));
+            }
+            body.push(' ');
+        }
+        body.push_str("</p>");
+    }
+    body.push_str("</div>");
+    head_page(name, FORUM_HEAD, &body, Options::new())
+}
+
+/// The page `measure_heap` keeps among the Phase 25 trigger pages, for the peak of the forum salvage.
+pub const FORUM_SALVAGE_POSTS_PAGE: &str = "forum_salvage_posts_16m";
+
+/// Whether `name` is a Phase 25 trigger page: its time is superlinear until its fix, so dhat and
+/// valgrind would multiply it.
+pub fn phase25_trigger_page(name: &str) -> bool {
+    [
+        "sitename_graph_",
+        "image_only_",
+        "json_author_retry_",
+        "tei_head_move_",
+        "forum_salvage_",
+        "authors_meta_",
+        "authors_scripts_",
+        "authors_one_call_",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
+}
+
+/// `n` `<meta name="author">` tags (F-96, the meta scope).
+pub fn authors_meta_page(name: &'static str, n: usize) -> Synthetic {
+    let mut head = String::new();
+    for k in 0..n {
+        write!(head, r#"<meta name="author" content="Author Number{k}x">"#).unwrap();
+    }
+    head_page(name, &head, "", Options::new().with_metadata(true))
+}
+
+/// `n` JSON-LD scripts of one Person each (F-96, the scripts scope).
+pub fn authors_scripts_page(name: &'static str, n: usize) -> Synthetic {
+    let mut head = String::new();
+    for k in 0..n {
+        write!(
+            head,
+            r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@type":"Person","name":"Author Number{k}x"}}</script>"#
+        )
+        .unwrap();
+    }
+    head_page(name, &head, "", Options::new().with_metadata(true))
+}
+
+/// One JSON-LD Article whose `author` is a string of `n` names joined by `, ` (F-96, one call).
+pub fn authors_one_call_page(name: &'static str, n: usize) -> Synthetic {
+    let names: Vec<String> = (0..n).map(|k| format!("Author Number{k}x")).collect();
+    let head = format!(
+        r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@type":"Article","author":"{}"}}</script>"#,
+        names.join(", ")
+    );
+    head_page(name, &head, "", Options::new().with_metadata(true))
 }

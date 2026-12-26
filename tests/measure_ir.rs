@@ -66,8 +66,11 @@ fn ids(pages: &[&CorpusPage]) -> Vec<String> {
 /// for a `group:<name>` run. Nothing else is selectable here.
 fn synthetic_pages(only: &str) -> Box<dyn Iterator<Item = Synthetic>> {
     if only.is_empty() {
+        // valgrind would multiply the time of the superlinear Phase 25 pages
         return Box::new(
-            measure::synthetic().chain(std::iter::once_with(measure::date_candidates_page)),
+            measure::synthetic()
+                .filter(|page| !measure::phase25_trigger_page(page.name))
+                .chain(std::iter::once_with(measure::date_candidates_page)),
         );
     }
     if only.starts_with(measure::ONLY_GROUP_PREFIX) {

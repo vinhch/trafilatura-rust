@@ -502,6 +502,55 @@ const PAGES: &[(&str, Build)] = &[
         ..non_utf8_detect_page(name, CAP_BYTES)
     }),
     ("legacy_single_byte", legacy_single_byte_page),
+    ("sitename_graph_20k", |name| {
+        sitename_graph_page(name, 20_000)
+    }),
+    ("sitename_graph_40k", |name| {
+        sitename_graph_page(name, 40_000)
+    }),
+    ("sitename_graph_80k", |name| {
+        sitename_graph_page(name, 80_000)
+    }),
+    ("image_only_5k", |name| image_only_page(name, 5_000)),
+    ("image_only_10k", |name| image_only_page(name, 10_000)),
+    ("image_only_20k", |name| image_only_page(name, 20_000)),
+    ("json_author_retry_10k", |name| {
+        json_author_retry_page(name, 10_000)
+    }),
+    ("json_author_retry_20k", |name| {
+        json_author_retry_page(name, 20_000)
+    }),
+    ("json_author_retry_40k", |name| {
+        json_author_retry_page(name, 40_000)
+    }),
+    ("tei_head_move_5k", |name| tei_head_move_page(name, 5_000)),
+    ("tei_head_move_10k", |name| tei_head_move_page(name, 10_000)),
+    ("tei_head_move_20k", |name| tei_head_move_page(name, 20_000)),
+    ("forum_salvage_2500", |name| forum_salvage_page(name, 2_500)),
+    ("forum_salvage_5k", |name| forum_salvage_page(name, 5_000)),
+    ("forum_salvage_10k", |name| forum_salvage_page(name, 10_000)),
+    ("authors_meta_500", |name| authors_meta_page(name, 500)),
+    ("authors_meta_1k", |name| authors_meta_page(name, 1_000)),
+    ("authors_meta_2k", |name| authors_meta_page(name, 2_000)),
+    ("authors_scripts_500", |name| {
+        authors_scripts_page(name, 500)
+    }),
+    ("authors_scripts_1k", |name| {
+        authors_scripts_page(name, 1_000)
+    }),
+    ("authors_scripts_2k", |name| {
+        authors_scripts_page(name, 2_000)
+    }),
+    ("authors_one_call_10k", |name| {
+        authors_one_call_page(name, 10_000)
+    }),
+    ("authors_one_call_20k", |name| {
+        authors_one_call_page(name, 20_000)
+    }),
+    ("authors_one_call_40k", |name| {
+        authors_one_call_page(name, 40_000)
+    }),
+    ("forum_salvage_posts_16m", forum_salvage_posts_16m_page),
 ];
 
 /// The synthetic pages, each built when the iterator reaches it and dropped by the caller before the

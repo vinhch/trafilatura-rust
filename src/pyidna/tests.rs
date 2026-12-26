@@ -4,6 +4,7 @@ use super::*;
 use crate::courlan::normalize_url;
 use crate::pyurl::cases::{DECODE_PUNYCODE_CASES, DECODE_PUNYCODE_RAISES};
 use crate::pyurl::urlsplit;
+use crate::test_rng::Xorshift;
 
 /// The first code point of `descending_label`, the start of the astral plane: no surrogate on the way.
 const FIRST_CODE_POINT: u64 = 0x1_0000;
@@ -146,22 +147,6 @@ fn reference_punycode_encode(text: &str) -> String {
         code += 1;
     }
     output
-}
-
-/// A fixed-seed xorshift64 generator.
-struct Xorshift(u64);
-
-impl Xorshift {
-    fn next(&mut self) -> u64 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        self.0
-    }
-
-    fn below(&mut self, bound: u64) -> u64 {
-        self.next() % bound
-    }
 }
 
 fn random_text(rng: &mut Xorshift, len: u64) -> String {

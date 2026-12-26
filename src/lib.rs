@@ -52,6 +52,8 @@ mod pystr;
 mod pyunicodedata;
 mod pyurl;
 mod settings;
+#[cfg(test)]
+mod test_rng;
 mod utils;
 mod xml;
 mod xpaths;

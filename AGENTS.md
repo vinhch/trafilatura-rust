@@ -67,7 +67,7 @@ not when it looks similar or scores well on a benchmark.
     set is closed, and adding to it needs the maintainer's approval: the tree dump `dom::dump` and
     `dom::dump_from` with their helpers, the cancellation proof harness in `src/cancel.rs`, the rerun
     counter `Call::{count_reruns, note_rerun}`, the arena accessors `Tree::capacity` and
-    `Tree::all_nodes`, `Tree::add_text`, `Tree::is_valueless`, `pyjson::dense`, the `Document` builders
+    `Tree::all_nodes`, `Tree::add_text`, `Tree::is_valueless`, `pyjson::dense`, the shared fixed-seed `test_rng::Xorshift` of `src/test_rng.rs`, the `Document` builders
     and accessors `empty`, `set_body`, `set_comments_body`, `body_tree`, `body` and `comments_body`,
     and `Source::Tree`, by decision the only feed of the caller-tree stack tests. It sits behind
     `#[cfg(test)]` or
