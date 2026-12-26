@@ -158,6 +158,11 @@ harness = false
 required-features = ["__internals"]
 
 [[test]]
+name = "measure_state"
+harness = false
+required-features = ["__internals"]
+
+[[test]]
 name = "measure_sample"
 required-features = ["__internals"]
 

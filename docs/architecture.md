@@ -186,7 +186,7 @@ difference below cites its D-n.
   is not in `web_atoms`' static list is interned in a process-wide set, which locks one of 4,096 bucket
   mutexes on every interning and again on the last drop, which frees the entry; the bucket table (about
   64 KiB, computed) stays for the life of the process. `regex-automata`, behind the crate's shared regexes
-  (about 110): the first thread to match a regex owns a cache, any other thread makes one `try_lock` on
+  (117 statics): the first thread to match a regex owns a cache, any other thread makes one `try_lock` on
   one of 8 stacks and builds a fresh cache when it fails or the stack is empty, and the caches returned to
   the stacks are kept for the life of the process, so a host thread's caches outlive its calls (size not
   measured). `Send + Sync` options and results, so concurrent calls need no locking by the caller. A

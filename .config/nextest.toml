@@ -1,8 +1,8 @@
 # One nextest config for local runs and CI (scripts/test.sh, scripts/test.sh --report).
-# measure_time, measure_heap, measure_threads, measure_ir and measure_arena replace the test harness, which nextest cannot list;
+# measure_time, measure_heap, measure_threads, measure_ir, measure_arena and measure_state replace the test harness, which nextest cannot list;
 # scripts/measure and scripts/regression run them.
 [profile.default]
-default-filter = "not binary(/^measure_(time|heap|threads|ir|arena)$/)"
+default-filter = "not binary(/^measure_(time|heap|threads|ir|arena|state)$/)"
 fail-fast = false
 
 [profile.ci.junit]
