@@ -95,16 +95,16 @@ pub fn prune_unwanted_sections(
 }
 
 /// The `src` of every `graphic` at or below `node`; `None` for one without it.
-fn graphic_sources<'t>(
-    tree: &'t Tree,
+fn graphic_sources(
+    tree: &Tree,
     node: NodeId,
     call: &Call<'_>,
-) -> Result<HashSet<Option<&'t str>>, ExtractError> {
+) -> Result<HashSet<Option<Box<str>>>, ExtractError> {
     let mut visited = 0usize;
     let mut sources = HashSet::new();
     for graphic in tree.iter(node, &["graphic"]) {
         tick(&mut visited, call)?;
-        sources.insert(tree.get(graphic, "src"));
+        sources.insert(tree.get(graphic, "src").map(Box::from));
     }
     Ok(sources)
 }
@@ -189,6 +189,9 @@ pub fn recover_wild_text(
     let mut existing_elems: HashSet<String> = elem_texts.into_iter().collect();
     // elements emitted or deduped whole: their descendants are covered
     let mut handled: HashSet<NodeId> = HashSet::new();
+    // the graphic sources of `result_body`, built on the first image-only block; nothing in this
+    // loop removes a graphic from the body or edits a `src` there, so appends are the only change
+    let mut body_sources: Option<HashSet<Option<Box<str>>>> = None;
     for subelem in subelems {
         tick(&mut visited, call)?;
         if consumed.is_some_and(|consumed| consumed.contains(&subelem))
@@ -208,8 +211,14 @@ pub fn recover_wild_text(
         // image-only blocks have no text to compare: check their sources against the live body
         if text.is_empty() {
             let images = graphic_sources(tree, processed, call)?;
-            if !images.is_empty() && images.is_subset(&graphic_sources(tree, result_body, call)?) {
-                continue;
+            if !images.is_empty() {
+                let body = match &mut body_sources {
+                    Some(body) => body,
+                    None => body_sources.insert(graphic_sources(tree, result_body, call)?),
+                };
+                if images.is_subset(body) {
+                    continue;
+                }
             }
         }
         // past the cap the substring scan is skipped and `existing` stops growing
@@ -234,6 +243,9 @@ pub fn recover_wild_text(
             tree.set(processed, DEFERRED_ATTR, "1");
         }
         tree.append(result_body, processed);
+        if let Some(body) = &mut body_sources {
+            body.extend(graphic_sources(tree, processed, call)?);
+        }
         if under_cap {
             let added = if fragment.is_empty() {
                 &text

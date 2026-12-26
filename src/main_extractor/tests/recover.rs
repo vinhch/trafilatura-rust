@@ -1,4 +1,5 @@
 use super::*;
+use crate::xpaths::select;
 
 #[test]
 fn recover_scan_cap_counts_code_points() {
@@ -309,4 +310,245 @@ fn rescue_length_counts_a_list_the_body_already_holds() {
         rescued_text(&page),
         "Intro text here. kiwi three plum four We collect the following: cccccccccc"
     );
+}
+
+const GRAPHIC_TAGS: &[&str] = &[
+    "code", "del", "head", "hi", "lb", "list", "p", "quote", "graphic",
+];
+
+/// `recover_wild_text` over `<wild>` with `<res>` as the body, the dump of `<res>` after.
+fn recovered_dump(wild: &str, body: &str, recover: RecoverFn) -> String {
+    let mut tree = xml(&format!("<doc><wild>{wild}</wild><res>{body}</res></doc>"));
+    let root = tree.root();
+    let mut children = tree.children(root);
+    let (wild, res) = (children.next().unwrap(), children.next().unwrap());
+    drop(children);
+    let options = options();
+    let call = Call::default();
+    recover(
+        &mut tree,
+        wild,
+        res,
+        &ctx_for(&options, &call),
+        Some(GRAPHIC_TAGS),
+    )
+    .unwrap();
+    dump_from(&tree, res)
+}
+
+type RecoverFn =
+    fn(&mut Tree, NodeId, NodeId, &Ctx<'_>, Option<&[&str]>) -> Result<(), ExtractError>;
+
+fn recover_current(
+    tree: &mut Tree,
+    root: NodeId,
+    body: NodeId,
+    ctx: &Ctx<'_>,
+    tags: Option<&[&str]>,
+) -> Result<(), ExtractError> {
+    recover_wild_text(tree, root, body, ctx, tags, None)
+}
+
+fn recover_reference(
+    tree: &mut Tree,
+    root: NodeId,
+    body: NodeId,
+    ctx: &Ctx<'_>,
+    tags: Option<&[&str]>,
+) -> Result<(), ExtractError> {
+    recover_wild_text_reference(tree, root, body, ctx, tags)
+}
+
+fn graphic_sources_reference<'t>(
+    tree: &'t Tree,
+    node: NodeId,
+    call: &Call<'_>,
+) -> Result<HashSet<Option<&'t str>>, ExtractError> {
+    let mut visited = 0usize;
+    let mut sources = HashSet::new();
+    for graphic in tree.iter(node, &["graphic"]) {
+        tick(&mut visited, call)?;
+        sources.insert(tree.get(graphic, "src"));
+    }
+    Ok(sources)
+}
+
+/// The body of `recover_wild_text` before the graphic sources of `result_body` were kept in one
+/// set. The documents it is fed have no list, so the colon test is not copied.
+fn recover_wild_text_reference(
+    tree: &mut Tree,
+    root: NodeId,
+    result_body: NodeId,
+    ctx: &Ctx<'_>,
+    potential_tags: Option<&[&str]>,
+) -> Result<(), ExtractError> {
+    let call = ctx.call;
+    let potential_tags: Vec<&str> = potential_tags.unwrap_or(TAG_CATALOG).to_vec();
+    prune_unwanted_sections(tree, root, &potential_tags, ctx, true)?;
+    let candidates = select::descendants(tree, root, call, |tree, node| {
+        matches!(tree.tag(node), "code" | "p" | "quote" | "table")
+    })?;
+    let mut visited = 0usize;
+    let mut elem_texts: Vec<String> = Vec::new();
+    for element in tree.children(result_body) {
+        tick(&mut visited, call)?;
+        elem_texts.push(elem_text(tree, element));
+    }
+    let mut existing = String::new();
+    let mut existing_len = 0usize;
+    for text in elem_texts.iter().filter(|text| !text.is_empty()) {
+        if !existing.is_empty() {
+            existing.push('\n');
+            existing_len += 1;
+        }
+        existing.push_str(text);
+        existing_len += text.chars().count();
+    }
+    let mut existing_elems: HashSet<String> = elem_texts.into_iter().collect();
+    let mut handled: HashSet<NodeId> = HashSet::new();
+    for subelem in candidates {
+        tick(&mut visited, call)?;
+        if tree
+            .iterancestors(subelem, &[])
+            .any(|ancestor| handled.contains(&ancestor))
+        {
+            continue;
+        }
+        let Some(processed) = handle_textelem(tree, subelem, &potential_tags, ctx)? else {
+            continue;
+        };
+        if processed == subelem {
+            handled.insert(subelem);
+        }
+        let text = elem_text(tree, processed);
+        if text.is_empty() {
+            let images = graphic_sources_reference(tree, processed, call)?;
+            if !images.is_empty()
+                && images.is_subset(&graphic_sources_reference(tree, result_body, call)?)
+            {
+                continue;
+            }
+        }
+        let under_cap = existing_len <= DEDUPE_SCAN_CAP;
+        let tail = tree.node(processed).tail.as_deref();
+        let fragment = if text_chars_test(tail) {
+            trim_owned(format!("{text}{}", tail.unwrap_or_default()))
+        } else {
+            String::new()
+        };
+        if !text.is_empty()
+            && (existing_elems.contains(&text)
+                || (under_cap
+                    && ((text.chars().count() > MIN_DUPLICATE_LENGTH && existing.contains(&text))
+                        || (!fragment.is_empty() && existing.contains(&fragment)))))
+        {
+            continue;
+        }
+        tree.append(result_body, processed);
+        if under_cap {
+            let added = if fragment.is_empty() {
+                &text
+            } else {
+                &fragment
+            };
+            existing.push('\n');
+            existing.push_str(added);
+            existing_len += 1 + added.chars().count();
+        }
+        existing_elems.insert(text);
+    }
+    Ok(())
+}
+
+/// Each case is checked against the current function and the reference copy.
+fn assert_recovered(wild: &str, body: &str, expected: &str) {
+    assert_eq!(recovered_dump(wild, body, recover_current), expected);
+    assert_eq!(recovered_dump(wild, body, recover_reference), expected);
+}
+
+#[test]
+fn recover_image_only_skips_source_in_body() {
+    assert_recovered(
+        r#"<p><graphic src="a.jpg"/></p>"#,
+        r#"<p><graphic src="a.jpg"/></p>"#,
+        "res\n  p\n    graphic src=\"a.jpg\"\n",
+    );
+}
+
+#[test]
+fn recover_image_only_skips_source_appended_earlier() {
+    assert_recovered(
+        r#"<p><graphic src="a.jpg"/></p><p><graphic src="a.jpg"/></p>"#,
+        "",
+        "res\n  p\n    graphic src=\"a.jpg\"\n",
+    );
+}
+
+#[test]
+fn recover_image_only_without_src() {
+    assert_recovered("<p><graphic/></p><p><graphic/></p>", "", "res\n");
+}
+
+#[test]
+fn recover_image_only_keeps_partly_new_block() {
+    assert_recovered(
+        r#"<p><graphic src="a.jpg"/><graphic src="b.jpg"/></p>"#,
+        r#"<p><graphic src="a.jpg"/></p>"#,
+        "res\n  p\n    graphic src=\"a.jpg\"\n  p\n    graphic src=\"a.jpg\"\n    graphic src=\"b.jpg\"\n",
+    );
+}
+
+#[test]
+fn recover_image_only_nested_graphics() {
+    assert_recovered(
+        r#"<p><graphic src="a.jpg"><graphic src="b.jpg"/></graphic></p><p><graphic src="b.jpg"/></p>"#,
+        "",
+        "res\n  p\n    graphic src=\"a.jpg\"\n    graphic src=\"b.jpg\"\n",
+    );
+}
+
+#[test]
+fn recover_wild_text_matches_reference() {
+    let mut rng = crate::test_rng::Xorshift(0x9E37_79B9_7F4A_7C15);
+    let sources = ["a", "b", "c", "d", "e", "f"];
+    let graphic = |rng: &mut crate::test_rng::Xorshift| match rng.below(7) {
+        6 => "<graphic/>".to_string(),
+        n => format!(r#"<graphic src="{}.jpg"/>"#, sources[n as usize]),
+    };
+    for case in 0..2_000 {
+        let mut body = String::new();
+        for _ in 0..rng.below(6) {
+            if rng.below(4) == 0 {
+                body.push_str(&format!("<p>body text {}</p>", rng.below(4)));
+            } else {
+                body.push_str(&format!("<p>{}</p>", graphic(&mut rng)));
+            }
+        }
+        let mut wild = String::new();
+        for _ in 0..rng.below(31) {
+            match rng.below(6) {
+                0 => wild.push_str(&format!("<p>wild text {}</p>", rng.below(6))),
+                1 => wild.push_str(&format!(
+                    "<p>{}</p>",
+                    format_args!(
+                        "<graphic src=\"{}.jpg\">{}</graphic>",
+                        sources[rng.below(6) as usize],
+                        graphic(&mut rng)
+                    )
+                )),
+                _ => {
+                    wild.push_str("<p>");
+                    for _ in 0..=rng.below(3) {
+                        wild.push_str(&graphic(&mut rng));
+                    }
+                    wild.push_str("</p>");
+                }
+            }
+        }
+        assert_eq!(
+            recovered_dump(&wild, &body, recover_current),
+            recovered_dump(&wild, &body, recover_reference),
+            "case {case}: wild {wild} body {body}"
+        );
+    }
 }
