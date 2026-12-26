@@ -334,6 +334,22 @@ pub fn process_parent(
     backup: Option<&str>,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
+    let result = process_parent_parts(json, parent, metadata, &mut authors, backup, call);
+    // the names added before a failure stay, as each `normalize_authors` call stored its own
+    metadata.author = authors.value();
+    result
+}
+
+/// `process_parent` with the author names going into `authors`, which the caller stores.
+fn process_parent_parts(
+    json: &Json,
+    parent: &[JsonRef],
+    metadata: &mut Document,
+    authors: &mut AuthorList,
+    backup: Option<&str>,
+    call: &Call<'_>,
+) -> Result<(), JsonFailure> {
     let mut visited = 0;
     let mut webpage_name: Option<&str> = None;
     for &content in parent {
@@ -416,20 +432,20 @@ pub fn process_parent(
                 .and_then(|name| json.as_str(name))
                 .filter(|name| !name.starts_with("http"));
             if let Some(name) = name {
-                metadata.author = normalize_authors(metadata.author.as_deref(), name, call)?;
+                authors.add(name, call)?;
             }
         } else if JSON_ARTICLE_SCHEMA.contains(&content_type.as_str()) {
             if let Some(list_authors) = json.get(content, "author") {
                 match json.as_str(list_authors) {
                     // may hold a serialized object, else a plain name
                     Some(text) => match try_loads(text, true, call)? {
-                        Ok(parsed) => process_authors(&parsed, parsed.root(), metadata, call)?,
+                        Ok(parsed) => process_authors(&parsed, parsed.root(), authors, call)?,
                         Err(Invalid::Decode) => {
-                            process_authors(json, list_authors, metadata, call)?;
+                            process_authors(json, list_authors, authors, call)?;
                         }
                         Err(Invalid::Raised) => return Err(Raised.into()),
                     },
-                    None => process_authors(json, list_authors, metadata, call)?,
+                    None => process_authors(json, list_authors, authors, call)?,
                 }
             }
 
@@ -518,7 +534,7 @@ fn extract_json_author_rescan(
     regular_expression: &Regex,
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
-    let mut authors: Option<String> = None;
+    let mut authors = AuthorList::seeded(None);
     let mut text = elemtext.to_owned();
     let mut visited = 0;
     while let Some(found) = regular_expression.captures(&text) {
@@ -536,10 +552,10 @@ fn extract_json_author_rescan(
         let Some(whole) = found.get(0).map(|whole| whole.range()) else {
             break;
         };
-        authors = normalize_authors(authors.as_deref(), &name, call)?;
+        authors.add(&name, call)?;
         text.replace_range(whole, "");
     }
-    Ok(authors.filter(|authors| !authors.is_empty()))
+    Ok(authors.value().filter(|authors| !authors.is_empty()))
 }
 
 /// `extract_json_author` for `JSON_AUTHOR_1` and `_2`: the text sits in a gap buffer, and after a
@@ -554,7 +570,7 @@ fn extract_json_author_resume(
     blockers: &[u8],
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
-    let mut authors: Option<String> = None;
+    let mut authors = AuthorList::seeded(None);
     let mut buf = elemtext.as_bytes().to_vec();
     // the logical text is `buf[..gap_start]` followed by `buf[gap_end..]`
     let (mut gap_start, mut gap_end) = (0, 0);
@@ -574,7 +590,7 @@ fn extract_json_author_resume(
         let Some(name) = name else { break };
         let Some(whole) = found.get(0) else { break };
         let (start, end) = (gap_end + whole.start(), gap_end + whole.end());
-        authors = normalize_authors(authors.as_deref(), &name, call)?;
+        authors.add(&name, call)?;
         let resume = resume_point(&buf, (gap_start, gap_end), (start, end), blockers, call)?;
         // keep the bytes from `resume` up to the match right before `end`, and open the gap at `resume`
         let kept = gap_start + (start - gap_end) - resume;
@@ -588,7 +604,7 @@ fn extract_json_author_resume(
         gap_start = resume;
         gap_end = end - kept;
     }
-    Ok(authors.filter(|authors| !authors.is_empty()))
+    Ok(authors.value().filter(|authors| !authors.is_empty()))
 }
 
 /// The logical position where the search resumes after the match `[start, end)` of the gap buffer
@@ -748,6 +764,7 @@ mod walk;
 use author::process_authors;
 use keywords::json_keywords;
 
+pub(crate) use author::AuthorList;
 pub use author::normalize_authors;
 pub(crate) use values::normalize_json_values;
 pub use walk::extract_json;

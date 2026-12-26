@@ -14,8 +14,8 @@ use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
 use crate::htmldate::find_date;
 use crate::json_metadata::{
-    JsonFailure, extract_json, extract_json_parse_error, normalize_authors, normalize_json,
-    normalize_json_values,
+    AuthorList, JsonFailure, extract_json, extract_json_parse_error, normalize_authors,
+    normalize_json, normalize_json_values,
 };
 use crate::pyhtml::unescape;
 use crate::pyjson::{Invalid, LoneSurrogate, try_loads, try_loads_with};
@@ -592,6 +592,7 @@ pub fn examine_meta(
 ) -> Result<(Document, Option<String>), ExtractError> {
     // bootstrap from potential OpenGraph tags
     let mut metadata = extract_opengraph(tree, root, call)?;
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     let mut tags: Vec<String> = Vec::new();
     // positions in `tags` of the `article:tag` values
     let mut article_tags: Vec<usize> = Vec::new();
@@ -616,8 +617,7 @@ pub fn examine_meta(
                 article_tags.push(tags.len());
                 tags.push(normalize_tags(content_attr)?);
             } else if PROPERTY_AUTHOR.contains(&property_attr.as_str()) {
-                metadata.author =
-                    normalize_authors(metadata.author.as_deref(), content_attr, call)?;
+                authors.add(content_attr, call)?;
             } else if property_attr == "article:publisher" {
                 or_value(&mut metadata.sitename, Some(content_attr));
             } else if METANAME_IMAGE.contains(&property_attr.as_str()) {
@@ -632,7 +632,7 @@ pub fn examine_meta(
                 } else {
                     Cow::Borrowed(content_attr)
                 };
-                metadata.author = normalize_authors(metadata.author.as_deref(), &author, call)?;
+                authors.add(&author, call)?;
             } else if METANAME_TITLE.contains(&name_attr) {
                 or_value(&mut metadata.title, Some(content_attr));
             } else if METANAME_DESCRIPTION.contains(&name_attr) {
@@ -656,10 +656,7 @@ pub fn examine_meta(
             }
         } else if let Some(itemprop) = tree.get(elem, "itemprop") {
             match pystr::lower(itemprop).as_str() {
-                "author" => {
-                    metadata.author =
-                        normalize_authors(metadata.author.as_deref(), content_attr, call)?;
-                }
+                "author" => authors.add(content_attr, call)?,
                 "description" => or_value(&mut metadata.description, Some(content_attr)),
                 "headline" => or_value(&mut metadata.title, Some(content_attr)),
                 _ => {}
@@ -667,6 +664,7 @@ pub fn examine_meta(
         }
         // a meta with none of these attributes: upstream logs it at debug level, which is not ported
     }
+    metadata.author = authors.value();
 
     // a single article:tag may hold the whole list, two parts can be a name ("Smith, John")
     if let [position] = article_tags.as_slice()

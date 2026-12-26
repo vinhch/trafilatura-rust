@@ -46,6 +46,7 @@ fn invalid_value() -> ExtractError {
     ExtractError::Rejected(Rejection::InvalidValue)
 }
 
+mod authors;
 mod extract;
 mod head;
 mod title;

@@ -1,6 +1,7 @@
 //! The author readers of upstream `json_metadata.py`: author names, their joining and normalization.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use regex::{NoExpand, Regex};
@@ -11,7 +12,6 @@ use crate::html_processing::tick;
 use crate::pyhtml::unescape;
 use crate::pyjson::{Json, JsonRef, Kind};
 use crate::pystr::{self, compile_py, ignore_case_i};
-use crate::settings::Document;
 use crate::utils::{HTML_STRIP_TAGS, as_list, trim};
 
 use super::{JsonFailure, compile, sub_all};
@@ -372,36 +372,220 @@ pub(super) fn joined_names(
 pub(super) fn process_authors(
     json: &Json,
     list_authors: JsonRef,
-    metadata: &mut Document,
+    authors: &mut AuthorList,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
     let mut visited = 0;
     for author in as_list(json, Some(list_authors)) {
         tick(&mut visited, call)?;
         if let Some(name) = author_name(json, author, call)? {
-            metadata.author = normalize_authors(metadata.author.as_deref(), &name, call)?;
+            authors.add(&name, call)?;
         }
     }
     Ok(())
 }
 
-/// Normalizes author info to the author names: appends the names of `author_string` to those of
-/// `current_authors` (separated by `; `), keeping only the fullest form of each. Checks `call` once per
-/// author. Fails with `InvalidValue` on a character reference of more than 4300 digits.
-// upstream: json_metadata.py::normalize_authors
-pub fn normalize_authors(
-    current_authors: Option<&str>,
-    author_string: &str,
-    call: &Call<'_>,
-) -> Result<Option<String>, ExtractError> {
-    let unchanged = || current_authors.map(str::to_owned);
-    let lowered = pystr::lower(author_string);
-    if lowered.starts_with("http") || lowered.starts_with("www.") {
-        return Ok(unchanged());
+/// The characters `normalize_authors` strips from the ends of the joined names.
+const STRIP_ENDS: [char; 2] = [';', ' '];
+
+/// The author names one scope (a meta tag pass, a JSON-LD script) has collected, in order. `add` is one
+/// call of upstream's `normalize_authors` that does not split and join the whole value again: a pair
+/// of names is tested for containment only when one of them is new or changed since the last `add`.
+/// A pair of unchanged names was tested then, and the names are the same.
+pub(crate) struct AuthorList {
+    /// `None` until a name is held, as upstream's `authors` is `None` until `normalize_authors` sets it.
+    names: Option<Vec<String>>,
+    /// How often each held name occurs.
+    counts: HashMap<String, usize>,
+    /// Parallel to `names`: whether the name is new or its text changed since the pairs were last tested.
+    changed: Vec<bool>,
+}
+
+impl AuthorList {
+    /// The names of `current`, a value of unknown origin: every one is marked changed.
+    pub(crate) fn seeded(current: Option<&str>) -> Self {
+        Self::from_value(current, |_, _| true)
     }
-    let mut new_authors: Vec<String> = current_authors
-        .map(|current| current.split("; ").map(str::to_owned).collect())
-        .unwrap_or_default();
+
+    /// The names of `current`, a value a `normalize_authors` call produced: no held name contains
+    /// another, so only the two end names, which that call's strip may have cut, are marked changed.
+    pub(crate) fn seeded_trusted(current: Option<&str>) -> Self {
+        Self::from_value(current, |index, last| index == 0 || index == last)
+    }
+
+    fn from_value(current: Option<&str>, is_changed: impl Fn(usize, usize) -> bool) -> Self {
+        let names: Option<Vec<String>> =
+            current.map(|value| value.split("; ").map(str::to_owned).collect());
+        let mut counts = HashMap::new();
+        for name in names.iter().flatten() {
+            hold(&mut counts, name);
+        }
+        let len = names.as_ref().map_or(0, Vec::len);
+        let changed = (0..len)
+            .map(|index| is_changed(index, len.saturating_sub(1)))
+            .collect();
+        Self {
+            names,
+            counts,
+            changed,
+        }
+    }
+
+    /// The string `normalize_authors` would return for the calls made so far.
+    pub(crate) fn value(&self) -> Option<String> {
+        self.names.as_ref().map(|names| names.join("; "))
+    }
+
+    /// One call of `normalize_authors` on `author_string`: appends its names, keeps the fullest form of
+    /// each and strips the ends. Checks `call` once per name and per containment test. Fails with
+    /// `InvalidValue` on a character reference of more than 4300 digits; the list is then unchanged.
+    // upstream: json_metadata.py::normalize_authors
+    pub(crate) fn add(&mut self, author_string: &str, call: &Call<'_>) -> Result<(), ExtractError> {
+        let lowered = pystr::lower(author_string);
+        if lowered.starts_with("http") || lowered.starts_with("www.") {
+            return Ok(());
+        }
+        let cleaned = clean_names(author_string, call)?;
+        if cleaned.is_empty() && self.names.is_none() {
+            return Ok(());
+        }
+        let names = self.names.get_or_insert_with(Vec::new);
+        for author in cleaned {
+            if !self.counts.contains_key(&author) {
+                hold(&mut self.counts, &author);
+                names.push(author);
+                self.changed.push(true);
+            }
+        }
+        // keep only the fullest form of each name (drop names contained in another)
+        let dropped = contained_names(names, &self.changed, call)?;
+        if dropped.contains(&true) {
+            let mut flags = dropped.iter().copied();
+            let counts = &mut self.counts;
+            names.retain(|name| {
+                let is_dropped = flags.next().unwrap_or(false);
+                if is_dropped {
+                    release(counts, name);
+                }
+                !is_dropped
+            });
+            let mut flags = dropped.iter().copied();
+            self.changed.retain(|_| !flags.next().unwrap_or(false));
+        }
+        self.changed.fill(false);
+        strip_ends(names, &mut self.counts, &mut self.changed);
+        Ok(())
+    }
+}
+
+fn hold(counts: &mut HashMap<String, usize>, name: &str) {
+    let count = counts.entry(name.to_owned()).or_insert(0);
+    *count = count.saturating_add(1);
+}
+
+fn release(counts: &mut HashMap<String, usize>, name: &str) {
+    if let Some(count) = counts.get_mut(name) {
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            counts.remove(name);
+        }
+    }
+}
+
+/// For each of `names`, whether another, different name contains it. Only a pair with a changed name
+/// is tested.
+fn contained_names(
+    names: &[String],
+    changed: &[bool],
+    call: &Call<'_>,
+) -> Result<Vec<bool>, ExtractError> {
+    let changed_names: Vec<&String> = names
+        .iter()
+        .zip(changed)
+        .filter_map(|(name, &is_changed)| is_changed.then_some(name))
+        .collect();
+    let mut visited = 0;
+    let mut dropped = Vec::with_capacity(names.len());
+    for (name, &is_changed) in names.iter().zip(changed) {
+        tick(&mut visited, call)?;
+        let is_contained = if is_changed {
+            is_in_other(name, names.iter(), &mut visited, call)?
+        } else {
+            is_in_other(name, changed_names.iter().copied(), &mut visited, call)?
+        };
+        dropped.push(is_contained);
+    }
+    Ok(dropped)
+}
+
+fn is_in_other<'a>(
+    name: &String,
+    others: impl Iterator<Item = &'a String>,
+    visited: &mut usize,
+    call: &Call<'_>,
+) -> Result<bool, ExtractError> {
+    for other in others {
+        tick(visited, call)?;
+        if name != other && other.contains(name.as_str()) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `"; ".join(names).strip("; ")` on the held names: an end name the strip empties is dropped and the
+/// strip goes on into its neighbour, the last name left may become empty. The end names it changed
+/// are marked changed.
+fn strip_ends(
+    names: &mut Vec<String>,
+    counts: &mut HashMap<String, usize>,
+    changed: &mut Vec<bool>,
+) {
+    while let Some(first) = names.first_mut() {
+        let stripped = first.trim_start_matches(STRIP_ENDS);
+        let was_cut = stripped.len() != first.len();
+        if was_cut {
+            let stripped = stripped.to_owned();
+            release(counts, first);
+            hold(counts, &stripped);
+            *first = stripped;
+        }
+        if first.is_empty() && names.len() > 1 {
+            release(counts, "");
+            names.remove(0);
+            changed.remove(0);
+            continue;
+        }
+        if was_cut && let Some(mark) = changed.first_mut() {
+            *mark = true;
+        }
+        break;
+    }
+    while let Some(last) = names.last_mut() {
+        let stripped = last.trim_end_matches(STRIP_ENDS);
+        let was_cut = stripped.len() != last.len();
+        if was_cut {
+            let stripped = stripped.to_owned();
+            release(counts, last);
+            hold(counts, &stripped);
+            *last = stripped;
+        }
+        if last.is_empty() && names.len() > 1 {
+            release(counts, "");
+            names.pop();
+            changed.pop();
+            continue;
+        }
+        if was_cut && let Some(mark) = changed.last_mut() {
+            *mark = true;
+        }
+        break;
+    }
+}
+
+/// The names `author_string` gives, cleaned: no tags, emails, emoji or `@username`, title-cased, the
+/// empty and the improbably long ones left out. Checks `call` once per name.
+fn clean_names(author_string: &str, call: &Call<'_>) -> Result<Vec<String>, ExtractError> {
     let mut author_string = Cow::Borrowed(author_string);
     // fix to code with unicode
     if author_string.contains("\\u")
@@ -422,6 +606,7 @@ pub fn normalize_authors(
         Some(regex) => regex.split(&author_string).collect(),
         None => vec![&*author_string],
     };
+    let mut cleaned = Vec::new();
     for name in names {
         call.check()?;
         let author = trim(name);
@@ -455,29 +640,28 @@ pub fn normalize_authors(
             continue;
         }
         // title case
-        let author = if author.chars().next().is_some_and(pystr::is_upper) {
+        cleaned.push(if author.chars().next().is_some_and(pystr::is_upper) {
             author.into_owned()
         } else {
             pystr::title(&author)
-        };
-        if !new_authors.contains(&author) {
-            new_authors.push(author);
-        }
+        });
     }
-    // keep only the fullest form of each name (drop names contained in another)
-    let mut fullest = Vec::with_capacity(new_authors.len());
-    let mut visited = 0;
-    for name in &new_authors {
-        tick(&mut visited, call)?;
-        if !new_authors
-            .iter()
-            .any(|other| name != other && other.contains(name.as_str()))
-        {
-            fullest.push(name.as_str());
-        }
-    }
-    if fullest.is_empty() {
-        return Ok(unchanged());
-    }
-    Ok(Some(fullest.join("; ").trim_matches([';', ' ']).to_owned()))
+    Ok(cleaned)
 }
+
+/// Normalizes author info to the author names: appends the names of `author_string` to those of
+/// `current_authors` (separated by `; `), keeping only the fullest form of each. Checks `call` once per
+/// author. Fails with `InvalidValue` on a character reference of more than 4300 digits.
+// upstream: json_metadata.py::normalize_authors
+pub fn normalize_authors(
+    current_authors: Option<&str>,
+    author_string: &str,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let mut authors = AuthorList::seeded(current_authors);
+    authors.add(author_string, call)?;
+    Ok(authors.value())
+}
+
+#[cfg(test)]
+mod tests;
