@@ -8,6 +8,7 @@ use super::*;
 use crate::cancel::{CancelToken, CheckTrip};
 use crate::error::InputLimit;
 use crate::pyjson::{MAX_JSON_VALUES, dense, dumps_str};
+use crate::test_rng::Xorshift;
 use crate::utils::HTML_STRIP_TAGS;
 
 fn fields(document: &Document) -> [Option<&str>; 4] {
@@ -881,4 +882,119 @@ fn plausible_sitename_counts_characters() {
     assert!(!plausible(Some("éé"), "abc", Some("webpage")));
     assert!(plausible(Some(""), "a", Some("webpage")));
     assert!(plausible(None, "a", None));
+}
+
+/// The loop `extract_json_author` ran before the gap buffer.
+fn extract_json_author_reference(
+    elemtext: &str,
+    regular_expression: &Regex,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let mut authors: Option<String> = None;
+    let mut text = elemtext.to_owned();
+    while let Some(found) = regular_expression.captures(&text) {
+        let name = found
+            .iter()
+            .skip(1)
+            .flatten()
+            .map(|group| group.as_str())
+            .find(|name| !name.is_empty())
+            .filter(|name| name.contains(' '))
+            .map(str::to_owned);
+        let Some(name) = name else { break };
+        let Some(whole) = found.get(0).map(|whole| whole.range()) else {
+            break;
+        };
+        authors = normalize_authors(authors.as_deref(), &name, call)?;
+        text.replace_range(whole, "");
+    }
+    Ok(authors.filter(|authors| !authors.is_empty()))
+}
+
+#[test]
+fn extract_json_author_fixed_cases() {
+    let regex = JSON_AUTHOR_1.as_ref().unwrap();
+    for (text, expected) in [
+        (
+            r#""author"author":x"nam":"Jane} Doe":y"names":"Bob Smith""#,
+            "Jane Doe; Bob Smith",
+        ),
+        (
+            r#""author"XXXXXXXXXX"author":x"nam":"Jane} Doe":y"names":"Bob Smith""#,
+            "Jane Doe; Bob Smith",
+        ),
+        (
+            r#""author"author"author":x"nam":"A} Bb":y"nam":"C} Dd":z"names":"Eee Fff""#,
+            "A Bb; C Dd; Eee Fff",
+        ),
+    ] {
+        let call = Call::default();
+        assert_eq!(
+            extract_json_author(text, regex, &call),
+            Ok(Some(expected.to_owned())),
+            "{text}"
+        );
+        assert_eq!(
+            extract_json_author_reference(text, regex, &call),
+            Ok(Some(expected.to_owned())),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn extract_json_parse_error_resumes_after_blocker() {
+    let text = r#"{""author"XXXXXXXXXX"author":x"nam":"Jane} Doe":y"names":"Bob Smith"}"#;
+    let mut document = Document::new();
+    extract_json_parse_error(text, &mut document, &Call::default()).unwrap();
+    assert_eq!(document.author.as_deref(), Some("Jane Doe; Bob Smith"));
+}
+
+#[test]
+fn extract_json_author_matches_reference() {
+    const TOKENS: [&str; 27] = [
+        r#""author"#,
+        r#""author""#,
+        r#""author":"#,
+        r#""Person""#,
+        r#""person""#,
+        r#""Per"#,
+        r#"son""#,
+        r#""aut"#,
+        r#"hor""#,
+        r#""nam":""#,
+        r#""name":""#,
+        r#""names":""#,
+        "x",
+        "XXXXXXXXXX",
+        "y",
+        "{",
+        "}",
+        "[",
+        r#"\""#,
+        ":",
+        " ",
+        r#"""#,
+        "Jane} Doe",
+        "A} Bb",
+        "C[ D",
+        "Jane Doe",
+        "Jane",
+    ];
+    let mut rng = Xorshift(0x9E37_79B9_7F4A_7C15);
+    let call = Call::default();
+    for _ in 0..20_000 {
+        let count = 1 + rng.below(40) as usize;
+        let text: String = (0..count)
+            .map(|_| TOKENS[rng.below(TOKENS.len() as u64) as usize])
+            .collect();
+        for pattern in [&JSON_AUTHOR_1, &JSON_AUTHOR_2] {
+            let regex = pattern.as_ref().unwrap();
+            assert_eq!(
+                extract_json_author(&text, regex, &call),
+                extract_json_author_reference(&text, regex, &call),
+                "{text}"
+            );
+        }
+    }
 }

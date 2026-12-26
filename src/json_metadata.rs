@@ -13,7 +13,7 @@ use std::sync::LazyLock;
 
 use regex::{Captures, NoExpand, Regex};
 
-use crate::cancel::Call;
+use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
 use crate::pyhtml::unescape;
@@ -111,18 +111,27 @@ fn compile(pattern: &str) -> Option<Regex> {
     Regex::new(pattern).ok()
 }
 
+const JSON_AUTHOR_1_PATTERN: &str =
+    r#"(?s)"author":[^}\[]+?"name?\\?": ?\\?"([^"\\]+)|"author"[^}\[]+?"names?".+?"([^"]+)"#;
+const JSON_AUTHOR_2_PATTERN: &str = r#"(?s)"[Pp]erson"[^}]+?"names?".+?"([^"]+)"#;
+
 /// Crude author search of a JSON-LD text that does not parse; `.` takes newlines as `re.DOTALL` does.
 // upstream: json_metadata.py::JSON_AUTHOR_1
-pub static JSON_AUTHOR_1: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    compile(
-        r#"(?s)"author":[^}\[]+?"name?\\?": ?\\?"([^"\\]+)|"author"[^}\[]+?"names?".+?"([^"]+)"#,
-    )
-});
+pub static JSON_AUTHOR_1: LazyLock<Option<Regex>> =
+    LazyLock::new(|| compile(JSON_AUTHOR_1_PATTERN));
 
 /// Second author search, for a `Person` node.
 // upstream: json_metadata.py::JSON_AUTHOR_2
 pub static JSON_AUTHOR_2: LazyLock<Option<Regex>> =
-    LazyLock::new(|| compile(r#"(?s)"[Pp]erson"[^}]+?"names?".+?"([^"]+)"#));
+    LazyLock::new(|| compile(JSON_AUTHOR_2_PATTERN));
+
+/// `JSON_AUTHOR_1` over bytes, for the gap buffer of `extract_json_author`.
+static JSON_AUTHOR_1_BYTES: LazyLock<Option<regex::bytes::Regex>> =
+    LazyLock::new(|| regex::bytes::Regex::new(JSON_AUTHOR_1_PATTERN).ok());
+
+/// `JSON_AUTHOR_2` over bytes, for the gap buffer of `extract_json_author`.
+static JSON_AUTHOR_2_BYTES: LazyLock<Option<regex::bytes::Regex>> =
+    LazyLock::new(|| regex::bytes::Regex::new(JSON_AUTHOR_2_PATTERN).ok());
 
 /// Image, organization and web page nodes, which hold names that are no author.
 // upstream: json_metadata.py::JSON_AUTHOR_REMOVE
@@ -488,6 +497,27 @@ pub fn extract_json_author(
     regular_expression: &Regex,
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
+    let pattern = regular_expression.as_str();
+    let (twin, blockers): (&Option<regex::bytes::Regex>, &[u8]) =
+        if pattern == JSON_AUTHOR_1_PATTERN {
+            (&JSON_AUTHOR_1_BYTES, b"}[")
+        } else if pattern == JSON_AUTHOR_2_PATTERN {
+            (&JSON_AUTHOR_2_BYTES, b"}")
+        } else {
+            return extract_json_author_rescan(elemtext, regular_expression, call);
+        };
+    match twin {
+        Some(bytes_regex) => extract_json_author_resume(elemtext, bytes_regex, blockers, call),
+        None => extract_json_author_rescan(elemtext, regular_expression, call),
+    }
+}
+
+/// `extract_json_author` for any pattern: searches the whole text again after each removal.
+fn extract_json_author_rescan(
+    elemtext: &str,
+    regular_expression: &Regex,
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
     let mut authors: Option<String> = None;
     let mut text = elemtext.to_owned();
     let mut visited = 0;
@@ -510,6 +540,95 @@ pub fn extract_json_author(
         text.replace_range(whole, "");
     }
     Ok(authors.filter(|authors| !authors.is_empty()))
+}
+
+/// `extract_json_author` for `JSON_AUTHOR_1` and `_2`: the text sits in a gap buffer, and after a
+/// removal the search resumes where a new match can first start, so a removal costs the bytes it
+/// scanned, not the whole text. `blockers` are the bytes the pattern's lazy body cannot cross.
+/// A new match can start at most 7 bytes (the longest literal start, `"author"`, less its last byte)
+/// before the join, or after the last blocker of the removed span when that span held one.
+/// Output equals `extract_json_author_rescan`.
+fn extract_json_author_resume(
+    elemtext: &str,
+    regex: &regex::bytes::Regex,
+    blockers: &[u8],
+    call: &Call<'_>,
+) -> Result<Option<String>, ExtractError> {
+    let mut authors: Option<String> = None;
+    let mut buf = elemtext.as_bytes().to_vec();
+    // the logical text is `buf[..gap_start]` followed by `buf[gap_end..]`
+    let (mut gap_start, mut gap_end) = (0, 0);
+    let mut visited = 0;
+    while let Some(found) = buf.get(gap_end..).and_then(|rest| regex.captures(rest)) {
+        tick(&mut visited, call)?;
+        // first matching group (JSON_AUTHOR_1 has two)
+        let name = found
+            .iter()
+            .skip(1)
+            .flatten()
+            .map(|group| group.as_bytes())
+            .find(|name| !name.is_empty())
+            .and_then(|name| std::str::from_utf8(name).ok())
+            .filter(|name| name.contains(' '))
+            .map(str::to_owned);
+        let Some(name) = name else { break };
+        let Some(whole) = found.get(0) else { break };
+        let (start, end) = (gap_end + whole.start(), gap_end + whole.end());
+        authors = normalize_authors(authors.as_deref(), &name, call)?;
+        let resume = resume_point(&buf, (gap_start, gap_end), (start, end), blockers, call)?;
+        // keep the bytes from `resume` up to the match right before `end`, and open the gap at `resume`
+        let kept = gap_start + (start - gap_end) - resume;
+        if resume <= gap_start {
+            buf.copy_within(gap_end..start, end - (start - gap_end));
+            buf.copy_within(resume..gap_start, end - kept);
+        } else {
+            buf.copy_within(gap_end..gap_end + (resume - gap_start), gap_start);
+            buf.copy_within(gap_end + (resume - gap_start)..start, end - kept);
+        }
+        gap_start = resume;
+        gap_end = end - kept;
+    }
+    Ok(authors.filter(|authors| !authors.is_empty()))
+}
+
+/// The logical position where the search resumes after the match `[start, end)` of the gap buffer
+/// `buf` leaves: after the last blocker before the match when the match holds a blocker, else 7 bytes
+/// before it; 0 when there is none. Checks `call` once per `CHECK_INTERVAL` bytes scanned.
+fn resume_point(
+    buf: &[u8],
+    (gap_start, gap_end): (usize, usize),
+    (start, end): (usize, usize),
+    blockers: &[u8],
+    call: &Call<'_>,
+) -> Result<usize, ExtractError> {
+    let before_gap = buf.get(..gap_start).unwrap_or_default();
+    let before_match = buf.get(gap_end..start).unwrap_or_default();
+    let matched = buf.get(start..end).unwrap_or_default();
+    if last_blocker(matched, blockers, call)?.is_none() {
+        return Ok((gap_start + before_match.len()).saturating_sub(7));
+    }
+    if let Some(index) = last_blocker(before_match, blockers, call)? {
+        return Ok(gap_start + index + 1);
+    }
+    Ok(last_blocker(before_gap, blockers, call)?.map_or(0, |index| index + 1))
+}
+
+/// The index of the last byte of `bytes` that is one of `blockers`. Checks `call` once per
+/// `CHECK_INTERVAL` bytes.
+fn last_blocker(
+    bytes: &[u8],
+    blockers: &[u8],
+    call: &Call<'_>,
+) -> Result<Option<usize>, ExtractError> {
+    let mut end = bytes.len();
+    for chunk in bytes.rchunks(CHECK_INTERVAL) {
+        call.check()?;
+        end -= chunk.len();
+        if let Some(index) = chunk.iter().rposition(|byte| blockers.contains(byte)) {
+            return Ok(Some(end + index));
+        }
+    }
+    Ok(None)
 }
 
 /// Crudely extracts the metadata of a JSON-LD text that does not parse.
