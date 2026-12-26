@@ -945,7 +945,12 @@ fn sanitize_checks_the_call_between_lines() {
     let trip = CheckTrip::counting();
     let call = Call::default().trip(&trip);
     sanitize(&text, true, false, &call).unwrap();
-    assert_eq!(trip.checks(), 4);
+    assert_eq!(trip.checks(), 3);
+
+    let trip = CheckTrip::counting();
+    let call = Call::default().trip(&trip);
+    sanitize(&"a\n".repeat(CHECK_INTERVAL), true, false, &call).unwrap();
+    assert_eq!(trip.checks(), 0, "a short text costs no check");
 
     let trip = CheckTrip::at(2);
     let call = Call::default().trip(&trip);

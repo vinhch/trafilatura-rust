@@ -193,7 +193,7 @@ pub fn line_processing(line: &str, preserve_space: bool, trailing_space: bool) -
 
 /// Converts text and discards incompatible and invalid characters; with `trailing_space` the text is
 /// one line and `None` when it is only space.
-/// `call` is checked about every `CHECK_INTERVAL` lines.
+/// `call` is checked every `CHECK_INTERVAL` lines, so a shorter text costs no check.
 // upstream: utils.py::sanitize
 pub fn sanitize(
     text: &str,
@@ -209,7 +209,9 @@ pub fn sanitize(
     let mut sanitized = String::with_capacity(text.len());
     let mut has_line = false;
     for (index, line) in pystr::splitlines(text).enumerate() {
-        if index.is_multiple_of(CHECK_INTERVAL) {
+        // not at line 0: `sanitize_tree` calls this for almost every text, and a short one costs no
+        // check there
+        if index > 0 && index.is_multiple_of(CHECK_INTERVAL) {
             call.check()?;
         }
         let Some(line) =
