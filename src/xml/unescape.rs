@@ -4,9 +4,10 @@ use std::borrow::Cow;
 
 use crate::cancel::Call;
 use crate::dom::{LiveIter, NodeId, Tree};
-use crate::error::ExtractError;
+use crate::error::{ExtractError, Rejection};
 use crate::html_processing::tick;
 use crate::pyhtml::push_complete_reference;
+use crate::utils::has_unwritable_space;
 
 /// The length of the complete entity at the start of `after` (the text following a `&`), `;`
 /// included: `_HTML_ENTITY_RE`, `&(#(?:[0-9]+|[xX][0-9a-fA-F]+);|[A-Za-z][A-Za-z0-9]+;)`, the
@@ -59,6 +60,16 @@ pub(crate) fn unescape_text(text: &str) -> Result<Cow<'_, str>, ExtractError> {
     Ok(Cow::Owned(out))
 }
 
+/// `unescape_text` for a value `xmltotxt` writes back into the tree: lxml raises on a decoded
+/// character XML cannot hold (`&#12;`), and nothing catches it upstream.
+fn decode_for_write(text: &str) -> Result<Cow<'_, str>, ExtractError> {
+    let decoded = unescape_text(text)?;
+    if matches!(&decoded, Cow::Owned(owned) if has_unwritable_space(owned)) {
+        return Err(ExtractError::Rejected(Rejection::InvalidValue));
+    }
+    Ok(decoded)
+}
+
 /// The attributes of a `graphic` that `xmltotxt` decodes.
 const DECODED_ATTRIBUTES: [&str; 2] = ["title", "alt"];
 
@@ -102,19 +113,19 @@ pub(super) fn unescape_tree(
     while let Some(id) = elements.next(tree) {
         tick(visited, call)?;
         if let Some(text) = tree.node(id).text.as_deref()
-            && let Cow::Owned(decoded) = unescape_text(text)?
+            && let Cow::Owned(decoded) = decode_for_write(text)?
         {
             tree.node_mut(id).text = Some(decoded.into());
         }
         if let Some(tail) = tree.node(id).tail.as_deref()
-            && let Cow::Owned(decoded) = unescape_text(tail)?
+            && let Cow::Owned(decoded) = decode_for_write(tail)?
         {
             tree.node_mut(id).tail = Some(decoded.into());
         }
         if tree.tag(id) == "graphic" {
             for attr in DECODED_ATTRIBUTES {
                 if let Some(value) = tree.get(id, attr)
-                    && let Cow::Owned(decoded) = unescape_text(value)?
+                    && let Cow::Owned(decoded) = decode_for_write(value)?
                 {
                     tree.set(id, attr, &decoded);
                 }

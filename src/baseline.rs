@@ -5,6 +5,7 @@
 //! it. `walk_json` and the `@type` search are loops over the flat `pyjson` document, so a deeply
 //! nested script cannot overflow the stack (addendum, Recursion and cancellation).
 
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -18,7 +19,8 @@ use crate::pyjson::{Json, JsonRef, Kind, loads};
 use crate::pystr::{self, PY_SPACE_CLASS, ignore_case_i};
 use crate::settings::{BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MAX_FILE_SIZE, MIN_DUPLICATE_LENGTH};
 use crate::utils::{
-    HtmlInput, as_list, clean_copied_tree, load_html, remove_control_characters, trim,
+    HtmlInput, as_list, clean_copied_tree, has_unwritable_space, load_html,
+    remove_control_characters, trim,
 };
 use crate::xml::delete_element;
 
@@ -362,8 +364,9 @@ fn discourse_texts(
 
 /// Derives clean text from an embedded-JSON value which may carry (escaped) HTML markup.
 ///
-/// A fragment parse that fails with the node limit falls back to `trim(raw)`, as upstream's
-/// `except` does for any parse failure; a cancellation propagates.
+/// A fragment parse that fails with the node limit, and a `block_text` that rejects a character,
+/// fall back to `trim(raw)`, markup kept, as upstream's `except` does for any failure; a
+/// cancellation propagates. Fails with `Rejection::InvalidValue` only from the unescape.
 // upstream: baseline.py::_render_text
 // deviation: D-5
 fn render_text(raw: &str, limits: &ParseLimits, call: &Call<'_>) -> Result<String, ExtractError> {
@@ -373,9 +376,9 @@ fn render_text(raw: &str, limits: &ParseLimits, call: &Call<'_>) -> Result<Strin
     let raw = remove_control_characters(&raw);
     if has_markup(&raw)
         && let Some(fragment) = caught(parse_fragment(&raw, limits, call))?
+        && let Some(text) = caught(block_text(&fragment, fragment.root(), call))?
     {
-        let root = fragment.root();
-        return block_text(&fragment, root, call);
+        return Ok(text);
     }
     Ok(trim(&raw).into_owned())
 }
@@ -667,18 +670,27 @@ pub fn block_text(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<Strin
 /// pages): a block element's text and tail get a space in front, a lone space for none, and lose their
 /// control characters. Upstream does this by editing a copy; this walk reads the live tree, so a
 /// heading nested in headings costs its own size once. The tail of `element` is not part of its text.
+///
+/// Fails with `Rejection::InvalidValue` where upstream's write of a block element's text or tail
+/// (`element`'s own included) raises: it holds U+000B, U+000C or U+001C to U+001F.
 // A change here also goes to `html2txt_len`, which replays it read-only.
 // upstream: baseline.py::_spaced_text
 fn spaced_text(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<String, ExtractError> {
-    fn push_piece(out: &mut String, piece: Option<&str>, block: bool) {
+    fn push_piece(out: &mut String, piece: Option<&str>, block: bool) -> Result<(), ExtractError> {
         if !block {
             out.extend(piece);
-            return;
+            return Ok(());
         }
         out.push(' ');
         if let Some(piece) = piece.filter(|piece| !piece.is_empty()) {
-            out.push_str(&remove_control_characters(piece));
+            let piece = remove_control_characters(piece);
+            // a borrowed piece is all printable, so only a filtered one can hold such a character
+            if matches!(&piece, Cow::Owned(kept) if has_unwritable_space(kept)) {
+                return Err(ExtractError::Rejected(Rejection::InvalidValue));
+            }
+            out.push_str(&piece);
         }
+        Ok(())
     }
     let mut text = String::new();
     let mut visited = 0;
@@ -688,16 +700,20 @@ fn spaced_text(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<String, 
         let data = tree.node(node);
         let block = BLOCK_ELEMS.contains(&tree.tag(node));
         if !ended {
-            push_piece(&mut text, data.text.as_deref(), block);
+            push_piece(&mut text, data.text.as_deref(), block)?;
             if let Some(child) = tree.first_child(node) {
                 node = child;
                 continue;
             }
         }
         if node == element {
+            // upstream writes this tail too, though it is not part of the text
+            if block && data.tail.as_deref().is_some_and(has_unwritable_space) {
+                return Err(ExtractError::Rejected(Rejection::InvalidValue));
+            }
             break;
         }
-        push_piece(&mut text, data.tail.as_deref(), block);
+        push_piece(&mut text, data.tail.as_deref(), block)?;
         match (data.next_sibling(), data.parent()) {
             (Some(next), _) => (node, ended) = (next, false),
             (None, Some(parent)) => (node, ended) = (parent, true),

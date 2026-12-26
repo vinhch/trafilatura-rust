@@ -335,6 +335,15 @@ fn has_invalid_xml_char(html: &str) -> bool {
         || html.contains(['\u{fffe}', '\u{ffff}'])
 }
 
+/// Whether `text` holds U+000B, U+000C or U+001C to U+001F: the characters lxml refuses to store
+/// that `remove_control_characters` keeps, as whitespace, and that a decoded reference can give.
+pub(crate) fn has_unwritable_space(text: &str) -> bool {
+    // no early exit and no `match`, so the loop vectorizes: a hit is rare
+    text.as_bytes().iter().fold(false, |found, &byte| {
+        found | (byte == 0x0b) | (byte == 0x0c) | (byte.wrapping_sub(0x1c) < 4)
+    })
+}
+
 /// Removes `INVALID_XML_CHARS` from the text and tail of `root` and of every element under it, as
 /// `load_html` does for a string. The caller copies the tree first, at each call site. The Rust
 /// tree has no comment or processing-instruction nodes, so there is nothing to strip for upstream's

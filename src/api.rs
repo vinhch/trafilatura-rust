@@ -348,7 +348,8 @@ impl Extractor {
     /// Extracts the main text of `input` as a string in the format of the options ([`Format::Txt`]
     /// when unset). `Err(Rejected(_))` stands for upstream's `None` and for an exception that
     /// escapes `extract`: [`Format::Python`] fails with `Rejection::InvalidValue` after a
-    /// successful extraction.
+    /// successful extraction, and the text, Markdown, JSON and CSV formats for a page whose
+    /// extracted text holds a reference to a character XML cannot (a literal `&#12;`).
     // upstream: core.py::extract
     pub fn extract(&self, input: &Input<'_>, call: &Call<'_>) -> Result<String, ExtractError> {
         let ctx = context(&self.text, input, call);

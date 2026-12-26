@@ -672,7 +672,8 @@ fn exit_quote(
 ///
 /// Fails with `Rejection::InvalidValue` for a decimal character reference of more than 4300 digits
 /// in a text, a tail or a graphic attribute, which `html.unescape` raises on upstream and nothing
-/// catches.
+/// catches, and for a reference there that decodes to a character XML cannot hold (`&#12;`), which
+/// lxml refuses to write.
 ///
 /// Fails with `Rejection::OutputTooLarge` once the walk would build more than `max_output_bytes`
 /// bytes of text, before the trim (D-34); `None` lifts the limit.

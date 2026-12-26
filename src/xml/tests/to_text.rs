@@ -207,3 +207,36 @@ fn quote_lines_are_checked_every_check_interval() {
     });
     assert_eq!(total, count("quote"));
 }
+
+#[test]
+fn xml_to_text_raises_on_a_decoded_character_xml_cannot_hold() {
+    // oracle: extract of a page with "&amp;#12;" in a paragraph, a graphic `alt` or `title` raises
+    // ValueError for txt and markdown; "&amp;#28;" and "&amp;#11;" do not (`html.unescape` drops them)
+    let places = [
+        "<doc><p>x&#12;y</p></doc>",
+        "<doc><p>a</p>x&#12;y</doc>",
+        r#"<doc><graphic alt="x&#12;y"/></doc>"#,
+        r#"<doc><graphic title="x&#12;y"/></doc>"#,
+    ];
+    for source in places {
+        for include_formatting in [false, true] {
+            let run = |source: &str| {
+                let mut tree = xml(source);
+                let root = tree.root();
+                xml_to_text(
+                    &mut tree,
+                    Some(root),
+                    include_formatting,
+                    None,
+                    &Call::default(),
+                )
+            };
+            assert_eq!(
+                run(source),
+                Err(ExtractError::Rejected(Rejection::InvalidValue)),
+                "{source} formatting {include_formatting}"
+            );
+            assert!(run(&source.replace("#12;", "#28;")).is_ok(), "{source}");
+        }
+    }
+}

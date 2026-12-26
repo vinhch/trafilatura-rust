@@ -800,7 +800,7 @@ fn block_text_reads_what_a_respaced_copy_holds() {
         "<ul><li>one</li>\n\n<li>two <b>bold</b>, <i>it</i></li></ul>after",
         "<div>  \t\n a   b  </div>   <span>   </span><div></div><div> </div>",
         "<div><span>in</span><div>nested <span>deep<br>br</span> t1</div> t2</div> t3",
-        "<table><tr><td>c1</td><td>c2<p>x</p></td></tr></table><p>\u{b}ctl\u{7f}</p>",
+        "<table><tr><td>c1</td><td>c2<p>x</p></td></tr></table><p>\u{1}ctl\u{7f}</p>",
         "<p></p><p>   </p><b></b><div><b></b></div>",
     ] {
         let mut tree = parse_document(
@@ -819,4 +819,38 @@ fn block_text_reads_what_a_respaced_copy_holds() {
             assert_eq!(read, text_of_respaced_copy(&mut tree, node), "{body}");
         }
     }
+}
+
+#[test]
+fn render_text_keeps_the_markup_where_a_block_write_raises() {
+    // oracle: _render_text(raw); `block_text` raises where a `_BLOCK_ELEMS` element (the wrapping
+    // `div` included) has U+000B, U+000C or U+001C..U+001F in its text or tail
+    let rows = [
+        ("<p>hello\u{1c}world</p>", "<p>hello world</p>"),
+        ("<p>hello\u{b}world</p>", "<p>hello world</p>"),
+        ("<p>hello\u{c}world</p>", "<p>hello world</p>"),
+        ("<p>a</p>b\u{1c}c", "<p>a</p>b c"),
+        ("a\u{1c}b<br>", "a b<br>"),
+        // only block elements are written: an inline text does not raise
+        ("<b>hello\u{1c}world</b>", "hello world"),
+        ("<p><i>a\u{1c}b</i></p>", "a b"),
+    ];
+    for (raw, expected) in rows {
+        assert_eq!(
+            render_text(raw, &ParseLimits::default(), &Call::default()).unwrap(),
+            expected,
+            "{raw:?}"
+        );
+    }
+}
+
+#[test]
+fn baseline_discourse_post_with_a_rejected_character_keeps_its_markup() {
+    // oracle: baseline(discourse_doc(preloaded))[1] for a post `<p>POST\x1c</p>`
+    let topic = format!(r#"{{"post_stream": {{"posts": [{{"cooked": "<p>{POST}\u001c</p>"}}]}}}}"#);
+    let preloaded = format!(r#"{{"topic_1": {}}}"#, serde_json_string(&topic));
+    assert_eq!(
+        text_of(&discourse_doc(&preloaded)),
+        format!("<p>{POST} </p>")
+    );
 }

@@ -715,3 +715,33 @@ fn metadata_finds_a_date_only_in_script_text() {
         .unwrap();
     assert_eq!(document.date.as_deref(), Some("2014-03-05"));
 }
+
+#[test]
+fn a_decoded_character_xml_cannot_hold_rejects_the_text_formats() {
+    // oracle: extract(page, fast=True, output_format=f) raises ValueError for txt, markdown, json and
+    // csv and returns for xml, xmltei and html; bare_extraction (python) raises too. With "&amp;#28;"
+    // nothing raises
+    let page = |reference: &str| PAGE.replace("Heading", &format!("x &amp;{reference} y"));
+    for format in [Format::Txt, Format::Markdown, Format::Json, Format::Csv] {
+        let extractor = Options::new().format(format).build();
+        let run = |page: String| extractor.extract(&Input::text(&page), &Call::default());
+        assert_eq!(
+            run(page("#12;")),
+            rejected(Rejection::InvalidValue),
+            "{format:?}"
+        );
+        assert!(run(page("#28;")).is_ok(), "{format:?}");
+    }
+    for format in [Format::Xml, Format::XmlTei, Format::Html] {
+        let extractor = Options::new().format(format).build();
+        let output = extractor.extract(&Input::text(&page("#12;")), &Call::default());
+        assert!(output.is_ok(), "{format:?} {output:?}");
+    }
+    let python = Options::new().format(Format::Python).build();
+    let run = |page: String| python.bare_extraction(&Input::text(&page), &Call::default());
+    assert_eq!(
+        run(page("#12;")).unwrap_err(),
+        ExtractError::Rejected(Rejection::InvalidValue)
+    );
+    assert!(run(page("#28;")).is_ok());
+}
