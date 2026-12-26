@@ -5,6 +5,7 @@
 //! The TEI DTD check is not ported (D-27).
 
 use std::collections::HashSet;
+use std::mem::take;
 
 use super::control::clean_attributes;
 use super::merge_with_parent;
@@ -523,7 +524,7 @@ fn handle_text_content_of_div_nodes(tree: &mut Tree, element: NodeId) {
 ///
 /// Checks `call` about every `CHECK_INTERVAL` children.
 // upstream: xml.py::_tei_handle_complex_head
-fn tei_handle_complex_head(
+pub(super) fn tei_handle_complex_head(
     tree: &mut Tree,
     element: NodeId,
     call: &Call<'_>,
@@ -628,7 +629,13 @@ pub fn wrap_unwanted_siblings_of_div(
 /// after it go into a new `p` after it, and the text around it becomes that `p`'s text and tail.
 /// The emptied parent is removed when it has no text left.
 ///
-/// Checks `call` about every `CHECK_INTERVAL` following siblings.
+/// Moves the shorter of the two sibling runs, so the cost follows the smaller side: when the
+/// preceding run is strictly shorter, a fresh node takes the parent's place, name, attributes, text
+/// and tail with the preceding siblings, and the parent node becomes the new `p` that keeps the
+/// following ones. The node identities change, which the live `head` walk of `check_tei` does not
+/// see: its successor is fixed before the head is returned, and that successor stays linked.
+///
+/// Checks `call` about every `CHECK_INTERVAL` siblings walked or moved.
 // upstream: xml.py::_move_element_one_level_up
 pub fn move_element_one_level_up(
     tree: &mut Tree,
@@ -643,41 +650,69 @@ pub fn move_element_one_level_up(
         return Ok(());
     };
 
-    let new_elem = tree.new_element("p");
+    let mut preceding = Vec::new();
     let mut following = Vec::new();
+    let mut before = tree.node(element).prev_sibling();
+    let mut after = tree.node(element).next_sibling();
     let mut visited = 0;
-    let mut sibling = tree.node(element).next_sibling();
-    while let Some(current) = sibling {
+    // each round walks one sibling per side, so the walk ends within twice the shorter run
+    let following_is_shorter = loop {
+        let Some(next) = after else { break true };
+        let Some(prev) = before else { break false };
         tick(&mut visited, call)?;
-        following.push(current);
-        sibling = tree.node(current).next_sibling();
-    }
-    for current in following {
+        following.push(next);
+        after = tree.node(next).next_sibling();
         tick(&mut visited, call)?;
-        tree.append(new_elem, current);
-    }
+        preceding.push(prev);
+        before = tree.node(prev).prev_sibling();
+    };
 
-    tree.add_next(parent, element);
+    // `kept` plays the parent, `new_elem` the new `p` after the element
+    let (kept, new_elem) = if following_is_shorter {
+        let new_elem = tree.new_element("p");
+        for current in following {
+            tick(&mut visited, call)?;
+            tree.append(new_elem, current);
+        }
+        (parent, new_elem)
+    } else {
+        let kept = tree.new_element_like(parent);
+        tree.add_previous(parent, kept);
+        for &current in preceding.iter().rev() {
+            tick(&mut visited, call)?;
+            tree.append(kept, current);
+        }
+        let old = tree.node_mut(parent);
+        let (attrs, text, tail) = (take(&mut old.attrs), old.text.take(), old.tail.take());
+        tree.set_name(parent, "p");
+        let node = tree.node_mut(kept);
+        (node.attrs, node.text, node.tail) = (attrs, text, tail);
+        (kept, parent)
+    };
+
+    tree.add_next(kept, element);
 
     if let Some(tail) = stripped_tail(tree.node(element).tail.as_deref()).filter(|t| !t.is_empty())
     {
         tree.node_mut(new_elem).text = Some(tail.into());
         tree.node_mut(element).tail = None;
     }
-    if let Some(tail) = stripped_tail(tree.node(parent).tail.as_deref()).filter(|t| !t.is_empty()) {
+    if let Some(tail) = stripped_tail(tree.node(kept).tail.as_deref()).filter(|t| !t.is_empty()) {
         tree.node_mut(new_elem).tail = Some(tail.into());
-        tree.node_mut(parent).tail = None;
+        tree.node_mut(kept).tail = None;
     }
 
-    let has_content = tree.child_count(new_elem) > 0
+    let has_content = tree.first_child(new_elem).is_some()
         || truthy(tree.node(new_elem).text.as_deref()).is_some()
         || truthy(tree.node(new_elem).tail.as_deref()).is_some();
     if has_content {
         tree.add_next(element, new_elem);
+    } else {
+        tree.remove(new_elem);
     }
 
-    if tree.child_count(parent) == 0 && truthy(tree.node(parent).text.as_deref()).is_none() {
-        tree.remove(parent);
+    if tree.first_child(kept).is_none() && truthy(tree.node(kept).text.as_deref()).is_none() {
+        tree.remove(kept);
     }
     Ok(())
 }

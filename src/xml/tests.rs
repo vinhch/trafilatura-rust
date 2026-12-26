@@ -9,6 +9,7 @@ use crate::error::{ExtractError, Rejection, TreeLimit};
 
 mod control;
 mod formats;
+mod head_move;
 mod stack;
 mod to_text;
 
@@ -280,17 +281,29 @@ fn div_line_breaks_stops_in_its_own_loop() {
     assert_eq!(total, 4);
 }
 
+/// Moves `<i/>` out of a `p` with `before` siblings ahead of it and `after` behind it.
+fn move_with_siblings(before: usize, after: usize, call: &Call<'_>) -> Result<(), ExtractError> {
+    let (ahead, behind) = ("<b/>".repeat(before), "<b/>".repeat(after));
+    let mut tree = xml(&format!("<body><p>{ahead}<i/>{behind}</p></body>"));
+    let p = tree.first_child(tree.root()).unwrap();
+    let element = tree.child_at(p, before).unwrap();
+    move_element_one_level_up(&mut tree, element, call)
+}
+
 #[test]
-fn move_element_one_level_up_stops_mid_append() {
-    // 257 following siblings: the collecting loop checks at 0 and 256, the append loop at 512.
-    let total = assert_every_check_stops(|call| {
-        let siblings = "<b/>".repeat(CHECK_INTERVAL + 1);
-        let mut tree = xml(&format!("<body><p><i/>{siblings}</p></body>"));
-        let p = tree.first_child(tree.root()).unwrap();
-        let element = tree.first_child(p).unwrap();
-        move_element_one_level_up(&mut tree, element, call)
-    });
-    assert_eq!(total, 3);
+fn move_element_one_level_up_stops_mid_append_following() {
+    // 600 on each side, a tie: the following run moves. The walk ticks 2 x 600 = 1200 times (checks
+    // at 0, 256, 512, 768, 1024), the move 600 more (checks at 1280, 1536, 1792).
+    let total = assert_every_check_stops(|call| move_with_siblings(600, 600, call));
+    assert_eq!(total, 8);
+}
+
+#[test]
+fn move_element_one_level_up_stops_mid_append_preceding() {
+    // 600 preceding, 601 following: the preceding run moves. The walk ticks 1200 times (5 checks),
+    // the move 600 more (checks at 1280, 1536, 1792).
+    let total = assert_every_check_stops(|call| move_with_siblings(600, 601, call));
+    assert_eq!(total, 8);
 }
 
 #[test]
