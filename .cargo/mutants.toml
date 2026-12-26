@@ -18,4 +18,6 @@ exclude_re = [
   '^src/main_extractor/content\.rs:[0-9]+:[0-9]+: replace > with >= in stripped_joined_len$',
   # Caught by dozens of lib tests, but the deep-page stack and depth boundary tests run super-linear under it.
   '^src/main_extractor\.rs:[0-9]+:[0-9]+: replace in_tags -> bool with true$',
+  # The og:description branch above takes that property first, so OG_PROPERTIES never maps to description.
+  '^src/metadata\.rs:[0-9]+:[0-9]+: delete match arm "description" in extract_opengraph$',
 ]
