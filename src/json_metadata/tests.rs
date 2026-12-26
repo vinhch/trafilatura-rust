@@ -867,3 +867,18 @@ fn a_headline_list_with_an_overlong_charref_item_still_fails_the_clean_up() {
         Err(ExtractError::Rejected(Rejection::InvalidValue))
     );
 }
+
+#[test]
+fn plausible_sitename_counts_characters() {
+    let plausible = |sitename: Option<&str>, candidate: &str, content_type: Option<&str>| {
+        let mut document = Document::new();
+        document.sitename = sitename.map(str::to_owned);
+        is_plausible_sitename(&document, Some(candidate), content_type)
+    };
+    assert!(!plausible(Some("éé"), "ab", None));
+    assert!(plausible(Some("éé"), "abc", None));
+    assert!(!plausible(Some("abc"), "éé", None));
+    assert!(!plausible(Some("éé"), "abc", Some("webpage")));
+    assert!(plausible(Some(""), "a", Some("webpage")));
+    assert!(plausible(None, "a", None));
+}

@@ -259,8 +259,11 @@ pub fn is_plausible_sitename(
         return false;
     };
     let sitename = metadata.sitename.as_deref().unwrap_or_default();
+    let candidate_chars = candidate.chars().count();
+    // Counting stops at the candidate's length, so a long sitename costs no more than the candidate.
     if sitename.is_empty()
-        || (sitename.chars().count() < candidate.chars().count() && content_type != Some("webpage"))
+        || (sitename.chars().take(candidate_chars).count() < candidate_chars
+            && content_type != Some("webpage"))
     {
         return true;
     }
