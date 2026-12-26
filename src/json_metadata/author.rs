@@ -439,6 +439,7 @@ impl AuthorList {
     /// One call of `normalize_authors` on `author_string`: appends its names, keeps the fullest form of
     /// each and strips the ends. Checks `call` once per name and per containment test. Fails with
     /// `InvalidValue` on a character reference of more than 4300 digits; the list is then unchanged.
+    /// After a cancellation the list may hold names pushed before the stop and must not be used.
     // upstream: json_metadata.py::normalize_authors
     pub(crate) fn add(&mut self, author_string: &str, call: &Call<'_>) -> Result<(), ExtractError> {
         let lowered = pystr::lower(author_string);

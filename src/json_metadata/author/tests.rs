@@ -144,7 +144,7 @@ fn strip_oracle_emptied_end() {
 }
 
 #[test]
-fn failed_add_leaves_the_list_unchanged() {
+fn invalid_character_reference_leaves_the_list_unchanged() {
     let call = Call::default();
     let mut list = AuthorList::seeded(None);
     list.add("Jane Doe", &call).unwrap();
