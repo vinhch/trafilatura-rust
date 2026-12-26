@@ -52,7 +52,6 @@ mod pystr;
 mod pyunicodedata;
 mod pyurl;
 mod settings;
-mod substring_set;
 #[cfg(test)]
 mod test_rng;
 mod utils;

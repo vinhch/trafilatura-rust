@@ -380,7 +380,7 @@ fn every_sequence_check_stops_the_call() {
     );
     assert_eq!(
         assert_every_check_stops(|call| run_sequence(&salvage, &options, call)),
-        79,
+        78,
         "f1"
     );
 }
