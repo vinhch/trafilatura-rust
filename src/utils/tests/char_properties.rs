@@ -7,7 +7,8 @@ use charset_norm::unicode as properties;
 use super::char_cases::{ASSIGNED, PROPERTIES_BLAKE2B};
 
 /// Every code point the oracle's Unicode assigns reads the same in `charset-norm` as in
-/// charset_normalizer. A mismatch after a `charset-norm`, toolchain or oracle Python change means D-40
+/// charset_normalizer. A mismatch after a `charset-norm` (or its `unicode-general-category` or
+/// `unicode_names2`, which the lock file alone holds), toolchain or oracle Python change means D-40
 /// needs a new comparison.
 #[test]
 fn character_properties_match_charset_normalizer() {

@@ -201,6 +201,11 @@ prints their paths.
   and 8 with `pages_per_sec` and `ratio` to one thread. The sample (`sample`) is extracted through
   `extract_batch`, each count for at least 2 s. The file has no digests and no dhat profile. Not gated:
   host noise is too large.
+- Shared state: `tests/measure_state.rs` measures the heap the regex caches hold after `extract_batch` on 1 to
+  32 threads, and the tag and attribute names that reach the `string_cache` set, into
+  `.temp/measure/<version>-rust-state.json`. It has no script flag: in the `scripts/measure.Dockerfile`
+  container run `TRAFILATURA_MEASURE=1 CARGO_PROFILE_RELEASE_DEBUG=true cargo test --locked --release
+  --features __internals,decompress --test measure_state -- --nocapture` (about two hours). Not gated.
 - Instruction counts: `scripts/measure.sh --callgrind` (or `.ps1`) runs `tests/measure_ir.rs` under
   `valgrind --tool=callgrind` in the container (valgrind is in `scripts/measure.Dockerfile`), from a release
   build with line tables (`CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`). Every extraction runs inside
@@ -463,7 +468,7 @@ prints their paths.
 | `TRAFILATURA_UPSTREAM` | Rust tests, scripts, `tools/parity/tests` (the generator takes `--upstream`) | upstream checkout; default `../trafilatura` |
 | `TRAFILATURA_FIXTURES` | tests | fixture directory instead of `.temp/fixtures/<version>` |
 | `PARITY_REQUIRE_FIXTURES` | parity test | missing fixtures fail instead of skip |
-| `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir`, `measure_arena` | `1` lets the targets run; they skip otherwise |
+| `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir`, `measure_arena`, `measure_state` | `1` lets the targets run; they skip otherwise |
 | `TRAFILATURA_MEASURE_ONLY` | `measure_time`, `measure_heap`, `measure_ir` | selects the pages. `measure_time` and `measure_heap`: unset (the corpus, then the synthetic pages), `synthetic` (only the synthetic pages, the corpus file untouched), `synthetic:<name>` (only that synthetic page, likewise), `@sample` (only the sample of the corpus, into the `-sample` file), `group:short_txt` or `group:non_latin` (that group's pages; `measure_heap` takes these only with `TRAFILATURA_MEASURE_DHAT=1`, `measure_time` never), any other text (only the corpus pages whose source path contains it). `measure_ir`: unset (all sets), `synthetic:<name>` (that synthetic page) or `group:short_txt` / `group:non_latin` (the five corpus sets on that group, no `tei`, no synthetic page); any other value panics. `group:` anywhere else panics with a message naming `--dhat` and `--callgrind`, as `scripts/measure.sh` fails earlier |
 | `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call and no measurement file; forwarded into the container by `scripts/measure.sh` and `.ps1` |
 | `TRAFILATURA_MEASURE_DHAT_DIR` | `measure_heap` | folder of the dhat profiles, relative to the repository; default `.temp/measure/dhat`; `--dhat` sets it to `.temp/measure/dhat/<slug>` |

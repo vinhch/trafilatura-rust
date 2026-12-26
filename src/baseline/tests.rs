@@ -845,6 +845,19 @@ fn render_text_keeps_the_markup_where_a_block_write_raises() {
 }
 
 #[test]
+fn block_text_raises_on_a_rejected_character_in_the_elements_own_tail() {
+    // oracle: block_text(p) raises for the `p` of fragment_fromstring("<p>a</p>x &#12; y",
+    // create_parent="div"): the copy keeps the tail, and `p` is a `_BLOCK_ELEMS` element
+    let call = Call::default();
+    let tree = parse_fragment("<p>a</p>x \u{c} y", &ParseLimits::default(), &call).unwrap();
+    let paragraph = tree.first_child(tree.root()).unwrap();
+    assert_eq!(
+        block_text(&tree, paragraph, &call),
+        Err(ExtractError::Rejected(Rejection::InvalidValue))
+    );
+}
+
+#[test]
 fn baseline_discourse_post_with_a_rejected_character_keeps_its_markup() {
     // oracle: baseline(discourse_doc(preloaded))[1] for a post `<p>POST\x1c</p>`
     let topic = format!(r#"{{"post_stream": {{"posts": [{{"cooked": "<p>{POST}\u001c</p>"}}]}}}}"#);

@@ -181,15 +181,15 @@ difference below cites its D-n.
   keeps about 3 MiB of statics (two per-code-point memo arrays) and a thread-local scratch pool that stays
   allocated after a call on the caller's thread (2.7 MiB after one 305 KB page, not growing across calls).
   The memos are pure per code point, so a call's output never depends on them. Two more dependencies keep
-  state that calls share, not yet reviewed against these rules (F-108 in `phase-plan.md`); neither changes
-  output. `string_cache`, behind the `web_atoms` tag and attribute names: a name longer than 7 bytes that
+  state that calls share, admitted because it never changes output and does not grow with the number of
+  inputs (`dependencies.md`, Policy). `string_cache`, behind the `web_atoms` tag and attribute names: a name longer than 7 bytes that
   is not in `web_atoms`' static list is interned in a process-wide set, which locks one of 4,096 bucket
   mutexes on every interning and again on the last drop, which frees the entry; the bucket table (about
   64 KiB, computed) stays for the life of the process. `regex-automata`, behind the crate's shared regexes
   (117 statics): the first thread to match a regex owns a cache, any other thread makes one `try_lock` on
   one of 8 stacks and builds a fresh cache when it fails or the stack is empty, and the caches returned to
-  the stacks are kept for the life of the process, so a host thread's caches outlive its calls (size not
-  measured). `Send + Sync` options and results, so concurrent calls need no locking by the caller. A
+  the stacks are kept for the life of the process, so a host thread's caches outlive its calls (sizes in
+  `dependencies.md`, the `regex` row). `Send + Sync` options and results, so concurrent calls need no locking by the caller. A
   `DedupCache` shared by calls takes a lock in each of its methods (D-23 for what they see).
 - `unsafe` is forbidden.
 
@@ -281,7 +281,7 @@ is not ported as code: it is a candidate only when this crate has the same cost,
   copy a call makes.
 - Memory is bounded by the input limits: no growth that does not follow input size, no cache that
   outlives a call unless the caller owns it, everything freed when the call returns (exceptions inside
-  dependencies: Runtime contract, `charset-norm` and F-108).
+  dependencies: Runtime contract).
 - Borrow the caller's input bytes; decode to a new buffer only when the input is not already UTF-8.
 - The library never sets a global allocator; that choice belongs to the binary or binding.
 - `Extractor` parses with the text of `style` and `script` elements dropped, except JSON-LD and
