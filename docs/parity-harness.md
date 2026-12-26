@@ -307,6 +307,18 @@ prints their paths.
   MiB of declared windows-1252. `tests/resource_guards.rs` checks these properties (the non-UTF-8 one
   with `--include-ignored`). `charset_norm_call_time_at_the_input_cap` there times the one whole-input
   call: `cargo test --release --features __internals --test resource_guards charset_norm_call_time -- --ignored --nocapture`.
+  The Phase 25 pages are the trigger shapes of the superlinear spots, each at three sizes (`_N` in a name is
+  the count): `sitename_graph_N` (a JSON-LD `@graph` with one long Organization name, then N short ones),
+  `image_only_N` (a short article, then N paragraphs of one image each outside it, images on),
+  `json_author_retry_N` (a JSON-LD script of N `"author"` objects that ends in text that does not parse),
+  `tei_head_move_N` (N heads, each in a `span` with a tail, inside one `p`, XML-TEI output),
+  `forum_salvage_N` (a `DiscussionForumPosting` script, N article paragraphs and N comment posts the article
+  does not hold), `authors_meta_N` (N `author` meta tags), `authors_scripts_N` (N JSON-LD Person scripts) and
+  `authors_one_call_N` (one `author` string of N names), all with metadata on where the spot is in the
+  metadata. `forum_salvage_posts_16m` is 64 comment posts of 256 KiB of random words each, the page that
+  bounds the peak of any forum-salvage design. The heap run keeps only that page among them and the full
+  callgrind run skips them all (`phase25_trigger_page`), because dhat and valgrind multiply a superlinear
+  time.
 - The sample: `sample` in `tests/measure/mod.rs` picks the smallest corpus page, the median and the
   three largest, by `(size_bytes, id)`, each once. `TRAFILATURA_MEASURE_ONLY=@sample` makes a target
   measure only the sample, without the synthetic pages, and write
