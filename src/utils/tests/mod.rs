@@ -70,6 +70,8 @@ fn normalize_unicode_is_nfc() {
 }
 
 mod binary;
+mod char_cases;
+mod char_properties;
 #[cfg(feature = "decompress")]
 mod decompress;
 mod encoding_cases;
