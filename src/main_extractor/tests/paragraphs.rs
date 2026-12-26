@@ -189,6 +189,13 @@ fn image_urljoin_error_is_invalid_value() {
             .as_deref(),
         Some("<graphic src=\"httpfoo.jpg\" alt=\"a\" title=\"t\"/>tl")
     );
+    // never joined, so a source urljoin would reject is kept too
+    assert_eq!(
+        image("http://[::1/x.jpg", Some("https://example.org/"))
+            .unwrap()
+            .as_deref(),
+        Some("<graphic src=\"http://[::1/x.jpg\" alt=\"a\" title=\"t\"/>tl")
+    );
     assert_eq!(
         image("x.jpg", None).unwrap().as_deref(),
         Some("<graphic src=\"x.jpg\" alt=\"a\" title=\"t\"/>tl")

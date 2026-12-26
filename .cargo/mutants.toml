@@ -4,6 +4,7 @@
 # The fixtures path is absolute because gitignore = true leaves .temp/ out of each scratch copy.
 # A timeout under -j 4 can hide a survivor: rerun each timeout alone with -j 1 and a line-anchored --re.
 # An equivalent mutant goes in exclude_re as a single-quoted string, with one comment line above it giving the reason.
+# So does a mutant that fast tests catch but that a slow test runs past the timeout, alone under -j 1.
 # Write it line-free (^<path>:[0-9]+:[0-9]+: <description>$) when its description is unique in the function,
 # and line-anchored otherwise.
 examine_globs = ["src/main_extractor.rs", "src/main_extractor/tables.rs", "src/main_extractor/content.rs", "src/metadata.rs", "src/metadata/page.rs", "src/htmldate/validators.rs", "src/htmldate/core.rs", "src/htmldate/core/patterns.rs", "src/htmldate/core/search.rs", "src/htmldate/core/examiners.rs"]
@@ -13,4 +14,8 @@ timeout_multiplier = 2.0
 exclude_re = [
   # A childless ref takes the wraps_inline branch, whose define_newelem builds the same element (name, text, tail, kept attributes) the generic branch builds.
   '^src/main_extractor\.rs:[0-9]+:[0-9]+: replace > with >= in wraps_inline$',
+  # A separator before the first piece is a leading space, which the leading-space skip drops uncounted.
+  '^src/main_extractor/content\.rs:[0-9]+:[0-9]+: replace > with >= in stripped_joined_len$',
+  # Caught by dozens of lib tests, but the deep-page stack and depth boundary tests run super-linear under it.
+  '^src/main_extractor\.rs:[0-9]+:[0-9]+: replace in_tags -> bool with true$',
 ]

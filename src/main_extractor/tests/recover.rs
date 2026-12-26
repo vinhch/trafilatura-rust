@@ -294,3 +294,19 @@ fn rescue_length_counts_the_tail_of_an_unmarked_block() {
         format!("We collect the following: {cs} ten chars here")
     );
 }
+
+#[test]
+fn rescue_length_counts_a_list_the_body_already_holds() {
+    // oracle: same call for page = "<body><article><p>Intro text here.</p><list><item>kiwi three
+    // </item><item>plum four</item></list></article><div><p>We collect the following:</p>" + list +
+    // "<p>cccccccccc</p></div></body>" -> 'Intro text here. kiwi three plum four We collect the
+    // following: cccccccccc': with the unmarked list the rest is 73 code points, without it 53
+    let page = format!(
+        "<body><article><p>Intro text here.</p><list><item>kiwi three</item><item>plum four</item>\
+         </list></article><div><p>{COLON_INTRO}</p>{COLON_LIST}<p>cccccccccc</p></div></body>"
+    );
+    assert_eq!(
+        rescued_text(&page),
+        "Intro text here. kiwi three plum four We collect the following: cccccccccc"
+    );
+}
