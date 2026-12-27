@@ -128,8 +128,14 @@ not when it looks similar or scores well on a benchmark.
   assertion, with a one-line comment saying why, and keeps its upstream name. Cancellation points are
   the crate's own contract and take no row. An unrecorded difference of the recorded kinds is a bug. A
   row stays while the difference it records exists, whatever its kind.
-- Port upstream bugs as they are, unless a row in `docs/deviations.md` says otherwise. Parity comes
-  first; a fix belongs upstream. A bug fixed on purpose changes the output, so it takes a row.
+- Port upstream bugs as they are, unless a row in `docs/deviations.md` says otherwise: parity comes
+  first, and a fix belongs upstream. A bug is a candidate for fixing here when a reproducing input shows
+  lost, duplicated or corrupted content or metadata, a hang, time or memory out of proportion to the
+  input, or a security risk to the caller. A different heuristic choice is not a bug. A fix that leaves
+  output equal follows the Runtime rules and needs no approval. A fix that changes output needs the
+  maintainer's approval: give the maintainer the input, upstream's output, the proposed fix and what it
+  changes in parity, and port the bug as it is until then. An approved fix takes a row,
+  `// deviation: D-n` and a test that pins the new output.
 - A named upstream constant keeps its upstream name and lives in the Rust module of the upstream file
   that defines it (`ESCALATION_MAX_LENGTH` in `extraction.rs`); `settings.cfg` values go in
   `settings.rs`. Never inline one at its use.
@@ -233,9 +239,3 @@ test stays `#[ignore]`. A test ported from upstream keeps upstream's bound.
 
 `docs/development.md` lists the scripts; `scripts/test.sh` (or `.ps1`) runs every check CI runs.
 Scripts come in `.sh` and `.ps1` pairs with the same arguments: change both together.
-
-## Commits
-
-Conventional commits (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`). A port of an upstream change names
-the upstream release or commit in the body. A performance change states its measured numbers in the
-body.

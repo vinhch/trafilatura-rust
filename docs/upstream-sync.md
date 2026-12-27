@@ -52,7 +52,8 @@ tab that it is enabled.
    what it gives today on the input the change concerns (`AGENTS.md`, Porting rules): port the change
    only where the crate still has the old output; where it already gives the new output, the test of
    step 5 is the evidence and no code changes; a change with no effect on the output (speed, typing,
-   logging, an exception path the crate never takes) is not ported. A new upstream
+   logging, an exception path the crate never takes) is not ported. The commit that ports a change
+   names the upstream release or commit in its body. A new upstream
    function is ported only when a public API item reaches it through ported code (`AGENTS.md`,
    Porting rules); a function that loses its last chain from a public API item, because upstream
    dropped a call or the port no longer needs it, is deleted with the functions only it reached and
