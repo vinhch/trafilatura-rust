@@ -1774,7 +1774,7 @@ pub const XML_CASES: &[XmlCase] = &[
         target: "",
         potential_tags: None,
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        dump_result: Some("list\n  item\n    p\n      #text \"a \"\n      hi\n        #text \"b c\"\n      #text \" e \"\n    hi\n      #text \"f\"\n    #text \" g\"\n"),
+        dump_result: Some("list\n  item\n    p\n      #text \"a \"\n      hi\n        #text \"b c\"\n      #text \" e \"\n      hi\n        #text \"f\"\n      #text \" g\"\n"),
         dump_source: "done\n  done\n    done\n      #text \"a \"\n      done\n        #text \"b c\"\n      #text \" e \"\n      done\n        #text \"f\"\n      #text \" g\"\n",
     },
     XmlCase {
@@ -2710,8 +2710,8 @@ pub const XML_CASES: &[XmlCase] = &[
         target: "",
         potential_tags: Some(&["code", "del", "head", "hi", "lb", "list", "p", "quote", "table", "td", "th", "tr"]),
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        dump_result: Some("p\n  #text \"A \"\n  hi\n    #text \"b c\"\n  #text \" e \"\n"),
-        dump_source: "done\n  #text \"A \"\n  done\n    #text \"b c\"\n  #text \" e \"\n  hi\n    #text \"f\"\n  #text \" g\"\n",
+        dump_result: Some("p\n  #text \"A \"\n  hi\n    #text \"b c\"\n  #text \" e \"\n  hi\n    #text \"f\"\n  #text \" g\"\n"),
+        dump_source: "done\n  #text \"A \"\n  done\n    #text \"b c\"\n  #text \" e \"\n  done\n    #text \"f\"\n  #text \" g\"\n",
     },
     XmlCase {
         xml: "<p>A <hi>b c</hi> e <hi>f</hi> g</p>",
@@ -2737,8 +2737,8 @@ pub const XML_CASES: &[XmlCase] = &[
         target: "",
         potential_tags: Some(&["p", "hi", "lb", "code", "del", "head", "list"]),
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        dump_result: Some("p\n  #text \"A \"\n  hi\n    #text \"b c\"\n  #text \" e \"\n"),
-        dump_source: "done\n  #text \"A \"\n  done\n    #text \"b c\"\n  #text \" e \"\n  hi\n    #text \"f\"\n  #text \" g\"\n",
+        dump_result: Some("p\n  #text \"A \"\n  hi\n    #text \"b c\"\n  #text \" e \"\n  hi\n    #text \"f\"\n  #text \" g\"\n"),
+        dump_source: "done\n  #text \"A \"\n  done\n    #text \"b c\"\n  #text \" e \"\n  done\n    #text \"f\"\n  #text \" g\"\n",
     },
     XmlCase {
         xml: "<p>A <hi>b<lb/>c</hi></p>",
@@ -2755,8 +2755,8 @@ pub const XML_CASES: &[XmlCase] = &[
         target: "",
         potential_tags: Some(&["code", "del", "head", "hi", "lb", "list", "p", "quote", "table", "td", "th", "tr"]),
         options: CaseOptions { tables: true, images: false, links: false, formatting: false, focus: "balanced", comments: true, url: None },
-        dump_result: Some("p\n  #text \"A \"\n  hi\n    #text \"b c\"\n"),
-        dump_source: "done\n  #text \"A \"\n  done\n    #text \"b c\"\n  hi\n    #text \"d\"\n",
+        dump_result: Some("p\n  #text \"A \"\n  hi\n    #text \"b c\"\n  hi\n    #text \"d\"\n"),
+        dump_source: "done\n  #text \"A \"\n  done\n    #text \"b c\"\n  done\n    #text \"d\"\n",
     },
     XmlCase {
         xml: "<p>A <foo>x</foo> y <hi>z</hi> w</p>",

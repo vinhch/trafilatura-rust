@@ -25,13 +25,13 @@ fn quote_tags_are_the_catalog_plus_ref_and_graphic() {
 }
 
 #[test]
-fn paragraph_walk_stops_after_stripped_hi() {
-    // oracle: etree.tostring(handle_paragraphs(etree.fromstring(s), TAG_CATALOG, Extractor()))
-    // for s = '<p>A <hi>b<lb/>c</hi> e <hi>f</hi> g</p>'; the source is left as
-    // <done>A <done>b c</done> e <hi>f</hi> g</done>
+fn paragraph_walk_goes_on_after_stripped_hi() {
+    // oracle (upstream with D-41 applied): etree.tostring(handle_paragraphs(etree.fromstring(s),
+    // TAG_CATALOG, Extractor())) for s = '<p>A <hi>b<lb/>c</hi> e <hi>f</hi> g</p>'; upstream
+    // without it stops at the stripped lb and gives <p>A <hi>b c</hi> e </p>
     let (processed, source) = paragraph("<p>A <hi>b<lb/>c</hi> e <hi>f</hi> g</p>");
-    assert_eq!(processed, "<p>A <hi>b c</hi> e </p>");
-    assert_eq!(source, "<done>A <done>b c</done> e <hi>f</hi> g</done>");
+    assert_eq!(processed, "<p>A <hi>b c</hi> e <hi>f</hi> g</p>");
+    assert_eq!(source, "<done>A <done>b c</done> e <done>f</done> g</done>");
     // oracle: the same for '<p>A <hi>b</hi> e <hi>f</hi> g</p>'
     let (processed, source) = paragraph("<p>A <hi>b</hi> e <hi>f</hi> g</p>");
     assert_eq!(processed, "<p>A <hi>b</hi> e <hi>f</hi> g</p>");
@@ -100,11 +100,11 @@ fn paragraph_empty_join_is_empty_text_node() {
 #[test]
 fn paragraph_strips_children_tags_at_every_depth() {
     // oracle: handle_paragraphs(etree.fromstring(s), TAG_CATALOG, Extractor()) for
-    // s = '<p>x<hi>a<quote>b<hi>c</hi></quote></hi>z</p>': <p>x<hi>a b</hi>z</p>, and the source
-    // is left as <done>x<done>a b<hi>c</hi></done>z</done>
+    // s = '<p>x<hi>a<quote>b<hi>c</hi></quote></hi>z</p>' with D-41 applied: the inner hi follows
+    // the paragraph's flattened content, as every nested element does
     let (processed, source) = paragraph("<p>x<hi>a<quote>b<hi>c</hi></quote></hi>z</p>");
-    assert_eq!(processed, "<p>x<hi>a b</hi>z</p>");
-    assert_eq!(source, "<done>x<done>a b<hi>c</hi></done>z</done>");
+    assert_eq!(processed, "<p>x<hi>a b</hi>z<hi>c</hi></p>");
+    assert_eq!(source, "<done>x<done>a b<done>c</done></done>z</done>");
 }
 
 #[test]

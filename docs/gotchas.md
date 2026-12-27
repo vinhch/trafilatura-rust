@@ -24,11 +24,10 @@ function.
   `LiveIter` is the live one. Each call site ports the form upstream wrote.
 - A live `iter` ends when its precomputed successor is stripped. lxml fixes the next match before the
   loop body runs; when the body then strips that node (`strip_tags` unlinks it and moves its children
-  out), the walk continues from a childless, parentless node and stops. `handle_paragraphs` hits it
-  (`<p>A <hi>b<lb/>c</hi> e <hi>f</hi> g</p>` gives `<p>A <hi>b c</hi> e </p>`), and so does
-  `handle_lists` through `process_nested_elements`. Both are upstream bugs, ported as they are:
-  `LiveIter` fixes its next match the same way, and `Tree::strip_tags` leaves the stripped node
-  detached with no children, text or tail.
+  out), the walk continues from a childless, parentless node and stops. `handle_lists` hits it
+  through `process_nested_elements`, an upstream bug ported as it is: `LiveIter` fixes its next
+  match the same way, and `Tree::strip_tags` leaves the stripped node detached with no children,
+  text or tail. `handle_paragraphs` hits it upstream too and collects its walk instead (D-41).
 - `element.find("x")` is a child search, `element.find(".//x")` a descendant search. `Tree::find`
   is the descendant form; `is_code_block_element` (`find("code")`) and `test_htmlprocessing`
   (`find("hi")`) need `tree.children(x).find(..)`.

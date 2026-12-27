@@ -21,6 +21,9 @@ tab that it is enabled.
    API where upstream removed or renamed a name the generators import, and check that
    `scripts/oracle.sh` runs at the new pin before step 3. The oracle comes first because
    `scripts/oracle.sh` and every generator refuse a commit other than the pin.
+   A `D-n: ... no longer has ...` exit comes from an oracle rewrite (`apply_deviations`,
+   `parity-harness.md`) whose upstream line changed. If upstream fixed the bug, delete the rewrite, its
+   row and its `// deviation: D-n` comment; else move the rewrite to the new line.
 3. Regenerate the oracle data. Regenerate the parity fixtures from upstream Python at the new tag: run
    `scripts/fixtures.sh --generate --pack` (details in `parity-harness.md`). The new `version` names
    the new archive and directory (`fixtures-<version>.tar.zst`, `.temp/fixtures/<version>`); `git rm`

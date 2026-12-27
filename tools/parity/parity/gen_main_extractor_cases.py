@@ -463,7 +463,7 @@ def paragraph_cases() -> None:
     xml("<p><graphic src='a.png'/></p>", para_, images=True)
     xml("<p><graphic src='a.png'/>tail</p>", para_, images=True)
     xml("<p>a <graphic src='a.png'/><graphic src='b.png'/> b</p>", para_, images=True)
-    # the walk ends when its precomputed successor is stripped
+    # a strip removes the walk's next element: the walk goes on (D-41)
     xml("<p>A <hi>b<lb/>c</hi> e <hi>f</hi> g</p>", para_)
     xml("<p>A <hi>b c</hi> e <hi>f</hi> g</p>", para_)
     xml("<p>A <hi>b<foo>x</foo>c</hi> e <hi>f</hi> g</p>", para_)

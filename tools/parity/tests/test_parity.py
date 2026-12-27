@@ -353,3 +353,21 @@ def test_measure_run_restores_process_state_on_raise(tmp_path, monkeypatch, clea
     with pytest.raises(RuntimeError):
         measure.run(UPSTREAM, tmp_path, "")
     assert _process_state() == before
+
+
+def test_upstream_is_imported_with_the_deviations_applied():
+    from lxml import etree
+    from trafilatura.main_extractor import handle_paragraphs
+    from trafilatura.settings import TAG_CATALOG, Extractor
+
+    paragraph = etree.fromstring("<p>A <hi>b<lb/>c</hi> e <hi>f</hi> g</p>")
+    # D-41: without it the walk ends at the stripped lb and drops the second hi
+    assert etree.tostring(handle_paragraphs(paragraph, TAG_CATALOG, Extractor())) == b"<p>A <hi>b c</hi> e <hi>f</hi> g</p>"
+
+
+@pytest.mark.parametrize("copies", [0, 2])
+def test_rewrite_refuses_an_anchor_that_is_not_there_once(copies):
+    from parity import D41_LIVE, rewrite_main_extractor
+
+    with pytest.raises(SystemExit, match="D-41"):
+        rewrite_main_extractor(D41_LIVE * copies)

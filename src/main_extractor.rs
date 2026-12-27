@@ -540,9 +540,11 @@ fn handle_paragraphs_at(
         let tag = tree.tag(node);
         !(tag == "done" || potential_tags.contains(&tag))
     });
-    let mut walk = LiveIter::new(tree, element, &[]);
+    // deviation: D-41 (the walk is collected first: upstream's live `iter` ends at the first element
+    // a strip below removes, and the rest of the paragraph is left unprocessed)
+    let walk: Vec<NodeId> = tree.iter(element, &[]).collect();
     let mut visited = 0usize;
-    while let Some(child) = walk.next(tree) {
+    for child in walk {
         tick(&mut visited, ctx.call)?;
         if let Some(processed_child) = handle_textnode(tree, child, ctx, false, true) {
             if tree.tag(processed_child) == "p" {
