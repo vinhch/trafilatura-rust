@@ -25,7 +25,7 @@ jobs:
         with:
           # test.sh checks with rustfmt and clippy; the minimal profile carries neither.
           components: rustfmt, clippy
-      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-deny@0.20.2,cargo-nextest@0.9.151
       # The parity fixtures are unpacked from the tracked archive (docs/parity-harness.md); the
@@ -71,7 +71,7 @@ jobs:
           if-no-files-found: warn
       - name: Publish the test report
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
+        uses: dorny/test-reporter@14de1c42f731ff496d1e7aab59552145f4d84f13 # v3.3.3
         with:
           # The report goes to the job summary, not a check run, so the job needs no checks: write. Past
           # GitHub's 1 MiB summary cap the action lists failed tests only, then trims; the artifact keeps all.
@@ -105,7 +105,7 @@ jobs:
           toolchain: nightly-2026-12-25
       - name: Show the toolchain
         run: rustc --version
-      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-hack@0.6.46,cargo-minimal-versions@0.1.38
       - name: Read the upstream pin
