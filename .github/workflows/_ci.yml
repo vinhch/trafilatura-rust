@@ -100,7 +100,7 @@ jobs:
       # input, and cargo-minimal-versions would then run silently on stable through RUSTC_BOOTSTRAP. The
       # nightly is pinned by date and moves with the other toolchain pins (docs/development.md);
       # --direct needs -Z direct-minimal-versions.
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # master
         with:
           toolchain: nightly-2026-12-25
       - name: Show the toolchain
