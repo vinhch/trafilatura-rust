@@ -225,7 +225,8 @@ prints their paths.
   `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
   each page of `synthetic()` and `date_candidates` (200 nested date candidates of 16 KiB of text each, no date). One untimed
   warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page;
-  `--only group:short_txt` or `group:non_latin` runs the five corpus sets on that group alone.
+  `--only group:short_txt`, `group:non_latin` or `group:small_input` (the three smallest inputs with a non-empty
+  fixture TXT) runs the five corpus sets on that group alone.
   The last dump part is an empty program-termination dump (summary 0); `parity.measure_ir` drops it.
 - Instruction count sites: `python -m parity.measure_ir --dumps DIR --manifest FILE --out FILE` (run by
   `scripts/measure.sh --callgrind`) parses the raw callgrind text in Python and writes
@@ -387,7 +388,7 @@ prints their paths.
 - Site shares: `scripts/measure.sh --dhat --only X` (or `.ps1`) runs `measure_heap` in the container with
   `CARGO_PROFILE_RELEASE_DEBUG=limited` into `.temp/measure/dhat/<slug>/`, the slug being `X` with each
   character outside `A-Za-z0-9._` replaced by `_` (`@sample` gives `_sample`); that folder is cleared first and
-  nothing else is touched. `X` is `@sample`, `group:short_txt`, `group:non_latin` or a source substring.
+  nothing else is touched. `X` is `@sample`, `group:short_txt`, `group:non_latin`, `group:small_input` or a source substring.
   `python -m parity.dhat_shares --profiles DIR --out FILE` then writes `.temp/measure/dhat/<slug>-shares.json`:
   per profile and summed per run, each entry of `FRAMES` with `blocks` (allocation count), `blocks_share` (of
   all blocks) and `peak_share` (of the bytes live at the global peak). A program point counts toward a frame

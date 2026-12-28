@@ -35,13 +35,13 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    Python side and no merge. One dump per extraction goes to .temp/measure/callgrind/callgrind.out.*
                    (cleared first) and the list of calls, in dump order, to .temp/measure/<version>-rust-ir-pages.json;
                    parity.measure_ir then writes the per-page counts to .temp/measure/<version>-rust-ir.json.
-                   --only takes synthetic:<name> to run one synthetic page, or group:short_txt / group:non_latin to
+                   --only takes synthetic:<name> to run one synthetic page, or group:short_txt / group:non_latin / group:small_input to
                    run that page group. The release build keeps line tables.
   --dhat           Run only tests/measure_heap.rs with one dhat profile per profiled call, always in the container,
                    with no time or heap file, no Python side and no merge. Needs --only. The profiles go to
                    .temp/measure/dhat/<slug of --only>/ (that folder is cleared first; the slug replaces each
                    character outside A-Za-z0-9._ with _) and parity.dhat_shares writes the frame shares to
-                   .temp/measure/dhat/<slug>-shares.json. --only takes @sample, group:short_txt, group:non_latin,
+                   .temp/measure/dhat/<slug>-shares.json. --only takes @sample, group:short_txt, group:non_latin, group:small_input,
                    or a substring of the page source.
   --optin          Run only tests/measure_heap.rs with TRAFILATURA_MEASURE_OPTIN=1: the opt-in sets meta_txt,
                    links_html, tei and xml, with a digest each, go to .temp/measure/<version>-rust-heap-optin.json
