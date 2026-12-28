@@ -138,6 +138,15 @@ impl Emitter {
         }
     }
 
+    /// Queues the start tag the end of input cut off.
+    #[cold]
+    #[inline(never)]
+    fn cut_start(&mut self) {
+        self.flush_text();
+        let name = local_name(&self.name);
+        self.queue.push_back(Token::CutStart(name));
+    }
+
     /// Resets the tag in progress. Text is not flushed here: in RCDATA and RAWTEXT an end tag that
     /// is not the appropriate one is text.
     fn begin_tag(&mut self, current: Current) {
@@ -255,9 +264,7 @@ impl html5gum::Emitter for &mut Emitter {
         match error {
             // A start tag cut off by the end of input is kept for the tree builder to close.
             Error::EofInTag if self.current == Current::Start && !self.name.is_empty() => {
-                self.flush_text();
-                let name = local_name(&self.name);
-                self.queue.push_back(Token::CutStart(name));
+                self.cut_start();
             }
             // `c=>` reads an empty value, not a valueless attribute.
             // libxml2: HTMLparser.c::htmlParseAttValue
@@ -267,6 +274,7 @@ impl html5gum::Emitter for &mut Emitter {
     }
 
     /// The errors above are the input of two rules, so they are on.
+    #[inline(always)]
     fn should_emit_errors(&mut self) -> bool {
         true
     }
