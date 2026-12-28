@@ -203,6 +203,27 @@ fn image_only_link_removed() {
 }
 
 #[test]
+fn lift_graphic_keeps_an_empty_tail() {
+    let (mut tree, root) = fragment(r#"<div><p><a href="/x">w<img src="a.jpg"/></a></p></div>"#);
+    let paragraph = tree.children(root).next().unwrap();
+    let link = tree.children(paragraph).next().unwrap();
+    let image = tree.children(link).next().unwrap();
+    tree.node_mut(image).tail = Some("".into());
+    let mut options = options();
+    options.images = true;
+    options.links = true;
+    let call = Call::default();
+    let ctx = Ctx {
+        base_budget: None,
+        options: Cow::Borrowed(&options),
+        call: &call,
+    };
+    convert_tags(&mut tree, root, &ctx, None).unwrap();
+    assert_eq!(tree.children(paragraph).collect::<Vec<_>>(), [image, link]);
+    assert_eq!(tree.node(image).tail.as_deref(), Some(""));
+}
+
+#[test]
 fn convert_tags_stops_when_cancelled() {
     let (mut tree, root) = fragment("<div><p><a>a</a></p></div>");
     let token = crate::CancelToken::new();

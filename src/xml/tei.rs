@@ -548,7 +548,7 @@ pub(super) fn tei_handle_complex_head(
             tree.append(new_element, child);
             continue;
         }
-        let child_text = tree.node(child).text.clone();
+        let child_text = tree.node_mut(child).text.take();
         let has_content = tree.child_count(new_element) > 0
             || truthy(tree.node(new_element).text.as_deref()).is_some();
         if !has_content {

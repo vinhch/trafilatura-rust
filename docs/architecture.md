@@ -488,11 +488,12 @@ investigated.
 | rich-html, `tree_copy` | 0 / 6 | 12 / 15 | 45 / 14 | 41 / 14 | 41 / 18 |
 | rich-html, `detached_copy` | 0 / 5 | 16 / 25 | 45 / 14 | 42 / 14 | 42 / 19 |
 
-Text and tail clones in the ported extraction code (F-63): 19 `.text.clone()` and `.tail.clone()` sites. Two are
-candidates for a move, `tei_handle_complex_head` (`src/xml/tei.rs`) and `delete_element` (`src/xml.rs`); both are
-still clones, because the moves were measured and not landed (F-63 row). The other 17 stay clones: 16 because a
-reader follows the clone, and `handle_textnode` because a move of it cost more instructions (`src/main_extractor.rs`
-unless named):
+Text and tail clones in the ported extraction code: 21 sites. Three are moves, because no reader follows:
+`tei_handle_complex_head` (`src/xml/tei.rs`), `delete_element` (`src/xml.rs`) and `lift_graphic`
+(`src/html_processing/convert.rs`). The other 18 stay clones: 16 because a reader follows the clone,
+`handle_textnode` because a move of it cost more instructions, and the comment tail of
+`src/main_extractor/content.rs` because no proof shows that nothing reads the source again
+(`src/main_extractor.rs` unless named):
 
 | clone | the reader after it |
 | --- | --- |
@@ -507,6 +508,7 @@ unless named):
 | `handle_textelem` `lb` tail | `this_element` is the `lb` itself, and stays in the tree |
 | `content.rs`, `subtree` text | `subtree` stays in the tree and is walked after |
 | `content.rs`, `elem` tail | `handle_textelem` reads `elem.tail` right after (the `lb` branch) and may rename the element, so the value is held before it |
+| `content.rs`, comment paragraph tail | the source element stays in the comments section for the rest of the walk |
 | `fill_cell` text and tail, leaf cell and cell with children (`src/main_extractor/tables.rs`, four clones) | the source cell stays in the tree, renamed `done` when it has children |
 
 Two more text copies are `String` copies, not counted above: `collect_inline_text` and `replace_text` in `src/xml.rs` copy
