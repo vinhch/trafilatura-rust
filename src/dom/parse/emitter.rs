@@ -139,6 +139,8 @@ impl Emitter {
     }
 
     /// Queues the start tag the end of input cut off.
+    // Out of line, with `should_emit_errors` forced inline: under one codegen unit both lower the parse cost
+    // of html5gum's validator, which is instantiated with this emitter.
     #[cold]
     #[inline(never)]
     fn cut_start(&mut self) {

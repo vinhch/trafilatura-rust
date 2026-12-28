@@ -414,7 +414,7 @@ all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir colum
 - DOM text storage: a text or tail of at most 24 bytes lives inside the node. Over the 1,044 pages 834,769 of the 1,026,358
   strings are inline (81.3%), 5,667,043 of their 79,006,678 bytes (7.2%). The emitter hands a text run to the tree
   builder as a `CompactString`, so a run of at most 24 bytes allocates nothing and a longer one keeps its one
-  exact-size buffer. A target that already has text appends, amortized.
+  buffer, of at least 32 bytes. A target that already has text appends, amortized.
 - Nodes per input byte (`Tree::len` after `load_html`, over the 1,044 pages): median 0.0076, maximum 0.056.
 - Parse reallocations per page: median 9, maximum 13. They are derived from `Tree::len`, not counted: a parse only
   pushes, the arena starts at capacity 1 and `Vec::push` doubles it, never below 4, so the length fixes the count.
@@ -436,13 +436,11 @@ all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir colum
 Three figures of the change table passed the gates by ruling, not by the gate's own rule. Each is a fact about the layout
 as shipped, with its figure at `58265e9` against `a69e570` in the table above.
 
-- Allocation count above the previous commit at the boxed slice: `Builder::attributes()` converts the per-tag `Vec` with
-  `into_boxed_slice`, one shrink reallocation for each tag whose `Vec` has spare capacity. Right after the boxed slice
-  the count was 4.9% to 11.9% above the commit before (parse only +11.86%), against the 1% tolerance, and every
-  attribute is stored at its exact size; a box built in the emitter instead cost `parse_ir` +2.2% to +2.9% on every
-  real set. The small strings take more allocations out than the shrink adds: the final count is 5.90% (load) to
-  23.78% (meta_txt) below `a69e570`. The emitter now collects each tag's `Vec` at its exact size from a reused
-  buffer, so `into_boxed_slice` reallocates nothing.
+- Allocation count above the previous commit at the boxed slice: `Builder::attributes()` converted the per-tag `Vec`
+  with `into_boxed_slice`, one shrink reallocation for each tag whose `Vec` had spare capacity. Right after the boxed
+  slice the count was 4.9% to 11.9% above the commit before (parse only +11.86%), against the 1% tolerance, and a box
+  built in the emitter instead cost `parse_ir` +2.2% to +2.9% on every real set. The emitter now collects each tag's
+  `Vec` at its exact size from a reused buffer, so `into_boxed_slice` reallocates nothing.
 - Synthetic `whole_ir` at the boxed slice: +0.44% against the commit before, band 0.0241%, from tree-walk inlining that
   the commit did not touch plus `into_boxed_slice` and drop glue. The final synthetic `whole_ir` is 1.32% below `a69e570`.
 - `parse_ir` above its band at the small strings: txt +0.56%, tei +0.05% and synthetic +0.22% against the commit before, all
@@ -456,9 +454,9 @@ nymag.com.polarization), summed per run. `blocks` is the share of the run's allo
 the bytes live at the profiles' peaks. The copy rows exclude the copy's arena node storage, which dhat charges to
 `Tree::new` (the arena row). The text insert row is the `Builder::add_text` frame only: it fell from 16,525 blocks at `a69e570` to 12
 over the four runs. Before the small-string layout `add_text(&str)` called `to_owned()` on every text run, and that copy
-was the allocation the frame counted. Now `Builder::characters` moves the decoded `String` through `add_text` into
-`Tree::add_text_owned`, which stores a `CompactString`: a run of at most 24 bytes is copied inline and its buffer
-freed, a longer run keeps its buffer, so the frame holds only the 12 blocks of the four sample runs. The blank-prefixed
+was the allocation the frame counted. Now the emitter decodes each run into a `CompactString` that
+`Builder::characters` moves through `add_text` into `Tree::add_text_owned`: a run of at most 24 bytes allocates nothing,
+so the frame held only the 12 blocks of the four sample runs when these figures were taken. The blank-prefixed
 runs of `html` and `head` are still copied in `Builder::characters` (`src/dom/parse/builder.rs`), a frame the harness does
 not count, so the row is not the number of text allocations at parse.
 
