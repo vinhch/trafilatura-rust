@@ -194,6 +194,11 @@ impl Tree {
         self.nodes.capacity()
     }
 
+    /// Room for `additional` more nodes without growing the arena.
+    pub(crate) fn reserve_nodes(&mut self, additional: usize) {
+        self.nodes.reserve(additional);
+    }
+
     /// Every element in the arena in arena order, removed and detached ones included.
     #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
     pub fn all_nodes(&self) -> impl Iterator<Item = NodeId> + '_ {

@@ -12,11 +12,13 @@ use compact_str::CompactString;
 use web_atoms::{LocalName, local_name};
 
 use super::emitter::{Emitter, Token, tokens};
+use super::reader::READ_CHECK_BYTES;
 use super::tables::{BOOLEAN_ATTRIBUTES, element, end_priority, start_closes};
 use super::{MAX_DEPTH, ParseLimits};
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{NodeId, Tree, valueless};
 use crate::error::{ExtractError, Rejection, TreeLimit};
+use crate::settings::DEFAULT_MAX_NODES;
 
 /// libxml2's `htmlInsertMode`: how far the implied `head` and `body` have got. An implied element is
 /// not inserted again once its stage has been passed.
@@ -29,6 +31,8 @@ enum Insert {
 
 /// What the tree builder keeps while the tokens run: libxml2's open-element stack and counters, and the tree.
 struct Builder {
+    /// Nodes the arena reserves when the root is created (`node_reserve`).
+    reserve: usize,
     /// `None` until the first element, which is the root.
     tree: Option<Tree>,
     /// The open elements, outermost first, with their ids (`ctxt->nameTab`).
@@ -43,8 +47,9 @@ struct Builder {
 }
 
 impl Builder {
-    fn new(limits: &ParseLimits) -> Self {
+    fn new(limits: &ParseLimits, reserve: usize) -> Self {
         Self {
+            reserve,
             tree: None,
             open: Vec::new(),
             discarded: 0,
@@ -86,7 +91,8 @@ impl Builder {
                 None => tree.add_document_root(name.clone(), attrs),
             },
             None => {
-                let tree = Tree::new(name.clone(), attrs);
+                let mut tree = Tree::new(name.clone(), attrs);
+                tree.reserve_nodes(self.reserve);
                 let root = tree.root();
                 self.tree = Some(tree);
                 root
@@ -354,6 +360,21 @@ pub(super) fn build_with(
     (result, stats)
 }
 
+/// The nodes the arena of `html` reserves. The arena holds elements only, and a page has about 1.9 `<`
+/// for each, so 17/32 of their count. Never more than `len / 2` nor the node cap, the default one when
+/// the limit is lifted: text full of `<` must not size the arena from the input length.
+fn node_reserve(html: &str, limits: &ParseLimits, call: &Call<'_>) -> Result<usize, ExtractError> {
+    let mut tags = 0usize;
+    for chunk in html.as_bytes().chunks(READ_CHECK_BYTES) {
+        call.check()?;
+        tags = tags.saturating_add(chunk.iter().filter(|&&byte| byte == b'<').count());
+    }
+    let cap = limits
+        .max_nodes
+        .map_or(DEFAULT_MAX_NODES, |max| max.min(DEFAULT_MAX_NODES));
+    Ok((tags.saturating_mul(17) / 32).min(html.len() / 2).min(cap))
+}
+
 fn run(
     html: &str,
     limits: &ParseLimits,
@@ -362,7 +383,7 @@ fn run(
 ) -> Result<Tree, ExtractError> {
     call.check()?;
     let mut emitter = Emitter::new(limits, limits.drop_script_text);
-    let mut builder = Builder::new(limits);
+    let mut builder = Builder::new(limits, node_reserve(html, limits, call)?);
     let mut abort = None;
     for token in tokens(html, &mut emitter, call) {
         if stats.tokens.is_multiple_of(CHECK_INTERVAL) {

@@ -8,9 +8,15 @@ use crate::dom::parse::reader::{CheckedReader, READ_CHECK_BYTES};
 
 const BUDGET: usize = READ_CHECK_BYTES;
 
+/// The checks the arena reserve makes while it counts the tags of `html`.
+fn count_checks(html: &str) -> usize {
+    html.len().div_ceil(BUDGET)
+}
+
 /// The token-less runs of several budgets: the fast path (`read_until`) and the byte-by-byte paths
 /// (`read_byte`). `before` is the number of tokens the page yields before the run.
-/// Check order: `run`'s check, the loop's check at token 0, then the reader's.
+/// Check order: `run`'s check, one for each budget of input while the tags are counted, the loop's check at
+/// token 0, then the reader's.
 const RUNS: [(&str, &str, &str, usize); 5] = [
     ("comment text", "<!--", "a", 0),
     ("comment dashes", "<!--", "-", 0),
@@ -25,11 +31,12 @@ fn run_stops_within_one_budget() {
         let html = format!("{head}{}", fill.repeat(8 * BUDGET));
         // Two reader checks, the second trips (the trip index counts `run`'s check and, after a token, the loop's). The
         // abort token after `before` tokens is not on a `CHECK_INTERVAL` boundary, so no check follows.
-        let trip = CheckTrip::at(3 + before);
+        let counted = count_checks(&html);
+        let trip = CheckTrip::at(3 + counted + before);
         let call = Call::default().trip(&trip);
         let (result, stats) = build_with(&html, &ParseLimits::default(), &call);
         assert_eq!(result.unwrap_err(), ExtractError::Cancelled, "{name}");
-        assert_eq!(trip.checks(), 4, "{name}");
+        assert_eq!(trip.checks(), 4 + counted, "{name}");
         assert_eq!(stats.tokens, before * 2, "{name}");
     }
 }
@@ -39,11 +46,12 @@ fn first_reader_check_stops_the_run() {
     let html = format!("<!--{}", "a".repeat(8 * BUDGET));
     // The first reader check is the second check; the loop's token-0 check is the third and fails too,
     // before the counter moves.
-    let trip = CheckTrip::at(2);
+    let counted = count_checks(&html);
+    let trip = CheckTrip::at(2 + counted);
     let call = Call::default().trip(&trip);
     let (result, stats) = build_with(&html, &ParseLimits::default(), &call);
     assert_eq!(result.unwrap_err(), ExtractError::Cancelled);
-    assert_eq!(trip.checks(), 3);
+    assert_eq!(trip.checks(), 3 + counted);
     assert_eq!(stats.tokens, 0);
 }
 
@@ -57,11 +65,12 @@ fn reader_checks_across_path_switch() {
         "a".repeat(BUDGET + BUDGET / 2),
         "-".repeat(4 * BUDGET)
     );
-    let trip = CheckTrip::at(3);
+    let counted = count_checks(&html);
+    let trip = CheckTrip::at(3 + counted);
     let call = Call::default().trip(&trip);
     let (result, stats) = build_with(&html, &ParseLimits::default(), &call);
     assert_eq!(result.unwrap_err(), ExtractError::Cancelled);
-    assert_eq!(trip.checks(), 4);
+    assert_eq!(trip.checks(), 4 + counted);
     assert_eq!(stats.tokens, 0);
 }
 

@@ -427,16 +427,46 @@ fn deadline_checked_in_the_token_loop() {
         ExtractError::Rejected(Rejection::EmptyTree)
     );
     assert_eq!(stats.tokens, 256 * 1024);
-    // One check before the loop, one per `CHECK_INTERVAL` tokens, and one per `READ_CHECK_BYTES` bytes the reader hands out.
+    // One check before the loop, one per `CHECK_INTERVAL` tokens, one per `READ_CHECK_BYTES` bytes the reader hands
+    // out, and one per started `READ_CHECK_BYTES` of input while the tags are counted.
     assert_eq!(
         trip.checks(),
-        1 + stats.tokens.div_ceil(CHECK_INTERVAL) + bogus.len() / READ_CHECK_BYTES
+        1 + stats.tokens.div_ceil(CHECK_INTERVAL)
+            + bogus.len() / READ_CHECK_BYTES
+            + bogus.len().div_ceil(READ_CHECK_BYTES)
     );
 
     // Pairs, not a nest: `<b>` alone nests past `MAX_DEPTH` and the parse ends before the third check.
     let html = "<b></b>".repeat(100_000);
-    let trip = CheckTrip::at(3);
+    let trip = CheckTrip::at(3 + html.len().div_ceil(READ_CHECK_BYTES));
     let (result, stats) = build_with(&html, &ParseLimits::default(), &Call::default().trip(&trip));
     assert_eq!(result.unwrap_err(), ExtractError::Cancelled);
     assert_eq!(stats.tokens, CHECK_INTERVAL);
+}
+
+#[test]
+fn arena_is_reserved_from_the_tag_count() {
+    let html = format!("<html><body>{}", "<p>x</p>".repeat(1000));
+    let tags = html.matches('<').count();
+    let tree = build(&html, &ParseLimits::default()).unwrap();
+    assert_eq!(tree.capacity(), 1 + tags * 17 / 32);
+}
+
+#[test]
+fn reserve_is_clamped_without_a_node_limit() {
+    let unlimited = ParseLimits {
+        max_nodes: None,
+        ..ParseLimits::default()
+    };
+    let tree = build(&"<".repeat(2_000_000), &unlimited).unwrap();
+    assert!(tree.capacity() <= 500_001, "{}", tree.capacity());
+
+    let ten = ParseLimits {
+        max_nodes: Some(10),
+        ..ParseLimits::default()
+    };
+    // html, body and seven paragraphs, then text that only looks like tags
+    let page = format!("<html><body>{}{}", "<p></p>".repeat(7), "< ".repeat(1000));
+    assert!(build(&page, &ten).unwrap().capacity() <= 11);
+    assert!(build(&"<p></p>".repeat(20), &ten).is_err());
 }
