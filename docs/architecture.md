@@ -357,7 +357,7 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 ### Findings
 
 The measured costs of the tree and the parser after the DOM memory layout of Phase 17. The open rows that start
-from them are F-25, F-63 and F-101 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
+from them are F-25 and F-101 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
 `reserve_exact` experiment, which names its own commit, and the `a69e570` column of the change table, the last
 commit before the layout changed. `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
