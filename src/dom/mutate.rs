@@ -161,6 +161,17 @@ impl Tree {
         }
     }
 
+    /// Drops the attributes whose name `keep` rejects, in place: the others keep their order and values.
+    pub(crate) fn retain_attrs(&mut self, id: NodeId, keep: impl Fn(&str) -> bool) {
+        let attrs = &mut self.node_mut(id).attrs;
+        if attrs.iter().all(|(name, _)| keep(name)) {
+            return;
+        }
+        let mut kept = mem::take(attrs).into_vec();
+        kept.retain(|(name, _)| keep(name));
+        *attrs = kept.into_boxed_slice();
+    }
+
     /// Removes attribute `attr`, returning its value.
     pub fn remove_attr(&mut self, id: NodeId, attr: &str) -> Option<Arc<str>> {
         let attrs = &mut self.node_mut(id).attrs;

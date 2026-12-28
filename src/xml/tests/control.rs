@@ -3,6 +3,7 @@
 use super::xml;
 use crate::cancel::Call;
 use crate::dom::dump;
+use crate::dom::{ParseLimits, parse_fragment};
 use crate::xml::control::clean_attributes;
 
 #[test]
@@ -54,5 +55,24 @@ fn clean_attributes_keeps_only_valid_attributes_on_with_attributes_tags() {
             "  p\n",
             "    #text \"z\"\n",
         )
+    );
+}
+
+#[test]
+fn clean_attributes_serializes_a_kept_valueless_attribute_unchanged() {
+    // `alt` has no value and is kept: the XML method writes it with an empty one
+    let mut tree = parse_fragment(
+        r#"<div><img alt src="a.jpg" class="c"></div>"#,
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let div = tree.children(tree.root()).next().unwrap();
+    let image = tree.children(div).next().unwrap();
+    tree.set_name(image, "graphic");
+    clean_attributes(&mut tree, div, &Call::default()).unwrap();
+    assert_eq!(
+        tree.tostring(div, false, false),
+        r#"<div><graphic alt="" src="a.jpg"/></div>"#
     );
 }
