@@ -155,7 +155,7 @@ if ($UseDocker -or $Callgrind -or $Dhat -or $Arena -or -not $IsLinux) {
             -v trafilatura-measure-target:/work/target `
             -v trafilatura-measure-cargo:/usr/local/cargo/registry `
             -v trafilatura-measure-uv:/root/.cache/uv `
-            -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN -e TRAFILATURA_MEASURE_TREE `
+            -e TRAFILATURA_MEASURE_RUNTIME=docker -e TRAFILATURA_UPSTREAM=/upstream -e TRAFILATURA_MEASURE_DHAT -e TRAFILATURA_MEASURE_OPTIN -e TRAFILATURA_MEASURE_TREE -e CARGO_PROFILE_RELEASE_CODEGEN_UNITS -e CARGO_PROFILE_RELEASE_LTO `
             -e UV_PROJECT_ENVIRONMENT=/tmp/venv -e UV_LINK_MODE=copy -e PYTHONDONTWRITEBYTECODE=1 `
             -w /work $DockerImage `
             scripts/measure.sh @ModeArgs @OnlyArgs
