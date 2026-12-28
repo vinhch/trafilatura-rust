@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
+use memchr::memchr2_iter;
 use regex::{Captures, Match, Regex};
 
 use crate::cancel::Call;
@@ -531,19 +532,19 @@ pub(crate) fn idiosyncrasies_search(
     options: &Extractor,
     call: &Call<'_>,
 ) -> Result<Option<String>, ExtractError> {
-    let (Some(cores), Some(texts)) = (DATE_CORE_PATTERN.as_ref(), TEXT_PATTERNS.as_ref()) else {
+    let Some(texts) = TEXT_PATTERNS.as_ref() else {
         return Ok(None);
     };
     let mut visited = 0;
     let mut found: Option<Captures<'_>> = None;
     let mut probed_hit = false;
-    let mut core_matches = cores.find_iter(htmlstring);
+    let mut core_matches = date_cores(htmlstring);
     // probe ±60-code-point windows around the numeric cores, then search unbounded so the result equals a
     // full scan
-    for core in core_matches.by_ref().take(MAX_CORES) {
+    for (core_start, core_end) in core_matches.by_ref().take(MAX_CORES) {
         tick(&mut visited, call)?;
-        let start = window_start(htmlstring, core.start());
-        let end = window_end(htmlstring, core.end());
+        let start = window_start(htmlstring, core_start);
+        let end = window_end(htmlstring, core_end);
         if search_window(texts, htmlstring, start, end).is_some() {
             found = texts.captures_at(htmlstring, start);
             probed_hit = true;
@@ -568,10 +569,53 @@ pub(crate) fn idiosyncrasies_search(
     }))
 }
 
-/// `\d{1,4}[./]\d{1,2}[./]\d{2,4}`: the numeric core shared by all `TEXT_PATTERNS` alternatives.
+/// The byte ranges `[0-9]{1,4}[./][0-9]{1,2}[./][0-9]{2,4}` finds, in order and without overlap: the
+/// numeric core shared by all `TEXT_PATTERNS` alternatives. Scans from separator to separator, which a
+/// regex cannot do for a pattern that starts with a digit class.
 // upstream: extractors.py::DATE_CORE_PATTERN
-pub(crate) static DATE_CORE_PATTERN: LazyLock<Option<Regex>> =
-    LazyLock::new(|| compile_py(r"[0-9]{1,4}[./][0-9]{1,2}[./][0-9]{2,4}"));
+pub(crate) fn date_cores(text: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
+    let bytes = text.as_bytes();
+    // where the previous core ended: the next one starts no earlier
+    let mut floor = 0;
+    memchr2_iter(b'.', b'/', bytes).filter_map(move |separator| {
+        let head = bytes
+            .get(floor..separator)?
+            .iter()
+            .rev()
+            .take(4)
+            .take_while(|byte| byte.is_ascii_digit())
+            .count();
+        if head == 0 {
+            return None;
+        }
+        let middle_start = separator.checked_add(1)?;
+        let middle = digits_at(bytes, middle_start, 3);
+        if !matches!(middle, 1 | 2) {
+            return None;
+        }
+        let second = middle_start.checked_add(middle)?;
+        if !matches!(bytes.get(second), Some(b'.' | b'/')) {
+            return None;
+        }
+        let tail_start = second.checked_add(1)?;
+        let tail = digits_at(bytes, tail_start, 4);
+        if tail < 2 {
+            return None;
+        }
+        floor = tail_start.checked_add(tail)?;
+        Some((separator.checked_sub(head)?, floor))
+    })
+}
+
+/// The ASCII digits from byte `start`, counted up to `limit`.
+fn digits_at(bytes: &[u8], start: usize, limit: usize) -> usize {
+    bytes.get(start..).map_or(0, |rest| {
+        rest.iter()
+            .take(limit)
+            .take_while(|byte| byte.is_ascii_digit())
+            .count()
+    })
+}
 
 // upstream: extractors.py::TEXT_PATTERNS
 // gap-runs bounded to {0,9} (ReDoS, and the matches stay within the probe windows)

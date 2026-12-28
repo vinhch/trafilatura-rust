@@ -371,15 +371,19 @@ fn split_params(url: &str) -> (&str, &str) {
 
 // The path of the returned `SplitResult` has the `;params` cut off; they come back beside it.
 // upstream: cpython Lib/urllib/parse.py::urlparse
-fn urlparse(url: &str, scheme: &str) -> Result<(SplitResult, String), UrlError> {
-    let mut split = urlsplit(url, scheme)?;
+pub(crate) fn urlparse(url: &str, scheme: &str) -> Result<(SplitResult, String), UrlError> {
+    Ok(split_off_params(urlsplit(url, scheme)?))
+}
+
+/// The `urlparse` step after the split: the `;params` of the path, taken off it.
+fn split_off_params(mut split: SplitResult) -> (SplitResult, String) {
     let mut params = String::new();
     if USES_PARAMS.contains(&split.scheme.as_str()) && split.path.contains(';') {
         let (path, split_off) = split_params(&split.path);
         params = split_off.to_owned();
         split.path = path.to_owned();
     }
-    Ok((split, params))
+    (split, params)
 }
 
 // upstream: cpython Lib/urllib/parse.py::urlunsplit
@@ -453,26 +457,40 @@ pub fn urljoin(base: &str, url: &str) -> Result<String, UrlError> {
     if url.is_empty() {
         return Ok(base.to_owned());
     }
-    let (base_parts, base_params) = urlparse(base, "")?;
-    let (mut parsed, mut params) = urlparse(url, &base_parts.scheme)?;
+    let base_parsed = urlparse(base, "")?;
+    Ok(join_split(&base_parsed, url, urlsplit(url, "")?))
+}
+
+/// `urljoin` of a non-empty `url` against a non-empty base, both already split: `base` by `urlparse`,
+/// `split` as `urlsplit(url, "")`, so a caller that holds them splits neither again.
+pub(crate) fn join_split(
+    (base_parts, base_params): &(SplitResult, String),
+    url: &str,
+    mut split: SplitResult,
+) -> String {
+    // the scheme of the base stands in when the URL names none
+    if split.scheme.is_empty() {
+        split.scheme.clone_from(&base_parts.scheme);
+    }
+    let (mut parsed, mut params) = split_off_params(split);
 
     if parsed.scheme != base_parts.scheme || !USES_RELATIVE.contains(&parsed.scheme.as_str()) {
-        return Ok(url.to_owned());
+        return url.to_owned();
     }
     if USES_NETLOC.contains(&parsed.scheme.as_str()) {
         if !parsed.netloc.is_empty() {
-            return Ok(urlunparse(&parsed, &params));
+            return urlunparse(&parsed, &params);
         }
         parsed.netloc = base_parts.netloc.clone();
     }
 
     if parsed.path.is_empty() && params.is_empty() {
         parsed.path = base_parts.path.clone();
-        params = base_params;
+        params.clone_from(base_params);
         if parsed.query.is_empty() {
-            parsed.query = base_parts.query;
+            parsed.query.clone_from(&base_parts.query);
         }
-        return Ok(urlunparse(&parsed, &params));
+        return urlunparse(&parsed, &params);
     }
 
     let mut base_segments: Vec<&str> = base_parts.path.split('/').collect();
@@ -516,7 +534,7 @@ pub fn urljoin(base: &str, url: &str) -> Result<String, UrlError> {
     } else {
         joined
     };
-    Ok(urlunparse(&parsed, &params))
+    urlunparse(&parsed, &params)
 }
 
 // upstream: cpython Lib/urllib/parse.py::_ALWAYS_SAFE

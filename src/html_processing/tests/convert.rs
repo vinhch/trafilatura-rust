@@ -144,7 +144,7 @@ fn convert_link_resolves_against_base() {
         convert_link(
             &mut tree,
             elem,
-            base,
+            &BaseUrl::new(base),
             &Ctx::new(Cow::Borrowed(&options), &call),
         );
         assert_eq!(xml(&tree, elem), expected, "{base:?} {href:?}");

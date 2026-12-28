@@ -9,6 +9,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use super::*;
+use crate::courlan::BaseUrl;
 use crate::dom::{LocalName, ParseLimits, dump, dump_from, parse_document, parse_fragment};
 use crate::error::Rejection;
 use crate::html_processing::convert::{

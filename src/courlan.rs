@@ -14,7 +14,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use self::hosts::{canonical_ip, get_registrable_domain};
-use crate::pyurl::{SplitResult, UrlError, urljoin, urlsplit, urlunsplit};
+use crate::pyurl::{SplitResult, UrlError, join_split, urlparse, urlsplit, urlunsplit};
 
 // The regex is a literal that compiles (`numeric_amp_regex_compiles`); `None` would leave the numeric
 // ampersand references in place instead of panicking.
@@ -98,28 +98,60 @@ pub fn get_base_url(url: &str) -> String {
 
 /// Resolves a link against `baseurl`; a link to another host is kept, given the scheme of `baseurl`
 /// (`http` when it has none) when it has no scheme of its own. Fails where CPython raises `ValueError`.
-// upstream: courlan/urlutils.py::fix_relative_urls
 pub fn fix_relative_urls(baseurl: &str, url: &str) -> Result<String, UrlError> {
-    if url.starts_with('{') {
-        return Ok(url.to_owned());
+    BaseUrl::new(baseurl).resolve(url)
+}
+
+/// A base URL split once, to resolve many links against it.
+pub(crate) struct BaseUrl<'a> {
+    url: &'a str,
+    parsed: Result<(SplitResult, String), UrlError>,
+}
+
+impl<'a> BaseUrl<'a> {
+    pub(crate) fn new(url: &'a str) -> Self {
+        Self {
+            url,
+            parsed: urlparse(url, ""),
+        }
     }
 
-    let base = urlsplit(baseurl, "")?;
-    let mut split_url = urlsplit(url, "")?;
+    pub(crate) fn is_empty(&self) -> bool {
+        self.url.is_empty()
+    }
 
-    if split_url.netloc != base.netloc && !split_url.netloc.is_empty() {
-        if !split_url.scheme.is_empty() {
+    /// [`fix_relative_urls`] of `url` against this base.
+    // upstream: courlan/urlutils.py::fix_relative_urls
+    pub(crate) fn resolve(&self, url: &str) -> Result<String, UrlError> {
+        if url.starts_with('{') {
             return Ok(url.to_owned());
         }
-        split_url.scheme = if base.scheme.is_empty() {
-            "http".to_owned()
-        } else {
-            base.scheme
-        };
-        return Ok(urlunsplit(&split_url));
-    }
 
-    urljoin(baseurl, url)
+        let parsed = self.parsed.as_ref().map_err(|&error| error)?;
+        let base = &parsed.0;
+        let mut split_url = urlsplit(url, "")?;
+
+        if split_url.netloc != base.netloc && !split_url.netloc.is_empty() {
+            if !split_url.scheme.is_empty() {
+                return Ok(url.to_owned());
+            }
+            split_url.scheme = if base.scheme.is_empty() {
+                "http".to_owned()
+            } else {
+                base.scheme.clone()
+            };
+            return Ok(urlunsplit(&split_url));
+        }
+
+        // the two early returns of `urljoin`
+        if self.url.is_empty() {
+            return Ok(url.to_owned());
+        }
+        if url.is_empty() {
+            return Ok(self.url.to_owned());
+        }
+        Ok(join_split(parsed, url, split_url))
+    }
 }
 
 #[cfg(test)]

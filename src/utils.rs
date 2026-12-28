@@ -774,11 +774,12 @@ pub(crate) fn load_html_counted(
 
 mod text;
 
+#[cfg(test)]
+pub(crate) use text::safe_relative_url;
 pub use text::{
     FORMATTING_PROTECTED, LINK_FARM_RATIO, SPACING_PROTECTED, as_list, check_html_lang, image_src,
     language_filter, line_processing, normalize_unicode, remove_control_characters,
-    return_printables_and_spaces, safe_relative_url, sanitize, sanitize_tree, text_chars_test,
-    textfilter, trim,
+    return_printables_and_spaces, sanitize, sanitize_tree, text_chars_test, textfilter, trim,
 };
 pub(crate) use text::{document_base_url, language_code, trim_owned};
 

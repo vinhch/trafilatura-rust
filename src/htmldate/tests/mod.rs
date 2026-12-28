@@ -19,7 +19,7 @@ use super::extractor_cases::{
     TRY_DATE_EXPR_CASES,
 };
 use super::extractors::{
-    JSON_MODIFIED, JSON_PUBLISHED, discard_unwanted, external_date, extract_url_date,
+    JSON_MODIFIED, JSON_PUBLISHED, date_cores, discard_unwanted, external_date, extract_url_date,
     free_text_expressions, idiosyncrasies_search, img_search, json_search, pattern_search,
     regex_parse, try_date_expr,
 };
@@ -39,6 +39,7 @@ use crate::dom::{ParseLimits, Tree, parse_document};
 use crate::error::ExtractError;
 use crate::pydatetime::DateTime;
 use crate::settings::DateParams;
+use crate::test_rng::Xorshift;
 
 mod examine_elements;
 
@@ -877,4 +878,42 @@ fn get_max_date_default_is_the_current_utc_day() {
         got == before || got == after,
         "{got:?} not {before:?}..{after:?}"
     );
+}
+
+#[test]
+fn date_cores_match_the_core_pattern() {
+    let Ok(pattern) = Regex::new(r"[0-9]{1,4}[./][0-9]{1,2}[./][0-9]{2,4}") else {
+        panic!("the reference pattern does not compile");
+    };
+    let check = |text: &str| {
+        let expected: Vec<(usize, usize)> = pattern
+            .find_iter(text)
+            .map(|core| (core.start(), core.end()))
+            .collect();
+        assert_eq!(date_cores(text).collect::<Vec<_>>(), expected, "{text:?}");
+    };
+    // the run bounds (4 digits, 2 in the middle, 2 at the end) and matches that would overlap
+    for text in [
+        "12345.6.7890123",
+        "1.234.56",
+        "1.2.3",
+        "1.2.34.5.67",
+        "1/2/345678.9.10",
+        "..1.2..3/4/56",
+        "é1.2.20é/3.4.5",
+    ] {
+        check(text);
+    }
+    let alphabet = ['0', '1', '2', '3', '4', '5', '.', '/', 'a', 'é'];
+    let mut rng = Xorshift(0x9E37_79B9_7F4A_7C15);
+    for _ in 0..50_000 {
+        let length = rng.below(40);
+        let text: String = (0..length)
+            .filter_map(|_| {
+                let index = usize::try_from(rng.below(alphabet.len() as u64)).ok()?;
+                alphabet.get(index).copied()
+            })
+            .collect();
+        check(&text);
+    }
 }

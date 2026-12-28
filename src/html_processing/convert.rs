@@ -7,10 +7,11 @@ use compact_str::CompactString;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
+use crate::courlan::BaseUrl;
 use crate::dom::{LiveIter, NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
 use crate::pystr;
-use crate::utils::{image_src, safe_relative_url};
+use crate::utils::image_src;
 use crate::xml::{delete_element, remove_empty_elements};
 
 use super::{
@@ -178,11 +179,11 @@ fn convert(tree: &mut Tree, elem: NodeId, call: &Call<'_>) -> Result<(), Extract
     }
 }
 
-/// Turns a link into `ref` with only a `target` attribute, resolved against `base_url` (empty for
+/// Turns a link into `ref` with only a `target` attribute, resolved against `base` (empty for
 /// none; a target that cannot be resolved stays as it is). A target the pass's base budget in `ctx`
 /// cannot cover stays as it is too (D-38).
 // upstream: htmlprocessing.py::convert_link
-pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str, ctx: &Ctx<'_>) {
+pub(crate) fn convert_link(tree: &mut Tree, elem: NodeId, base: &BaseUrl<'_>, ctx: &Ctx<'_>) {
     tree.set_name(elem, "ref");
     let target = tree.get(elem, "href").map(str::to_string);
     tree.clear_attrs(elem);
@@ -190,8 +191,9 @@ pub fn convert_link(tree: &mut Tree, elem: NodeId, base_url: &str, ctx: &Ctx<'_>
         return;
     };
     // convert relative URLs
-    if !base_url.is_empty() && !ctx.base_exhausted() {
-        let resolved = safe_relative_url(base_url, &target);
+    if !base.is_empty() && !ctx.base_exhausted() {
+        // a base or target that cannot be parsed resolves to the empty string, as `safe_relative_url` does
+        let resolved = base.resolve(&target).unwrap_or_default();
         // deviation: D-38 (a target the base budget cannot cover keeps its raw form)
         if !resolved.is_empty() && ctx.spend_base(resolved.len().saturating_sub(target.len())) {
             target = resolved;
@@ -340,13 +342,13 @@ pub fn convert_tags(
         // strip the rest
         tree.strip_tags(root, &["a"]);
     } else {
-        let base_url = url.unwrap_or_default();
+        let base = BaseUrl::new(url.unwrap_or_default());
         let tags = ["a", "ref"];
         let mut walk = LiveIter::new(tree, root, &tags);
         let mut visited = 0usize;
         while let Some(elem) = walk.next(tree) {
             tick(&mut visited, call)?;
-            convert_link(tree, elem, base_url, ctx);
+            convert_link(tree, elem, &base, ctx);
         }
     }
 
