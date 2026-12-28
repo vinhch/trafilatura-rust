@@ -305,7 +305,7 @@ Places where a measured win lives. A change to a place listed here lands with be
 | `html_processing/cleaning.rs`: `tree_cleaning_with` undo copy | the tree is copied only when a counted `p` (outside `noscript` and `fencedframe`) exists and none survives the cleaning list, found by one early-exit walk before the strip; the word count walks text pieces and stops at 50, no joined string | over the 1,044 digest-equal pages: extract alloc count +0.10%, peak +0.23%; rich_md +0.05% and +0.15%; rich_html +0.05% and +0.15%; load 0.00%; whole Ir +0.07% txt and +0.06% synthetic, parse Ir -0.04% and -0.03% | `test_tree_cleaning_recall_keeps_paragraphs`, `test_tree_cleaning_undo_without_tables`, `undo_word_count_boundary`; measure set: `--compare-full --matching-digests`, `--callgrind` | 21e, `f7aa75d` |
 | `main_extractor.rs`: `append_block` | moves the parent text or last tail instead of cloning | rich_md and rich_html allocations -60 each | measure set: `scripts/measure.sh --docker` heap (`rich_md` and `rich_html` alloc_count) and digests | 16, `1500002` |
 | `utils/text.rs`: `trim` | borrows trimmed text (`Cow`), builds the result in one string | allocations extract -2.87% (Phase 8), then -0.85% (Phase 16), rich_md -0.42%, tei -1.10% | `trim_borrows_clean_input`, `trim_collapses_every_whitespace_run` | 16, `db7336f`; 8, `e3fbfbd` |
-| `htmldate/extractors.rs`: `idiosyncrasies_search` | no rescan after the 1,000-core cap is exhausted | `inline_script_20m_meta` whole Ir 4,283,693,412 to 3,526,510,878 (-17.7%) | measure set: `scripts/measure.sh --callgrind --only synthetic:inline_script_20m_meta` | 16, `925cafd` |
+| `htmldate/extractors.rs`: `idiosyncrasies_search`, `date_cores` | no rescan after the 1,000-core cap is exhausted; the date cores come from a separator scan, not a regex | `inline_script_20m_meta` whole Ir 4,283,693,412 to 3,526,510,878 (-17.7%, the cap), then 3,262,697,566 to 2,512,636,436 (-23.0%, the scan) | `date_cores_match_the_core_pattern`; measure set: `scripts/measure.sh --callgrind --only synthetic:inline_script_20m_meta` | 16, `925cafd`; 24, `a488659` |
 | `htmldate/core/search.rs`: `examine_text_pieces` | reads the first 52 code points of a candidate's text | `examine_elements` 9,409,575,910 to 2,502,117 Ir on `date_candidates` | `examine_text_pieces_reads_no_more_pieces_than_the_segment_needs` | 16, `f587ca3` |
 | `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `scripts/measure.sh --callgrind` (arc `copy_grow_calls` of `tools/parity/parity/measure_ir.py`); measure set: peak of `scripts/measure.sh --docker --only '@sample'` | 16 |
 | `dom/serialize.rs`: `uri_escape` | `format!` per escaped byte, not a hex push | a hex push raised `push_html_attribute` Ir: rich_md 314,105 to 314,356, rich_html 313,005 to 314,092, meta_txt 313,126 to 314,195 | `uri_escape_matches_percent_encoding`; measure set: `scripts/measure.sh --callgrind` | 16, `4a67c52` |
@@ -322,6 +322,14 @@ Places where a measured win lives. A change to a place listed here lands with be
 | `utils/text.rs`: `sanitize`, `line_processing` | one output string, entities replaced only on lines with `&` | extract allocations -0.84% | the sanitize oracle cases of `src/utils/tests/text.rs` | 8, `d3cd716` |
 | `utils.rs`: `repair_faulty_html` | regex and doctype rebuild only when needed | load time -2.89% (band 1.10%) | `has_invalid_xml_char_matches_the_regex` | 8, `8753d2c` |
 | `extraction.rs`: `determine_returnstring` | strips the output string in place | about two allocations per page | `returnstring_strips_both_ends` | 8, `0e90e4d` |
+
+### Not pursued
+
+Costs left as they are by decision: they are not open items. Reopen one only when a
+consumer reports it on real pages. Costs that are still open, at any priority, are rows of `phase-plan.md`.
+
+- The per-image `urljoin` of `handle_image`: 0.0030% of the whole Ir of the `links_html` set.
+- A `urlsplit` that borrows its parts: it reaches into the `courlan` cleaning code to save allocations only.
 
 ### Threads
 
