@@ -296,6 +296,7 @@ Places where a measured win lives. A change to a place listed here lands with be
 | Place | Win | Numbers | Guard | Phase |
 | --- | --- | --- | --- | --- |
 | `baseline/page_len.rs`: `html2txt_len`, a read-only twin of `len(html2txt(tree))` | the escalation gate counts the page without copying the tree | page-measure site Ir -44.5% and -43.8%, whole Ir -1.4% to -4.5%, dhat blocks -17% to -26%, peak -14% to -24% (short_txt and the 11-page sets) | the `len_*` unit cases of `src/baseline/tests.rs` and the corpus cross-check against `html2txt_tree` | 19, `7bf5ef0` |
+| `main_extractor.rs`: `is_text_element` | tests the text pieces and stops at the first that counts, no joined string | `is_text_element` Ir on the synthetic pages 11,976M to 77M (-99.4%), synthetic whole Ir -2.78%, allocations over 1,047 pages: extract -0.15%, rich_md -0.28%, rich_html -0.27% (the three F-106 sites together) | `is_text_element_needs_a_char_beyond_space_and_joiner`; measure set: `scripts/measure.sh --callgrind` | 20 |
 | `main_extractor.rs`: `handle_lists`, `process_nested_elements` and their `#[inline(never)]` helpers | a list step keeps a small stack frame | 2,320 to 1,072 bytes per list step (dev build); a 256-step chain overflows at 579 KiB before, 260 KiB after | the `stack_tests` of `scripts/test.sh` (`list_chain_fits_512k_stack` and its siblings) | 18, `75b9b2d` |
 | `html_processing.rs`: `char_len` | counts characters without building the text | TXT peak -0.19%, allocations -0.21% over 1,044 pages | `char_len_matches_text_content` and `tests/resource_guards.rs` | 13, `44239cf` |
 | `html_processing.rs`: `link_density_test`, `link_density_test_tables`, `delete_by_link_density` | count trimmed text by walking the pieces | extract allocations -1.30% | `trimmed_len_matches_trim` | 8, `11250ae` |
@@ -356,7 +357,7 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 ### Findings
 
 The measured costs of the tree and the parser after the DOM memory layout of Phase 17. The open rows that start
-from them are F-25, F-63, F-101 and F-102 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
+from them are F-25, F-63 and F-101 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
 `reserve_exact` experiment, which names its own commit, and the `a69e570` column of the change table, the last
 commit before the layout changed. `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
