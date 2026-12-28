@@ -49,13 +49,7 @@ pub fn delete_element(tree: &mut Tree, element: NodeId, keep_tail: bool) {
     let Some(parent) = tree.node(element).parent() else {
         return;
     };
-    if keep_tail
-        && let Some(tail) = tree
-            .node(element)
-            .tail
-            .clone()
-            .filter(|tail| !tail.is_empty())
-    {
+    if keep_tail && let Some(tail) = tree.node_mut(element).tail.take_if(|tail| !tail.is_empty()) {
         let target = match tree.node(element).prev_sibling() {
             Some(previous) => &mut tree.node_mut(previous).tail,
             None => &mut tree.node_mut(parent).text,

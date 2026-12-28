@@ -248,9 +248,9 @@ impl Tree {
             .push_str(text);
     }
 
-    /// `add_text` for a `String` the caller no longer needs: an empty target takes a run of at most
-    /// 24 bytes inline and frees the buffer, and keeps the allocation of a longer one.
-    pub fn add_text_owned(&mut self, parent: NodeId, text: String) {
+    /// `add_text` for a string the caller no longer needs: an empty target takes it as it is, so a run
+    /// of at most 24 bytes stays inline and a longer one keeps its allocation.
+    pub fn add_text_owned(&mut self, parent: NodeId, text: CompactString) {
         if text.is_empty() {
             return;
         }
@@ -263,7 +263,7 @@ impl Tree {
                 if text.capacity() > text.len() {
                     text.shrink_to_fit();
                 }
-                *target = Some(CompactString::from(text));
+                *target = Some(text);
             }
         }
     }

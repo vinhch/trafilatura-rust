@@ -224,3 +224,21 @@ fn set_name_renames_in_place() {
     tree.set_name(a, "section");
     assert_eq!(&*tree.node(a).name, "section");
 }
+
+#[test]
+fn retain_attrs_keeps_order() {
+    let attrs = ["a", "b", "c"]
+        .into_iter()
+        .map(|name| (LocalName::from(name), Arc::from(name)))
+        .collect();
+    let mut tree = Tree::new(LocalName::from("p"), attrs);
+    let root = tree.root();
+    tree.retain_attrs(root, |name| name != "b");
+    let kept: Vec<&str> = tree
+        .node(root)
+        .attrs
+        .iter()
+        .map(|(name, _)| &**name)
+        .collect();
+    assert_eq!(kept, ["a", "c"]);
+}

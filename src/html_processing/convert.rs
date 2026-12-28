@@ -279,12 +279,8 @@ fn picture_source(
 /// `convert_tags`; it matches no single upstream function.
 fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
     // add_previous would carry the tail text along, out of the link and in front of it
-    if let Some(tail) = tree
-        .node(graphic)
-        .tail
-        .clone()
-        .filter(|tail| !tail.is_empty())
-        && let Some(parent) = tree.node(graphic).parent()
+    if let Some(parent) = tree.node(graphic).parent()
+        && let Some(tail) = tree.node_mut(graphic).tail.take_if(|tail| !tail.is_empty())
     {
         let target = match tree.node(graphic).prev_sibling() {
             Some(previous) => &mut tree.node_mut(previous).tail,
@@ -293,7 +289,6 @@ fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
         target
             .get_or_insert_with(CompactString::default)
             .push_str(&tail);
-        tree.node_mut(graphic).tail = None;
     }
     tree.add_previous(link, graphic);
 }

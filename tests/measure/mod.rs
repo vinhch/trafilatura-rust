@@ -707,6 +707,18 @@ pub fn short_txt_pages(pages: &[CorpusPage], count: usize) -> Vec<&CorpusPage> {
     short
 }
 
+/// The `count` pages with the smallest input among those whose fixture TXT is not empty, by
+/// `(size_bytes, id)`: where the fixed cost of a call has its largest share.
+pub fn small_input_pages(pages: &[CorpusPage], count: usize) -> Vec<&CorpusPage> {
+    let mut small: Vec<&CorpusPage> = pages
+        .iter()
+        .filter(|page| fixture_txt(page).is_some_and(|txt| !txt.is_empty()))
+        .collect();
+    small.sort_by(|a, b| (a.size_bytes, &a.id).cmp(&(b.size_bytes, &b.id)));
+    small.truncate(count);
+    small
+}
+
 /// `$TRAFILATURA_MEASURE_ONLY` value that selects `sample` of the corpus and no synthetic page. The
 /// `@` is in no corpus path, which a plain word such as `sample` would match (`http_sample.html`).
 const ONLY_SAMPLE: &str = "@sample";
@@ -714,11 +726,11 @@ const ONLY_SAMPLE: &str = "@sample";
 /// Prefix of the `$TRAFILATURA_MEASURE_ONLY` value that selects one synthetic page by name.
 pub const ONLY_SYNTHETIC_PREFIX: &str = "synthetic:";
 
-/// Prefix of the `$TRAFILATURA_MEASURE_ONLY` value that selects a page group (`short_txt` or
-/// `non_latin`), which only `measure_ir` and the dhat mode of `measure_heap` accept.
+/// Prefix of the `$TRAFILATURA_MEASURE_ONLY` value that selects a page group (`short_txt`,
+/// `non_latin` or `small_input`), which only `measure_ir` and the dhat mode of `measure_heap` accept.
 pub const ONLY_GROUP_PREFIX: &str = "group:";
 
-/// Pages in each of the `non_latin` and `short_txt` groups.
+/// Pages in each page group.
 pub const GROUP_PAGES: usize = 3;
 
 /// The pages of the group `name` names; panics on an unknown name.
@@ -726,7 +738,8 @@ pub fn group_pages<'a>(pages: &'a [CorpusPage], name: &str) -> Vec<&'a CorpusPag
     match name {
         "short_txt" => short_txt_pages(pages, GROUP_PAGES),
         "non_latin" => non_latin_pages(pages, GROUP_PAGES),
-        _ => panic!("unknown page group {name:?}: expected short_txt or non_latin"),
+        "small_input" => small_input_pages(pages, GROUP_PAGES),
+        _ => panic!("unknown page group {name:?}: expected short_txt, non_latin or small_input"),
     }
 }
 

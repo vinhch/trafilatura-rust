@@ -225,7 +225,8 @@ prints their paths.
   `short_txt` (the 3 largest inputs whose fixture TXT has 1 to 2,999 chars); `tei` over the sample; `synthetic`:
   each page of `synthetic()` and `date_candidates` (200 nested date candidates of 16 KiB of text each, no date). One untimed
   warm-up extraction per set runs before its pages. `--only synthetic:<name>` runs one synthetic page;
-  `--only group:short_txt` or `group:non_latin` runs the five corpus sets on that group alone.
+  `--only group:short_txt`, `group:non_latin` or `group:small_input` (the three smallest inputs with a non-empty
+  fixture TXT) runs the five corpus sets on that group alone.
   The last dump part is an empty program-termination dump (summary 0); `parity.measure_ir` drops it.
 - Instruction count sites: `python -m parity.measure_ir --dumps DIR --manifest FILE --out FILE` (run by
   `scripts/measure.sh --callgrind`) parses the raw callgrind text in Python and writes
@@ -387,7 +388,7 @@ prints their paths.
 - Site shares: `scripts/measure.sh --dhat --only X` (or `.ps1`) runs `measure_heap` in the container with
   `CARGO_PROFILE_RELEASE_DEBUG=limited` into `.temp/measure/dhat/<slug>/`, the slug being `X` with each
   character outside `A-Za-z0-9._` replaced by `_` (`@sample` gives `_sample`); that folder is cleared first and
-  nothing else is touched. `X` is `@sample`, `group:short_txt`, `group:non_latin` or a source substring.
+  nothing else is touched. `X` is `@sample`, `group:short_txt`, `group:non_latin`, `group:small_input` or a source substring.
   `python -m parity.dhat_shares --profiles DIR --out FILE` then writes `.temp/measure/dhat/<slug>-shares.json`:
   per profile and summed per run, each entry of `FRAMES` with `blocks` (allocation count), `blocks_share` (of
   all blocks) and `peak_share` (of the bytes live at the global peak). A program point counts toward a frame
@@ -474,11 +475,12 @@ prints their paths.
 | `TRAFILATURA_FIXTURES` | tests | fixture directory instead of `.temp/fixtures/<version>` |
 | `PARITY_REQUIRE_FIXTURES` | parity test | missing fixtures fail instead of skip |
 | `TRAFILATURA_MEASURE` | `measure_time`, `measure_heap`, `measure_threads`, `measure_ir`, `measure_arena`, `measure_state` | `1` lets the targets run; they skip otherwise |
-| `TRAFILATURA_MEASURE_ONLY` | `measure_time`, `measure_heap`, `measure_ir` | selects the pages. `measure_time` and `measure_heap`: unset (the corpus, then the synthetic pages), `synthetic` (only the synthetic pages, the corpus file untouched), `synthetic:<name>` (only that synthetic page, likewise), `@sample` (only the sample of the corpus, into the `-sample` file), `group:short_txt` or `group:non_latin` (that group's pages; `measure_heap` takes these only with `TRAFILATURA_MEASURE_DHAT=1`, `measure_time` never), any other text (only the corpus pages whose source path contains it). `measure_ir`: unset (all sets), `synthetic:<name>` (that synthetic page) or `group:short_txt` / `group:non_latin` (the five corpus sets on that group, no `tei`, no synthetic page); any other value panics. `group:` anywhere else panics with a message naming `--dhat` and `--callgrind`, as `scripts/measure.sh` fails earlier |
+| `TRAFILATURA_MEASURE_ONLY` | `measure_time`, `measure_heap`, `measure_ir` | selects the pages. `measure_time` and `measure_heap`: unset (the corpus, then the synthetic pages), `synthetic` (only the synthetic pages, the corpus file untouched), `synthetic:<name>` (only that synthetic page, likewise), `@sample` (only the sample of the corpus, into the `-sample` file), `group:short_txt`, `group:non_latin` or `group:small_input` (that group's pages; `measure_heap` takes these only with `TRAFILATURA_MEASURE_DHAT=1`, `measure_time` never), any other text (only the corpus pages whose source path contains it). `measure_ir`: unset (all sets), `synthetic:<name>` (that synthetic page) or `group:short_txt` / `group:non_latin` / `group:small_input` (the five corpus sets on that group, no `tei`, no synthetic page); any other value panics. `group:` anywhere else panics with a message naming `--dhat` and `--callgrind`, as `scripts/measure.sh` fails earlier |
 | `TRAFILATURA_MEASURE_DHAT` | `measure_heap` | `1` with `--only` writes a dhat profile per profiled call and no measurement file; forwarded into the container by `scripts/measure.sh` and `.ps1` |
 | `TRAFILATURA_MEASURE_DHAT_DIR` | `measure_heap` | folder of the dhat profiles, relative to the repository; default `.temp/measure/dhat`; `--dhat` sets it to `.temp/measure/dhat/<slug>` |
 | `TRAFILATURA_MEASURE_OPTIN` | `measure_heap` | `1` also measures the opt-in sets `meta_txt`, `links_html`, `tei` and `xml` into the opt-in heap file; set by `--optin`, forwarded into the container |
 | `TRAFILATURA_MEASURE_TREE` | measure targets | the run's tree id, written as the `tree` key of every file (empty when unset): `git rev-parse HEAD^{tree}`, suffixed `-dirty` when `git status --porcelain --untracked-files=no` is not empty. `scripts/measure.sh` computes it on the host, ignoring an inherited value, and trusts a forwarded one only inside the container (`TRAFILATURA_MEASURE_RUNTIME=docker`); `.ps1` always computes it and clears it when a native run ends; both forward it with `-e`. `parity.measure --check-digests --tree` checks it |
+| `CARGO_PROFILE_RELEASE_CODEGEN_UNITS`, `CARGO_PROFILE_RELEASE_LTO` | cargo, in the container | the release profile of a measurement run; `scripts/measure.sh` and `.ps1` forward both with `-e` |
 | `TRAFILATURA_MEASURE_RUNTIME` | `parity.measure`, measure targets | labels the host of a measurement: `docker` inside the container, `native` by default, so a table says when the two sides ran on different runtimes |
 
 ## Generated test data

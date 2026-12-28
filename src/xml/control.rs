@@ -8,7 +8,6 @@
 use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
-use std::sync::Arc;
 
 use compact_str::CompactString;
 
@@ -17,7 +16,7 @@ use super::{
     strip_double_tags,
 };
 use crate::cancel::Call;
-use crate::dom::{LocalName, NodeId, Tree};
+use crate::dom::{NodeId, Tree};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::html_processing::tick;
 use crate::pystr::strip;
@@ -234,17 +233,7 @@ pub(super) fn clean_attributes(
     for element in nodes {
         tick(&mut visited, call)?;
         if WITH_ATTRIBUTES.contains(&tree.tag(element)) {
-            let kept: Vec<(LocalName, Arc<str>)> = tree
-                .node(element)
-                .attrs
-                .iter()
-                .filter(|(name, _)| XML_VALID_ATTRS.contains(&&**name))
-                .cloned()
-                .collect();
-            tree.clear_attrs(element);
-            for (name, value) in &kept {
-                tree.set(element, name, value);
-            }
+            tree.retain_attrs(element, |name| XML_VALID_ATTRS.contains(&name));
             continue;
         }
         // keep the language hint of code blocks

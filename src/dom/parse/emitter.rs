@@ -5,6 +5,7 @@ use std::collections::{HashSet, VecDeque};
 use std::mem;
 use std::sync::Arc;
 
+use compact_str::CompactString;
 use html5gum::{Error, State};
 use web_atoms::LocalName;
 
@@ -26,7 +27,7 @@ pub(super) enum Token {
     /// implied-start rules for it, then discards it.
     CutStart(LocalName),
     End(LocalName),
-    Text(String),
+    Text(CompactString),
     /// Markup or text the tree builder never reads; the loop still counts it.
     Skipped,
     /// A limit was crossed. It is the last token: the loop stops on it.
@@ -127,12 +128,25 @@ impl Emitter {
         }
         let dropped = mem::take(&mut self.text_dropped);
         if !self.text.is_empty() {
-            let text = decode(&self.text);
+            // Flushes fall on ASCII markup, so the bytes are whole characters for `&str` input and the
+            // lossy fallback is not reached; it keeps the decode panic-free.
+            let text = CompactString::from_utf8_lossy(&self.text);
             self.text.clear();
             self.queue.push_back(Token::Text(text));
         } else if dropped {
             self.queue.push_back(Token::Skipped);
         }
+    }
+
+    /// Queues the start tag the end of input cut off.
+    // Out of line, with `should_emit_errors` forced inline: under one codegen unit both lower the parse cost
+    // of html5gum's validator, which is instantiated with this emitter.
+    #[cold]
+    #[inline(never)]
+    fn cut_start(&mut self) {
+        self.flush_text();
+        let name = local_name(&self.name);
+        self.queue.push_back(Token::CutStart(name));
     }
 
     /// Resets the tag in progress. Text is not flushed here: in RCDATA and RAWTEXT an end tag that
@@ -183,21 +197,12 @@ impl Emitter {
             return;
         }
         let value: Arc<str> = if self.attr_has_value {
-            Arc::from(decode(&self.attr_value))
+            Arc::from(&*String::from_utf8_lossy(&self.attr_value))
         } else {
             self.valueless.insert(name.clone());
             Arc::from("")
         };
         self.attrs.push((name, value));
-    }
-}
-
-/// Decodes the bytes of a token. Flushes fall on ASCII markup, so the bytes are whole characters
-/// for `&str` input and the lossy fallback is not reached; it keeps the decode panic-free.
-fn decode(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(text) => text.to_owned(),
-        Err(_) => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
 
@@ -261,9 +266,7 @@ impl html5gum::Emitter for &mut Emitter {
         match error {
             // A start tag cut off by the end of input is kept for the tree builder to close.
             Error::EofInTag if self.current == Current::Start && !self.name.is_empty() => {
-                self.flush_text();
-                let name = local_name(&self.name);
-                self.queue.push_back(Token::CutStart(name));
+                self.cut_start();
             }
             // `c=>` reads an empty value, not a valueless attribute.
             // libxml2: HTMLparser.c::htmlParseAttValue
@@ -273,6 +276,7 @@ impl html5gum::Emitter for &mut Emitter {
     }
 
     /// The errors above are the input of two rules, so they are on.
+    #[inline(always)]
     fn should_emit_errors(&mut self) -> bool {
         true
     }
@@ -329,7 +333,10 @@ impl html5gum::Emitter for &mut Emitter {
             self.queue.push_back(Token::End(name));
             return None;
         }
-        let attrs = mem::take(&mut self.attrs);
+        // An exact-size Vec, so the builder's boxed slice takes it without a shrink.
+        #[allow(clippy::drain_collect)]
+        // `mem::take` would give the buffer away, spare capacity and all
+        let attrs: Vec<_> = self.attrs.drain(..).collect();
         let valueless = mem::take(&mut self.valueless);
         let self_closing = self.self_closing;
         self.in_unread_text =
