@@ -441,7 +441,8 @@ as shipped, with its figure at `58265e9` against `a69e570` in the table above.
   the count was 4.9% to 11.9% above the commit before (parse only +11.86%), against the 1% tolerance, and every
   attribute is stored at its exact size; a box built in the emitter instead cost `parse_ir` +2.2% to +2.9% on every
   real set. The small strings take more allocations out than the shrink adds: the final count is 5.90% (load) to
-  23.78% (meta_txt) below `a69e570`.
+  23.78% (meta_txt) below `a69e570`. The emitter now collects each tag's `Vec` at its exact size from a reused
+  buffer, so `into_boxed_slice` reallocates nothing.
 - Synthetic `whole_ir` at the boxed slice: +0.44% against the commit before, band 0.0241%, from tree-walk inlining that
   the commit did not touch plus `into_boxed_slice` and drop glue. The final synthetic `whole_ir` is 1.32% below `a69e570`.
 - `parse_ir` above its band at the small strings: txt +0.56%, tei +0.05% and synthetic +0.22% against the commit before, all

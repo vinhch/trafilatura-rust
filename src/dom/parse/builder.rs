@@ -304,8 +304,7 @@ fn is_html_space(ch: char) -> bool {
 
 /// The attributes a kept start tag carries. A valueless attribute is its own name when `htmlBooleanAttrs`
 /// lists it, else the shared valueless value (`valueless`), which the HTML method writes bare.
-/// The tokenizer's `Vec` is shrunk here to the exact-size slice the tree stores, outside the tokenizer's
-/// inlined code (a collect in the emitter changes how html5gum's states compile).
+/// The emitter hands over an exact-size `Vec`, so the slice the tree stores is its allocation.
 // libxml2: HTMLtree.c::htmlIsBooleanAttr
 // libxml2: SAX2.c::xmlSAX2HtmlAttribute
 fn attributes(

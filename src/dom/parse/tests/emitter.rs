@@ -275,3 +275,17 @@ fn leading_bom_stripped_once() {
 fn nul_in_tag_name_reaches_the_emitter_replaced() {
     assert_eq!(toks("<a\0b>x"), [start("a\u{fffd}b"), text("x")]);
 }
+
+#[test]
+fn attributes_do_not_carry_into_the_next_tag() {
+    assert_eq!(
+        toks(r#"<div a="1" a="2" b="3"></div x="9"><p c="4">t</p>"#),
+        [
+            tag("div", &[("a", "1"), ("b", "3")], &[]),
+            end("div"),
+            tag("p", &[("c", "4")], &[]),
+            text("t"),
+            end("p"),
+        ]
+    );
+}

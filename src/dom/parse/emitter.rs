@@ -183,7 +183,7 @@ impl Emitter {
             return;
         }
         let value: Arc<str> = if self.attr_has_value {
-            Arc::from(decode(&self.attr_value))
+            Arc::from(&*String::from_utf8_lossy(&self.attr_value))
         } else {
             self.valueless.insert(name.clone());
             Arc::from("")
@@ -329,7 +329,10 @@ impl html5gum::Emitter for &mut Emitter {
             self.queue.push_back(Token::End(name));
             return None;
         }
-        let attrs = mem::take(&mut self.attrs);
+        // An exact-size Vec, so the builder's boxed slice takes it without a shrink.
+        #[allow(clippy::drain_collect)]
+        // `mem::take` would give the buffer away, spare capacity and all
+        let attrs: Vec<_> = self.attrs.drain(..).collect();
         let valueless = mem::take(&mut self.valueless);
         let self_closing = self.self_closing;
         self.in_unread_text =
