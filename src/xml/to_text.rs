@@ -232,11 +232,11 @@ pub(crate) fn item_needs_marker(
             return Ok(false);
         }
         // `itertext` leaves out the tail of the child, which belongs to the item's content
-        let mut content: String = tree.itertext(child).collect();
-        if let Some(tail) = &tree.node(child).tail {
-            content.push_str(tail);
-        }
-        if text_chars_test(Some(&content)) || tree.iter(child, &["graphic"]).next().is_some() {
+        let has_text = tree
+            .itertext(child)
+            .chain(tree.node(child).tail.as_deref())
+            .any(|piece| text_chars_test(Some(piece)));
+        if has_text || tree.iter(child, &["graphic"]).next().is_some() {
             return Ok(true);
         }
     }

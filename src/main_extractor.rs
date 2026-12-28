@@ -187,7 +187,11 @@ fn update_elem_rendition(tree: &mut Tree, elem: NodeId, new_elem: NodeId) {
 /// Whether the element contains text.
 // upstream: main_extractor.py::is_text_element
 fn is_text_element(tree: &Tree, elem: Option<NodeId>) -> bool {
-    elem.is_some_and(|elem| text_chars_test(Some(&tree.itertext(elem).collect::<String>())))
+    // any piece decides: the joined text fails the test only when every piece does
+    elem.is_some_and(|elem| {
+        tree.itertext(elem)
+            .any(|piece| text_chars_test(Some(piece)))
+    })
 }
 
 /// Carries the meaningful internal attributes over to a rewired element.

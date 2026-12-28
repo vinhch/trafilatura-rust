@@ -514,3 +514,13 @@ fn permalink_removal_checks_the_call_every_interval() {
     };
     assert_eq!(checks(3 * CHECK_INTERVAL) - checks(1), 14);
 }
+
+#[test]
+fn image_link_with_a_joiner_is_kept() {
+    // `str.strip` does not strip the zero-width joiners, so they count as link text
+    let out = converted(
+        "<div><p><a href=\"/x\"><img src=\"a.jpg\"/>\u{200D}</a></p></div>",
+        |o| o.links = true,
+    );
+    assert!(out.contains("<ref"), "{out}");
+}

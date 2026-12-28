@@ -454,7 +454,11 @@ pub fn convert_tags(
                 // remove ref if it only contained images (no text),
                 // its leftover children (picture, source) would
                 // otherwise trigger justext fallback and lose images
-                if !graphics.is_empty() && pystr::strip(&tree.text_content(link)).is_empty() {
+                if !graphics.is_empty()
+                    && tree
+                        .itertext(link)
+                        .all(|piece| pystr::strip(piece).is_empty())
+                {
                     delete_element(tree, link, true);
                 }
             }

@@ -482,7 +482,8 @@ pub fn textfilter(tree: &Tree, element: NodeId) -> bool {
         })
 }
 
-/// Whether the string is not empty and not only spaces, control characters and zero-width joiners.
+/// Whether the string holds a character that is neither a space as Python `str.isspace` defines it
+/// nor a zero-width joiner.
 // upstream: utils.py::text_chars_test
 pub fn text_chars_test(string: Option<&str>) -> bool {
     string.is_some_and(|string| {

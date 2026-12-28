@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::cancel::CancelToken;
-use crate::dom::{ParseLimits, dump, dump_from, parse_document};
+use crate::dom::{ParseLimits, dump, dump_from, parse_document, parse_fragment};
 use crate::html_processing::{convert_tags, tree_cleaning};
 use crate::main_extractor::content::{
     extract_body, paragraph_text, prune_unwanted_sections, recover_wild_text,
@@ -123,4 +123,19 @@ fn converted(html: &str, tag: &str) -> (Tree, NodeId) {
     convert_tags(&mut tree, root, &ctx, None).unwrap();
     let element = tree.find(root, tag).unwrap();
     (tree, element)
+}
+
+#[test]
+fn is_text_element_needs_a_char_beyond_space_and_joiner() {
+    let cases = [
+        ("<p> <b>\u{200D}</b> \u{200C}</p>", false),
+        ("<p> <b> </b></p>", false),
+        ("<p> <b>\u{200D}</b>a</p>", true),
+        ("<p><b> <i>a</i></b></p>", true),
+    ];
+    for (html, expected) in cases {
+        let tree = parse_fragment(html, &ParseLimits::default(), &Call::default()).unwrap();
+        let p = tree.children(tree.root()).next();
+        assert_eq!(is_text_element(&tree, p), expected, "{html:?}");
+    }
 }

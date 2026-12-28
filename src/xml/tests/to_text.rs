@@ -4,7 +4,9 @@ use std::borrow::Cow;
 
 use super::{text_of, xml};
 use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip, assert_every_check_stops};
+use crate::dom::{ParseLimits, parse_fragment};
 use crate::error::{ExtractError, Rejection};
+use crate::xml::to_text::item_needs_marker;
 use crate::xml::unescape::unescape_text;
 use crate::xml::xml_to_text;
 
@@ -238,5 +240,22 @@ fn xml_to_text_raises_on_a_decoded_character_xml_cannot_hold() {
             );
             assert!(run(&source.replace("#12;", "#28;")).is_ok(), "{source}");
         }
+    }
+}
+
+#[test]
+fn item_needs_marker_reads_the_text_and_tail_of_each_child() {
+    let cases = [
+        ("<div><b> </b>\u{200D}</div>", false),
+        ("<div><b>\u{200C}</b> <i/></div>", false),
+        ("<div><b><i>a</i></b></div>", true),
+        ("<div><b> </b>a</div>", true),
+    ];
+    for (html, expected) in cases {
+        let call = Call::default();
+        let tree = parse_fragment(html, &ParseLimits::default(), &call).unwrap();
+        let item = tree.children(tree.root()).next().unwrap();
+        let needs = item_needs_marker(&tree, item, &call, &mut 0).unwrap();
+        assert_eq!(needs, expected, "{html:?}");
     }
 }
