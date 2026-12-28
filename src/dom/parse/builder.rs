@@ -8,6 +8,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use compact_str::CompactString;
 use web_atoms::{LocalName, local_name};
 
 use super::emitter::{Emitter, Token, tokens};
@@ -113,7 +114,7 @@ impl Builder {
     }
 
     /// Appends text at the end of the current element's content.
-    fn add_text(&mut self, text: String) {
+    fn add_text(&mut self, text: CompactString) {
         if self.stopped || text.is_empty() {
             return;
         }
@@ -184,7 +185,7 @@ impl Builder {
     /// text there (outside any element it is dropped); the rest opens the implied elements first.
     // libxml2: HTMLparser.c::htmlCharDataSAXCallback
     // deviation: D-30
-    fn characters(&mut self, text: String) -> Result<(), ExtractError> {
+    fn characters(&mut self, text: CompactString) -> Result<(), ExtractError> {
         if self.stopped {
             return Ok(());
         }
@@ -197,7 +198,7 @@ impl Builder {
             if let Some((blank, tail)) = rest.split_at_checked(blank_len)
                 && !blank.is_empty()
             {
-                let (blank, tail) = (blank.to_owned(), tail.to_owned());
+                let (blank, tail) = (CompactString::from(blank), CompactString::from(tail));
                 self.add_text(blank);
                 rest = tail;
             }
@@ -377,7 +378,7 @@ fn run(
             Token::End(name) => builder.end_tag(&name),
             // libxml2: HTMLparser.c::htmlParseCharData, case '\0'
             Token::Text(text) if text.contains('\0') => {
-                builder.characters(text.replace('\0', "\u{FFFD}"))?;
+                builder.characters(text.replace('\0', "\u{FFFD}").into())?;
             }
             Token::Text(text) => builder.characters(text)?,
             Token::Skipped => {}

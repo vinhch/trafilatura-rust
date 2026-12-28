@@ -5,6 +5,7 @@ use std::collections::{HashSet, VecDeque};
 use std::mem;
 use std::sync::Arc;
 
+use compact_str::CompactString;
 use html5gum::{Error, State};
 use web_atoms::LocalName;
 
@@ -26,7 +27,7 @@ pub(super) enum Token {
     /// implied-start rules for it, then discards it.
     CutStart(LocalName),
     End(LocalName),
-    Text(String),
+    Text(CompactString),
     /// Markup or text the tree builder never reads; the loop still counts it.
     Skipped,
     /// A limit was crossed. It is the last token: the loop stops on it.
@@ -127,7 +128,9 @@ impl Emitter {
         }
         let dropped = mem::take(&mut self.text_dropped);
         if !self.text.is_empty() {
-            let text = decode(&self.text);
+            // Flushes fall on ASCII markup, so the bytes are whole characters for `&str` input and the
+            // lossy fallback is not reached; it keeps the decode panic-free.
+            let text = CompactString::from_utf8_lossy(&self.text);
             self.text.clear();
             self.queue.push_back(Token::Text(text));
         } else if dropped {
@@ -189,15 +192,6 @@ impl Emitter {
             Arc::from("")
         };
         self.attrs.push((name, value));
-    }
-}
-
-/// Decodes the bytes of a token. Flushes fall on ASCII markup, so the bytes are whole characters
-/// for `&str` input and the lossy fallback is not reached; it keeps the decode panic-free.
-fn decode(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(text) => text.to_owned(),
-        Err(_) => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
 

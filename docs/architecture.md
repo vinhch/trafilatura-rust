@@ -412,9 +412,9 @@ all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir colum
 - Node size: `size_of::<Node>()` is 96 bytes. Node ids and links are `NonZeroU32` (`Option<NodeId>` is 4 bytes),
   `attrs` is a boxed slice and `text` and `tail` are `Option<CompactString>`.
 - DOM text storage: a text or tail of at most 24 bytes lives inside the node. Over the 1,044 pages 834,769 of the 1,026,358
-  strings are inline (81.3%), 5,667,043 of their 79,006,678 bytes (7.2%). `Builder::add_text` hands the decoded `String`
-  to `Tree::add_text_owned`, which copies a run of at most 24 bytes into an empty target and frees the buffer, and keeps
-  a longer run's buffer after `shrink_to_fit`. A target that already has text appends, amortized.
+  strings are inline (81.3%), 5,667,043 of their 79,006,678 bytes (7.2%). The emitter hands a text run to the tree
+  builder as a `CompactString`, so a run of at most 24 bytes allocates nothing and a longer one keeps its one
+  exact-size buffer. A target that already has text appends, amortized.
 - Nodes per input byte (`Tree::len` after `load_html`, over the 1,044 pages): median 0.0076, maximum 0.056.
 - Parse reallocations per page: median 9, maximum 13. They are derived from `Tree::len`, not counted: a parse only
   pushes, the arena starts at capacity 1 and `Vec::push` doubles it, never below 4, so the length fixes the count.

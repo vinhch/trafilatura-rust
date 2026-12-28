@@ -55,7 +55,7 @@ fn end(name: &str) -> Token {
 }
 
 fn text(value: &str) -> Token {
-    Token::Text(value.to_owned())
+    Token::Text(value.into())
 }
 
 fn cut(name: &str) -> Token {

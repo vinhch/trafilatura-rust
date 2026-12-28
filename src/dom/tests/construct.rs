@@ -1,5 +1,6 @@
 use super::*;
 use crate::error::TreeLimit;
+use compact_str::CompactString;
 
 fn max_depth(tree: &Tree) -> usize {
     let mut deepest = 0;
@@ -93,7 +94,7 @@ fn root_with_child() -> (Tree, NodeId, NodeId) {
 fn add_text_owned_moves_into_empty_target() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    let text = "x".repeat(100);
+    let text = CompactString::from("x".repeat(100));
     let ptr = text.as_ptr();
     tree.add_text_owned(root, text);
     let stored = tree.node(root).text.as_ref().unwrap();
@@ -114,7 +115,7 @@ fn add_text_owned_appends_to_last_child_tail() {
 fn add_text_owned_ignores_empty_text() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    tree.add_text_owned(root, String::new());
+    tree.add_text_owned(root, CompactString::default());
     assert_eq!(tree.node(root).text, None);
 }
 
@@ -122,7 +123,7 @@ fn add_text_owned_ignores_empty_text() {
 fn add_text_owned_drops_spare_capacity() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    let mut text = String::with_capacity(256);
+    let mut text = CompactString::with_capacity(256);
     text.push_str(&"x".repeat(100));
     tree.add_text_owned(root, text);
     let stored = tree.node(root).text.as_ref().unwrap();
@@ -135,7 +136,7 @@ fn short_run_is_stored_inline() {
     for (len, heap) in [(24, false), (25, true)] {
         let mut tree = Tree::new(LocalName::from("a"), Box::default());
         let root = tree.root();
-        tree.add_text_owned(root, "x".repeat(len));
+        tree.add_text_owned(root, "x".repeat(len).into());
         let stored = tree.node(root).text.as_ref().unwrap();
         assert_eq!(stored.is_heap_allocated(), heap, "{len} bytes");
     }
@@ -147,7 +148,7 @@ fn text_lengths_round_trip_through_copy() {
         let text = "y".repeat(len);
         let mut tree = Tree::new(LocalName::from("a"), Box::default());
         let root = tree.root();
-        tree.add_text_owned(root, text.clone());
+        tree.add_text_owned(root, text.as_str().into());
         let child = tree.add_child(root, LocalName::from("b"), Box::default());
         let copy = tree.copy(root, &Call::default()).unwrap();
         assert_eq!(
@@ -155,7 +156,7 @@ fn text_lengths_round_trip_through_copy() {
             Some(text.as_str()),
             "{len}"
         );
-        tree.add_text_owned(root, text.clone());
+        tree.add_text_owned(root, text.as_str().into());
         assert_eq!(
             tree.node(child).tail.as_deref(),
             Some(text.as_str()),
@@ -189,7 +190,7 @@ fn add_text_owned_appends_amortized() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
     let changes = capacity_changes(|piece| {
-        tree.add_text_owned(root, piece.to_owned());
+        tree.add_text_owned(root, piece.into());
         tree.node(root)
             .text
             .as_ref()

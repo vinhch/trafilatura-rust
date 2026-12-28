@@ -54,3 +54,15 @@ fn text_lengths_round_trip_through_parse() {
         }
     }
 }
+
+#[test]
+fn blank_prefixed_long_text_splits_the_same() {
+    let run = "é".repeat(40);
+    let tree = fromstring(
+        &format!("<html>  {run}"),
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    assert_eq!(texts_of(&tree, tree.root()), ["  ".to_owned(), run]);
+}
