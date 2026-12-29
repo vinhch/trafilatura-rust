@@ -321,13 +321,17 @@ prints their paths.
   the count): `sitename_graph_N` (a JSON-LD `@graph` with one long Organization name, then N short ones),
   `image_only_N` (a short article, then N paragraphs of one image each outside it, images on),
   `json_author_retry_N` (a JSON-LD script of N `"author"` objects that ends in text that does not parse),
+  `json_author_blocker_N` (100 N bytes of filler, then N `"author"` objects with a `}` inside each name, no
+  closing brace after them and text that does not parse),
   `tei_head_move_N` (N heads, each in a `span` with a tail, inside one `p`, XML-TEI output),
   `forum_salvage_N` (a `DiscussionForumPosting` script, N article paragraphs and N comment posts the article
   does not hold), `authors_meta_N` (N `author` meta tags), `authors_scripts_N` (N JSON-LD Person scripts) and
   `authors_one_call_N` (one `author` string of N names), all with metadata on where the spot is in the
   metadata. `forum_salvage_posts_16m` is 64 comment posts of 256 KiB of random words each, the page that
-  bounds the peak of any forum-salvage design. The heap run keeps only that page among them and the full
-  callgrind run skips them all (`phase25_trigger_page`), because dhat and valgrind multiply a superlinear
+  bounds the peak of any forum-salvage design. `forum_salvage_article_16m` is a 16 MiB article of such
+  words with 406 comment posts of 1 to 600 KiB that it does not hold, for the peak with a large article.
+  The heap run keeps only those two pages among them and the full callgrind run skips them all
+  (`phase25_trigger_page`), because dhat and valgrind multiply a superlinear
   time.
 - The sample: `sample` in `tests/measure/mod.rs` picks the smallest corpus page, the median and the
   three largest, by `(size_bytes, id)`, each once. `TRAFILATURA_MEASURE_ONLY=@sample` makes a target

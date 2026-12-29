@@ -160,10 +160,11 @@ fn main() {
         "heap",
         json!({ "peak_scope": "page" }),
         measure_page,
-        // dhat would multiply the time of the superlinear Phase 25 pages; the salvage peak page stays
+        // dhat would multiply the time of the superlinear Phase 25 pages; the salvage peak pages stay
         |name| {
             !name.starts_with("ordered_list")
                 && (name == measure::FORUM_SALVAGE_POSTS_PAGE
+                    || name == measure::FORUM_SALVAGE_ARTICLE_PAGE
                     || !measure::phase25_trigger_page(name))
         },
         measure_synthetic,

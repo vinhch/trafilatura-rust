@@ -399,6 +399,19 @@ pub fn json_author_retry_page(name: &'static str, n: usize) -> Synthetic {
     head_page(name, &script, "", Options::new().with_metadata(true))
 }
 
+/// `100 * n` bytes of `x`, then `n` `"author"` objects whose name holds a `}`, with no closing brace
+/// after them and text that does not parse (F-116): the only `}` behind each author is inside a name.
+pub fn json_author_blocker_page(name: &'static str, n: usize) -> Synthetic {
+    let mut script =
+        format!(r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@type":"Article","#);
+    script.push_str(&"x".repeat(100 * n));
+    for _ in 0..n {
+        script.push_str(r#""author":{"name":"A} B","#);
+    }
+    script.push_str("broken</script>");
+    head_page(name, &script, "", Options::new().with_metadata(true))
+}
+
 /// `n` heads, each in a `<span>` with a tail, inside one paragraph, in TEI.
 pub fn tei_head_move_page(name: &'static str, n: usize) -> Synthetic {
     let mut body = String::from("<article><p>Intro text.");
@@ -431,6 +444,21 @@ pub fn forum_salvage_page(name: &'static str, n: usize) -> Synthetic {
     head_page(name, FORUM_HEAD, &body, Options::new())
 }
 
+/// Appends a `<p>` of at least `len` bytes of random lowercase words.
+fn push_random_paragraph(body: &mut String, len: usize, state: &mut u32) {
+    body.push_str("<p>");
+    let end = body.len() + len;
+    while body.len() < end {
+        let letters = 2 + next_pseudo_random(state) % 7;
+        for _ in 0..letters {
+            let letter = u8::try_from(next_pseudo_random(state) % 26).unwrap_or(0);
+            body.push(char::from(b'a' + letter));
+        }
+        body.push(' ');
+    }
+    body.push_str("</p>");
+}
+
 /// Posts of the `forum_salvage_posts_16m` page.
 const SALVAGE_POSTS: usize = 64;
 
@@ -446,17 +474,26 @@ pub fn forum_salvage_posts_16m_page(name: &'static str) -> Synthetic {
     body.push_str(&short_paragraph());
     body.push_str(r#"</article><div id="comments">"#);
     for _ in 0..SALVAGE_POSTS {
-        body.push_str("<p>");
-        let end = body.len() + SALVAGE_POST_BYTES;
-        while body.len() < end {
-            let letters = 2 + next_pseudo_random(&mut state) % 7;
-            for _ in 0..letters {
-                let letter = u8::try_from(next_pseudo_random(&mut state) % 26).unwrap_or(0);
-                body.push(char::from(b'a' + letter));
-            }
-            body.push(' ');
+        push_random_paragraph(&mut body, SALVAGE_POST_BYTES, &mut state);
+    }
+    body.push_str("</div>");
+    head_page(name, FORUM_HEAD, &body, Options::new())
+}
+
+/// A 16 MiB `<article>` in paragraphs of 4 KiB, and 406 comment posts it does not hold: 4 of 500 KiB,
+/// 2 of 600 KiB and 400 of 1 KiB. A memory and time page for the F-100 salvage of a large article.
+pub fn forum_salvage_article_16m_page(name: &'static str) -> Synthetic {
+    let mut state = 0x6C07_8965_u32;
+    let mut body = String::from("<article>");
+    let article_end = body.len() + 16 * MIB;
+    while body.len() < article_end {
+        push_random_paragraph(&mut body, 4 * 1024, &mut state);
+    }
+    body.push_str(r#"</article><div id="comments">"#);
+    for (posts, kib) in [(4, 500), (2, 600), (400, 1)] {
+        for _ in 0..posts {
+            push_random_paragraph(&mut body, kib * 1024, &mut state);
         }
-        body.push_str("</p>");
     }
     body.push_str("</div>");
     head_page(name, FORUM_HEAD, &body, Options::new())
@@ -465,6 +502,9 @@ pub fn forum_salvage_posts_16m_page(name: &'static str) -> Synthetic {
 /// The page `measure_heap` keeps among the Phase 25 trigger pages, for the peak of the forum salvage.
 pub const FORUM_SALVAGE_POSTS_PAGE: &str = "forum_salvage_posts_16m";
 
+/// The second salvage page `measure_heap` keeps, for the peak with a large article.
+pub const FORUM_SALVAGE_ARTICLE_PAGE: &str = "forum_salvage_article_16m";
+
 /// Whether `name` is a Phase 25 trigger page: its time is superlinear until its fix, so dhat and
 /// valgrind would multiply it.
 pub fn phase25_trigger_page(name: &str) -> bool {
@@ -472,6 +512,7 @@ pub fn phase25_trigger_page(name: &str) -> bool {
         "sitename_graph_",
         "image_only_",
         "json_author_retry_",
+        "json_author_blocker_",
         "tei_head_move_",
         "forum_salvage_",
         "authors_meta_",
