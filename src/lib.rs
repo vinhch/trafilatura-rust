@@ -98,8 +98,8 @@ pub mod __internals {
         prune_html, prune_unwanted_nodes, recover_math, tree_cleaning, tree_cleaning_with,
     };
     pub use crate::json_metadata::{
-        JSON_AUTHOR_1, JSON_AUTHOR_2, extract_json, extract_json_author, extract_json_parse_error,
-        normalize_authors, normalize_json, process_parent,
+        AuthorList, JSON_AUTHOR_1, JSON_AUTHOR_2, extract_json, extract_json_author,
+        extract_json_parse_error, normalize_authors, normalize_json, process_parent,
     };
     pub use crate::main_extractor::{
         extract_comments, extract_content, handle_code_blocks, handle_formatting, handle_image,

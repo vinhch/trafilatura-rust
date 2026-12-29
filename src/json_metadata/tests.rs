@@ -1,3 +1,5 @@
+//! size: one behavior suite of the JSON-LD functions; its tests share the run and field helpers.
+
 use super::author::{
     AUTHOR_EMOJI_REMOVE, AUTHOR_PREFIX, AUTHOR_REMOVE_NICKNAME, AUTHOR_REMOVE_NUMBERS,
     AUTHOR_REMOVE_PREPOSITION, AUTHOR_REMOVE_SPECIAL, AUTHOR_REPLACE_JOIN, AUTHOR_SPLIT,
@@ -30,8 +32,9 @@ fn category_list(document: &Document) -> Option<Vec<&str>> {
 /// `json.loads(text, strict=False)` then `extract_json` on a new document.
 fn run(text: &str, call: &Call<'_>) -> (Document, Result<(), JsonFailure>) {
     let mut document = Document::new();
+    let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
     let result = match try_loads(text, false, &Call::default()).unwrap() {
-        Ok(json) => extract_json(&json, json.root(), &mut document, None, call),
+        Ok(json) => extract_json(&json, json.root(), &mut document, &mut authors, None, call),
         Err(Invalid::Raised) => Err(JsonFailure::Raised),
         Err(Invalid::Decode) => panic!("not JSON: {text}"),
     };
@@ -197,7 +200,8 @@ fn parse_error_cases_match_python() {
     let call = Call::default();
     for (text, expected) in PARSE_ERROR_CASES {
         let mut document = Document::new();
-        extract_json_parse_error(text, &mut document, &call).unwrap();
+        let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
+        extract_json_parse_error(text, &mut document, &mut authors, &call).unwrap();
         let [title, author, sitename, pagetype] = fields(&document);
         let actual = (author, pagetype, sitename, title);
         let wanted = (
@@ -306,7 +310,8 @@ fn many_authors_stop_on_cancel() {
     token.cancel();
     let call = Call::default().cancel(&token);
     let mut document = Document::new();
-    let result = extract_json(&json, json.root(), &mut document, None, &call);
+    let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
+    let result = extract_json(&json, json.root(), &mut document, &mut authors, None, &call);
     assert_eq!(result, Err(JsonFailure::Stop(ExtractError::Cancelled)));
     assert_eq!(document.author, None);
 }
@@ -330,8 +335,9 @@ fn author_regexes_stop_on_cancel() {
     let call = Call::default().cancel(&token);
     let text = r#"{"author":{"name":"Jane Doe"}}"#;
     let mut document = Document::new();
+    let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
     assert_eq!(
-        extract_json_parse_error(text, &mut document, &call),
+        extract_json_parse_error(text, &mut document, &mut authors, &call),
         Err(ExtractError::Cancelled)
     );
     let regex = JSON_AUTHOR_1.as_ref().unwrap();
@@ -357,10 +363,12 @@ fn flat_list_is_processed_once() {
         let trip = CheckTrip::counting();
         let json = try_loads(text, false, &Call::default()).unwrap().unwrap();
         let mut document = Document::new();
+        let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
         extract_json(
             &json,
             json.root(),
             &mut document,
+            &mut authors,
             None,
             &Call::default().trip(&trip),
         )
@@ -700,7 +708,8 @@ fn parse_error_type_and_category_lists() {
     ];
     for (text, pagetype, categories) in rows {
         let mut document = Document::new();
-        extract_json_parse_error(text, &mut document, &Call::default()).unwrap();
+        let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
+        extract_json_parse_error(text, &mut document, &mut authors, &Call::default()).unwrap();
         assert_eq!(document.pagetype.as_deref(), pagetype, "{text}");
         assert_eq!(
             category_list(&document),
@@ -784,7 +793,16 @@ fn an_image_set_before_is_kept_and_a_blank_one_goes_where_an_article_has_none() 
         let json = json(graph);
         let mut document = Document::new();
         document.image = Some(preset.to_owned());
-        extract_json(&json, json.root(), &mut document, None, &Call::default()).unwrap();
+        let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
+        extract_json(
+            &json,
+            json.root(),
+            &mut document,
+            &mut authors,
+            None,
+            &Call::default(),
+        )
+        .unwrap();
         document.image
     };
     assert_eq!(
@@ -814,10 +832,12 @@ fn image_loops_check_the_call() {
     ] {
         let trip = CheckTrip::at(check);
         let mut document = Document::new();
+        let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
         let result = extract_json(
             &json,
             json.root(),
             &mut document,
+            &mut authors,
             None,
             &Call::default().trip(&trip),
         );
@@ -840,10 +860,12 @@ fn a_long_image_list_checks_the_call_inside_the_list() {
     let json = try_loads(&text, false, &Call::default()).unwrap().unwrap();
     let trip = CheckTrip::at(7);
     let mut document = Document::new();
+    let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
     let result = extract_json(
         &json,
         json.root(),
         &mut document,
+        &mut authors,
         None,
         &Call::default().trip(&trip),
     );
@@ -946,7 +968,8 @@ fn extract_json_author_fixed_cases() {
 fn extract_json_parse_error_resumes_after_blocker() {
     let text = r#"{""author"XXXXXXXXXX"author":x"nam":"Jane} Doe":y"names":"Bob Smith"}"#;
     let mut document = Document::new();
-    extract_json_parse_error(text, &mut document, &Call::default()).unwrap();
+    let mut authors = AuthorList::seeded_trusted(document.author.as_deref());
+    extract_json_parse_error(text, &mut document, &mut authors, &Call::default()).unwrap();
     assert_eq!(document.author.as_deref(), Some("Jane Doe; Bob Smith"));
 }
 

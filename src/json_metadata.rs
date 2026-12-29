@@ -325,17 +325,18 @@ fn first_usable_item<'a>(
 
 /// Finds and extracts the selected metadata from the JSON parts in `parent`. The name of a WebPage part
 /// is the last resort for the sitename: it applies only when `backup`, the backup sitename of the meta
-/// tags, is empty and it is plausible after all parts.
+/// tags, is empty and it is plausible after all parts. The author names go into `authors`, which holds the
+/// names of `metadata.author`; `metadata.author` is its value on return.
 // upstream: json_metadata.py::process_parent
 pub fn process_parent(
     json: &Json,
     parent: &[JsonRef],
     metadata: &mut Document,
+    authors: &mut AuthorList,
     backup: Option<&str>,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
-    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
-    let result = process_parent_parts(json, parent, metadata, &mut authors, backup, call);
+    let result = process_parent_parts(json, parent, metadata, authors, backup, call);
     // Stored on every exit so a raised script keeps the names added before the raise. After a
     // cancellation the list may be partial; no output shows it, as `JsonFailure::Stop` drops the document.
     metadata.author = authors.value();
@@ -648,11 +649,13 @@ fn last_blocker(
     Ok(None)
 }
 
-/// Crudely extracts the metadata of a JSON-LD text that does not parse.
+/// Crudely extracts the metadata of a JSON-LD text that does not parse. Author names found replace
+/// `metadata.author`, and `authors` with them.
 // upstream: json_metadata.py::extract_json_parse_error
 pub fn extract_json_parse_error(
     elem: &str,
     metadata: &mut Document,
+    authors: &mut AuthorList,
     call: &Call<'_>,
 ) -> Result<(), ExtractError> {
     // author info
@@ -668,6 +671,8 @@ pub fn extract_json_parse_error(
     }
     if author.is_some() {
         metadata.author = author;
+        // here and not on return: a later step may raise, and the replaced names must stay replaced
+        *authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     }
 
     // page type: first known value of the first @type, later ones may be nested
@@ -765,7 +770,7 @@ mod walk;
 use author::process_authors;
 use keywords::json_keywords;
 
-pub(crate) use author::AuthorList;
+pub use author::AuthorList;
 pub use author::normalize_authors;
 pub(crate) use values::normalize_json_values;
 pub use walk::extract_json;

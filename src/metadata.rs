@@ -487,6 +487,8 @@ pub fn extract_meta_json(
                 Some("application/ld+json" | "application/settings+json")
             )
     })?;
+    // one list for all scripts, so a script does not split the accumulated author string again
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     let mut visited = 0;
     for script in scripts {
         tick(&mut visited, call)?;
@@ -515,14 +517,16 @@ pub fn extract_meta_json(
         match try_loads_with(&minified, false, LoneSurrogate::Record, call)? {
             Ok(mut json) => {
                 normalize_json_values(&mut json, call)?;
-                extract_json(&json, json.root(), metadata, backup, call)?;
+                extract_json(&json, json.root(), metadata, &mut authors, backup, call)?;
             }
             Err(Invalid::Decode) => {
                 let element_text = normalize_json(&minified)?;
                 match try_loads(&element_text, false, call)? {
-                    Ok(json) => extract_json(&json, json.root(), metadata, backup, call)?,
+                    Ok(json) => {
+                        extract_json(&json, json.root(), metadata, &mut authors, backup, call)?;
+                    }
                     Err(Invalid::Decode) => {
-                        extract_json_parse_error(&element_text, metadata, call)?;
+                        extract_json_parse_error(&element_text, metadata, &mut authors, call)?;
                     }
                     Err(Invalid::Raised) => return Err(JsonFailure::Raised),
                 }

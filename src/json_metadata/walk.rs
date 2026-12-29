@@ -11,8 +11,8 @@ use crate::pystr;
 use crate::utils::as_list;
 
 use super::{
-    CONTEXT_MAX_FRAMES, Document, JSON_ARTICLE_SCHEMA, JSON_SCHEMA_ORG, JsonFailure, Raised,
-    process_parent,
+    AuthorList, CONTEXT_MAX_FRAMES, Document, JSON_ARTICLE_SCHEMA, JSON_SCHEMA_ORG, JsonFailure,
+    Raised, process_parent,
 };
 
 /// Whether a JSON-LD `@context` refers to schema.org: a string, an object with a schema.org `@vocab`, or
@@ -128,13 +128,14 @@ fn extract_json_image(
 /// Parses and extracts the metadata of JSON-LD data: `schema` is one node or a list of them. Each
 /// node with a schema.org `@context` gives its own parts or the nodes of its `@graph` or
 /// `liveBlogUpdate`; the parts are processed once. An empty `image` of `metadata` becomes the image of the
-/// first article part that has one. `backup` goes to `process_parent`. Checks `call` about every
-/// `CHECK_INTERVAL` parts.
+/// first article part that has one. `authors` and `backup` go to `process_parent`. Checks `call` about
+/// every `CHECK_INTERVAL` parts.
 // upstream: json_metadata.py::extract_json
 pub fn extract_json(
     json: &Json,
     schema: JsonRef,
     metadata: &mut Document,
+    authors: &mut AuthorList,
     backup: Option<&str>,
     call: &Call<'_>,
 ) -> Result<(), JsonFailure> {
@@ -197,5 +198,5 @@ pub fn extract_json(
         }
     }
 
-    process_parent(json, &parents, metadata, backup, call)
+    process_parent(json, &parents, metadata, authors, backup, call)
 }

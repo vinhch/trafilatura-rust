@@ -134,10 +134,12 @@ fn test_extract_json_multiple_blocks() {
         r#"[{"@context": "https://schema.org", "@type": "WebPage", "name": "Flat object"}, {"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Graph Headline"}]}]"#,
     );
     let mut metadata = blank_document();
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     extract_json(
         &schema,
         schema.root(),
         &mut metadata,
+        &mut authors,
         None,
         &Call::default(),
     )
@@ -153,10 +155,12 @@ fn test_extract_json_null_author() {
         r#"{"@context": "https://schema.org", "@type": "Article", "headline": "Some Headline", "author": null}"#,
     );
     let mut metadata = blank_document();
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     extract_json(
         &schema,
         schema.root(),
         &mut metadata,
+        &mut authors,
         None,
         &Call::default(),
     )
@@ -170,7 +174,8 @@ fn test_extract_json_parse_error() {
     // Crude-regex fallback for malformed JSON-LD extracts each field; comma-publisher is rejected.
     let blob = r#"{"@type":"Article","author":{"name":"Jane Doe"},"publisher":{"@type":"Organization","name":"Example Publisher"},"articleSection":"World News","headline":"Big Story",} BROKEN"#;
     let mut m = blank_document();
-    extract_json_parse_error(blob, &mut m, &Call::default()).unwrap();
+    let mut authors = AuthorList::seeded_trusted(m.author.as_deref());
+    extract_json_parse_error(blob, &mut m, &mut authors, &Call::default()).unwrap();
     assert_eq!(m.author.as_deref(), Some("Jane Doe"));
     assert_eq!(m.pagetype.as_deref(), Some("article"));
     assert_eq!(m.sitename.as_deref(), Some("Example Publisher"));
@@ -178,9 +183,11 @@ fn test_extract_json_parse_error() {
     assert_eq!(m.title.as_deref(), Some("Big Story"));
 
     let mut m = blank_document();
+    let mut authors = AuthorList::seeded_trusted(m.author.as_deref());
     extract_json_parse_error(
         r#"{"publisher":{"name":"Acme, Inc"}} X"#,
         &mut m,
+        &mut authors,
         &Call::default(),
     )
     .unwrap();
@@ -194,7 +201,16 @@ fn test_process_parent_keeps_good_sitename() {
     metadata.sitename = Some("A Long Established Site Name".to_owned());
     let json = json_of(r#"[{"publisher": {"@type": "Organization", "name": "Pub"}}]"#);
     let parent: Vec<_> = json.items(json.root()).collect();
-    process_parent(&json, &parent, &mut metadata, None, &Call::default()).unwrap();
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
+    process_parent(
+        &json,
+        &parent,
+        &mut metadata,
+        &mut authors,
+        None,
+        &Call::default(),
+    )
+    .unwrap();
     assert_eq!(
         metadata.sitename.as_deref(),
         Some("A Long Established Site Name")
@@ -228,4 +244,89 @@ fn json_context_depth_cut_on_the_public_path() {
             assert_eq!(metadata.title.as_deref(), title, "{open} {leaf} at {depth}");
         }
     }
+}
+
+/// A JSON-LD article whose one author is `name`.
+fn article_by(name: &str) -> String {
+    format!(
+        r#"{{"@context":"https://schema.org","@type":"Article","author":{{"@type":"Person","name":"{name}"}}}}"#
+    )
+}
+
+/// `extract_meta_json` on a page of `payloads`: the result, printed, and the author. `preset` is the
+/// author the document holds before the call.
+fn authors_of_scripts(preset: Option<&str>, payloads: &[&str]) -> (String, Option<String>) {
+    let (tree, root) = parse_html(&ld_page(payloads));
+    let mut metadata = blank_document();
+    metadata.author = preset.map(str::to_owned);
+    let result = extract_meta_json(&tree, root, &mut metadata, None, &Call::default());
+    (format!("{result:?}"), metadata.author)
+}
+
+/// `payloads` run without an error and leave `expected` as the author.
+fn assert_script_authors(preset: Option<&str>, payloads: &[&str], expected: &str) {
+    let (result, author) = authors_of_scripts(preset, payloads);
+    assert_eq!(result, "Ok(())");
+    assert_eq!(author.as_deref(), Some(expected));
+}
+
+#[test]
+fn authors_accumulate_across_scripts() {
+    let jane = article_by("Jane Doe");
+    assert_script_authors(
+        None,
+        &[&jane, &article_by("John Roe"), &jane],
+        "Jane Doe; John Roe",
+    );
+}
+
+#[test]
+fn broken_script_replaces_authors_for_later_scripts() {
+    assert_script_authors(
+        None,
+        &[
+            &article_by("Jane Doe"),
+            r#"{"author":{"name":"Max Moe"},broken"#,
+            &article_by("Ann Lee"),
+        ],
+        "Max Moe; Ann Lee",
+    );
+}
+
+#[test]
+fn broken_script_without_names_keeps_authors() {
+    assert_script_authors(
+        None,
+        &[&article_by("Jane Doe"), "{broken", &article_by("Ann Lee")],
+        "Jane Doe; Ann Lee",
+    );
+}
+
+#[test]
+fn raised_script_keeps_earlier_authors() {
+    let too_long = article_by(&format!("&#{};", "9".repeat(4301)));
+    let (result, author) = authors_of_scripts(None, &[&article_by("Jane Doe"), &too_long]);
+    assert_eq!(result, "Err(Raised)");
+    assert_eq!(author.as_deref(), Some("Jane Doe"));
+}
+
+#[test]
+fn broken_script_raises_after_replacing_authors() {
+    // the first `normalize_json` only undoubles the reference; the one of the page type raises on it
+    let broken_type = format!(
+        r#"{{"author":{{"name":"Max Moe"}},"@type":"\x&amp;#{};",broken"#,
+        "9".repeat(4301)
+    );
+    let (result, author) = authors_of_scripts(None, &[&article_by("Jane Doe"), &broken_type]);
+    assert_eq!(result, "Err(Raised)");
+    assert_eq!(author.as_deref(), Some("Max Moe"));
+}
+
+#[test]
+fn meta_author_seeds_the_script_list() {
+    assert_script_authors(
+        Some("Meta Name"),
+        &[&article_by("Jane Doe")],
+        "Meta Name; Jane Doe",
+    );
 }

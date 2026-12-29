@@ -13,7 +13,7 @@
 mod common;
 
 use trafilatura_rust::__internals::{
-    JSON_AUTHOR_1, JSON_AUTHOR_2, build_json_output, extract_json, extract_json_author,
+    AuthorList, JSON_AUTHOR_1, JSON_AUTHOR_2, build_json_output, extract_json, extract_json_author,
     extract_meta_json, normalize_authors, normalize_json, process_parent,
 };
 use trafilatura_rust::{Call, Document, Format, Input, Options};
@@ -63,7 +63,16 @@ fn process_parent_with_backup(text: &str, backup: Option<&str>) -> Document {
     let json = json_of(text);
     let parent: Vec<_> = json.items(json.root()).collect();
     let mut metadata = blank_document();
-    process_parent(&json, &parent, &mut metadata, backup, &Call::default()).unwrap();
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
+    process_parent(
+        &json,
+        &parent,
+        &mut metadata,
+        &mut authors,
+        backup,
+        &Call::default(),
+    )
+    .unwrap();
     metadata
 }
 
@@ -71,7 +80,16 @@ fn process_parent_with_backup(text: &str, backup: Option<&str>) -> Document {
 fn extract_json_of(text: &str) -> Document {
     let json = json_of(text);
     let mut metadata = blank_document();
-    extract_json(&json, json.root(), &mut metadata, None, &Call::default()).unwrap();
+    let mut authors = AuthorList::seeded_trusted(metadata.author.as_deref());
+    extract_json(
+        &json,
+        json.root(),
+        &mut metadata,
+        &mut authors,
+        None,
+        &Call::default(),
+    )
+    .unwrap();
     metadata
 }
 

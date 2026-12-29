@@ -63,7 +63,7 @@ and `extract_comments`, the `baseline` functions, the `extraction` entry points 
 (`delete_element`, `remove_empty_elements`, `merge_with_parent`, `strip_double_tags`,
 `replace_element_text`, `xml_to_text`, `md_link`), the `json_metadata` functions (`extract_json`, `extract_json_author`,
 `extract_json_parse_error`, `normalize_authors`, `normalize_json`, `process_parent`, `JSON_AUTHOR_1`,
-`JSON_AUTHOR_2`), the `metadata` functions (`extract_metadata`, `extract_meta_json`, `extract_metainfo`,
+`JSON_AUTHOR_2`, `AuthorList`), the `metadata` functions (`extract_metadata`, `extract_meta_json`, `extract_metainfo`,
 `extract_title`, `extract_url`, `normalize_tags`, `check_authors`, `JSON_MINIFY`), `set_date_params`,
 `DateParams`, the `deduplication` items `Simhash`, `content_fingerprint`, `sample_tokens` and `duplicate_test`,
 `pyhtml::unescape`, `pyjson` (`loads`, `dumps_str`, `Json`, `JsonRef`, `Kind`),

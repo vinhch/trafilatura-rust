@@ -388,11 +388,11 @@ pub(super) fn process_authors(
 /// The characters `normalize_authors` strips from the ends of the joined names.
 const STRIP_ENDS: [char; 2] = [';', ' '];
 
-/// The author names one scope (a meta tag pass, a JSON-LD script) has collected, in order. `add` is one
-/// call of upstream's `normalize_authors` that does not split and join the whole value again: a pair
-/// of names is tested for containment only when one of them is new or changed since the last `add`.
-/// A pair of unchanged names was tested then, and the names are the same.
-pub(crate) struct AuthorList {
+/// The author names one scope (a meta tag pass, all JSON-LD scripts of a page) has collected, in
+/// order. `add` is one call of upstream's `normalize_authors` that does not split and join the whole
+/// value again: a pair of names is tested for containment only when one of them is new or changed
+/// since the last `add`. A pair of unchanged names was tested then, and the names are the same.
+pub struct AuthorList {
     /// `None` until a name is held, as upstream's `authors` is `None` until `normalize_authors` sets it.
     names: Option<Vec<String>>,
     /// How often each held name occurs.
@@ -409,7 +409,7 @@ impl AuthorList {
 
     /// The names of `current`, a value a `normalize_authors` call produced: no held name contains
     /// another, so only the two end names, which that call's strip may have cut, are marked changed.
-    pub(crate) fn seeded_trusted(current: Option<&str>) -> Self {
+    pub fn seeded_trusted(current: Option<&str>) -> Self {
         Self::from_value(current, |index, last| index == 0 || index == last)
     }
 
@@ -432,7 +432,7 @@ impl AuthorList {
     }
 
     /// The string `normalize_authors` would return for the calls made so far.
-    pub(crate) fn value(&self) -> Option<String> {
+    pub fn value(&self) -> Option<String> {
         self.names.as_ref().map(|names| names.join("; "))
     }
 

@@ -532,8 +532,8 @@ pub fn authors_meta_page(name: &'static str, n: usize) -> Synthetic {
     head_page(name, &head, "", Options::new().with_metadata(true))
 }
 
-/// `n` JSON-LD scripts of one Person each (F-115, the scripts scope: each script reseeds its list from
-/// the accumulated author string).
+/// `n` JSON-LD scripts of one Person each (F-115, the scripts scope: one list holds the names across the
+/// scripts).
 pub fn authors_scripts_page(name: &'static str, n: usize) -> Synthetic {
     let mut head = String::new();
     for k in 0..n {
