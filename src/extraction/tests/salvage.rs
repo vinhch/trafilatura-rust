@@ -1,4 +1,6 @@
 use super::*;
+use crate::cancel::CheckTrip;
+use crate::test_rng::Xorshift;
 
 /// A `body` of `p` children given as (text, tail).
 fn body_of(tree: &mut Tree, children: &[(Option<&str>, Option<&str>)]) -> NodeId {
@@ -129,4 +131,78 @@ fn salvage_checks_call_per_post() {
         salvage(&mut tree, one_child, no_posts, &cancelled),
         Err(ExtractError::Cancelled)
     );
+}
+
+/// The `p` children of a new `body`, one per text.
+fn posts_of(tree: &mut Tree, texts: &[&str]) -> NodeId {
+    let children: Vec<_> = texts.iter().map(|&text| (Some(text), None)).collect();
+    body_of(tree, &children)
+}
+
+#[test]
+fn absent_posts_matches_per_post_contains() {
+    const ALPHABET: [char; 4] = ['a', 'b', ' ', 'é'];
+    fn random_text(rng: &mut Xorshift, max_chars: u64) -> String {
+        let len = rng.below(max_chars + 1);
+        (0..len)
+            .map(|_| ALPHABET[rng.below(ALPHABET.len() as u64) as usize])
+            .collect()
+    }
+    let mut rng = Xorshift(0x9E37_79B9_7F4A_7C15);
+    for case in 0..5_000 {
+        let existing = random_text(&mut rng, 200);
+        let mut owned: Vec<String> = Vec::new();
+        for _ in 0..rng.below(21) {
+            let text = match rng.below(4) {
+                0 if !owned.is_empty() => owned[rng.below(owned.len() as u64) as usize].clone(),
+                1 => existing
+                    .chars()
+                    .skip(rng.below(200) as usize)
+                    .take(rng.below(41) as usize)
+                    .collect(),
+                _ => random_text(&mut rng, 40),
+            };
+            owned.push(text);
+        }
+        let texts: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let batch_bytes = [1, 8, 64, 4096][rng.below(4) as usize];
+        let mut tree = Tree::new(LocalName::from("html"), Box::default());
+        let forum_posts = posts_of(&mut tree, &texts);
+        let expected: Vec<NodeId> = tree
+            .children(forum_posts)
+            .filter(|&post| {
+                let text = elem_text(&tree, post);
+                !text.is_empty() && !existing.contains(&text)
+            })
+            .collect();
+        let found = absent_posts(&tree, &existing, forum_posts, batch_bytes, &Call::default());
+        assert_eq!(
+            found,
+            Ok(expected),
+            "case {case}: batch {batch_bytes}, {existing:?} {texts:?}"
+        );
+    }
+}
+
+#[test]
+fn absent_posts_compares_bytes() {
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
+    let forum_posts = posts_of(&mut tree, &["éé", "ééé", "éééé", "é é"]);
+    let posts: Vec<NodeId> = tree.children(forum_posts).collect();
+    for batch_bytes in [1, 4096] {
+        let found = absent_posts(&tree, "ééé", forum_posts, batch_bytes, &Call::default());
+        assert_eq!(found, Ok(vec![posts[2], posts[3]]), "batch {batch_bytes}");
+    }
+}
+
+#[test]
+fn absent_posts_stops_on_cancel() {
+    let mut tree = Tree::new(LocalName::from("html"), Box::default());
+    let texts = ["aa", "ab", "b"];
+    let forum_posts = posts_of(&mut tree, &texts);
+    // past the per-post checks: only the batched search can reach this check
+    let trip = CheckTrip::at(texts.len() + 1);
+    let call = Call::default().trip(&trip);
+    let found = absent_posts(&tree, &"a".repeat(1_000), forum_posts, 4096, &call);
+    assert_eq!(found, Err(ExtractError::Cancelled));
 }

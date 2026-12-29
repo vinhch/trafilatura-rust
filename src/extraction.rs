@@ -20,6 +20,7 @@ use crate::metadata::extract_metadata;
 use crate::pyjson::dumps_str;
 use crate::pystr::{self, PY_SPACE_CLASS, is_alpha};
 use crate::settings::{DateParams, Document, Extractor, Field, Focus, Format};
+use crate::substring_set::contained;
 use crate::utils::{
     HtmlInput, check_html_lang, clean_copied_tree, document_base_url, language_filter,
     load_html_counted, normalize_unicode,
@@ -300,9 +301,75 @@ fn escalate(
     Ok(accepted.then_some((r_body, r_text)))
 }
 
+/// The least post text searched in one pass over the body's text, in bytes.
+const SALVAGE_BATCH_FLOOR: usize = 512 * 1024;
+
+/// The posts under `forum_posts` whose text is not empty and not in `existing`, in post order.
+/// Posts of up to `batch_bytes` of text together are searched in one pass, so only that much post
+/// text is held; a longer post is searched on its own.
+fn absent_posts(
+    tree: &Tree,
+    existing: &str,
+    forum_posts: NodeId,
+    batch_bytes: usize,
+    call: &Call<'_>,
+) -> Result<Vec<NodeId>, ExtractError> {
+    // each post with a text, and whether it is absent; a batched one is decided at its flush
+    let mut posts = Vec::new();
+    let mut batch = Vec::new();
+    let mut held_bytes = 0_usize;
+    for post in tree.children(forum_posts) {
+        call.check()?;
+        let text = elem_text(tree, post);
+        if text.is_empty() {
+            continue;
+        }
+        if text.len() > existing.len() {
+            posts.push((post, true));
+        } else if text.len() > batch_bytes {
+            posts.push((post, !existing.contains(&text)));
+        } else {
+            if held_bytes.saturating_add(text.len()) > batch_bytes {
+                search_batch(existing, &batch, &mut posts, call)?;
+                batch.clear();
+                held_bytes = 0;
+            }
+            held_bytes = held_bytes.saturating_add(text.len());
+            batch.push((posts.len(), text));
+            posts.push((post, false));
+        }
+    }
+    search_batch(existing, &batch, &mut posts, call)?;
+    Ok(posts
+        .into_iter()
+        .filter_map(|(post, absent)| absent.then_some(post))
+        .collect())
+}
+
+/// Searches the `batch` texts, each with its index in `posts`, in one pass over `existing`.
+fn search_batch(
+    existing: &str,
+    batch: &[(usize, String)],
+    posts: &mut [(NodeId, bool)],
+    call: &Call<'_>,
+) -> Result<(), ExtractError> {
+    // an empty batch would still walk the whole of `existing`
+    if batch.is_empty() {
+        return Ok(());
+    }
+    let needles: Vec<&str> = batch.iter().map(|(_, text)| text.as_str()).collect();
+    let found = contained(existing, &needles, call)?;
+    for (&(index, _), found) in batch.iter().zip(found) {
+        if let Some((_, absent)) = posts.get_mut(index) {
+            *absent = !found;
+        }
+    }
+    Ok(())
+}
+
 /// The thread-forum salvage: appends the captured posts whose text is not in the body to `postbody`
 /// and returns the recomputed text, `None` when no post was appended. Checks `call` for every
-/// child of the body and every post, as both scans are quadratic.
+/// child of the body and every post.
 // upstream: core.py::trafilatura_sequence (forum salvage)
 fn salvage(
     tree: &mut Tree,
@@ -319,14 +386,8 @@ fn salvage(
         }
     }
     let existing = texts.join("\n");
-    let mut salvaged = Vec::new();
-    for post in tree.children(forum_posts) {
-        call.check()?;
-        let text = elem_text(tree, post);
-        if !text.is_empty() && !existing.contains(&text) {
-            salvaged.push(post);
-        }
-    }
+    let batch_bytes = (existing.len() / 32).max(SALVAGE_BATCH_FLOOR);
+    let salvaged = absent_posts(tree, &existing, forum_posts, batch_bytes, call)?;
     if salvaged.is_empty() {
         return Ok(None);
     }
