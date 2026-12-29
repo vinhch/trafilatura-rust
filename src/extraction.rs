@@ -301,7 +301,8 @@ fn escalate(
     Ok(accepted.then_some((r_body, r_text)))
 }
 
-/// The least post text searched in one pass over the body's text, in bytes.
+/// The floor of the batch bound, in bytes: one pass over the body text searches at most
+/// max(body bytes / 32, this) bytes of post text.
 const SALVAGE_BATCH_FLOOR: usize = 512 * 1024;
 
 /// The posts under `forum_posts` whose text is not empty and not in `existing`, in post order.

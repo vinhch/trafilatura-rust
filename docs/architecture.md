@@ -330,7 +330,7 @@ Costs left as they are by decision: they are not open items. Reopen one only whe
 consumer reports it on real pages. Costs that are still open, at any priority, are rows of `phase-plan.md`.
 
 - The quadratic containment test of the author list (`AuthorList`, `src/json_metadata/author.rs`): each added
-  name is tested against every kept name in both directions. A substring index that makes it linear is 300 to
+  name is tested against every kept name in both directions. A substring index that makes it O(n^1.5) or O(n log^2 n) is 300 to
   400+ lines for a shape only crafted input reaches, and `add` is cancellable. Release build, metadata on:
   `authors_meta_500`, `1k`, `2k` 4.0, 11.6, 36.5 ms; `authors_scripts_500`, `1k`, `2k` 5.1, 16.2, 50.5 ms;
   `authors_one_call_10k`, `20k`, `40k` 695.8, 2,326.2, 10,277.3 ms. Extrapolated, not measured, at 4 times per
