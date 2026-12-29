@@ -671,7 +671,7 @@ pub fn extract_json_parse_error(
     }
     if author.is_some() {
         metadata.author = author;
-        // here and not on return: a later step may raise, and the replaced names must stay replaced
+        // before any `?`: `authors` and `metadata.author` agree on every return
         *authors = AuthorList::seeded_trusted(metadata.author.as_deref());
     }
 

@@ -329,6 +329,12 @@ Places where a measured win lives. A change to a place listed here lands with be
 Costs left as they are by decision: they are not open items. Reopen one only when a
 consumer reports it on real pages. Costs that are still open, at any priority, are rows of `phase-plan.md`.
 
+- The quadratic containment test of the author list (`AuthorList`, `src/json_metadata/author.rs`): each added
+  name is tested against every kept name in both directions. A substring index that makes it linear is 300 to
+  400+ lines for a shape only crafted input reaches, and `add` is cancellable. Release build, metadata on:
+  `authors_meta_500`, `1k`, `2k` 4.0, 11.6, 36.5 ms; `authors_scripts_500`, `1k`, `2k` 5.1, 16.2, 50.5 ms;
+  `authors_one_call_10k`, `20k`, `40k` 695.8, 2,326.2, 10,277.3 ms. Extrapolated, not measured, at 4 times per
+  doubling: 500,000 names in one string take about 1,600 s, and 500,000 meta tags about 2,300 s.
 - The per-image `urljoin` of `handle_image`: 0.0030% of the whole Ir of the `links_html` set.
 - A `urlsplit` that borrows its parts: it reaches into the `courlan` cleaning code to save allocations only.
 - The memory of `normalize_nfc`: a string with one character that is not stable reserves two `Vec<char>`,
