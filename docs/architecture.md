@@ -330,6 +330,21 @@ consumer reports it on real pages. Costs that are still open, at any priority, a
 
 - The per-image `urljoin` of `handle_image`: 0.0030% of the whole Ir of the `links_html` set.
 - A `urlsplit` that borrows its parts: it reaches into the `courlan` cleaning code to save allocations only.
+- The memory of `normalize_nfc`: a string with one character that is not stable reserves two `Vec<char>`,
+  about 8 times the string's bytes held at once during the call. Its share of a page's peak is not measured.
+- An arena reserve sized from the input length, to drop the growth copies of the node vector. Three shapes were
+  measured and none landed: a ratio of input bytes per element (`whole_ir` +0.21% to +0.78% per set), the same
+  with a second reserve (load peak +7.89%), and a count of `<` (load peak -4.58%, but extract peak +4.88% and
+  `parse_ir` +7.6% to +7.8% on `group:short_txt`). Passing a length to the parse entry can move the inlining of
+  `CharValidator` (`parity-harness.md`), and dhat counts a growing realloc by its size difference, so a load
+  peak needs a counting allocator that holds both arenas as live.
+- `CharValidator::validate_byte` of `html5gum` is not inlined under `codegen-units = 1` without LTO, which
+  leaves parse Ir 16% above the default release profile; fat LTO does not have the gap. A host that sets one
+  codegen unit also sets LTO, as `html5gum` expects (https://github.com/untitaker/html5gum/issues/163).
+- The metadata cost on a page that is mostly inline script: about twice the whole Ir of a metadata-off call
+  (`inline_script_20m_meta` 2,512,636,436 against 1,227,648,691), linear in the script size. What remains is
+  the regex passes of `search_page` and the `TIMESTAMP_PATTERN` scan; a gate per pattern needs its own proof
+  that no match is lost.
 
 ### Threads
 
@@ -364,8 +379,8 @@ one-thread warm-up pass). The count is not gated, because host noise is too larg
 
 ### Findings
 
-The measured costs of the tree and the parser after the DOM memory layout of Phase 17. The open rows that start
-from them are F-25 and F-101 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
+The measured costs of the tree and the parser after the DOM memory layout of Phase 17. The open row that starts
+from them is F-25 in `docs/phase-plan.md`. Every figure was measured at `58265e9`, except the
 `reserve_exact` experiment, which names its own commit, and the `a69e570` column of the change table, the last
 commit before the layout changed. `parity-harness.md` (Test and measurement) gives the command that regenerates each.
 
@@ -522,4 +537,4 @@ Two more text copies are `String` copies, not counted above: `collect_inline_tex
 `element.text` into the `String` they build on, and the source element stays in the tree.
 
 Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
-neither is implemented. The arena reserve from the input length is F-101.
+neither is implemented. The arena reserve from the input length is not pursued (Not pursued).
