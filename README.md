@@ -292,6 +292,17 @@ use trafilatura_rust::Call;
 let call = Call::default().max_date("2026-12-31");
 ```
 
+### Performance tips
+
+- Build one `Extractor` and reuse it for every page.
+- For many pages, run them in parallel with `extract_batch` or your own pool: `Extractor` is shared without locks.
+- Turn `with_metadata` on only if you read the metadata: it costs extra time and memory per page.
+- Build your binary in release mode. A debug build is many times slower.
+- Your binary may set another global allocator, about 7% faster in our run: [`rusty_alloc`](https://crates.io/crates/rusty_alloc-api) used about 25% more memory, [`mimalloc`](https://crates.io/crates/mimalloc) 2 to 3 times as much.
+- On Linux with glibc 2.36 or newer, linking your binary with `RUSTFLAGS="-C link-arg=-Wl,-z,pack-relative-relocs"` saves about 0.8 MiB per process at no speed cost. The binary then does not start on an older glibc.
+
+[`docs/benchmarks.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/benchmarks.md) has the measured figures.
+
 ## Scope and limitations
 
 - Fast mode only. The port covers upstream's `fast=True` path; the readability and jusText fallbacks that upstream runs by default are not ported yet ([D-1](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md)). When extraction finds nothing usable it returns a `Rejection` that says why, and a caller that wants a fallback runs its own extractor on that error.
@@ -310,7 +321,7 @@ Other Rust ports exist, but most translate the Go port, which follows an older P
 - Parity: output is compared with upstream Python output, not a benchmark score; intended differences are listed in `docs/deviations.md`.
 - Production safety: cancellation, deadlines and input limits in the API, no panics, few dependencies.
 
-Is it better? `scripts/measure` times `extract` per page on both sides and prints the Python / Rust comparison (`docs/parity-harness.md`); the numbers depend on the machine, so run it on yours. The bet is that staying close to upstream makes each Python release cheaper to follow.
+Is it better? `scripts/measure` times `extract` per page on both sides and prints the Python / Rust comparison (`docs/parity-harness.md`); the numbers depend on the machine, so run it on yours. [`docs/benchmarks.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/benchmarks.md) records time, memory and output figures beside other ports. The bet is that staying close to upstream makes each Python release cheaper to follow.
 
 ## Documents
 
