@@ -1,0 +1,12 @@
+[package]
+name = "runner-nc"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+trafilatura = { path = "../../../../.temp/bench/ports/nchapman" }
+chardetng = "1"
+encoding_rs = "0.8"
