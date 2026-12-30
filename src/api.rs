@@ -246,7 +246,8 @@ impl Options {
     /// Sets whether the text of `script` and `style` elements is kept in the parse. Off, the text
     /// of a `style` element and of a `script` whose `type` upstream does not read is not stored,
     /// unless metadata is extracted: a date can sit in such a script, so metadata keeps the text
-    /// either way. A page whose text readers reach dropped text is parsed again with the text kept.
+    /// until it has read it. A page whose text readers reach dropped text is parsed again with the
+    /// text kept.
     pub fn keep_script_text(mut self, keep: bool) -> Self {
         self.keep_script_text = keep;
         self
@@ -272,6 +273,7 @@ impl Options {
             settings.images = self.images;
             settings.tables = self.tables;
             settings.max_output_bytes = self.max_output_bytes;
+            settings.free_unread_text = !self.keep_script_text;
             settings.lang = self.target_language.clone();
             settings
         };

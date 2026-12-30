@@ -167,6 +167,9 @@ pub struct Extractor {
     pub max_tree_size: Option<usize>,
     /// Bytes one output walk may build, or `None` for no limit (D-34).
     pub max_output_bytes: Option<usize>,
+    /// With metadata on, free the text of unread `style` and `script` elements once the metadata is
+    /// read: nothing later reads it unless the element survives the cleaning, which reruns the page.
+    pub free_unread_text: bool,
     /// URL of the page.
     pub url: Option<String>,
     /// Whether metadata is extracted; resolved as upstream does.
@@ -223,6 +226,7 @@ impl Extractor {
             max_file_size: config.max_file_size,
             max_tree_size: config.max_tree_size,
             max_output_bytes: Some(DEFAULT_MAX_OUTPUT_BYTES),
+            free_unread_text: false,
             url: None,
             with_metadata: with_metadata
                 || only_with_metadata

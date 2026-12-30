@@ -172,8 +172,8 @@ fn extract_deep_html_fits_512k_stack() {
                     // `extract` runs `bare_extraction_pass` once outside the rerun (one call chain:
                     // `internal_extraction`, `bare_extraction`), so one count is the whole rerun.
                     // XmlTei forces metadata (`settings.rs`), which keeps the script text on the
-                    // first parse, so it takes no rerun.
-                    let expected = if format == Format::XmlTei { 0 } else { 1 };
+                    // first parse and frees it after the metadata, so every format reruns.
+                    let expected = 1;
                     assert_eq!(
                         reruns.load(Ordering::SeqCst),
                         expected,

@@ -1,5 +1,6 @@
 //! The extraction entry points of upstream `core.py`: the output step, the extraction cascade and the
 //! functions that run them on a page or a caller's tree.
+//! size: the extraction cascade of upstream's core.py, one module per upstream file
 
 use std::borrow::Cow;
 use std::sync::LazyLock;
@@ -576,15 +577,17 @@ pub fn bare_extraction(
 ) -> Result<Document, ExtractError> {
     run_scoped(ctx.call, |scoped| {
         let scoped_ctx = Ctx::new(Cow::Borrowed(&*ctx.options), scoped);
-        bare_extraction_pass(source, &scoped_ctx, limits)
+        bare_extraction_pass(source, &scoped_ctx, limits, None)
     })
 }
 
-/// One pass of `bare_extraction`, run in the duplicate scope its caller opened.
+/// One pass of `bare_extraction`, run in the duplicate scope its caller opened. `known` is the
+/// metadata of an earlier pass over the same input, which the rerun does not read again.
 fn bare_extraction_pass(
     source: Source<'_>,
     ctx: &Ctx<'_>,
     limits: &ParseLimits,
+    known: Option<Document>,
 ) -> Result<Document, ExtractError> {
     let call = ctx.call;
     let options = &ctx.options;
@@ -613,7 +616,9 @@ fn bare_extraction_pass(
         return Err(ExtractError::Rejected(Rejection::WrongHtmlLang));
     }
 
-    let mut document = if options.with_metadata {
+    let mut document = if let Some(document) = known {
+        document
+    } else if options.with_metadata {
         // the call's `max_date` replaces the options' one
         let date_params = match call.max_date {
             Some(max_date) => Cow::Owned(DateParams {
@@ -649,6 +654,10 @@ fn bare_extraction_pass(
                 return Err(ExtractError::Rejected(Rejection::MissingMetadata(missing)));
             }
         }
+        // a caller's tree is left whole: a rerun copies it again, with no parse to restore the text
+        if options.free_unread_text && matches!(source, Source::Input(_)) {
+            tree.free_unread_text();
+        }
         document
     } else {
         Document::new()
@@ -680,7 +689,6 @@ fn bare_extraction_pass(
         // a dropped script or style text reached the text readers: extract again from a full parse,
         // with this run's arena freed first
         drop(sequence);
-        drop(document);
         drop(tree);
         #[cfg(test)]
         call.note_rerun();
@@ -694,6 +702,7 @@ fn bare_extraction_pass(
                 drop_script_text: false,
                 ..*limits
             },
+            Some(document),
         );
     }
     let (postbody, temp_text, comments_body, temp_comments) = sequence?;

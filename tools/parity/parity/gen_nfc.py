@@ -68,6 +68,12 @@ def header(path: str, call: str, summary: str) -> list[str]:
     ]
 
 
+def char_array(text: str) -> str:
+    """`text` as a `[char; 4]` literal padded with NUL, which no decomposition holds."""
+    assert len(text) <= 4 and "\0" not in text, repr(text)
+    return "[" + ", ".join(char_literal(ord(c)) for c in text.ljust(4, "\0")) + "]"
+
+
 def static(name: str, doc: str, element: str, cells: list[str]) -> str:
     return f"/// {doc}\n#[rustfmt::skip]\npub(super) static {name}: &[{element}] = &[\n{pack(cells)}\n];\n"
 
@@ -145,9 +151,9 @@ def tables() -> None:
     ) + [
         static(
             "DECOMPOSITIONS",
-            "Full canonical decomposition of every character that has one (Hangul syllables excluded), sorted by character.",
-            "(char, &str)",
-            [f"({char_literal(c)}, {rust_str(d)})" for c, d in decomposed],
+            "Full canonical decomposition of every character that has one (Hangul syllables excluded), sorted by character and padded with NUL. No `&str` here: each would be a pointer the loader rewrites at start.",
+            "(char, [char; 4])",
+            [f"({char_literal(c)}, {char_array(d)})" for c, d in decomposed],
         ),
         static(
             "COMBINING_CLASSES",

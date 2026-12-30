@@ -54,7 +54,7 @@ fn decompose_into(c: char, out: &mut Vec<char>) {
     match DECOMPOSITIONS.binary_search_by_key(&c, |&(code_point, _)| code_point) {
         Ok(found) => {
             if let Some((_, decomposed)) = DECOMPOSITIONS.get(found) {
-                out.extend(decomposed.chars());
+                out.extend(decomposed.iter().take_while(|&&part| part != '\0'));
             }
         }
         Err(_) => out.push(c),

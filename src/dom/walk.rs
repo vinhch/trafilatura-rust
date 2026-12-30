@@ -119,6 +119,17 @@ impl Tree {
             .filter(move |&node| self.matches(node, tags))
     }
 
+    /// Frees the text of every unread `style` and `script` element, as a parse with
+    /// `ParseLimits::drop_script_text` would not have stored it, and records that for
+    /// `holds_dropped_text`.
+    pub(crate) fn free_unread_text(&mut self) {
+        for node in &mut self.nodes {
+            if is_unread_text_element(&node.name, &node.attrs) && node.text.take().is_some() {
+                self.dropped_script_text = true;
+            }
+        }
+    }
+
     /// Whether a parse that dropped script and style text left an element of `root`'s subtree
     /// whose text it would have dropped: `false` for a tree that dropped none. It matches by
     /// element name and `type`, not by whether text was dropped, so an empty `<script src>` that

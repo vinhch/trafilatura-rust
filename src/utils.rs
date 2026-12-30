@@ -1,4 +1,5 @@
 //! Input decoding, HTML loading and the text helpers, ported from upstream `utils.py`.
+//! size: the port of upstream's utils.py, one module per upstream file
 
 use std::borrow::Cow;
 use std::sync::LazyLock;
@@ -407,9 +408,24 @@ pub fn is_dubious_html(beginning: &str) -> bool {
 /// Whether `INVALID_XML_CHARS` matches `html`: a C0 control other than tab, line feed and carriage
 /// return, or U+FFFE or U+FFFF.
 fn has_invalid_xml_char(html: &str) -> bool {
-    html.bytes()
-        .any(|byte| byte < 0x20 && !matches!(byte, b'\t' | b'\n' | b'\r'))
-        || html.contains(['\u{fffe}', '\u{ffff}'])
+    // no branch inside a chunk, so it vectorizes: the scan runs over every page and rarely hits
+    let mut has_lead_byte = false;
+    for chunk in html.as_bytes().chunks(64) {
+        let (mut control, mut lead) = (false, false);
+        for &byte in chunk {
+            control |= (byte < 0x20) & (byte != b'\t') & (byte != b'\n') & (byte != b'\r');
+            lead |= byte == 0xEF;
+        }
+        if control {
+            return true;
+        }
+        has_lead_byte |= lead;
+    }
+    has_lead_byte // U+FFFE and U+FFFF are EF BF BE and EF BF BF
+        && html
+            .as_bytes()
+            .windows(3)
+            .any(|window| matches!(window, [0xEF, 0xBF, 0xBE | 0xBF]))
 }
 
 /// Whether `text` holds U+000B, U+000C or U+001C to U+001F: the characters lxml refuses to store
