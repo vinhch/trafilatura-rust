@@ -106,7 +106,7 @@ Default parser:
 | Peak RSS, largest page alone (MiB) | 13 / 11 | 44 / 26 | 16 / 12 |
 | Peak RSS, no pages (MiB) | 4.8 / 4.5 | 9.1 / 9.1 | 4.7 / 4.8 |
 
-`-C link-arg=-Wl,-z,pack-relative-relocs`, in a separate session with the system allocator, took the
+`-C link-arg=-Wl,-z,pack-relative-relocs`, measured at `9dbf929` in a separate session with the system allocator, took the
 peak RSS with no pages from 4.5 to 3.7 MiB and left time unchanged. Its binary needs glibc 2.36 or
 newer.
 
