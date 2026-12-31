@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Measure this crate, upstream Python and two other Rust ports (docs/benchmarks.md).
-# Usage: tools/bench/run.sh [--all] [runs]   (default: this crate only, 3 runs; --all adds upstream
-# Python and the other two ports. Needs docker, git and unpacked fixtures)
+# Usage: tools/bench/run.sh [--all] [runs]   (default: this crate with each parser, 3 runs, plus
+# upstream Python's output, untimed; --all also times Python and adds the other two ports. Needs
+# docker, git and unpacked fixtures)
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 upstream=${TRAFILATURA_UPSTREAM:-$repo/../trafilatura}
-contenders=trafilatura-rust
+contenders="trafilatura-rust trafilatura-rust-rusty_xml"
+all=
 if [ "${1:-}" = --all ]; then
-  contenders="python trafilatura-rust markusmobius nchapman"
+  all=1
+  contenders="python $contenders markusmobius nchapman"
   shift
 fi
 runs=${1:-3}
@@ -25,8 +28,10 @@ fetch() { # name url commit
   git -C "$dir" cat-file -e "$3^{commit}" 2>/dev/null || git -C "$dir" fetch -q --depth 1 "$2" "$3"
   git -C "$dir" checkout -q "$3"
 }
-[ "$contenders" = trafilatura-rust ] || fetch markusmobius https://github.com/markusmobius/rust-trafilatura 4b9e36ba108902f60a7221194be543466b36b136
-[ "$contenders" = trafilatura-rust ] || fetch nchapman https://github.com/nchapman/trafilatura-rs f87bb1d87d3ec8a9e299d60feef4b09e67b71a30
+if [ -n "$all" ]; then
+  fetch markusmobius https://github.com/markusmobius/rust-trafilatura 4b9e36ba108902f60a7221194be543466b36b136
+  fetch nchapman https://github.com/nchapman/trafilatura-rs f87bb1d87d3ec8a9e299d60feef4b09e67b71a30
+fi
 
 # Git Bash on Windows needs host paths in Windows form and must not rewrite the container paths
 host_path() {

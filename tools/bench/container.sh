@@ -12,10 +12,13 @@ mkdir -p "$R"
 cp /work/Cargo.lock $B/runner/trafilatura-rust/Cargo.lock
 for n in $CONTENDERS; do
   [ $n = python ] && continue
-  locked=--locked
+  dir=$n
+  flags=--locked
   # the copied root lock does not list the runner yet, so cargo has to add it
-  [ $n = trafilatura-rust ] && locked=
-  cargo build -q --release $locked --manifest-path $B/runner/$n/Cargo.toml --target-dir /build/$n
+  [ $n = trafilatura-rust ] && flags=
+  # the same runner, built with the other parser
+  [ $n = trafilatura-rust-rusty_xml ] && dir=trafilatura-rust flags="--features rusty_xml"
+  cargo build -q --release $flags --manifest-path $B/runner/$dir/Cargo.toml --target-dir /build/$n
   find /build/$n/release -maxdepth 1 -type f -executable -name 'runner-*' -exec cp {} /tmp/$n \;
 done
 gcc -O2 -shared -fPIC -o /tmp/heapshim.so $B/heapshim.c
@@ -72,5 +75,11 @@ for n in $CONTENDERS; do
   mkdir -p $R/out-$n
   run $n $R/list.txt out 0 $R/out-$n >/dev/null
 done
+# the report compares every output with upstream's, timed or not
+if [ ! -d $R/out-python ]; then
+  echo "output: python" >&2
+  mkdir -p $R/out-python
+  run python $R/list.txt out 0 $R/out-python >/dev/null
+fi
 
 python3 $B/report.py /work /upstream $FIXTURES

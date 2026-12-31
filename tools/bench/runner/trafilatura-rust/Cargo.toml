@@ -6,5 +6,8 @@ publish = false
 
 [workspace]
 
+[features]
+rusty_xml = ["trafilatura-rust/rusty_xml"]
+
 [dependencies]
 trafilatura-rust = { path = "../../../.." }

@@ -8,7 +8,7 @@ from statistics import mean, median
 
 REPO, UPSTREAM = Path(sys.argv[1]), Path(sys.argv[2])
 R = REPO / ".temp/bench/results"
-NAMES = [n for n in ("python", "trafilatura-rust", "markusmobius", "nchapman") if (R / f"out-{n}").is_dir()]
+NAMES = [n for n in ("python", "trafilatura-rust", "trafilatura-rust-rusty_xml", "markusmobius", "nchapman") if (R / f"out-{n}").is_dir()]
 NOISE = 0.05  # a time sample further than this from the median of its group is dropped
 
 
@@ -34,6 +34,8 @@ print(f"pages: {len(ids)}, runs: {len(runs)}")
 for meta in (1, 0):
     print(f"\nmetadata {'on' if meta else 'off'}")
     for name in NAMES:
+        if not (R / f"heap-{name}-{meta}.tsv").exists():  # output only, not timed
+            continue
         samples = [
             sum(rows(run / f"time-{name}-{meta}-{k}.tsv")[0][i][0] for i in ids) / 1e6
             for run in runs
