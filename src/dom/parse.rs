@@ -7,7 +7,7 @@
 
 use web_atoms::{LocalName, local_name};
 
-use super::{AttrValue, Tree};
+use super::{AttrValue, NodeId, Tree};
 use crate::cancel::Call;
 use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::settings::{DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES};
@@ -151,6 +151,40 @@ pub(super) fn build_tree(
         Parser::Libxml2 => builder::build_document(html, limits, call),
         #[cfg(feature = "rusty_xml")]
         Parser::RustyXml => sax::build_document(html, limits, call),
+    }
+}
+
+/// Adds an element under `parent`, or as a document-level element without one. The first element
+/// creates the tree as its root.
+fn insert_element(
+    tree: &mut Option<Tree>,
+    parent: Option<NodeId>,
+    name: LocalName,
+    attrs: Box<[(LocalName, AttrValue)]>,
+) -> NodeId {
+    match tree {
+        Some(tree) => match parent {
+            Some(parent) => tree.add_child(parent, name, attrs),
+            None => tree.add_document_root(name, attrs),
+        },
+        None => {
+            let new_tree = Tree::new(name, attrs);
+            let root = new_tree.root();
+            *tree = Some(new_tree);
+            root
+        }
+    }
+}
+
+/// What a valueless attribute stores: its own name when `htmlBooleanAttrs` lists it, else
+/// `AttrValue::VALUELESS`, which the HTML method writes bare.
+// libxml2: HTMLtree.c::htmlIsBooleanAttr
+// libxml2: SAX2.c::xmlSAX2HtmlAttribute
+fn valueless_value(name: &str) -> AttrValue {
+    if tables::BOOLEAN_ATTRIBUTES.contains(&name) {
+        AttrValue::from(name)
+    } else {
+        AttrValue::VALUELESS
     }
 }
 

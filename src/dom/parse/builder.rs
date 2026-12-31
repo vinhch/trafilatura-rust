@@ -11,8 +11,8 @@ use lean_string::LeanString;
 use web_atoms::{LocalName, local_name};
 
 use super::emitter::{Emitter, Token, tokens};
-use super::tables::{BOOLEAN_ATTRIBUTES, element, end_priority, start_closes};
-use super::{MAX_DEPTH, ParseLimits};
+use super::tables::{element, end_priority, start_closes};
+use super::{MAX_DEPTH, ParseLimits, insert_element, valueless_value};
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{AttrValue, NodeId, Tree};
 use crate::error::{ExtractError, Rejection, TreeLimit};
@@ -79,18 +79,7 @@ impl Builder {
             return Ok(());
         }
         let parent = self.top();
-        let id = match self.tree.as_mut() {
-            Some(tree) => match parent {
-                Some(parent) => tree.add_child(parent, name.clone(), attrs),
-                None => tree.add_document_root(name.clone(), attrs),
-            },
-            None => {
-                let tree = Tree::new(name.clone(), attrs);
-                let root = tree.root();
-                self.tree = Some(tree);
-                root
-            }
-        };
+        let id = insert_element(&mut self.tree, parent, name.clone(), attrs);
         if let Some(max) = self.max_nodes
             && self.tree.as_ref().is_some_and(|tree| tree.len() > max)
         {
@@ -302,11 +291,8 @@ fn is_html_space(ch: char) -> bool {
     matches!(ch, ' ' | '\t' | '\n' | '\x0C' | '\r')
 }
 
-/// The attributes a kept start tag carries. A valueless attribute is its own name when `htmlBooleanAttrs`
-/// lists it, else `AttrValue::VALUELESS`, which the HTML method writes bare.
+/// The attributes a kept start tag carries, the valueless ones as `valueless_value` stores them.
 /// The emitter hands over an exact-size `Vec`, so the slice the tree stores is its allocation.
-// libxml2: HTMLtree.c::htmlIsBooleanAttr
-// libxml2: SAX2.c::xmlSAX2HtmlAttribute
 fn attributes(
     mut attrs: Vec<(LocalName, AttrValue)>,
     valueless_names: &HashSet<LocalName>,
@@ -315,11 +301,7 @@ fn attributes(
         if !valueless_names.contains(name) {
             continue;
         }
-        *value = if BOOLEAN_ATTRIBUTES.contains(&&**name) {
-            AttrValue::from(&**name)
-        } else {
-            AttrValue::VALUELESS
-        };
+        *value = valueless_value(name);
     }
     attrs.into_boxed_slice()
 }

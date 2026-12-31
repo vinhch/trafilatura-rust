@@ -11,9 +11,9 @@ use rusty_xml_html::{HTML_PARSE_IGNORE_ENC, ParseSettings, html_sax_parse_memory
 use rusty_xml_sax::{SaxAttr, SaxHandler};
 use web_atoms::LocalName;
 
-use super::tables::BOOLEAN_ATTRIBUTES;
 use super::{
-    ATTRIBUTES_PER_NODE, MAX_DEPTH, MAX_TAG_ATTRIBUTES, ParseLimits, is_unread_text_element,
+    ATTRIBUTES_PER_NODE, MAX_DEPTH, MAX_TAG_ATTRIBUTES, ParseLimits, insert_element,
+    is_unread_text_element, valueless_value,
 };
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{AttrValue, NodeId, Tree};
@@ -91,27 +91,14 @@ impl SaxHandler for Handler<'_, '_> {
                 // A valueless attribute has no value offset; stored as `builder` stores it.
                 let value = if attr.value_input_off.is_some() {
                     AttrValue::from(attr.value.as_str())
-                } else if BOOLEAN_ATTRIBUTES.contains(&attr.local.as_str()) {
-                    AttrValue::from(attr.local.as_str())
                 } else {
-                    AttrValue::VALUELESS
+                    valueless_value(&attr.local)
                 };
                 (LocalName::from(attr.local.as_str()), value)
             })
             .collect();
         self.in_unread_text = self.drop_script_text && is_unread_text_element(&name, &attrs);
-        let id = match self.tree.as_mut() {
-            Some(tree) => match self.open.last() {
-                Some(&parent) => tree.add_child(parent, name, attrs),
-                None => tree.add_document_root(name, attrs),
-            },
-            None => {
-                let tree = Tree::new(name, attrs);
-                let root = tree.root();
-                self.tree = Some(tree);
-                root
-            }
-        };
+        let id = insert_element(&mut self.tree, self.open.last().copied(), name, attrs);
         if let Some(max) = self.max_nodes
             && self.tree.as_ref().is_some_and(|tree| tree.len() > max)
         {
