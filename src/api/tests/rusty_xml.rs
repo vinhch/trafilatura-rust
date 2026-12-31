@@ -87,5 +87,10 @@ fn rusty_xml_batch_matches_single() {
         .map(|(index, page)| (index, Ok(single(page, &Call::default()))))
         .collect();
     assert_eq!(end, Ok(BatchEnd::Completed));
+    assert!(
+        expected
+            .iter()
+            .all(|(_, result)| matches!(result, Ok(Ok(_))))
+    );
     assert_eq!(results, expected);
 }

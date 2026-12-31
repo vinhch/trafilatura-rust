@@ -117,6 +117,10 @@ fn void_source_follows_libxml2_2_15() {
 #[test]
 fn nul_in_text_is_dropped() {
     assert_eq!(
+        dump(&document("<p>a\0b</p>", Parser::Libxml2).unwrap()),
+        "p\n  #text \"a\u{FFFD}b\"\n"
+    );
+    assert_eq!(
         dump(&document("<p>a\0b</p>", Parser::RustyXml).unwrap()),
         "p\n  #text \"ab\"\n"
     );
@@ -249,4 +253,46 @@ fn run_of_unmatched_end_tags_is_polled() {
 fn run_of_elements_is_polled_per_callback() {
     let checks = checks_of(&"<p>".repeat(30_000));
     assert!(checks >= 100, "{checks}");
+}
+
+fn attributes(count: usize) -> String {
+    (0..count).map(|index| format!(" a{index}=v")).collect()
+}
+
+#[test]
+fn end_tag_attributes_are_not_limited() {
+    let html = format!("<p>x</p{}>", attributes(1_001));
+    assert_eq!(
+        document(&html, Parser::Libxml2).map(|tree| dump(&tree)),
+        Err(too_large(TreeLimit::TagAttributes))
+    );
+    assert_eq!(
+        document(&html, Parser::RustyXml).map(|tree| dump(&tree)),
+        Ok("p\n  #text \"x\"\n".to_owned())
+    );
+}
+
+#[test]
+fn discarded_tag_attributes_leave_the_budget() {
+    // The budget is 100 kept attributes; the two repeated `body` tags carry 120.
+    let repeated = format!("<body{}>", attributes(60)).repeat(2);
+    let html = format!("<body><p>x</p>{repeated}");
+    let parse = |parser| {
+        let limits = ParseLimits {
+            max_nodes: Some(10),
+            ..limits(parser)
+        };
+        parse_document(&html, &limits, &Call::default()).map(|tree| dump(&tree))
+    };
+    assert_eq!(parse(Parser::Libxml2), Err(too_large(TreeLimit::MaxNodes)));
+    assert_eq!(parse(Parser::RustyXml), Ok("p\n  #text \"x\"\n".to_owned()));
+}
+
+#[test]
+fn long_names_are_cut() {
+    // `é` would end at byte 101: the default parser skips it and keeps the `b` after it.
+    let prefix = "a".repeat(99);
+    let (libxml2, rusty) = both(&format!("<{prefix}éb>x"));
+    assert_eq!(libxml2, format!("{prefix}b\n  #text \"x\"\n"));
+    assert_eq!(rusty, format!("{prefix}\n  #text \"x\"\n"));
 }

@@ -154,14 +154,15 @@ pub(crate) fn on_small_stack(check: impl FnOnce() + Send + 'static) {
         .unwrap_or_else(|payload| std::panic::resume_unwind(payload));
 }
 
-#[test]
-fn extract_deep_html_fits_512k_stack() {
-    on_small_stack(|| {
+/// Every deep page in every tree format on `parser`, on a 512 KiB stack.
+fn extract_deep_pages(parser: Parser) {
+    on_small_stack(move || {
         for page in pages() {
             for format in TREE_FORMATS {
                 let reruns = AtomicUsize::new(0);
-                let text = page
-                    .extractor(format)
+                let mut extractor = page.extractor(format);
+                extractor.limits.parser = parser;
+                let text = extractor
                     .extract(
                         &Input::text(&page.html),
                         &Call::default().count_reruns(&reruns),
@@ -186,29 +187,15 @@ fn extract_deep_html_fits_512k_stack() {
     });
 }
 
-/// `extract_deep_html_fits_512k_stack` on `Parser::RustyXml`.
+#[test]
+fn extract_deep_html_fits_512k_stack() {
+    extract_deep_pages(Parser::Libxml2);
+}
+
 #[cfg(feature = "rusty_xml")]
 #[test]
 fn extract_deep_html_rusty_xml_fits_512k_stack() {
-    on_small_stack(|| {
-        for page in pages() {
-            for format in TREE_FORMATS {
-                let reruns = AtomicUsize::new(0);
-                let mut extractor = page.extractor(format);
-                extractor.limits.parser = Parser::RustyXml;
-                let text = extractor
-                    .extract(
-                        &Input::text(&page.html),
-                        &Call::default().count_reruns(&reruns),
-                    )
-                    .unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
-                assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
-                if page.recall {
-                    assert_eq!(reruns.load(Ordering::SeqCst), 1, "{} {format:?}", page.name);
-                }
-            }
-        }
-    });
+    extract_deep_pages(Parser::RustyXml);
 }
 
 #[test]

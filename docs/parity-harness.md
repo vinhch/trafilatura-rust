@@ -141,6 +141,14 @@ compared. The page measure has no upstream fixture; `html2txt_tree` is the porte
 report is `.temp/parity/metadata-report.md`: the classes, the known differences by deviation id, the
 `port-bug` pages with expected and actual values, and the stale entries.
 
+## Parser comparison
+
+`rusty_xml_output_matches_default` in `tests/rusty_xml_corpus.rs` (needs the `rusty_xml` feature)
+extracts every corpus page with both parsers in each output format with the defaults, in Markdown and
+XML with links and images, and in text with metadata, and fails on any unequal result. It reads no
+lxml fixture: the reference is the default parser. `EXPECTED` lists the pages that may differ, each
+with its D-42 item, and a listed page that no longer differs also fails. The list is empty today.
+
 ## Reports
 
 Each of the three corpus tests classifies the one result it computes per page against the lxml fixture and

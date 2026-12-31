@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-trafilatura-rust = { path = "..", features = ["__internals", "decompress"] }
+trafilatura-rust = { path = "..", features = ["__internals", "decompress", "rusty_xml"] }
 
 [workspace]
 members = ["."]

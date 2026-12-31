@@ -76,6 +76,10 @@ name = "parity"
 required-features = ["__internals"]
 
 [[test]]
+name = "rusty_xml_corpus"
+required-features = ["__internals", "rusty_xml"]
+
+[[test]]
 name = "baseline_tests"
 required-features = ["__internals"]
 

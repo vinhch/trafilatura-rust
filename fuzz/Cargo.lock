@@ -247,6 +247,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lean_string"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "814388560189061a39bf531f64afd9a036371e58edaf8566bd9ac4b8b0b823f0"
+dependencies = [
+ "castaway",
+ "itoa",
+ "zmij",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -528,6 +539,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
+name = "rusty_xml-core"
+version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae56d6782094ca53a4770c765e5e48dac2fb3900939947a2351c5ffde6f41de0"
+dependencies = [
+ "rusty_xml-tree",
+]
+
+[[package]]
+name = "rusty_xml-html"
+version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e47dea87b957d1413c9a6094828b9745c2c0c3799375b27446019f7326badbb9"
+dependencies = [
+ "rusty_xml-core",
+ "rusty_xml-sax",
+ "rusty_xml-tree",
+]
+
+[[package]]
+name = "rusty_xml-sax"
+version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8eb668a9b6e574617c24f1fc27e331ee4f1d48e27a9c3a1b81a9284a2b181b0"
+
+[[package]]
+name = "rusty_xml-tree"
+version = "0.11.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07866566d952884bbb4455e10163148b67d4e6ca6206545c1aa66b40c7d1adde"
+dependencies = [
+ "compact_str",
+]
+
+[[package]]
 name = "ruzstd"
 version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -655,17 +701,20 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "trafilatura-rust"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "blake2",
  "brotli-decompressor",
  "charset-norm",
- "compact_str",
  "flate2",
  "html5gum",
+ "lean_string",
  "memchr",
  "psl",
  "regex",
+ "rusty_xml-core",
+ "rusty_xml-html",
+ "rusty_xml-sax",
  "ruzstd",
  "web_atoms",
 ]
