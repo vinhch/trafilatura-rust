@@ -2,8 +2,10 @@
 //! attribute and limit rules applied while the tokenizer runs.
 
 use crate::dom::AttrValue;
+use std::borrow::Cow;
 use std::collections::{HashSet, VecDeque};
 use std::mem;
+use std::str;
 
 use html5gum::{Error, State};
 use lean_string::LeanString;
@@ -130,12 +132,7 @@ impl Emitter {
         if !self.text.is_empty() {
             // Flushes fall on ASCII markup, so the bytes are whole characters for `&str` input and the
             // lossy fallback is not reached; it keeps the decode panic-free.
-            // `LeanString::from_utf8_lossy` validates chunk by chunk even for valid input, at several
-            // times the cost of `str::from_utf8`.
-            let text = match std::str::from_utf8(&self.text) {
-                Ok(valid) => LeanString::from(valid),
-                Err(_) => LeanString::from_utf8_lossy(&self.text),
-            };
+            let text = LeanString::from(&*decode(&self.text));
             self.text.clear();
             self.queue.push_back(Token::Text(text));
         } else if dropped {
@@ -202,7 +199,7 @@ impl Emitter {
             return;
         }
         let value = if self.attr_has_value {
-            AttrValue::from(&*String::from_utf8_lossy(&self.attr_value))
+            AttrValue::from(&*decode(&self.attr_value))
         } else {
             self.valueless.insert(name.clone());
             AttrValue::from("")
@@ -211,10 +208,19 @@ impl Emitter {
     }
 }
 
+/// `String::from_utf8_lossy` behind a fast path for valid input, which it walks chunk by chunk at
+/// several times the cost of `str::from_utf8`.
+pub(super) fn decode(bytes: &[u8]) -> Cow<'_, str> {
+    match str::from_utf8(bytes) {
+        Ok(valid) => Cow::Borrowed(valid),
+        Err(_) => String::from_utf8_lossy(bytes),
+    }
+}
+
 /// A tag or attribute name as libxml2 keeps it: at most `NAME_BYTES` bytes, whole characters only.
 // libxml2: HTMLparser.c::htmlParseHTMLName
 fn local_name(bytes: &[u8]) -> LocalName {
-    let text = String::from_utf8_lossy(bytes);
+    let text = decode(bytes);
     if text.len() <= NAME_BYTES {
         return LocalName::from(text.as_ref());
     }

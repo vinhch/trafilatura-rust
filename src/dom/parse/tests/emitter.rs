@@ -289,3 +289,9 @@ fn attributes_do_not_carry_into_the_next_tag() {
         ]
     );
 }
+
+#[test]
+fn decode_replaces_invalid_bytes() {
+    assert_eq!(super::super::emitter::decode("é".as_bytes()), "é");
+    assert_eq!(super::super::emitter::decode(b"a\xffb"), "a\u{FFFD}b");
+}
