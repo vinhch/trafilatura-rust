@@ -19,6 +19,8 @@ trafilatura-rust = { version = "0.3", features = ["decompress"] }
 
 The minimum supported Rust version is the `rust-version` in `Cargo.toml`.
 
+The `rusty_xml` feature (off by default) adds a second HTML parser, `rusty_xml`, chosen per `Options` with `Options::new().parser(Parser::RustyXml)`. It follows libxml2 2.15.3 where the default follows 2.14.6, so its output can differ from upstream's ([D-42](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md)); the feature alone changes no output. Its parse rules are those of the `rusty_xml` 0.11.x release your lock file resolves, which may be newer than the tested 0.11.4, and any error that release reports is returned as the attributes-per-tag limit (`TreeLimit::TagAttributes`).
+
 ## Quick Start
 
 ```rust
@@ -111,6 +113,7 @@ The tables name each item and what it is for; [docs.rs](https://docs.rs/trafilat
 | `author_blacklist(authors)` | Authors dropped from the metadata; a non-empty set implies metadata |
 | `url_blacklist(urls)` | URLs of pages to reject; a non-empty set implies metadata |
 | `keep_script_text(bool)` | Whether the text of `script` and `style` elements is kept in the parse |
+| `parser(Parser)` | The HTML parser: `Parser::Libxml2` (the default) or, with the `rusty_xml` feature, `Parser::RustyXml`; `html2txt` takes no options and uses the default |
 
 ### Format
 
