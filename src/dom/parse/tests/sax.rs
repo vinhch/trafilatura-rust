@@ -1,6 +1,7 @@
 //! `Parser::RustyXml` against the default parser.
 
 use super::*;
+use crate::cancel::{CancelToken, CheckTrip, assert_every_check_stops};
 use crate::dom::dump;
 
 fn limits(parser: Parser) -> ParseLimits {
@@ -119,4 +120,133 @@ fn nul_in_text_is_dropped() {
         dump(&document("<p>a\0b</p>", Parser::RustyXml).unwrap()),
         "p\n  #text \"ab\"\n"
     );
+}
+
+/// The `parse_document` result of both parsers under `limits`, asserted equal.
+fn same_result(html: &str, limits: ParseLimits) -> Result<String, ExtractError> {
+    let parse = |parser| {
+        let limits = ParseLimits { parser, ..limits };
+        parse_document(html, &limits, &Call::default()).map(|tree| dump(&tree))
+    };
+    let libxml2 = parse(Parser::Libxml2);
+    assert_eq!(parse(Parser::RustyXml), libxml2);
+    libxml2
+}
+
+fn too_large(limit: TreeLimit) -> ExtractError {
+    ExtractError::Rejected(Rejection::TreeTooLarge(limit))
+}
+
+#[test]
+fn tag_attribute_limit_matches() {
+    // The tag sits under `html` and `body`: at depth 3, then at depth 256.
+    for wrappers in [0, 253] {
+        let page = |count: usize| {
+            let attributes: String = (0..count).map(|index| format!(" a{index}=v")).collect();
+            format!(
+                "<html><body>{}<div{attributes}>x</div>",
+                "<div>".repeat(wrappers)
+            )
+        };
+        let kept = same_result(&page(1_000), ParseLimits::default()).unwrap();
+        assert!(kept.contains("a999=\"v\""), "{wrappers} wrappers");
+        assert_eq!(
+            same_result(&page(1_001), ParseLimits::default()),
+            Err(too_large(TreeLimit::TagAttributes)),
+            "{wrappers} wrappers"
+        );
+    }
+}
+
+#[test]
+fn max_nodes_matches() {
+    let limits = ParseLimits {
+        max_nodes: Some(10),
+        ..ParseLimits::default()
+    };
+    // `html` and `body` are two of the elements.
+    let page = |elements: usize| format!("<html><body>{}", "<br>".repeat(elements - 2));
+    assert!(same_result(&page(10), limits).is_ok());
+    assert_eq!(
+        same_result(&page(11), limits),
+        Err(too_large(TreeLimit::MaxNodes))
+    );
+}
+
+#[test]
+fn attribute_budget_matches() {
+    let limits = ParseLimits {
+        max_nodes: Some(10),
+        ..ParseLimits::default()
+    };
+    let page = |count: usize| {
+        let attributes: String = (0..count).map(|index| format!(" a{index}=v")).collect();
+        format!("<div{attributes}>x</div>")
+    };
+    assert!(same_result(&page(100), limits).is_ok());
+    assert_eq!(
+        same_result(&page(101), limits),
+        Err(too_large(TreeLimit::MaxNodes))
+    );
+}
+
+#[test]
+fn depth_cut_matches() {
+    let html = format!("{}{}<p>x</p>", "<div>".repeat(300), "</div>".repeat(300));
+    let nested = format!("{}<p>x</p>", "<div>".repeat(300));
+    for max_depth in [0, 1, 3, 256] {
+        let limits = ParseLimits {
+            max_depth,
+            ..ParseLimits::default()
+        };
+        for html in [&html, &nested] {
+            let result = same_result(html, limits);
+            assert_eq!(result.is_ok(), max_depth > 0, "{max_depth}: {result:?}");
+        }
+    }
+}
+
+#[test]
+fn cancelled_call_is_reported() {
+    let token = CancelToken::new();
+    token.cancel();
+    let result = parse_document(
+        "<p>x</p>",
+        &limits(Parser::RustyXml),
+        &Call::default().cancel(&token),
+    );
+    assert_eq!(result.map(|tree| dump(&tree)), Err(ExtractError::Cancelled));
+}
+
+#[test]
+fn every_check_stops_the_parse() {
+    let html = "<p>x</p>".repeat(2_000);
+    let checks = assert_every_check_stops(|call| {
+        parse_document(&html, &limits(Parser::RustyXml), call).map(|tree| tree.len())
+    });
+    // More than the check on entry: the parse itself is polled.
+    assert!(checks > 1, "{checks}");
+}
+
+/// The number of cancellation checks one `rusty_xml` parse of `html` makes.
+fn checks_of(html: &str) -> usize {
+    let counting = CheckTrip::counting();
+    let _ = parse_document(
+        html,
+        &limits(Parser::RustyXml),
+        &Call::default().trip(&counting),
+    );
+    counting.checks()
+}
+
+#[test]
+fn run_of_unmatched_end_tags_is_polled() {
+    let checks = checks_of(&"</x>".repeat(262_144));
+    assert!(checks >= 32, "{checks}");
+}
+
+#[test]
+fn run_of_elements_is_polled_per_callback() {
+    let checks = checks_of(&"<p>".repeat(30_000));
+    assert!(checks >= 100, "{checks}");
 }

@@ -1,6 +1,9 @@
 //! Extraction with `Parser::RustyXml` returns what the default parser returns.
 
+use std::num::NonZeroUsize;
+
 use super::*;
+use crate::api::{BatchEnd, BatchOptions};
 
 /// The `extract` results of both parsers, with metadata, in `format`.
 fn both(input: &Input<'_>, format: Format) -> (String, String) {
@@ -58,4 +61,31 @@ fn rusty_xml_decodes_bytes_once() {
     let (libxml2, rusty) = both(&Input::bytes(page), Format::Txt);
     assert!(libxml2.contains("caf\u{e9}"), "{libxml2}");
     assert_eq!(rusty, libxml2);
+}
+
+#[test]
+fn rusty_xml_batch_matches_single() {
+    let extractor = Options::new().parser(Parser::RustyXml).build();
+    let pages: Vec<String> = (0..8)
+        .map(|index| PAGE.replace("First paragraph", &format!("Paragraph {index}")))
+        .collect();
+    let single = |page: &String, call: &Call<'_>| extractor.extract(&Input::text(page), call);
+
+    let mut results = Vec::new();
+    let end = extractor.extract_batch(
+        pages.iter().enumerate(),
+        BatchOptions::new(NonZeroUsize::new(4).unwrap()),
+        &Call::default(),
+        |(_, page): (usize, &String), call: &Call<'_>| single(page, call),
+        |index, result| results.push((index, result)),
+    );
+    results.sort_by_key(|(index, _)| *index);
+
+    let expected: Vec<_> = pages
+        .iter()
+        .enumerate()
+        .map(|(index, page)| (index, Ok(single(page, &Call::default()))))
+        .collect();
+    assert_eq!(end, Ok(BatchEnd::Completed));
+    assert_eq!(results, expected);
 }

@@ -186,6 +186,31 @@ fn extract_deep_html_fits_512k_stack() {
     });
 }
 
+/// `extract_deep_html_fits_512k_stack` on `Parser::RustyXml`.
+#[cfg(feature = "rusty_xml")]
+#[test]
+fn extract_deep_html_rusty_xml_fits_512k_stack() {
+    on_small_stack(|| {
+        for page in pages() {
+            for format in TREE_FORMATS {
+                let reruns = AtomicUsize::new(0);
+                let mut extractor = page.extractor(format);
+                extractor.limits.parser = Parser::RustyXml;
+                let text = extractor
+                    .extract(
+                        &Input::text(&page.html),
+                        &Call::default().count_reruns(&reruns),
+                    )
+                    .unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
+                assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
+                if page.recall {
+                    assert_eq!(reruns.load(Ordering::SeqCst), 1, "{} {format:?}", page.name);
+                }
+            }
+        }
+    });
+}
+
 #[test]
 fn bare_extraction_deep_html_fits_512k_stack() {
     on_small_stack(|| {
