@@ -15,7 +15,7 @@ categories = ["text-processing", "parser-implementations"]
 include = ["/src/", "!/src/**/tests.rs", "!/src/**/tests/", "!/src/**/*cases.rs", "/build.rs", "/README.md", "/LICENSE", "/NOTICE"]
 
 [package.metadata.docs.rs]
-features = ["decompress"]
+features = ["decompress", "rusty_xml"]
 
 # The upstream Python release this port follows. AGENTS.md, docs/upstream-sync.md, build.rs and
 # scripts/upstream.{sh,ps1} read it from here; no other file states it.
@@ -34,6 +34,9 @@ lean_string = { version = "0.8.0", default-features = false }
 memchr = "2.8"
 psl = { version = "2.1.164", default-features = false }
 regex = "1.13"
+rusty_xml-core = { version = "0.11.4", optional = true }
+rusty_xml-html = { version = "0.11.4", optional = true }
+rusty_xml-sax = { version = "0.11.4", optional = true }
 ruzstd = { version = "0.9", optional = true }
 web_atoms = "0.3"
 
@@ -42,6 +45,8 @@ web_atoms = "0.3"
 __internals = []
 # Decompresses gzip, zstd, brotli and zlib input before decoding (D-4).
 decompress = ["dep:flate2", "dep:brotli-decompressor", "dep:ruzstd"]
+# The optional `Parser::RustyXml`.
+rusty_xml = ["dep:rusty_xml-html", "dep:rusty_xml-sax", "dep:rusty_xml-core"]
 
 [lints.rust]
 unsafe_code = "forbid"

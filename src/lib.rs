@@ -69,6 +69,7 @@ pub use api::{
 };
 pub use cancel::{Call, CancelToken};
 pub use deduplication::{DedupCache, DedupError};
+pub use dom::Parser;
 pub use error::{ExtractError, InputLimit, MissingFields, Rejection, TreeLimit};
 pub use settings::{Config, Document, Focus};
 

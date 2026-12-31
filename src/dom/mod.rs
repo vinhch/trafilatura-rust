@@ -18,7 +18,7 @@ use std::ops::Deref;
 
 use lean_string::LeanString;
 
-pub use parse::{ParseLimits, parse_document, parse_fragment};
+pub use parse::{ParseLimits, Parser, parse_document, parse_fragment};
 pub use walk::LiveIter;
 pub use web_atoms::LocalName;
 

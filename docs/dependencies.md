@@ -28,6 +28,9 @@ adding, changing or removing one. A row is added with the dependency and removed
   version requirement is a tilde so a minor release cannot change behavior unseen, every bump reruns
   the gate, and the costs the exception carries (a `deny.toml` skip, process-wide state) are recorded
   in the row. `charset-norm` is the one today.
+- A crate that is not widely used or backed by an organization is also allowed for a parser behind an
+  off-by-default feature that the caller also selects at run time. Its row names this exception.
+  `rusty_xml` is the one today.
 - State that a dependency keeps across calls, which the same rule forbids, is also admitted, with no parity
   gate, when it never changes output, is bounded by the number of concurrent callers or of live values and
   not by the number of inputs, and its measured size is in the dependency's row. `regex` (through
@@ -52,6 +55,7 @@ is NCSA), moved by its own Dependabot entry, and never shipped to users.
 | `flate2` | feature `decompress` | `gzip`, `zlib` | rust-lang; pure-Rust `miniz_oxide` backend (D-4) |
 | `brotli-decompressor` | feature `decompress` | `brotli` | Decompress-only, forbids `unsafe` by default (D-4) |
 | `ruzstd` | feature `decompress` | `zstd` | Pure Rust, no C build (D-4) |
+| `rusty_xml-html`, `rusty_xml-sax`, `rusty_xml-core` | feature `rusty_xml` | `lxml.html` parsing, for `Parser::RustyXml` only | A faster HTML parser following libxml2 2.15.3, fed to the tree through its SAX events (`src/dom/parse/sax.rs`). The maintainer's exception to the Policy: young, with one publisher; used only when the caller turns the feature on and selects the parser. MIT OR Apache-2.0. It brings `rusty_xml-tree`, `compact_str` 0.10 (contains `unsafe`) and `static_assertions` |
 | `dhat` | dev | `tracemalloc` | Peak heap and allocation count per page for `scripts/measure`; dev-only, so stable and widely used is enough (Policy) |
 | `criterion` | dev | none | Statistics-backed timing of the sample for `benches/` and the CI regression job; dev-only, so stable and widely used is enough (Policy); pulls a second `syn`, skipped in `deny.toml`; pulls `alloca`, whose build script compiles C through `cc`, so a dev build with all targets needs a C compiler (GitHub runners and the `rust` base images have one) |
 | `serde_json` | dev | none | Reads parity fixtures in tests; never a normal dependency |

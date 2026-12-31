@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use lean_string::LeanString;
 
 use super::ParseLimits;
-use super::builder::build_document;
+use super::build_tree;
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
@@ -155,7 +155,7 @@ pub(super) fn fromstring(
     call: &Call<'_>,
 ) -> Result<Tree, ExtractError> {
     let is_full_html = looks_like_full_html(html);
-    let mut tree = build_document(html, limits, call)?;
+    let mut tree = build_tree(html, limits, call)?;
     if is_full_html {
         return Ok(tree);
     }
@@ -223,7 +223,7 @@ pub(super) fn fragment_fromstring_div(
     } else {
         Cow::Owned(format!("<html><body>{html}</body></html>"))
     };
-    let mut tree = build_document(&source, limits, call)?;
+    let mut tree = build_tree(&source, limits, call)?;
     let document = tree.root();
     // lxml asserts one body; a missing or repeated body has no fragment to return
     let bodies = children_named(&tree, document, "body");

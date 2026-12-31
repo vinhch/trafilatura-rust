@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use crate::baseline;
 use crate::cancel::Call;
 use crate::context::Ctx;
-use crate::dom::ParseLimits;
+use crate::dom::{ParseLimits, Parser};
 use crate::error::ExtractError;
 use crate::extraction::{self, Source};
 use crate::settings::{
@@ -85,6 +85,7 @@ pub struct Options {
     author_blacklist: HashSet<String>,
     url_blacklist: HashSet<String>,
     keep_script_text: bool,
+    parser: Parser,
 }
 
 impl Default for Options {
@@ -100,8 +101,8 @@ impl Options {
     /// `Config::default()`, `max_nodes` at `DEFAULT_MAX_NODES` (500,000) and
     /// `max_input_bytes` at `DEFAULT_MAX_INPUT_BYTES` (64 MiB) and `max_output_bytes` at
     /// `DEFAULT_MAX_OUTPUT_BYTES` (64 MiB). Metadata is not extracted, both
-    /// blacklists are empty, and the text of unread `style` and `script` elements is dropped at the
-    /// parse.
+    /// blacklists are empty, the text of unread `style` and `script` elements is dropped at the
+    /// parse, and the parser is [`Parser::Libxml2`].
     pub fn new() -> Self {
         Self {
             format: None,
@@ -121,6 +122,7 @@ impl Options {
             author_blacklist: HashSet::new(),
             url_blacklist: HashSet::new(),
             keep_script_text: false,
+            parser: Parser::Libxml2,
         }
     }
 
@@ -176,6 +178,12 @@ impl Options {
     /// Sets the values of upstream's `settings.cfg`.
     pub fn config(mut self, config: Config) -> Self {
         self.config = config;
+        self
+    }
+
+    /// Sets the HTML parser. [`html2txt`] takes no options and always uses [`Parser::Libxml2`].
+    pub fn parser(mut self, parser: Parser) -> Self {
+        self.parser = parser;
         self
     }
 
@@ -286,6 +294,7 @@ impl Options {
                 // deviation: D-14
                 // Metadata reads dates from script text, so it keeps the text.
                 drop_script_text: !self.keep_script_text && !text.with_metadata,
+                parser: self.parser,
                 ..ParseLimits::default()
             },
             text,

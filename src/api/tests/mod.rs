@@ -3,6 +3,8 @@ use std::thread;
 use super::*;
 
 mod batch;
+#[cfg(feature = "rusty_xml")]
+mod rusty_xml;
 pub(crate) mod stack;
 use crate::baseline;
 use crate::cancel::CancelToken;

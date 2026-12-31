@@ -51,7 +51,7 @@ not when it looks similar or scores well on a benchmark.
     the pub methods, fields and trait impls they have when that feature is off (`docs/architecture.md`,
     Public API). A function is alive when some chain of production calls, through any number of private
     functions, runs from a root to it; a direct caller is not required, and a chain that exists only
-    under the `decompress` feature counts. A function that no chain reaches is dead, even when other
+    under the `decompress` or `rusty_xml` feature counts. A function that no chain reaches is dead, even when other
     dead functions call it.
   - Not links. A test, a generated table, an example, a benchmark, a fuzz target and an `__internals`
     re-export never keep a function, constant, type or variant alive. A test calls the production

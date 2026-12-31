@@ -3,6 +3,8 @@ mod fromstring;
 mod limits;
 mod reader;
 mod rules;
+#[cfg(feature = "rusty_xml")]
+mod sax;
 mod tables;
 mod text_lengths;
 

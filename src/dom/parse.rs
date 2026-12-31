@@ -1,7 +1,9 @@
-//! The parse entry points: lxml's `fromstring` and `fragment_fromstring` over the libxml2 tree builder.
+//! The parse entry points: lxml's `fromstring` and `fragment_fromstring` over the tree of the selected
+//! [`Parser`].
 //!
-//! The tokens come from html5gum (`emitter`), the tree from libxml2's rules (`builder`), and the root
-//! from `fromstring`, which picks it as lxml does.
+//! By default the tokens come from html5gum (`emitter`) and the tree from libxml2's rules (`builder`);
+//! under feature `rusty_xml`, `sax` can build the tree instead. The root comes from `fromstring`,
+//! which picks it as lxml does.
 
 use web_atoms::{LocalName, local_name};
 
@@ -41,7 +43,21 @@ const ATTRIBUTES_PER_NODE: usize = 10;
 /// U+FEFF: one leading one is stripped before tokenizing (`emitter::tokens`).
 const BOM: char = '\u{feff}';
 
-/// Limits applied while parsing.
+/// The HTML parser that builds the tree.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Parser {
+    /// libxml2 2.14.6's rules, the ones upstream's output follows.
+    #[default]
+    Libxml2,
+    /// `rusty_xml`, which follows libxml2 2.15.3: its output can differ from upstream's
+    /// (deviation D-42 in `docs/deviations.md`).
+    // deviation: D-42
+    #[cfg(feature = "rusty_xml")]
+    RustyXml,
+}
+
+/// Limits applied while parsing, and the parser that applies them.
 #[derive(Clone, Copy, Debug)]
 pub struct ParseLimits {
     /// Element nesting depth at which parsing stops and the partial tree is kept. A value above
@@ -59,6 +75,8 @@ pub struct ParseLimits {
     /// upstream reads (`READ_SCRIPT_TYPES`); `parse_document` only, `parse_fragment` ignores it.
     /// `Tree::dropped_script_text` tells whether a parse dropped any. Defaults to `false`.
     pub drop_script_text: bool,
+    /// The parser to use. Defaults to `Parser::Libxml2`.
+    pub parser: Parser,
 }
 
 impl Default for ParseLimits {
@@ -70,6 +88,7 @@ impl Default for ParseLimits {
             // deviation: D-11
             max_input_bytes: Some(DEFAULT_MAX_INPUT_BYTES),
             drop_script_text: false,
+            parser: Parser::default(),
         }
     }
 }
@@ -122,10 +141,25 @@ pub fn parse_fragment(
     fromstring::fragment_fromstring_div(html, &limits, call)
 }
 
+/// The tree of `html` from `limits.parser`.
+pub(super) fn build_tree(
+    html: &str,
+    limits: &ParseLimits,
+    call: &Call<'_>,
+) -> Result<Tree, ExtractError> {
+    match limits.parser {
+        Parser::Libxml2 => builder::build_document(html, limits, call),
+        #[cfg(feature = "rusty_xml")]
+        Parser::RustyXml => sax::build_document(html, limits, call),
+    }
+}
+
 mod builder;
 mod emitter;
 mod fromstring;
 mod reader;
+#[cfg(feature = "rusty_xml")]
+mod sax;
 pub(in crate::dom) mod tables;
 #[cfg(test)]
 mod tree_cases;
