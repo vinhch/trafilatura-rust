@@ -208,6 +208,10 @@ prints their paths.
   system; its `Platform:` line says where. Run it by hand; the numbers depend on the machine. A full run of
   the Rust targets (`scripts/measure.sh --docker`) takes about six minutes on a Windows 11 host, and the
   largest page (`data_table_20m`) peaks at about 1 GB of heap.
+- The other parser: `scripts/measure.sh --rusty-xml` (or `.ps1`, alone or with `--dhat` or `--optin`) runs the Rust
+  side under `Parser::RustyXml` (`TRAFILATURA_MEASURE_PARSER=rusty_xml`, feature `rusty_xml`), with no Python side and
+  no merge, into `.temp/measure/<version>-rusty_xml-*.json`. Its digests differ from the default parser's where D-42
+  does. The peak heap of one parse is also bounded by a test, `tests/memory_guards.rs`.
 - Thread scaling: `scripts/measure.sh --threads-native` (or `.ps1`) runs `tests/measure_threads.rs` natively,
   never in the container, and writes `.temp/measure/<version>-rust-threads.json`:
   `threads_available` (logical threads, `available_parallelism`) and `runs`, one entry per count of 1, 2, 4

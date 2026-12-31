@@ -16,7 +16,7 @@ readonly table_rows=15
 
 usage() {
   cat <<EOF
-Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin] [--arena]
+Usage: scripts/$script_name [--upstream PATH] [--docker] [--only SUBSTRING] [--threads-native] [--callgrind] [--dhat] [--optin] [--arena] [--rusty-xml]
 
 Runs tests/measure_time.rs and tests/measure_heap.rs (release build, features __internals and decompress; two binaries,
 because the dhat allocator of the heap one would slow the timings), then tools/parity (parity.measure) against
@@ -52,6 +52,9 @@ elsewhere, so both sides always share a system. Absolute numbers still depend on
                    size of a DOM node, nodes per input byte over the corpus and the arena reallocations of a parse go
                    to .temp/measure/<version>-rust-arena.json (cleared first). No time or heap file is touched.
                    Cannot be combined with --only.
+  --rusty-xml      Run the Rust side under Parser::RustyXml (feature rusty_xml), with no Python side and no
+                   merge: the files are .temp/measure/<version>-rusty_xml-*.json and the default parser's stay as
+                   they are. Goes alone or with --dhat (its folder ends in -rusty_xml) or --optin.
   -h, --help       Show this message.
 EOF
 }
@@ -69,6 +72,7 @@ callgrind=false
 dhat=false
 optin=false
 arena=false
+rusty=false
 only=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -104,6 +108,9 @@ while [ "$#" -gt 0 ]; do
     --arena)
       arena=true
       ;;
+    --rusty-xml)
+      rusty=true
+      ;;
     *)
       fail "unknown argument: $1"
       ;;
@@ -126,6 +133,9 @@ if [ "$arena" = true ] && [ -n "$only" ]; then
 fi
 if [ "$dhat" = true ] && [ -z "$only" ]; then
   fail "--dhat needs --only: it writes one profile per profiled call"
+fi
+if [ "$rusty" = true ] && { [ "$callgrind" = true ] || [ "$arena" = true ] || [ "$threads_native" = true ]; }; then
+  fail "--rusty-xml measures time and heap; it goes alone or with --dhat or --optin"
 fi
 case "$only" in
   group:*)
@@ -168,6 +178,14 @@ mode_args=()
 [ "$optin" = true ] && mode_args+=(--optin)
 [ "$arena" = true ] && mode_args+=(--arena)
 [ "$optin" = true ] && export TRAFILATURA_MEASURE_OPTIN=1
+# Set from the flag alone: an inherited value would put a default run under another parser
+features=__internals,decompress
+export TRAFILATURA_MEASURE_PARSER=
+if [ "$rusty" = true ]; then
+  mode_args+=(--rusty-xml)
+  features="$features,rusty_xml"
+  export TRAFILATURA_MEASURE_PARSER=rusty_xml
+fi
 only_args=()
 rows=""
 if [ -n "$only" ]; then
@@ -230,6 +248,7 @@ fi
 if [ "$dhat" = true ]; then
   echo "== Rust: dhat profiles of --only $only ==" >&2
   slug="${only//[^A-Za-z0-9._]/_}"
+  [ "$rusty" = true ] && slug="$slug-rusty_xml"
   profiles=".temp/measure/dhat/$slug"
   rm -rf "$profiles"
   mkdir -p "$profiles"
@@ -237,7 +256,7 @@ if [ "$dhat" = true ]; then
   # the profiler keeps untrimmed backtraces
   CARGO_PROFILE_RELEASE_DEBUG=limited TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 \
     TRAFILATURA_MEASURE_ONLY="$only" TRAFILATURA_MEASURE_DHAT=1 TRAFILATURA_MEASURE_DHAT_DIR="$profiles" \
-    cargo test --locked --release --features __internals,decompress --test measure_heap -- --nocapture >&2 \
+    cargo test --locked --release --features "$features" --test measure_heap -- --nocapture >&2 \
     || fail "the dhat run of measure_heap failed"
   exec uv run --frozen --no-dev --directory tools/parity python -m parity.dhat_shares \
     --profiles "$repo_root/$profiles" --out "$repo_root/.temp/measure/dhat/$slug-shares.json"
@@ -245,9 +264,9 @@ fi
 
 if [ "$optin" = true ]; then
   echo "== Rust: opt-in heap sets ==" >&2
-  rm -f .temp/measure/*-rust-heap-optin*.json
+  [ "$rusty" = true ] || rm -f .temp/measure/*-rust-heap-optin*.json
   TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 TRAFILATURA_MEASURE_ONLY="$only" \
-    cargo test --locked --release --features __internals,decompress --test measure_heap -- --nocapture >&2 \
+    cargo test --locked --release --features "$features" --test measure_heap -- --nocapture >&2 \
     || fail "the opt-in run of measure_heap failed"
   exit 0
 fi
@@ -263,9 +282,11 @@ fi
 
 echo "== Rust: load_html and extract over the corpus (time, then heap) ==" >&2
 # A partial run must not leave the last full run's time files for --check-digests to compare
-rm -f .temp/measure/*-rust-time*.json
+[ "$rusty" = true ] || rm -f .temp/measure/*-rust-time*.json
 TRAFILATURA_UPSTREAM="$upstream" TRAFILATURA_MEASURE=1 TRAFILATURA_MEASURE_ONLY="$only" \
-  cargo test --locked --release --features __internals,decompress --test measure_time --test measure_heap -- --nocapture >&2
+  cargo test --locked --release --features "$features" --test measure_time --test measure_heap -- --nocapture >&2
+# Upstream has one parser: nothing to set the rusty_xml figures against
+[ "$rusty" = true ] && exit 0
 
 echo "== Python: upstream load_html and extract ==" >&2
 uv run --frozen --no-dev --directory tools/parity python -m parity.measure \

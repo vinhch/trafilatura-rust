@@ -52,3 +52,24 @@ fn assert_parse_peak(parser: Parser, prefix: &str, unit: &str, max_percent: usiz
 fn a_text_run_of_nuls_is_held_once_beside_its_replacement() {
     assert_parse_peak(Parser::Libxml2, "<p>", "\0", 500);
 }
+
+// The bounds below are above what rusty_xml 0.11.4 takes, so that a release that copies more fails.
+#[cfg(feature = "rusty_xml")]
+mod rusty_xml {
+    use super::*;
+
+    #[test]
+    fn cr_input_is_copied_once() {
+        assert_parse_peak(Parser::RustyXml, "<script>", "a\r\n", 200);
+    }
+
+    #[test]
+    fn a_comment_holding_a_nul_stays_under_its_bound() {
+        assert_parse_peak(Parser::RustyXml, "<p>x<!--\0", "-", 250);
+    }
+
+    #[test]
+    fn a_text_run_of_references_stays_under_its_bound() {
+        assert_parse_peak(Parser::RustyXml, "<p>", "&amp;", 200);
+    }
+}

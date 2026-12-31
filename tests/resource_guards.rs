@@ -17,6 +17,8 @@ use std::collections::BTreeSet;
 use charset_norm::codecs::Errors;
 use trafilatura_rust::__internals::{HtmlInput, ParseLimits, Tree, char_len, load_html};
 use trafilatura_rust::Call;
+#[cfg(feature = "rusty_xml")]
+use trafilatura_rust::Parser;
 
 /// Whether `PARITY_REQUIRE_FIXTURES` is set and non-empty, as `common::require_fixtures` reads it.
 /// Not imported from `common`: `measure` already loads that module, and a second `mod` is refused.
@@ -150,6 +152,23 @@ fn byte_run_pages_have_their_expected_outcome() {
             measure::outcome(&page.extract()),
             page.expect.outcome(),
             "{name}"
+        );
+    }
+}
+
+/// The adapter's own limits and the polled byte runs under the other parser (`memory_guards.rs`
+/// holds its heap bounds).
+#[cfg(feature = "rusty_xml")]
+#[test]
+fn rusty_xml_byte_run_and_node_limit_pages_have_their_expected_outcome() {
+    let byte_runs = measure::byte_run_names().map(|name| measure::byte_run_page(name, 100_000));
+    let node_limit = measure::synthetic_named("node_limit").unwrap();
+    for page in byte_runs.chain([node_limit]) {
+        assert_eq!(
+            measure::outcome(&page.extract_with(Parser::RustyXml)),
+            page.expect.outcome(),
+            "{}",
+            page.name
         );
     }
 }

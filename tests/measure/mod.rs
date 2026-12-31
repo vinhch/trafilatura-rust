@@ -18,7 +18,9 @@ use blake2::digest::consts::U16;
 use blake2::{Blake2b, Digest};
 use serde_json::{Value, json};
 use trafilatura_rust::__internals::{HtmlInput, MAX_FILE_SIZE, ParseLimits, Tree, load_html};
-use trafilatura_rust::{Call, ExtractError, Extractor, Focus, Format, Input, Options, Rejection};
+use trafilatura_rust::{
+    Call, ExtractError, Extractor, Focus, Format, Input, Options, Parser, Rejection,
+};
 
 #[allow(dead_code)]
 #[path = "../common/mod.rs"]
@@ -36,11 +38,26 @@ pub fn requested(name: &str) -> bool {
     on
 }
 
+/// The HTML parser of the run: `TRAFILATURA_MEASURE_PARSER=rusty_xml` (needs the `rusty_xml`
+/// feature), else the default. A run under another parser writes its own files (`output_path`), and
+/// its digests are not comparable with upstream's (D-42).
+pub fn parser() -> Parser {
+    match std::env::var("TRAFILATURA_MEASURE_PARSER").as_deref() {
+        Err(_) | Ok("") => Parser::default(),
+        #[cfg(feature = "rusty_xml")]
+        Ok("rusty_xml") => Parser::RustyXml,
+        Ok(other) => panic!("TRAFILATURA_MEASURE_PARSER={other:?}: unknown, or its feature is off"),
+    }
+}
+
 pub fn load(bytes: &[u8]) -> Result<Tree, ExtractError> {
     load_html(
         HtmlInput::Bytes(bytes),
         MAX_FILE_SIZE,
-        &ParseLimits::default(),
+        &ParseLimits {
+            parser: parser(),
+            ..ParseLimits::default()
+        },
         &Call::default(),
     )
 }
@@ -49,7 +66,7 @@ pub fn load(bytes: &[u8]) -> Result<Tree, ExtractError> {
 pub fn extract(bytes: &[u8]) -> Result<String, ExtractError> {
     static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
     EXTRACTOR
-        .get_or_init(|| Options::new().format(Format::Txt).build())
+        .get_or_init(|| Options::new().format(Format::Txt).parser(parser()).build())
         .extract(&Input::bytes(bytes), &Call::default())
 }
 
@@ -79,6 +96,7 @@ fn extract_rich(
             .with_metadata(true)
             .images(true)
             .links(true)
+            .parser(parser())
             .build()
     })
     .extract(
@@ -98,6 +116,7 @@ pub fn extract_meta_txt(bytes: &[u8]) -> Result<String, ExtractError> {
             Options::new()
                 .format(Format::Txt)
                 .with_metadata(true)
+                .parser(parser())
                 .build()
         })
         .extract(
@@ -116,6 +135,7 @@ pub fn extract_links_html(bytes: &[u8]) -> Result<String, ExtractError> {
                 .with_metadata(true)
                 .images(true)
                 .links(true)
+                .parser(parser())
                 .build()
         })
         .extract(
@@ -128,7 +148,12 @@ pub fn extract_links_html(bytes: &[u8]) -> Result<String, ExtractError> {
 pub fn extract_tei(bytes: &[u8]) -> Result<String, ExtractError> {
     static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
     EXTRACTOR
-        .get_or_init(|| Options::new().format(Format::XmlTei).build())
+        .get_or_init(|| {
+            Options::new()
+                .format(Format::XmlTei)
+                .parser(parser())
+                .build()
+        })
         .extract(
             &Input::bytes(bytes),
             &Call::default().max_date(RICH_MAX_DATE),
@@ -139,7 +164,7 @@ pub fn extract_tei(bytes: &[u8]) -> Result<String, ExtractError> {
 pub fn extract_xml(bytes: &[u8]) -> Result<String, ExtractError> {
     static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
     EXTRACTOR
-        .get_or_init(|| Options::new().format(Format::Xml).build())
+        .get_or_init(|| Options::new().format(Format::Xml).parser(parser()).build())
         .extract(
             &Input::bytes(bytes),
             &Call::default().max_date(RICH_MAX_DATE),
@@ -221,7 +246,11 @@ pub struct Synthetic {
 
 impl Synthetic {
     pub fn extract(&self) -> Result<String, ExtractError> {
-        self.options.build().extract(
+        self.extract_with(parser())
+    }
+
+    pub fn extract_with(&self, parser: Parser) -> Result<String, ExtractError> {
+        self.options.clone().parser(parser).build().extract(
             &Input::bytes(&self.input),
             &Call::default().max_date(RICH_MAX_DATE),
         )
@@ -800,7 +829,13 @@ pub fn run_all(
 pub fn output_path(file: &str) -> PathBuf {
     let out: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join(".temp/measure");
     std::fs::create_dir_all(&out).unwrap();
-    out.join(format!("{}-rust-{file}.json", common::upstream_release()))
+    // Not `-rust-`: scripts/measure.{sh,ps1} and parity.measure glob that for the default parser
+    let side = if parser() == Parser::default() {
+        "rust"
+    } else {
+        "rusty_xml"
+    };
+    out.join(format!("{}-{side}-{file}.json", common::upstream_release()))
 }
 
 fn write_document(path: &Path, extra: Value, pages: &[Value]) {
