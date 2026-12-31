@@ -298,7 +298,7 @@ let call = Call::default().max_date("2026-12-31");
 - For many pages, run them in parallel with `extract_batch` or your own pool: `Extractor` is shared without locks.
 - Turn `with_metadata` on only if you read the metadata: it costs extra time and memory per page.
 - Build your binary in release mode. A debug build is many times slower.
-- Your binary may set another global allocator, about 7% faster in our run: [`rusty_alloc`](https://crates.io/crates/rusty_alloc-api) used about 25% more memory, [`mimalloc`](https://crates.io/crates/mimalloc) 2 to 3 times as much.
+- Your binary may set another global allocator, about 6% faster in our run: [`rusty_alloc`](https://crates.io/crates/rusty_alloc-api) used about 20% more memory, [`mimalloc`](https://crates.io/crates/mimalloc) 2 to 3 times as much.
 - On Linux with glibc 2.36 or newer, linking your binary with `RUSTFLAGS="-C link-arg=-Wl,-z,pack-relative-relocs"` saves about 0.8 MiB per process at no speed cost. The binary then does not start on an older glibc.
 
 [`docs/benchmarks.md`](https://github.com/vinhch/trafilatura-rust/blob/main/docs/benchmarks.md) has the measured figures.
