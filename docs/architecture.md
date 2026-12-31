@@ -131,7 +131,15 @@ difference below cites its D-n.
   which covers input that produces no callback. The parser does not poll inside one text run, comment or attribute
   value, so such a token is bounded only by `max_input_bytes`: the slowest of the measured 64 MiB UTF-8 pages that are one such
   token took 0.89 s (a comment of dashes; 0.76 s for a text run and 0.69 s for an attribute value of
-  `&amp;`; release, docker linux/x86_64). With the `decompress` feature every decoder reads through one reader that checks after
+  `&amp;`; release, docker linux/x86_64). Nor does the parser poll while it normalizes CR line ends, a pass over the
+  whole input that adds to the token after it. On 63 MiB pages given to `parse_document` with a 60 ms deadline, it
+  returned after 0.93 s for a comment of dashes behind a CR and a NUL, 0.49 s for a run of `&amp;` behind the same two
+  bytes and 0.24 s for a comment of dash and CR pairs, and with a 5 ms deadline after 0.37 s for a run of CRs (the
+  slowest of five runs each, release, Windows x86_64; the default parser returned within 62 ms). These are the slowest
+  measured, not a bound. Peak memory under this parser also follows the input where the default parser's need not:
+  `rusty_xml` copies an input that has a CR, copies a comment or raw-text run that holds a NUL and reserves a buffer the
+  size of a run that has `&`, before the adapter can drop any of it (252 MiB at the first of those pages; `tests/memory_guards.rs`
+  holds the bounds). With the `decompress` feature every decoder reads through one reader that checks after
   every `DECOMPRESS_CHECK_BYTES` (256 KiB) of compressed input, since empty blocks and members give no output.
   `load_html` then checks before each `from_bytes` call (the head and tail sample, then the whole input when the
   sample matches nothing), before each decode guess and before `repair_faulty_html`; the longest stretch left

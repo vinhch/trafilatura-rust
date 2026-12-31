@@ -21,6 +21,8 @@ The minimum supported Rust version is the `rust-version` in `Cargo.toml`.
 
 The `rusty_xml` feature (off by default) adds a second HTML parser, `rusty_xml`, chosen per `Options` with `Options::new().parser(Parser::RustyXml)`. It follows libxml2 2.15.3 where the default follows 2.14.6, so its output can differ from upstream's ([D-42](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md)); the feature alone changes no output. Its parse rules are those of the `rusty_xml` 0.11.x release your lock file resolves, which may be newer than the tested 0.11.4, and any error that release reports is returned as the attributes-per-tag limit (`TreeLimit::TagAttributes`).
 
+`rusty_xml` does not check the deadline or the cancel token while it normalizes CR line ends or scans one long token, and that unchecked stretch grows with the input: with a 60 ms deadline, parsing a 63 MiB page returned after 0.93 s (release, Windows x86_64; the slowest measured, not a bound; smaller sizes were not measured). If your deadline is strict, lower `Options::max_input_bytes` or keep the default parser.
+
 ## Quick Start
 
 ```rust
