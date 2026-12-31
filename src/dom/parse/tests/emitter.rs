@@ -277,6 +277,15 @@ fn nul_in_tag_name_reaches_the_emitter_replaced() {
 }
 
 #[test]
+fn nul_in_text_is_replaced_across_the_rewrite_buffer() {
+    // 3,000 units of 5 input bytes, so a buffer boundary falls on every kind of character
+    assert_eq!(
+        toks(&"a\0é".repeat(3_000)),
+        [text(&"a\u{FFFD}é".repeat(3_000))]
+    );
+}
+
+#[test]
 fn attributes_do_not_carry_into_the_next_tag() {
     assert_eq!(
         toks(r#"<div a="1" a="2" b="3"></div x="9"><p c="4">t</p>"#),

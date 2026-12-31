@@ -135,6 +135,11 @@ required-features = ["__internals"]
 name = "resource_guards"
 required-features = ["__internals"]
 
+# Heap bounds of one parse, under the dhat allocator.
+[[test]]
+name = "memory_guards"
+required-features = ["__internals"]
+
 # Every corpus page through extract_batch on one worker, in the dev profile (docs/batch.md).
 [[test]]
 name = "batch_stack"

@@ -357,10 +357,6 @@ fn run(
             }
             Token::CutStart(name) => builder.start(&name, Box::default(), false, true)?,
             Token::End(name) => builder.end_tag(&name),
-            // libxml2: HTMLparser.c::htmlParseCharData, case '\0'
-            Token::Text(text) if text.contains('\0') => {
-                builder.characters(text.replace('\0', "\u{FFFD}").into())?;
-            }
             Token::Text(text) => builder.characters(text)?,
             Token::Skipped => {}
             Token::Abort(error) => {

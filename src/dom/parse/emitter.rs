@@ -21,6 +21,9 @@ use crate::error::{ExtractError, Rejection, TreeLimit};
 // libxml2: HTMLparser.c::htmlParseHTMLName
 const NAME_BYTES: usize = 100;
 
+/// The buffer `text_data` rewrites a text run through.
+const NUL_CHUNK_BYTES: usize = 4096;
+
 /// One token of the tree builder's input.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Token {
@@ -132,7 +135,7 @@ impl Emitter {
         if !self.text.is_empty() {
             // Flushes fall on ASCII markup, so the bytes are whole characters for `&str` input and the
             // lossy fallback is not reached; it keeps the decode panic-free.
-            let text = LeanString::from(&*decode(&self.text));
+            let text = text_data(&decode(&self.text));
             self.text.clear();
             self.queue.push_back(Token::Text(text));
         } else if dropped {
@@ -206,6 +209,28 @@ impl Emitter {
         };
         self.attrs.push((name, value));
     }
+}
+
+/// A text run as the tree keeps it: each NUL is U+FFFD. The result is built once, at its exact size:
+/// a run of NULs triples in length, and a second copy of it would count toward the peak.
+// libxml2: HTMLparser.c::htmlParseCharData, case '\0'
+fn text_data(text: &str) -> LeanString {
+    if !text.contains('\0') {
+        return LeanString::from(text);
+    }
+    let nuls = text.bytes().filter(|&byte| byte == 0).count();
+    let mut data = LeanString::with_capacity(text.len().saturating_add(nuls.saturating_mul(2)));
+    // Through a small buffer: a `LeanString::push` per NUL costs about 20% on a page of NULs.
+    let mut chunk = String::with_capacity(NUL_CHUNK_BYTES);
+    for ch in text.chars() {
+        if chunk.len() + ch.len_utf8().max(3) > NUL_CHUNK_BYTES {
+            data.push_str(&chunk);
+            chunk.clear();
+        }
+        chunk.push(if ch == '\0' { '\u{FFFD}' } else { ch });
+    }
+    data.push_str(&chunk);
+    data
 }
 
 /// `String::from_utf8_lossy` behind a `str::from_utf8` fast path: the lossy walk takes valid input
