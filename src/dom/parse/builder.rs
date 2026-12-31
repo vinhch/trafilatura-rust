@@ -6,16 +6,15 @@
 //! lxml keeps blank text (`keepBlanks`), so libxml2's `areBlanks` never decides anything and is not ported.
 
 use std::collections::HashSet;
-use std::sync::Arc;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 use web_atoms::{LocalName, local_name};
 
 use super::emitter::{Emitter, Token, tokens};
 use super::tables::{BOOLEAN_ATTRIBUTES, element, end_priority, start_closes};
 use super::{MAX_DEPTH, ParseLimits};
 use crate::cancel::{CHECK_INTERVAL, Call};
-use crate::dom::{NodeId, Tree, valueless};
+use crate::dom::{AttrValue, NodeId, Tree};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
 /// libxml2's `htmlInsertMode`: how far the implied `head` and `body` have got. An implied element is
@@ -69,7 +68,7 @@ impl Builder {
     fn push(
         &mut self,
         name: &LocalName,
-        attrs: Box<[(LocalName, Arc<str>)]>,
+        attrs: Box<[(LocalName, AttrValue)]>,
     ) -> Result<(), ExtractError> {
         if self.stopped {
             return Ok(());
@@ -114,7 +113,7 @@ impl Builder {
     }
 
     /// Appends text at the end of the current element's content.
-    fn add_text(&mut self, text: CompactString) {
+    fn add_text(&mut self, text: LeanString) {
         if self.stopped || text.is_empty() {
             return;
         }
@@ -185,7 +184,7 @@ impl Builder {
     /// text there (outside any element it is dropped); the rest opens the implied elements first.
     // libxml2: HTMLparser.c::htmlCharDataSAXCallback
     // deviation: D-30
-    fn characters(&mut self, text: CompactString) -> Result<(), ExtractError> {
+    fn characters(&mut self, text: LeanString) -> Result<(), ExtractError> {
         if self.stopped {
             return Ok(());
         }
@@ -198,7 +197,7 @@ impl Builder {
             if let Some((blank, tail)) = rest.split_at_checked(blank_len)
                 && !blank.is_empty()
             {
-                let (blank, tail) = (CompactString::from(blank), CompactString::from(tail));
+                let (blank, tail) = (LeanString::from(blank), LeanString::from(tail));
                 self.add_text(blank);
                 rest = tail;
             }
@@ -261,7 +260,7 @@ impl Builder {
     fn start(
         &mut self,
         name: &LocalName,
-        attrs: Box<[(LocalName, Arc<str>)]>,
+        attrs: Box<[(LocalName, AttrValue)]>,
         self_closing: bool,
         cut: bool,
     ) -> Result<(), ExtractError> {
@@ -304,22 +303,22 @@ fn is_html_space(ch: char) -> bool {
 }
 
 /// The attributes a kept start tag carries. A valueless attribute is its own name when `htmlBooleanAttrs`
-/// lists it, else the shared valueless value (`valueless`), which the HTML method writes bare.
+/// lists it, else `AttrValue::VALUELESS`, which the HTML method writes bare.
 /// The emitter hands over an exact-size `Vec`, so the slice the tree stores is its allocation.
 // libxml2: HTMLtree.c::htmlIsBooleanAttr
 // libxml2: SAX2.c::xmlSAX2HtmlAttribute
 fn attributes(
-    mut attrs: Vec<(LocalName, Arc<str>)>,
+    mut attrs: Vec<(LocalName, AttrValue)>,
     valueless_names: &HashSet<LocalName>,
-) -> Box<[(LocalName, Arc<str>)]> {
+) -> Box<[(LocalName, AttrValue)]> {
     for (name, value) in &mut attrs {
         if !valueless_names.contains(name) {
             continue;
         }
         *value = if BOOLEAN_ATTRIBUTES.contains(&&**name) {
-            Arc::from(&**name)
+            AttrValue::from(&**name)
         } else {
-            valueless()
+            AttrValue::VALUELESS
         };
     }
     attrs.into_boxed_slice()

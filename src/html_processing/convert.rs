@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 use crate::cancel::Call;
 use crate::context::Ctx;
@@ -289,7 +289,7 @@ fn lift_graphic(tree: &mut Tree, link: NodeId, graphic: NodeId) {
             None => &mut tree.node_mut(parent).text,
         };
         target
-            .get_or_insert_with(CompactString::default)
+            .get_or_insert_with(LeanString::default)
             .push_str(&tail);
     }
     tree.add_previous(link, graphic);

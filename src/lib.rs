@@ -84,8 +84,8 @@ pub mod __internals {
     pub use crate::context::Ctx;
     pub use crate::deduplication::{Simhash, content_fingerprint, duplicate_test, sample_tokens};
     pub use crate::dom::{
-        LiveIter, LocalName, Node, NodeId, ParseLimits, Tree, dump, dump_from, parse_document,
-        parse_fragment,
+        AttrValue, LiveIter, LocalName, Node, NodeId, ParseLimits, Tree, dump, dump_from,
+        parse_document, parse_fragment,
     };
     pub use crate::extraction::{
         Source, bare_extraction, determine_returnstring, forum_thread_page, internal_extraction,

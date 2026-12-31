@@ -1,6 +1,6 @@
 //! The text and Markdown walk of upstream `xml.py`: `xml_to_text` and the element handlers behind it.
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 use crate::cancel::Call;
 use crate::dom::{NodeId, Tree, descend};
@@ -581,7 +581,7 @@ fn process_element(
 /// the quote.
 struct QuoteSave {
     outer: Output,
-    tail: Option<CompactString>,
+    tail: Option<LeanString>,
 }
 
 /// Renders a quote on its own and marks each of its lines with `> `; an empty line inside is a bare

@@ -1,4 +1,4 @@
-//! Text of 23 to 33 bytes, around the 24-byte inline limit of the stored strings, through the parse.
+//! Text of 15 to 33 bytes, around the 16-byte inline limit of the stored strings, through the parse.
 
 use super::super::ParseLimits;
 use super::super::fromstring::fromstring;
@@ -25,7 +25,7 @@ fn texts_of(tree: &Tree, id: NodeId) -> Vec<String> {
 
 #[test]
 fn text_lengths_round_trip_through_parse() {
-    for len in [23, 24, 25, 32, 33] {
+    for len in [15, 16, 17, 32, 33] {
         let run = "a".repeat(len);
         let blank = " ".repeat(len);
         let cases = [

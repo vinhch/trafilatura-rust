@@ -5,8 +5,8 @@ mod paragraphs;
 mod recover;
 mod tables;
 
+use crate::dom::AttrValue;
 use std::borrow::Cow;
-use std::sync::Arc;
 
 use super::*;
 use crate::cancel::CancelToken;
@@ -62,12 +62,15 @@ fn xml(source: &str) -> Tree {
                 None => (tag, false),
             };
             let (name, rest) = tag.split_once(' ').unwrap_or((tag, ""));
-            let attrs: Box<[(LocalName, Arc<str>)]> = rest
+            let attrs: Box<[(LocalName, AttrValue)]> = rest
                 .split("\" ")
                 .filter(|pair| !pair.is_empty())
                 .map(|pair| {
                     let (key, value) = pair.split_once("=\"").unwrap();
-                    (LocalName::from(key), Arc::from(value.trim_end_matches('"')))
+                    (
+                        LocalName::from(key),
+                        AttrValue::from(value.trim_end_matches('"')),
+                    )
                 })
                 .collect();
             let id = match (tree.as_mut(), stack.last()) {

@@ -1,7 +1,7 @@
 //! Tree dump: the text form in which the Python and Rust trees are compared.
 
+use super::AttrValue;
 use std::fmt::Write as _;
-use std::sync::Arc;
 
 use super::{LocalName, Node, NodeId, Tree};
 
@@ -79,7 +79,7 @@ fn push_element_line(out: &mut String, depth: usize, node: &Node, foreign: Optio
         out.push('@');
         out.push_str(tag);
     }
-    let mut attrs: Vec<&(LocalName, Arc<str>)> = node.attrs.iter().collect();
+    let mut attrs: Vec<&(LocalName, AttrValue)> = node.attrs.iter().collect();
     attrs.sort_by(|a, b| str::cmp(&a.0, &b.0));
     for (name, value) in attrs {
         out.push(' ');

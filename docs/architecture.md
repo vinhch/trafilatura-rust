@@ -277,7 +277,8 @@ is not ported as code: it is a candidate only when this crate has the same cost,
   semantics, but a copy that is only read afterwards may be a borrow. A real copy is `Tree::copy`:
   one iterative walk of the subtree that appends its nodes to the arena as one contiguous block in
   document order after a single `reserve`, so the copy's k-th node pairs with the original's k-th.
-  Text, tail and attributes are copied (attribute values stay shared `Arc<str>`). The arena never
+  Text, tail and attributes are copied (a string longer than 16 bytes stays shared until one side
+  writes it). The arena never
   frees: a removed node and every copy stay until the `Tree` is dropped, so memory grows with each
   copy a call makes.
 - Memory is bounded by the input limits: no growth that does not follow input size, no cache that
@@ -312,7 +313,8 @@ Places where a measured win lives. A change to a place listed here lands with be
 | `htmldate/core/search.rs`: `examine_text_pieces` | reads the first 52 code points of a candidate's text | `examine_elements` 9,409,575,910 to 2,502,117 Ir on `date_candidates` | `examine_text_pieces_reads_no_more_pieces_than_the_segment_needs` | 16, `f587ca3` |
 | `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `scripts/measure.sh --callgrind` (arc `copy_grow_calls` of `tools/parity/parity/measure_ir.py`); measure set: peak of `scripts/measure.sh --docker --only '@sample'` | 16 |
 | `dom/serialize.rs`: `uri_escape` | `format!` per escaped byte, not a hex push | a hex push raised `push_html_attribute` Ir: rich_md 314,105 to 314,356, rich_html 313,005 to 314,092, meta_txt 313,126 to 314,195 | `uri_escape_matches_percent_encoding`; measure set: `scripts/measure.sh --callgrind` | 16, `4a67c52` |
-| `dom/mod.rs`: `Node` layout | `NonZeroU32` ids, boxed attributes, `CompactString` text | `Node` 120 to 96 bytes; peak -16.5% to -20.1%, allocations -5.9% to -23.8%, whole Ir -1.3% to -3.9% (cumulative, from the Phase 17 row) | `size_of::<Node>()` test in `src/dom/tests/nodes.rs`; measure set: `--compare-full`, `--callgrind` | 17, `f5de5da`, `7cab22f`, `58265e9` |
+| `dom/mod.rs`: `Node` layout | `NonZeroU32` ids, boxed attributes, `LeanString` text and attribute values | `Node` 120 to 96 bytes; peak -16.5% to -20.1%, allocations -5.9% to -23.8%, whole Ir -1.3% to -3.9% (cumulative, from the Phase 17 row). `LeanString` on top: `Node` 80 bytes; peak -9.8% to -17.7%, allocations -15.9% to -26.9%, corpus whole Ir -0.8% to -1.6% | `size_of::<Node>()` test in `src/dom/tests/nodes.rs`; measure set: `--compare-full`, `--callgrind` | 17, `f5de5da`, `7cab22f`, `58265e9` |
+| `dom/parse/emitter.rs`: `decode` | `str::from_utf8` before the lossy decode, whose chunk walk also runs on valid input | corpus parse Ir -0.8% to -2.2%, whole Ir -0.3% to -1.1% (text runs, attribute values and names) | `decode_replaces_invalid_bytes`; measure set: `--callgrind` | - |
 | `dom/mod.rs`: `Tree::add_text_owned` | parsed text moves into the tree | `data_table_20m` peak 2104.2 to 1871.6 MiB, `cell_budget` 505.1 to 405.3 MiB | `add_text_owned_moves_into_empty_target` | 8, `ae598a9` |
 | `extraction.rs`: `prepare_tree` | the backup copy is made only where it is read | `large_page` peak 1394.6 to 849.0 MiB, `data_table_20m` 1871.6 to 959.3 MiB | `prepare_tree_copies_backup_only_when_asked` | 8, `0400519` |
 | `api.rs`: `drop_script_text` | the parse drops unread script and style text | `inline_script_20m` peak 60.4 to 0.4 MiB, `inline_script_50m` 150.0 to 0.0 MiB | `build_drops_script_text`, `recall_revert_reruns_with_script_text` | 8, `5cdcc3e` |
@@ -441,12 +443,13 @@ all 7,344 (1,044 pages, 36 synthetic pages and 1,044 opt-in pages). The Ir colum
 | load | -20.13% | -5.90% | n/a | n/a |
 | synthetic | -9.30% | -38.00% | -1.32% | -21.92% |
 
-- Node size: `size_of::<Node>()` is 96 bytes. Node ids and links are `NonZeroU32` (`Option<NodeId>` is 4 bytes),
-  `attrs` is a boxed slice and `text` and `tail` are `Option<CompactString>`.
-- DOM text storage: a text or tail of at most 24 bytes lives inside the node. Over the 1,044 pages 834,769 of the 1,026,358
-  strings are inline (81.3%), 5,667,043 of their 79,006,678 bytes (7.2%). The emitter hands a text run to the tree
-  builder as a `CompactString`, so a run of at most 24 bytes allocates nothing and a longer one keeps its one
-  buffer, of at least 32 bytes. A target that already has text appends, amortized.
+- Node size: `size_of::<Node>()` is 80 bytes. Node ids and links are `NonZeroU32` (`Option<NodeId>` is 4 bytes),
+  `attrs` is a boxed slice of 24-byte entries and `text` and `tail` are `Option<LeanString>`.
+- DOM string storage: a text, tail or attribute value of at most 16 bytes lives in its field. Over the 1,047 pages
+  741,398 of the 1,028,036 texts and tails are inline (72.1%), 3,825,295 of their 80,062,234 bytes (4.8%); `--arena`
+  reports these for the current layout. The emitter hands a text run to the tree builder as a `LeanString`, so a short
+  run allocates nothing and a longer one keeps its one buffer. A target that already has text appends, amortized. A
+  longer string is shared with a copy of its node, and the first write to either side copies it.
 - Nodes per input byte (`Tree::len` after `load_html`, over the 1,044 pages): median 0.0076, maximum 0.056.
 - Parse reallocations per page: median 9, maximum 13. They are derived from `Tree::len`, not counted: a parse only
   pushes, the arena starts at capacity 1 and `Vec::push` doubles it, never below 4, so the length fixes the count.
@@ -486,8 +489,8 @@ nymag.com.polarization), summed per run. `blocks` is the share of the run's allo
 the bytes live at the profiles' peaks. The copy rows exclude the copy's arena node storage, which dhat charges to
 `Tree::new` (the arena row). The text insert row is the `Builder::add_text` frame only: it fell from 16,525 blocks at `a69e570` to 12
 over the four runs. Before the small-string layout `add_text(&str)` called `to_owned()` on every text run, and that copy
-was the allocation the frame counted. Now the emitter decodes each run into a `CompactString` that
-`Builder::characters` moves through `add_text` into `Tree::add_text_owned`: a run of at most 24 bytes allocates nothing,
+was the allocation the frame counted. Now the emitter decodes each run into a small string that
+`Builder::characters` moves through `add_text` into `Tree::add_text_owned`: a short run allocates nothing,
 so the frame held only the 12 blocks of the four sample runs when these figures were taken. The blank-prefixed
 runs of `html` and `head` are still copied in `Builder::characters` (`src/dom/parse/builder.rs`), a frame the harness does
 not count, so the row is not the number of text allocations at parse.
@@ -501,7 +504,8 @@ not count, so the row is not the number of text allocations at parse.
 
 - DOM copy: `detached_copy` in `src/dom/walk.rs` copies the name, the attributes, the text and the tail of each node
   in `Tree::copy`. It holds 19%, 18% and 18% of the blocks of the TXT, rich-md and rich-html runs (26,074 blocks over
-  the four runs), where the copy column above is `Tree::copy` as a whole. A text longer than 24 bytes is a heap clone.
+  the four runs), where the copy column above is `Tree::copy` as a whole. These figures predate string sharing: a copy now shares a long
+  text instead of cloning it.
 - Tree arena: the node vector of `Tree` (`src/dom/mod.rs`) holds 49% of the TXT peak and 14% of each rich peak over the
   five profiles. The arena never frees until the tree is dropped.
 

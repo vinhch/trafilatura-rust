@@ -1,5 +1,5 @@
+use crate::dom::AttrValue;
 use std::collections::HashSet;
-use std::sync::Arc;
 
 use html5gum::Emitter as _;
 use web_atoms::LocalName;
@@ -27,7 +27,7 @@ fn tag(name: &str, attrs: &[(&str, &str)], valueless: &[&str]) -> Token {
         name: LocalName::from(name),
         attrs: attrs
             .iter()
-            .map(|&(name, value)| (LocalName::from(name), Arc::from(value)))
+            .map(|&(name, value)| (LocalName::from(name), AttrValue::from(value)))
             .collect(),
         valueless: valueless
             .iter()

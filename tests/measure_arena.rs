@@ -25,7 +25,7 @@ const INITIAL_CAPACITY: usize = 1;
 const MIN_GROWN_CAPACITY: usize = 4;
 
 /// Longest `text` or `tail` counted as inline (short enough to live in the node), in bytes.
-const INLINE_TEXT_BYTES: usize = 24;
+const INLINE_TEXT_BYTES: usize = 16;
 
 /// Reallocations of a vector that starts at `INITIAL_CAPACITY` and pushes until it holds `len`.
 fn parse_reallocations(len: usize) -> usize {

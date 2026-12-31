@@ -5,8 +5,8 @@ mod html_output;
 mod text;
 mod upstream;
 
+use crate::dom::AttrValue;
 use std::borrow::Cow;
-use std::sync::Arc;
 
 use super::*;
 use crate::courlan::BaseUrl;
@@ -38,9 +38,9 @@ fn options() -> Extractor {
     )
 }
 
-fn attrs(pairs: &[(&str, &str)]) -> Box<[(LocalName, Arc<str>)]> {
+fn attrs(pairs: &[(&str, &str)]) -> Box<[(LocalName, AttrValue)]> {
     pairs
         .iter()
-        .map(|(key, value)| (LocalName::from(*key), Arc::from(*value)))
+        .map(|(key, value)| (LocalName::from(*key), AttrValue::from(*value)))
         .collect()
 }

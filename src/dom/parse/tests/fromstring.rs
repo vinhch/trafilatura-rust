@@ -219,14 +219,12 @@ fn valueless_attribute_keeps_sentinel_identity() {
 
 #[test]
 fn append_text_appends_amortized() {
-    let mut slot: Option<compact_str::CompactString> = None;
+    let mut slot: Option<lean_string::LeanString> = None;
     let mut changes = 0;
     let mut last = 0;
     for _ in 0..10_000 {
         super::super::fromstring::append_text(&mut slot, "abcdefgh");
-        let capacity = slot
-            .as_ref()
-            .map_or(0, compact_str::CompactString::capacity);
+        let capacity = slot.as_ref().map_or(0, lean_string::LeanString::capacity);
         if capacity != last {
             changes += 1;
             last = capacity;
@@ -234,7 +232,7 @@ fn append_text_appends_amortized() {
     }
     assert!(changes <= 40, "{changes}");
     assert_eq!(
-        slot.as_ref().map(compact_str::CompactString::len),
+        slot.as_ref().map(lean_string::LeanString::len),
         Some(80_000)
     );
 }

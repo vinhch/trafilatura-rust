@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::iter::Peekable;
 use std::str::Chars;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 use super::{
     build_tei_output, delete_element, keeps_empty, meta_items, remove_empty_elements,
@@ -124,7 +124,7 @@ fn open(tree: &mut Tree, id: NodeId) -> Frame {
 /// Cleans one text or tail piece in place. `end_tag` tells whether the parser meets the parent's end
 /// tag after the piece, rather than a child's start tag. An empty piece, or one whose chunks are all
 /// dropped, becomes `None`.
-fn clean_piece(slot: &mut Option<CompactString>, end_tag: bool, frame: &mut Frame) {
+fn clean_piece(slot: &mut Option<LeanString>, end_tag: bool, frame: &mut Frame) {
     let Some(text) = slot.take() else { return };
     let kept = keep_chunks(&text, end_tag, frame);
     *slot = (!kept.is_empty()).then(|| kept.into());

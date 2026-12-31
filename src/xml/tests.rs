@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use crate::dom::AttrValue;
 
 use super::control::{check_parse_depth, remove_blank_text};
 use super::tei::{check_tei, div_line_breaks, move_element_one_level_up, text_bodies, union_below};
@@ -14,12 +14,15 @@ mod stack;
 mod to_text;
 
 /// `name="value"` pairs without whitespace in the values.
-fn attributes(source: &str) -> Box<[(LocalName, Arc<str>)]> {
+fn attributes(source: &str) -> Box<[(LocalName, AttrValue)]> {
     source
         .split_whitespace()
         .map(|pair| {
             let (key, value) = pair.split_once('=').unwrap();
-            (LocalName::from(key), Arc::from(value.trim_matches('"')))
+            (
+                LocalName::from(key),
+                AttrValue::from(value.trim_matches('"')),
+            )
         })
         .collect()
 }

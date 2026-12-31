@@ -444,11 +444,11 @@ fn carry_item_tail(tree: &mut Tree, child: NodeId, new_child_elem: NodeId) {
         let child_tail = child_tail.unwrap_or_default();
         let merged = match tree.node(last).tail.as_deref() {
             Some(last_tail) if text_chars_test(Some(last_tail)) => {
-                format!("{last_tail} {child_tail}")
+                format!("{last_tail} {child_tail}").into()
             }
-            _ => child_tail.into_string(),
+            _ => child_tail,
         };
-        tree.node_mut(last).tail = Some(merged.into());
+        tree.node_mut(last).tail = Some(merged);
     }
 }
 

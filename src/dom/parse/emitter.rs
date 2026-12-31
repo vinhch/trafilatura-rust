@@ -1,12 +1,12 @@
 //! The html5gum emitter behind the libxml2 tree builder: the tokens of a page, with libxml2's name,
 //! attribute and limit rules applied while the tokenizer runs.
 
+use crate::dom::AttrValue;
 use std::collections::{HashSet, VecDeque};
 use std::mem;
-use std::sync::Arc;
 
-use compact_str::CompactString;
 use html5gum::{Error, State};
+use lean_string::LeanString;
 use web_atoms::LocalName;
 
 use super::reader::CheckedReader;
@@ -27,7 +27,7 @@ pub(super) enum Token {
     /// implied-start rules for it, then discards it.
     CutStart(LocalName),
     End(LocalName),
-    Text(CompactString),
+    Text(LeanString),
     /// Markup or text the tree builder never reads; the loop still counts it.
     Skipped,
     /// A limit was crossed. It is the last token: the loop stops on it.
@@ -38,7 +38,7 @@ pub(super) enum Token {
 pub(super) struct StartTag {
     pub(super) name: LocalName,
     /// Kept attributes in source order: the first of each name, values decoded.
-    pub(super) attrs: Vec<(LocalName, Arc<str>)>,
+    pub(super) attrs: Vec<(LocalName, AttrValue)>,
     /// Names written with no value at all.
     pub(super) valueless: HashSet<LocalName>,
     pub(super) self_closing: bool,
@@ -70,7 +70,7 @@ pub(super) struct Emitter {
     self_closing: bool,
     /// Name of the last start tag, cut as its tag was kept.
     last_start: Option<LocalName>,
-    attrs: Vec<(LocalName, Arc<str>)>,
+    attrs: Vec<(LocalName, AttrValue)>,
     valueless: HashSet<LocalName>,
     /// Names kept on the current tag, for the first-wins check.
     seen: HashSet<LocalName>,
@@ -130,7 +130,12 @@ impl Emitter {
         if !self.text.is_empty() {
             // Flushes fall on ASCII markup, so the bytes are whole characters for `&str` input and the
             // lossy fallback is not reached; it keeps the decode panic-free.
-            let text = CompactString::from_utf8_lossy(&self.text);
+            // `LeanString::from_utf8_lossy` validates chunk by chunk even for valid input, at several
+            // times the cost of `str::from_utf8`.
+            let text = match std::str::from_utf8(&self.text) {
+                Ok(valid) => LeanString::from(valid),
+                Err(_) => LeanString::from_utf8_lossy(&self.text),
+            };
             self.text.clear();
             self.queue.push_back(Token::Text(text));
         } else if dropped {
@@ -196,11 +201,11 @@ impl Emitter {
             self.abort(TreeLimit::MaxNodes);
             return;
         }
-        let value: Arc<str> = if self.attr_has_value {
-            Arc::from(&*String::from_utf8_lossy(&self.attr_value))
+        let value = if self.attr_has_value {
+            AttrValue::from(&*String::from_utf8_lossy(&self.attr_value))
         } else {
             self.valueless.insert(name.clone());
-            Arc::from("")
+            AttrValue::from("")
         };
         self.attrs.push((name, value));
     }

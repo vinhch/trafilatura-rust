@@ -229,7 +229,7 @@ fn set_name_renames_in_place() {
 fn retain_attrs_keeps_order() {
     let attrs = ["a", "b", "c"]
         .into_iter()
-        .map(|name| (LocalName::from(name), Arc::from(name)))
+        .map(|name| (LocalName::from(name), AttrValue::from(name)))
         .collect();
     let mut tree = Tree::new(LocalName::from("p"), attrs);
     let root = tree.root();

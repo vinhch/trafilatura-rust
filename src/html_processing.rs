@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::context::Ctx;
@@ -506,7 +506,7 @@ pub fn handle_textnode(
         // try the tail
         let node = tree.node_mut(elem);
         node.text = node.tail.take();
-        node.tail = Some(CompactString::default());
+        node.tail = Some(LeanString::default());
         // handle differently for br/lb
         if comments_fix && is_lb {
             tree.set_name(elem, "p");

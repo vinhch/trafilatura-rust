@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use super::parse::tables::BOOLEAN_ATTRIBUTES;
-use super::{Node, NodeId, Tree, is_valueless_value};
+use super::{Node, NodeId, Tree};
 
 /// libxml2 stops indenting after this many levels (two spaces each).
 const MAX_INDENT_LEVEL: usize = 30;
@@ -317,7 +317,7 @@ impl Tree {
                     out.push('"');
                 }
                 // libxml2 2.14.6 writes a valueless attribute of a name `htmlBooleanAttrs` does not list bare
-                Method::Html if is_valueless_value(value) => {
+                Method::Html if value.is_valueless() => {
                     out.push(' ');
                     out.push_str(name);
                 }

@@ -1,6 +1,6 @@
 //! The 512 KiB stack tests of the output walks.
 
-use std::sync::Arc;
+use crate::dom::AttrValue;
 
 use super::{text_of, xml};
 use crate::cancel::Call;
@@ -18,10 +18,10 @@ type Level = (
 
 /// A chain of `levels` nested elements, each with the name, attributes and text `level` gives.
 fn chain(levels: usize, level: impl Fn(usize) -> Level) -> Tree {
-    let make_attrs = |attrs: &[(&str, &str)]| -> Box<[(LocalName, Arc<str>)]> {
+    let make_attrs = |attrs: &[(&str, &str)]| -> Box<[(LocalName, AttrValue)]> {
         attrs
             .iter()
-            .map(|(key, value)| (LocalName::from(*key), Arc::from(*value)))
+            .map(|(key, value)| (LocalName::from(*key), AttrValue::from(*value)))
             .collect()
     };
     let (name, attrs, text) = level(0);

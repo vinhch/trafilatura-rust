@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::dom::{LiveIter, NodeId, Tree, descend};
@@ -55,7 +55,7 @@ pub fn delete_element(tree: &mut Tree, element: NodeId, keep_tail: bool) {
             None => &mut tree.node_mut(parent).text,
         };
         target
-            .get_or_insert_with(CompactString::default)
+            .get_or_insert_with(LeanString::default)
             .push_str(&tail);
     }
     tree.remove(element);
@@ -526,7 +526,7 @@ fn hi_bit(rend: Option<&str>) -> Option<u8> {
 fn redundant_child(tree: &Tree, element: NodeId, active: u8) -> Option<NodeId> {
     let child = tree.first_child(element)?;
     let only_child = tree.last_child(element) == Some(child);
-    let blank = |text: &Option<CompactString>| strip(text.as_deref().unwrap_or("")).is_empty();
+    let blank = |text: &Option<LeanString>| strip(text.as_deref().unwrap_or("")).is_empty();
     let covered = hi_bit(tree.get(child, "rend")).is_some_and(|bit| active & bit != 0);
     (blank(&tree.node(element).text)
         && only_child

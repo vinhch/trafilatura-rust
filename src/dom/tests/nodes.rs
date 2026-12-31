@@ -260,8 +260,20 @@ fn all_nodes_includes_removed_elements_and_capacity_covers_len() {
 }
 
 #[test]
-fn node_is_96_bytes() {
-    assert_eq!(std::mem::size_of::<Node>(), 96);
+fn node_is_80_bytes() {
+    assert_eq!(std::mem::size_of::<Node>(), 80);
+}
+
+#[test]
+fn attribute_entry_is_24_bytes() {
+    assert_eq!(std::mem::size_of::<AttrValue>(), 16);
+    assert_eq!(std::mem::size_of::<(LocalName, AttrValue)>(), 24);
+}
+
+#[test]
+fn tree_is_send() {
+    fn assert_send<T: Send>() {}
+    assert_send::<Tree>();
 }
 
 #[test]

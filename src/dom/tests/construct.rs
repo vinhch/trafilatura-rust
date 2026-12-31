@@ -1,6 +1,7 @@
 use super::*;
+use crate::dom::AttrValue;
 use crate::error::TreeLimit;
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 fn max_depth(tree: &Tree) -> usize {
     let mut deepest = 0;
@@ -32,7 +33,7 @@ fn dump_matches_python_format() {
 
     // The same tree built by hand, without the implied head, gives the Python string verbatim.
     let name = |n: &str| LocalName::from(n);
-    let attr = |k: &str, v: &str| (name(k), Arc::<str>::from(v));
+    let attr = |k: &str, v: &str| (name(k), AttrValue::from(v));
     let mut tree = Tree::new(name("html"), Box::default());
     let body = tree.add_child(tree.root(), name("body"), Box::default());
     let div = tree.add_child(
@@ -94,7 +95,7 @@ fn root_with_child() -> (Tree, NodeId, NodeId) {
 fn add_text_owned_moves_into_empty_target() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    let text = CompactString::from("x".repeat(100));
+    let text = LeanString::from("x".repeat(100));
     let ptr = text.as_ptr();
     tree.add_text_owned(root, text);
     let stored = tree.node(root).text.as_ref().unwrap();
@@ -115,7 +116,7 @@ fn add_text_owned_appends_to_last_child_tail() {
 fn add_text_owned_ignores_empty_text() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    tree.add_text_owned(root, CompactString::default());
+    tree.add_text_owned(root, LeanString::default());
     assert_eq!(tree.node(root).text, None);
 }
 
@@ -123,7 +124,7 @@ fn add_text_owned_ignores_empty_text() {
 fn add_text_owned_drops_spare_capacity() {
     let mut tree = Tree::new(LocalName::from("a"), Box::default());
     let root = tree.root();
-    let mut text = CompactString::with_capacity(256);
+    let mut text = LeanString::with_capacity(256);
     text.push_str(&"x".repeat(100));
     tree.add_text_owned(root, text);
     let stored = tree.node(root).text.as_ref().unwrap();
@@ -133,7 +134,7 @@ fn add_text_owned_drops_spare_capacity() {
 
 #[test]
 fn short_run_is_stored_inline() {
-    for (len, heap) in [(24, false), (25, true)] {
+    for (len, heap) in [(16, false), (17, true)] {
         let mut tree = Tree::new(LocalName::from("a"), Box::default());
         let root = tree.root();
         tree.add_text_owned(root, "x".repeat(len).into());
@@ -143,8 +144,19 @@ fn short_run_is_stored_inline() {
 }
 
 #[test]
+fn short_attribute_value_is_stored_inline() {
+    for (len, shared) in [(16, false), (17, true)] {
+        let value = AttrValue::from("x".repeat(len).as_str());
+        let copy = value.clone();
+        assert_eq!(&*copy, "x".repeat(len), "{len} bytes");
+        // A long value shares its buffer with the clone; an inline one is copied.
+        assert_eq!(copy.as_ptr() == value.as_ptr(), shared, "{len} bytes");
+    }
+}
+
+#[test]
 fn text_lengths_round_trip_through_copy() {
-    for len in [23, 24, 25, 32, 33] {
+    for len in [15, 16, 17, 32, 33] {
         let text = "y".repeat(len);
         let mut tree = Tree::new(LocalName::from("a"), Box::default());
         let root = tree.root();
@@ -207,9 +219,9 @@ fn add_text_owned_appends_amortized() {
 fn join_appends_amortized() {
     let mut slot = None;
     let changes = capacity_changes(|piece| {
-        crate::dom::mutate::join(&mut slot, Some(compact_str::CompactString::from(piece)));
+        crate::dom::mutate::join(&mut slot, Some(lean_string::LeanString::from(piece)));
         slot.as_ref()
-            .map_or(0, |text: &compact_str::CompactString| text.capacity())
+            .map_or(0, |text: &lean_string::LeanString| text.capacity())
     });
     assert!(changes <= 40, "{changes}");
     assert_eq!(slot.as_ref().map(|text| text.len()), Some(80_000));

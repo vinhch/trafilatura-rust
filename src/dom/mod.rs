@@ -12,10 +12,11 @@ mod parse;
 mod serialize;
 mod walk;
 
+use std::fmt;
 use std::num::NonZeroU32;
-use std::sync::{Arc, LazyLock};
+use std::ops::Deref;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 pub use parse::{ParseLimits, parse_document, parse_fragment};
 pub use walk::LiveIter;
@@ -28,18 +29,54 @@ pub use dump::{dump, dump_from};
 pub use parse::MAX_DEPTH;
 pub(crate) use parse::descend;
 
-/// The value of a valueless attribute whose name `htmlBooleanAttrs` does not list. It is one allocation,
-/// told apart from `""` by identity: the HTML method writes such an attribute as its bare name.
-static VALUELESS: LazyLock<Arc<str>> = LazyLock::new(|| Arc::from(""));
+/// An attribute value. It reads and compares as its string content. `None` is a valueless attribute
+/// whose name `htmlBooleanAttrs` does not list: it reads as `""`, and the HTML method writes it as its
+/// bare name.
+#[derive(Clone)]
+pub struct AttrValue(Option<LeanString>);
 
-/// The shared valueless value (`VALUELESS`).
-pub(crate) fn valueless() -> Arc<str> {
-    Arc::clone(&VALUELESS)
+impl AttrValue {
+    /// The valueless value.
+    pub const VALUELESS: Self = Self(None);
+
+    /// Whether this is the valueless value rather than one that equals it.
+    pub fn is_valueless(&self) -> bool {
+        self.0.is_none()
+    }
 }
 
-/// Whether `value` is the shared valueless value, by identity.
-pub(crate) fn is_valueless_value(value: &Arc<str>) -> bool {
-    Arc::ptr_eq(value, &VALUELESS)
+impl Deref for AttrValue {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        self.0.as_deref().unwrap_or("")
+    }
+}
+
+impl From<&str> for AttrValue {
+    fn from(value: &str) -> Self {
+        Self(Some(LeanString::from(value)))
+    }
+}
+
+impl PartialEq for AttrValue {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl Eq for AttrValue {}
+
+impl fmt::Debug for AttrValue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&**self, f)
+    }
+}
+
+impl fmt::Display for AttrValue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&**self, f)
+    }
 }
 
 /// Handle of a node in its `Tree`, holding its arena index plus one so that `Option<NodeId>` stays 4
@@ -69,11 +106,11 @@ pub struct Node {
     /// Local name, without prefix.
     pub name: LocalName,
     /// Attributes in source order, by local name.
-    pub attrs: Box<[(LocalName, Arc<str>)]>,
+    pub attrs: Box<[(LocalName, AttrValue)]>,
     /// Text before the first child element.
-    pub text: Option<CompactString>,
+    pub text: Option<LeanString>,
     /// Text after this element's end tag, up to the next sibling element or the parent's end.
-    pub tail: Option<CompactString>,
+    pub tail: Option<LeanString>,
     parent: Option<NodeId>,
     first_child: Option<NodeId>,
     last_child: Option<NodeId>,
@@ -82,7 +119,7 @@ pub struct Node {
 }
 
 impl Node {
-    fn new(name: LocalName, attrs: Box<[(LocalName, Arc<str>)]>) -> Self {
+    fn new(name: LocalName, attrs: Box<[(LocalName, AttrValue)]>) -> Self {
         Self {
             name,
             attrs,
@@ -135,7 +172,7 @@ pub struct Tree {
 
 impl Tree {
     /// A tree holding only a root element.
-    pub fn new(name: LocalName, attrs: Box<[(LocalName, Arc<str>)]>) -> Self {
+    pub fn new(name: LocalName, attrs: Box<[(LocalName, AttrValue)]>) -> Self {
         Self {
             nodes: vec![Node::new(name, attrs)],
             root: NodeId(NonZeroU32::MIN),
@@ -156,16 +193,16 @@ impl Tree {
         self.root = id;
     }
 
-    /// Whether attribute `name` of `id` holds the valueless sentinel (`valueless`) rather than a value
+    /// Whether attribute `name` of `id` is `AttrValue::VALUELESS` rather than a value
     /// that equals it.
-    // Only the parse tests read it, to tell the sentinel from an equal value.
+    // Only the parse tests read it, to tell it from an equal value.
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn is_valueless(&self, id: NodeId, name: &str) -> bool {
         self.node(id)
             .attrs
             .iter()
             .find(|(key, _)| &**key == name)
-            .is_some_and(|(_, value)| is_valueless_value(value))
+            .is_some_and(|(_, value)| value.is_valueless())
     }
 
     /// The element behind `id`.
@@ -210,7 +247,7 @@ impl Tree {
         &mut self,
         parent: NodeId,
         name: LocalName,
-        attrs: Box<[(LocalName, Arc<str>)]>,
+        attrs: Box<[(LocalName, AttrValue)]>,
     ) -> NodeId {
         let id = self.push(Node::new(name, attrs));
         self.link_last(parent, id);
@@ -221,7 +258,7 @@ impl Tree {
     pub(crate) fn add_document_root(
         &mut self,
         name: LocalName,
-        attrs: Box<[(LocalName, Arc<str>)]>,
+        attrs: Box<[(LocalName, AttrValue)]>,
     ) -> NodeId {
         let id = self.push(Node::new(name, attrs));
         self.document_roots.push(id);
@@ -244,13 +281,13 @@ impl Tree {
             return;
         }
         self.text_target(parent)
-            .get_or_insert_with(CompactString::default)
+            .get_or_insert_with(LeanString::default)
             .push_str(text);
     }
 
     /// `add_text` for a string the caller no longer needs: an empty target takes it as it is, so a run
-    /// of at most 24 bytes stays inline and a longer one keeps its allocation.
-    pub fn add_text_owned(&mut self, parent: NodeId, text: CompactString) {
+    /// of at most 16 bytes stays inline and a longer one keeps its allocation.
+    pub fn add_text_owned(&mut self, parent: NodeId, text: LeanString) {
         if text.is_empty() {
             return;
         }
@@ -269,7 +306,7 @@ impl Tree {
     }
 
     /// Where character data at the end of `parent`'s content goes.
-    fn text_target(&mut self, parent: NodeId) -> &mut Option<CompactString> {
+    fn text_target(&mut self, parent: NodeId) -> &mut Option<LeanString> {
         match self.node(parent).last_child {
             Some(last) => &mut self.node_mut(last).tail,
             None => &mut self.node_mut(parent).text,
@@ -279,3 +316,6 @@ impl Tree {
 
 #[cfg(test)]
 mod tests;
+
+const fn assert_send<T: Send>() {}
+const _: () = assert_send::<Tree>();

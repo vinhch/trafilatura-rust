@@ -2,10 +2,10 @@
 //! on every move, `remove` leaves it on the detached node, and a move under the node itself or one
 //! of its descendants is refused. Nodes are only detached, never freed.
 
+use super::AttrValue;
 use std::mem;
-use std::sync::Arc;
 
-use compact_str::CompactString;
+use lean_string::LeanString;
 
 use super::dump::is_valid_name;
 use super::{LocalName, Node, NodeId, Tree};
@@ -148,7 +148,7 @@ impl Tree {
 
     /// Sets attribute `attr`: an existing one keeps its place, a new one goes last.
     pub fn set(&mut self, id: NodeId, attr: &str, value: &str) {
-        let value: Arc<str> = Arc::from(value);
+        let value = AttrValue::from(value);
         let attrs = &mut self.node_mut(id).attrs;
         match attrs.iter_mut().find(|(key, _)| &**key == attr) {
             Some(slot) => slot.1 = value,
@@ -173,7 +173,7 @@ impl Tree {
     }
 
     /// Removes attribute `attr`, returning its value.
-    pub fn remove_attr(&mut self, id: NodeId, attr: &str) -> Option<Arc<str>> {
+    pub fn remove_attr(&mut self, id: NodeId, attr: &str) -> Option<AttrValue> {
         let attrs = &mut self.node_mut(id).attrs;
         let at = attrs.iter().position(|(key, _)| &**key == attr)?;
         let mut kept = mem::take(attrs).into_vec();
@@ -267,7 +267,7 @@ impl Tree {
 
     /// Appends `text` to the tail of the previous sibling of `node`, or to the text of its parent
     /// when it is the first child. Does nothing for a node without a parent.
-    fn join_before(&mut self, node: NodeId, text: Option<CompactString>) {
+    fn join_before(&mut self, node: NodeId, text: Option<LeanString>) {
         let data = self.node(node);
         match (data.prev, data.parent) {
             (Some(prev), _) => join(&mut self.node_mut(prev).tail, text),
@@ -332,9 +332,8 @@ impl Tree {
 }
 
 /// Appends `text` to `slot`, which stays `None` when there is nothing to add.
-pub(in crate::dom) fn join(slot: &mut Option<CompactString>, text: Option<CompactString>) {
+pub(in crate::dom) fn join(slot: &mut Option<LeanString>, text: Option<LeanString>) {
     if let Some(text) = text {
-        slot.get_or_insert_with(CompactString::default)
-            .push_str(&text);
+        slot.get_or_insert_with(LeanString::default).push_str(&text);
     }
 }

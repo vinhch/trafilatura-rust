@@ -413,7 +413,7 @@ prints their paths.
   `reallocations_median` and `reallocations_max`, and the same per page in `per_page`, where each page also has
   `capacity` (`Tree::capacity`), `text_count` and `text_bytes` (the `text` and `tail` strings over every arena node,
   `Tree::all_nodes`, and their byte length) and `text_inline_count` and `text_inline_bytes` (the same for strings of
-  at most 24 bytes). A parse only pushes, so the
+  at most 16 bytes). A parse only pushes, so the
   reallocations are derived from `Tree::len`: the arena starts at capacity 1 and `Vec::push` doubles it, never
   below 4. They are not read from the arena; another std growth policy changes the count.
 - Copy growth experiment: `reserve_exact` in place of `reserve` where `Tree::copy` and `Tree::copy_into` size the

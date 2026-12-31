@@ -10,10 +10,9 @@
 
 use std::borrow::Cow;
 use std::collections::HashSet;
-use std::sync::Arc;
 
 use trafilatura_rust::__internals::{
-    Config, Ctx, Extractor, Focus, Format, HtmlInput, LocalName, MAX_FILE_SIZE, NodeId,
+    AttrValue, Config, Ctx, Extractor, Focus, Format, HtmlInput, LocalName, MAX_FILE_SIZE, NodeId,
     ParseLimits, Tree, baseline_tree, convert_tags, extract_comments, extract_content, load_html,
     parse_document, tree_cleaning,
 };
@@ -32,7 +31,7 @@ pub fn baseline_of(
     Ok((tree, body, text, len))
 }
 
-type Attrs = Box<[(LocalName, Arc<str>)]>;
+type Attrs = Box<[(LocalName, AttrValue)]>;
 
 /// The five predefined XML entities.
 fn unescape(text: &str) -> String {
@@ -65,7 +64,7 @@ fn parse_attrs(mut rest: &str) -> Attrs {
             .expect("unterminated attribute value");
         attrs.push((
             LocalName::from(name.trim()),
-            Arc::from(unescape(value).as_str()),
+            AttrValue::from(unescape(value).as_str()),
         ));
         rest = after;
     }

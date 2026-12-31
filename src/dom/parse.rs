@@ -3,7 +3,7 @@
 //! The tokens come from html5gum (`emitter`), the tree from libxml2's rules (`builder`), and the root
 //! from `fromstring`, which picks it as lxml does.
 
-use std::sync::Arc;
+use super::AttrValue;
 
 use web_atoms::{LocalName, local_name};
 
@@ -83,7 +83,7 @@ pub(crate) const READ_SCRIPT_TYPES: [&str; 2] =
 
 /// Whether the text of this element is never read: a `style`, or a `script` whose first `type`
 /// attribute is absent or not in `READ_SCRIPT_TYPES` (exact, case-sensitive).
-pub(crate) fn is_unread_text_element(name: &LocalName, attrs: &[(LocalName, Arc<str>)]) -> bool {
+pub(crate) fn is_unread_text_element(name: &LocalName, attrs: &[(LocalName, AttrValue)]) -> bool {
     if *name == local_name!("style") {
         return true;
     }
