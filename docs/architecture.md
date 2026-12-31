@@ -138,8 +138,8 @@ difference below cites its D-n.
   slowest of five runs each, release, Windows x86_64; the default parser returned within 62 ms). These are the slowest
   measured, not a bound. Peak memory under this parser also follows the input where the default parser's need not:
   `rusty_xml` copies an input that has a CR, copies a comment or raw-text run that holds a NUL and reserves a buffer the
-  size of a run that has `&`, before the adapter can drop any of it (252 MiB at the first of those pages; `tests/memory_guards.rs`
-  holds the bounds). With the `decompress` feature every decoder reads through one reader that checks after
+  size of a run that has `&`, before the adapter can drop any of it (252 MiB at the first of those pages; `tests/memory_guards.rs` bounds the CR, NUL-comment and reference shapes
+  separately, not this page). With the `decompress` feature every decoder reads through one reader that checks after
   every `DECOMPRESS_CHECK_BYTES` (256 KiB) of compressed input, since empty blocks and members give no output.
   `load_html` then checks before each `from_bytes` call (the head and tail sample, then the whole input when the
   sample matches nothing), before each decode guess and before `repair_faulty_html`; the longest stretch left

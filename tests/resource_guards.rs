@@ -156,7 +156,7 @@ fn byte_run_pages_have_their_expected_outcome() {
     }
 }
 
-/// The adapter's own limits and the polled byte runs under the other parser (`memory_guards.rs`
+/// The adapter's own limits and the byte-run pages under the other parser (`memory_guards.rs`
 /// holds its heap bounds).
 #[cfg(feature = "rusty_xml")]
 #[test]
