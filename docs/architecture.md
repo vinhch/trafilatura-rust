@@ -129,8 +129,8 @@ difference below cites its D-n.
   byte-by-byte paths alike. Under `Parser::RustyXml` the adapter (`dom/parse/sax.rs`) checks before the parse,
   about every `CHECK_INTERVAL` parser callbacks, and from the parser's interrupt, polled about every 16 KiB of input,
   which covers input that produces no callback. The parser does not poll inside one text run, comment or attribute
-  value, so such a token is bounded only by `max_input_bytes`: a whole parse of 64 MiB of UTF-8 that is one such
-  token took at most 0.89 s (a comment of dashes; 0.76 s for a text run and 0.69 s for an attribute value of
+  value, so such a token is bounded only by `max_input_bytes`: the slowest of the measured 64 MiB UTF-8 pages that are one such
+  token took 0.89 s (a comment of dashes; 0.76 s for a text run and 0.69 s for an attribute value of
   `&amp;`; release, docker linux/x86_64). With the `decompress` feature every decoder reads through one reader that checks after
   every `DECOMPRESS_CHECK_BYTES` (256 KiB) of compressed input, since empty blocks and members give no output.
   `load_html` then checks before each `from_bytes` call (the head and tail sample, then the whole input when the

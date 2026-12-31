@@ -72,10 +72,6 @@ impl SaxHandler for Handler<'_, '_> {
         attributes: &[SaxAttr],
         _: i32,
     ) {
-        if self.open.len() >= self.max_depth {
-            self.truncated = true;
-            return;
-        }
         self.kept_attributes = self.kept_attributes.saturating_add(attributes.len());
         // deviation: D-5
         if self
@@ -83,6 +79,10 @@ impl SaxHandler for Handler<'_, '_> {
             .is_some_and(|max| self.kept_attributes > max.saturating_mul(ATTRIBUTES_PER_NODE))
         {
             return self.reject(TreeLimit::MaxNodes);
+        }
+        if self.open.len() >= self.max_depth {
+            self.truncated = true;
+            return;
         }
         let name = LocalName::from(local);
         let attrs: Box<[(LocalName, AttrValue)]> = attributes
@@ -191,6 +191,7 @@ pub(super) fn build_document(
         polls: Cell::new(0),
     };
     // The handler alone cuts the depth, so the parser's cap is off.
+    // deviation: D-42 (a refused tag never reaches the kept-attribute budget)
     let settings = ParseSettings::new()
         .with_max_depth(-1)
         .with_max_attributes(MAX_TAG_ATTRIBUTES)

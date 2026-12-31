@@ -1,7 +1,7 @@
 //! `Parser::RustyXml` against the default parser.
 
 use super::*;
-use crate::cancel::{CancelToken, CheckTrip, assert_every_check_stops};
+use crate::cancel::{CHECK_INTERVAL, CancelToken, CheckTrip, assert_every_check_stops};
 use crate::dom::dump;
 
 fn limits(parser: Parser) -> ParseLimits {
@@ -211,6 +211,21 @@ fn depth_cut_matches() {
 }
 
 #[test]
+fn depth_cut_tag_attributes_count_toward_the_budget() {
+    let limits = ParseLimits {
+        max_depth: 3,
+        max_nodes: Some(10),
+        ..ParseLimits::default()
+    };
+    // The second `div` is the tag the depth cut drops; the budget is 100.
+    let html = format!("<html><body><div><div{}>x", attributes(101));
+    assert_eq!(
+        same_result(&html, limits),
+        Err(too_large(TreeLimit::MaxNodes))
+    );
+}
+
+#[test]
 fn cancelled_call_is_reported() {
     let token = CancelToken::new();
     token.cancel();
@@ -274,18 +289,68 @@ fn end_tag_attributes_are_not_limited() {
 
 #[test]
 fn discarded_tag_attributes_leave_the_budget() {
-    // The budget is 100 kept attributes; the two repeated `body` tags carry 120.
-    let repeated = format!("<body{}>", attributes(60)).repeat(2);
-    let html = format!("<body><p>x</p>{repeated}");
+    // The budget is 100 kept attributes; each page carries 120 on tags that are not kept.
+    let repeated = |tag: &str| format!("<{tag}{}>", attributes(60)).repeat(2);
+    let pages = [
+        format!("<body><p>x</p>{}", repeated("body")),
+        format!("<html><body><p>x</p>{}", repeated("html")),
+        // Cut off by the end of input.
+        format!("<html><body><p>x</p><div{}", attributes(120)),
+    ];
+    for html in pages {
+        let parse = |parser| {
+            let limits = ParseLimits {
+                max_nodes: Some(10),
+                ..limits(parser)
+            };
+            parse_document(&html, &limits, &Call::default()).map(|tree| dump(&tree))
+        };
+        assert_eq!(
+            parse(Parser::Libxml2),
+            Err(too_large(TreeLimit::MaxNodes)),
+            "{html}"
+        );
+        assert!(parse(Parser::RustyXml).is_ok(), "{html}");
+    }
+}
+
+#[test]
+fn wide_tag_over_the_budget_is_a_tag_attribute_rejection() {
+    let html = format!("<html><body><p{}>text</p>", attributes(1_001));
     let parse = |parser| {
         let limits = ParseLimits {
-            max_nodes: Some(10),
+            max_nodes: Some(50),
             ..limits(parser)
         };
         parse_document(&html, &limits, &Call::default()).map(|tree| dump(&tree))
     };
     assert_eq!(parse(Parser::Libxml2), Err(too_large(TreeLimit::MaxNodes)));
-    assert_eq!(parse(Parser::RustyXml), Ok("p\n  #text \"x\"\n".to_owned()));
+    assert_eq!(
+        parse(Parser::RustyXml),
+        Err(too_large(TreeLimit::TagAttributes))
+    );
+}
+
+#[test]
+fn first_failure_is_the_one_reported() {
+    let wide = format!("<p{}>", attributes(1_001));
+    // Trips the call at the last check of a parse with `elements` elements before the wide tag.
+    let at_last_check = |elements: usize| {
+        let html = format!("{}{wide}", "<br>".repeat(elements));
+        let trip = CheckTrip::at(checks_of(&html));
+        parse_document(
+            &html,
+            &limits(Parser::RustyXml),
+            &Call::default().trip(&trip),
+        )
+        .map(|tree| tree.len())
+    };
+    // For one element count the periodic check falls right after the tag is refused, so the call
+    // is cancelled with the rejection already recorded.
+    assert!(
+        (0..CHECK_INTERVAL)
+            .any(|elements| at_last_check(elements) == Err(too_large(TreeLimit::TagAttributes)))
+    );
 }
 
 #[test]
