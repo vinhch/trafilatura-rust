@@ -278,10 +278,15 @@ fn nul_in_tag_name_reaches_the_emitter_replaced() {
 
 #[test]
 fn nul_in_text_is_replaced_across_the_rewrite_buffer() {
-    // 3,000 units of 5 input bytes, so a buffer boundary falls on every kind of character
+    // Block boundaries fall around NULs and multibyte characters; the long stretch holds whole blocks
+    // without a NUL
+    let long = "x".repeat(10_000);
+    let short = "a\0é".repeat(3_000);
     assert_eq!(
-        toks(&"a\0é".repeat(3_000)),
-        [text(&"a\u{FFFD}é".repeat(3_000))]
+        toks(&format!("{short}\0{long}\0\0{short}")),
+        [text(
+            &format!("{short}\0{long}\0\0{short}").replace('\0', "\u{FFFD}")
+        )]
     );
 }
 

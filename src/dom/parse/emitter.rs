@@ -21,8 +21,8 @@ use crate::error::{ExtractError, Rejection, TreeLimit};
 // libxml2: HTMLparser.c::htmlParseHTMLName
 const NAME_BYTES: usize = 100;
 
-/// The buffer `text_data` rewrites a text run through.
-const NUL_CHUNK_BYTES: usize = 4096;
+/// The block of a text run that `text_data` copies or rewrites at once; at least one character.
+const NUL_BLOCK_BYTES: usize = 256;
 
 /// One token of the tree builder's input.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -220,16 +220,25 @@ fn text_data(text: &str) -> LeanString {
     }
     let nuls = text.bytes().filter(|&byte| byte == 0).count();
     let mut data = LeanString::with_capacity(text.len().saturating_add(nuls.saturating_mul(2)));
-    // Through a small buffer: a `LeanString::push` per NUL costs about 20% on a page of NULs.
-    let mut chunk = String::with_capacity(NUL_CHUNK_BYTES);
-    for ch in text.chars() {
-        if chunk.len() + ch.len_utf8().max(3) > NUL_CHUNK_BYTES {
-            data.push_str(&chunk);
-            chunk.clear();
+    // In blocks: one without a NUL is copied as it is, one with a NUL is rewritten through a small
+    // buffer, since a `LeanString::push` per NUL costs about 20% on a page of NULs.
+    let mut rewritten = String::with_capacity(3 * NUL_BLOCK_BYTES);
+    let mut rest = text;
+    while !rest.is_empty() {
+        let (block, tail) = rest.split_at(rest.floor_char_boundary(NUL_BLOCK_BYTES));
+        rest = tail;
+        if block.contains('\0') {
+            rewritten.clear();
+            rewritten.extend(
+                block
+                    .chars()
+                    .map(|ch| if ch == '\0' { '\u{FFFD}' } else { ch }),
+            );
+            data.push_str(&rewritten);
+        } else {
+            data.push_str(block);
         }
-        chunk.push(if ch == '\0' { '\u{FFFD}' } else { ch });
     }
-    data.push_str(&chunk);
     data
 }
 
