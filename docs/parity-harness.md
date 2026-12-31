@@ -144,7 +144,7 @@ report is `.temp/parity/metadata-report.md`: the classes, the known differences 
 ## Parser comparison
 
 `rusty_xml_output_matches_default` in `tests/rusty_xml_corpus.rs` (needs the `rusty_xml` feature)
-extracts every corpus page with both parsers in each output format with the defaults, in Markdown and
+extracts every corpus page with both parsers in every format `extract` returns (all but `Python`) with the defaults, in Markdown and
 XML with links and images, and in text with metadata, and fails on any unequal result. It reads no
 lxml fixture: the reference is the default parser. `EXPECTED` lists the pages that may differ, each
 with its D-42 item, and a listed page that no longer differs also fails. The list is empty today.

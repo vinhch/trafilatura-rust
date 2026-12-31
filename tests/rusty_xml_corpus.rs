@@ -18,8 +18,8 @@ use trafilatura_rust::{Call, Extractor, Format, Input, Options, Parser};
 /// longer differs fails the test.
 const EXPECTED: &[(&str, u8)] = &[];
 
-/// The option sets of the parity output check (each format with the defaults), Markdown and XML with
-/// links and images, and the metadata header.
+/// Every format `extract` returns, with the defaults; Markdown and XML also with links and images,
+/// and text with the metadata header.
 fn option_sets() -> Vec<(&'static str, Options)> {
     let format = |format| Options::new().format(format);
     let rich = |f| format(f).links(true).images(true);
@@ -30,6 +30,7 @@ fn option_sets() -> Vec<(&'static str, Options)> {
         ("xml", format(Format::Xml)),
         ("xmltei", format(Format::XmlTei)),
         ("json", format(Format::Json)),
+        ("csv", format(Format::Csv)),
         ("markdown+links+images", rich(Format::Markdown)),
         ("xml+links+images", rich(Format::Xml)),
         ("txt+metadata", format(Format::Txt).with_metadata(true)),
