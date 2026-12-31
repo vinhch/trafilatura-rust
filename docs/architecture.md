@@ -549,5 +549,5 @@ Text and tail clones in the ported extraction code: 21 sites. Three are moves, b
 Two more text copies are `String` copies, not counted above: `collect_inline_text` and `replace_text` in `src/xml.rs` copy
 `element.text` into the `String` they build on, and the source element stays in the tree.
 
-Text sharing between a node and its copy, and arena compaction, are tracked as F-25 in `docs/phase-plan.md`;
-neither is implemented. The arena reserve from the input length is not pursued (Not pursued).
+Arena compaction is tracked as F-25 in `docs/phase-plan.md` and is not implemented. The arena reserve from the
+input length is not pursued (Not pursued).

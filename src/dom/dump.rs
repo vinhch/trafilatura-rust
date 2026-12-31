@@ -1,9 +1,8 @@
 //! Tree dump: the text form in which the Python and Rust trees are compared.
 
-use super::AttrValue;
 use std::fmt::Write as _;
 
-use super::{LocalName, Node, NodeId, Tree};
+use super::{AttrValue, LocalName, Node, NodeId, Tree};
 
 // The XML 1.0 name productions.
 pub(crate) fn is_name_start(c: char) -> bool {

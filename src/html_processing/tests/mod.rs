@@ -5,12 +5,13 @@ mod html_output;
 mod text;
 mod upstream;
 
-use crate::dom::AttrValue;
 use std::borrow::Cow;
 
 use super::*;
 use crate::courlan::BaseUrl;
-use crate::dom::{LocalName, ParseLimits, dump, dump_from, parse_document, parse_fragment};
+use crate::dom::{
+    AttrValue, LocalName, ParseLimits, dump, dump_from, parse_document, parse_fragment,
+};
 use crate::error::Rejection;
 use crate::html_processing::convert::{
     CONVERSION_TAGS, convert_deletions, convert_details, convert_headings, convert_line_breaks,

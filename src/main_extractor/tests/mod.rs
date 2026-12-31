@@ -5,12 +5,11 @@ mod paragraphs;
 mod recover;
 mod tables;
 
-use crate::dom::AttrValue;
 use std::borrow::Cow;
 
 use super::*;
 use crate::cancel::CancelToken;
-use crate::dom::{ParseLimits, dump, dump_from, parse_document, parse_fragment};
+use crate::dom::{AttrValue, ParseLimits, dump, dump_from, parse_document, parse_fragment};
 use crate::html_processing::{convert_tags, tree_cleaning};
 use crate::main_extractor::content::{
     extract_body, paragraph_text, prune_unwanted_sections, recover_wild_text,

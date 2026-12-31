@@ -2,13 +2,12 @@
 //! on every move, `remove` leaves it on the detached node, and a move under the node itself or one
 //! of its descendants is refused. Nodes are only detached, never freed.
 
-use super::AttrValue;
 use std::mem;
 
 use lean_string::LeanString;
 
 use super::dump::is_valid_name;
-use super::{LocalName, Node, NodeId, Tree};
+use super::{AttrValue, LocalName, Node, NodeId, Tree};
 use crate::cancel::{CHECK_INTERVAL, Call};
 use crate::error::{ExtractError, Rejection};
 

@@ -1,10 +1,8 @@
 //! The 512 KiB stack tests of the output walks.
 
-use crate::dom::AttrValue;
-
 use super::{text_of, xml};
 use crate::cancel::Call;
-use crate::dom::{LocalName, MAX_DEPTH, Tree};
+use crate::dom::{AttrValue, LocalName, MAX_DEPTH, Tree};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::html_processing::build_html_output;
 use crate::xml::control::remove_blank_text;

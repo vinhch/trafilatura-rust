@@ -1,10 +1,8 @@
-use crate::dom::AttrValue;
-
 use super::control::{check_parse_depth, remove_blank_text};
 use super::tei::{check_tei, div_line_breaks, move_element_one_level_up, text_bodies, union_below};
 use super::*;
 use crate::cancel::{CHECK_INTERVAL, Call, CancelToken, assert_every_check_stops};
-use crate::dom::{LocalName, NodeId, Tree, dump};
+use crate::dom::{AttrValue, LocalName, NodeId, Tree, dump};
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
 mod control;

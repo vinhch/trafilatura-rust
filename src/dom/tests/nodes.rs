@@ -271,12 +271,6 @@ fn attribute_entry_is_24_bytes() {
 }
 
 #[test]
-fn tree_is_send() {
-    fn assert_send<T: Send>() {}
-    assert_send::<Tree>();
-}
-
-#[test]
 fn option_node_id_is_four_bytes() {
     assert_eq!(std::mem::size_of::<Option<NodeId>>(), 4);
 }

@@ -1,10 +1,10 @@
-use crate::dom::AttrValue;
 use std::collections::HashSet;
 
 use html5gum::Emitter as _;
 use web_atoms::LocalName;
 
 use crate::cancel::Call;
+use crate::dom::AttrValue;
 use crate::dom::parse::MAX_TAG_ATTRIBUTES;
 use crate::dom::parse::ParseLimits;
 use crate::dom::parse::emitter::{Emitter, StartTag, Token, tokens};

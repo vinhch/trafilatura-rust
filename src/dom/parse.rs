@@ -3,11 +3,9 @@
 //! The tokens come from html5gum (`emitter`), the tree from libxml2's rules (`builder`), and the root
 //! from `fromstring`, which picks it as lxml does.
 
-use super::AttrValue;
-
 use web_atoms::{LocalName, local_name};
 
-use super::Tree;
+use super::{AttrValue, Tree};
 use crate::cancel::Call;
 use crate::error::{ExtractError, Rejection, TreeLimit};
 use crate::settings::{DEFAULT_MAX_INPUT_BYTES, DEFAULT_MAX_NODES};

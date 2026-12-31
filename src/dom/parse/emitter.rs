@@ -1,7 +1,6 @@
 //! The html5gum emitter behind the libxml2 tree builder: the tokens of a page, with libxml2's name,
 //! attribute and limit rules applied while the tokenizer runs.
 
-use crate::dom::AttrValue;
 use std::borrow::Cow;
 use std::collections::{HashSet, VecDeque};
 use std::mem;
@@ -15,6 +14,7 @@ use super::reader::CheckedReader;
 use super::tables::{DataMode, element};
 use super::{ATTRIBUTES_PER_NODE, BOM, MAX_TAG_ATTRIBUTES, ParseLimits, is_unread_text_element};
 use crate::cancel::Call;
+use crate::dom::AttrValue;
 use crate::error::{ExtractError, Rejection, TreeLimit};
 
 /// Longest tag or attribute name kept, in bytes.
@@ -208,8 +208,8 @@ impl Emitter {
     }
 }
 
-/// `String::from_utf8_lossy` behind a fast path for valid input, which it walks chunk by chunk at
-/// several times the cost of `str::from_utf8`.
+/// `String::from_utf8_lossy` behind a `str::from_utf8` fast path: the lossy walk takes valid input
+/// chunk by chunk.
 pub(super) fn decode(bytes: &[u8]) -> Cow<'_, str> {
     match str::from_utf8(bytes) {
         Ok(valid) => Cow::Borrowed(valid),

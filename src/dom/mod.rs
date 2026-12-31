@@ -317,5 +317,6 @@ impl Tree {
 #[cfg(test)]
 mod tests;
 
+// Fails every build, not only the tests, if a field stops `Tree` from being `Send`.
 const fn assert_send<T: Send>() {}
 const _: () = assert_send::<Tree>();
