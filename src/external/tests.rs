@@ -322,3 +322,95 @@ fn slow_mode_stops_when_cancelled() {
     let checks = assert_every_check_stops(|call| compared(&page, Focus::Balanced, call));
     assert!(checks > 10, "{checks}");
 }
+
+#[test]
+fn prefer_readability_structure_and_recall_rules() {
+    // oracle: _prefer_readability(body, algo, algo_text, len_text, len_algo, options) with
+    // min_extracted_size 250; `head` is appended, as the HTML parser drops it
+    const TABLE: &str = "<table><row><cell>x</cell></row></table>";
+    let one_table = format!("<p>t</p>{TABLE}");
+    let two_tables = format!("<p>t</p>{TABLE}{TABLE}");
+    let (text, no_p) = ("<p>t</p>", "<div>t</div>");
+    let (plain, h2) = ("<div>a</div>", "<div><h2>a</h2></div>");
+    let (balanced, recall) = (Focus::Balanced, Focus::Recall);
+    for (focus, body, has_head, algo, len_text, len_algo, expected) in [
+        // own extraction structurally deficient
+        (balanced, text, false, plain, 400, 600, false),
+        (balanced, no_p, false, plain, 400, 600, true),
+        (balanced, "<p></p>", false, plain, 400, 600, true),
+        (balanced, two_tables.as_str(), false, plain, 400, 600, true),
+        (balanced, one_table.as_str(), false, plain, 400, 600, false),
+        (balanced, no_p, false, plain, 400, 500, false),
+        (balanced, no_p, false, plain, 400, 501, true),
+        // recall: substantially longer
+        (recall, text, true, plain, 100, 151, true),
+        (recall, text, true, plain, 100, 150, false),
+        (recall, text, true, "<div>{</div>", 100, 151, false),
+        (balanced, text, true, plain, 100, 151, false),
+        // recall: a headed article
+        (recall, text, false, h2, 100, 101, true),
+        (recall, text, false, "<div><h3>a</h3></div>", 100, 101, true),
+        (recall, text, false, "<div><h4>a</h4></div>", 100, 101, true),
+        (
+            recall,
+            text,
+            false,
+            "<div><h5>a</h5></div>",
+            100,
+            101,
+            false,
+        ),
+        (recall, text, true, h2, 100, 101, false),
+        (recall, text, false, h2, 100, 99, false),
+        (balanced, text, false, h2, 100, 101, false),
+    ] {
+        let mut body_tree = parsed(&format!("<html><body>{body}</body></html>"));
+        let body_node = body_tree.find(body_tree.root(), "body").unwrap();
+        if has_head {
+            let head = body_tree.new_element("head");
+            body_tree.append(body_node, head);
+        }
+        let algo_tree = parsed(&format!("<html><body>{algo}</body></html>"));
+        let preferred = prefer_readability(
+            &body_tree,
+            body_node,
+            &algo_tree,
+            algo_tree.root(),
+            len_text,
+            len_algo,
+            &options(focus),
+        );
+        assert_eq!(
+            preferred, expected,
+            "{focus:?} {body} {has_head} {algo} {len_text} {len_algo}"
+        );
+    }
+}
+
+#[test]
+fn recall_keeps_an_own_text_over_ten_times_the_minimum() {
+    // oracle: compare_extraction on both lengths, recall focus; readability finds 5839 characters
+    let page = format!(
+        "<html><body><div id=\"content\">{}</div></body></html>",
+        format!("<p>{FOX}</p>").repeat(80)
+    );
+    for (own_len, expected_len) in [(2500, 5839), (2501, 2501)] {
+        let call = Call::default();
+        let mut tree = parsed(&page);
+        let root = tree.root();
+        let body = tree.new_element("body");
+        let options = options(Focus::Recall);
+        let ctx = Ctx::new(std::borrow::Cow::Borrowed(&options), &call);
+        let (_, text) = compare_extraction(
+            &mut tree,
+            root,
+            body,
+            "a".repeat(own_len),
+            &ctx,
+            None,
+            &ParseLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(text.chars().count(), expected_len, "{own_len}");
+    }
+}
