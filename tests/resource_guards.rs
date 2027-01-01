@@ -13,12 +13,16 @@
 mod measure;
 
 use std::collections::BTreeSet;
+use std::time::{Duration, Instant};
 
 use charset_norm::codecs::Errors;
-use trafilatura_rust::__internals::{HtmlInput, ParseLimits, Tree, char_len, load_html};
-use trafilatura_rust::Call;
+use trafilatura_rust::__internals::{
+    Below, HtmlInput, Measures, NodeId, ParseLimits, Tree, char_len, delete_element, load_html,
+    remove_unlikely_candidates, summary, transform_misused_divs_into_paragraphs, trim,
+};
 #[cfg(feature = "rusty_xml")]
 use trafilatura_rust::Parser;
+use trafilatura_rust::{Call, Input, Options};
 
 /// Whether `PARITY_REQUIRE_FIXTURES` is set and non-empty, as `common::require_fixtures` reads it.
 /// Not imported from `common`: `measure` already loads that module, and a second `mod` is refused.
@@ -239,4 +243,279 @@ fn charset_norm_call_time_at_the_input_cap() {
         bytes.len(),
         found.iter().map(|m| m.encoding()).collect::<Vec<_>>()
     );
+}
+
+/// `extract` in slow mode over `body`, failing past the hang-guard bound of `AGENTS.md`.
+fn assert_slow_mode_is_linear(name: &str, body: &str) {
+    let page = format!("<html><body>{body}</body></html>");
+    let extractor = Options::new().fast(false).max_nodes(None).build();
+    let start = Instant::now();
+    let result = extractor.extract(&Input::text(&page), &Call::default());
+    let elapsed = start.elapsed();
+    eprintln!(
+        "resource_guards: {name}: {elapsed:?}, ok={}",
+        result.is_ok()
+    );
+    assert!(result.is_ok(), "{name}: {result:?}");
+    assert!(elapsed < Duration::from_secs(10), "{name}: {elapsed:?}");
+}
+
+// Every block and candidate sums the text of every link below it: walking each link's subtree per
+// query is cubic in the nesting depth. Only `summary`, which the cache serves, is timed.
+#[test]
+fn slow_mode_nested_links_are_linear() {
+    let paragraph = "word ".repeat(4_000);
+    let links = format!("<a href=\"x\"><div><p>{paragraph}</p>").repeat(120);
+    let page = format!("<html><body>{links}</body></html>");
+    let call = Call::default();
+    let mut tree = load_html(
+        HtmlInput::Bytes(page.as_bytes()),
+        usize::MAX,
+        &ParseLimits::default(),
+        &call,
+    )
+    .unwrap();
+    let root = tree.root();
+    let start = Instant::now();
+    let result = summary(&mut tree, root, None, &call);
+    let elapsed = start.elapsed();
+    eprintln!("resource_guards: nested_links: {elapsed:?}");
+    assert!(result.is_ok(), "{result:?}");
+    assert!(elapsed < Duration::from_secs(10), "{elapsed:?}");
+}
+
+// An image-only div has no text, so the conditional clean reads its nearest non-empty sibling.
+#[test]
+fn slow_mode_empty_sibling_runs_are_linear() {
+    let text = format!("<p>{}</p>", "Some words, and more of them. ".repeat(20));
+    let run = "<div><img src=\"a.jpg\"></div>".repeat(40_000);
+    let body = format!("<div id=\"content\">{text}{text}{run}{text}</div>");
+    assert_slow_mode_is_linear("empty_sibling_runs", &body);
+}
+
+/// `len(trim(text_content))`, the walk `Measures` replays.
+fn naive_len(tree: &Tree, node: NodeId) -> usize {
+    trim(&tree.text_content(node)).chars().count()
+}
+
+/// Asserts that the cached measure of `node` equals the walks it replaces.
+fn assert_measure_matches(measures: &mut Measures, tree: &Tree, node: NodeId, at: &str) {
+    let measure = measures.get(tree, node, &Call::default()).unwrap();
+    let at = format!("{at}: node {node:?} <{}>", tree.tag(node));
+    assert_eq!(measure.trimmed_len(), naive_len(tree, node), "{at}");
+    assert_eq!(
+        measure.commas(),
+        tree.text_content(node).matches(',').count(),
+        "{at}"
+    );
+    let links: usize = tree
+        .iterdescendants(node, &["a"])
+        .map(|link| naive_len(tree, link))
+        .sum();
+    assert_eq!(measure.link_len(), links, "{at}");
+    let counts = ["p", "img", "li", "a", "embed", "input"]
+        .map(|tag| tree.iterdescendants(node, &[tag]).count());
+    assert_eq!(measure.tag_counts().map(|n| n as usize), counts, "{at}");
+    let hidden = tree
+        .iterdescendants(node, &["input"])
+        .filter(|&input| tree.get(input, "type") == Some("hidden"))
+        .count();
+    assert_eq!(measure.hidden_inputs() as usize, hidden, "{at}");
+}
+
+fn assert_all_measures_match(measures: &mut Measures, tree: &Tree, at: &str) {
+    for node in tree.iter(tree.root(), &[]) {
+        assert_measure_matches(measures, tree, node, at);
+    }
+}
+
+/// The nearest sibling with text on one side, walked as `sanitize` upstream walks it.
+fn naive_nearest(tree: &Tree, node: NodeId, forward: bool) -> usize {
+    std::iter::successors(Some(node), |&id| {
+        let data = tree.node(id);
+        if forward {
+            data.next_sibling()
+        } else {
+            data.prev_sibling()
+        }
+    })
+    .skip(1)
+    .map(|sibling| naive_len(tree, sibling))
+    .find(|&length| length != 0)
+    .unwrap_or(0)
+}
+
+fn assert_below_matches(tree: &Tree, root: NodeId, at: &str) {
+    let below = Below::new(tree, root, &Call::default()).unwrap();
+    // `address article aside audio blockquote dl div img ol p table ul`, matched as prefixes
+    let blocks = [
+        "address",
+        "article",
+        "aside",
+        "audio",
+        "blockquote",
+        "dl",
+        "div",
+        "img",
+        "ol",
+        "p",
+        "table",
+        "ul",
+    ];
+    for node in tree.iter(root, &[]) {
+        let has_block = tree
+            .iterdescendants(node, &[])
+            .any(|inner| blocks.iter().any(|tag| tree.tag(inner).starts_with(tag)));
+        assert_eq!(below.has_block(node), has_block, "{at}: {node:?}");
+        let has_link = tree.iterdescendants(node, &["a"]).next().is_some();
+        assert_eq!(below.has_link(node), has_link, "{at}: {node:?}");
+    }
+}
+
+fn first(tree: &Tree, tag: &str) -> NodeId {
+    tree.iter(tree.root(), &[tag]).next().unwrap()
+}
+
+/// Each kind of change `summary` makes to a measured tree, checked after every one.
+#[test]
+fn measure_matches_text_content_after_every_mutation() {
+    let page = "<html><body><div id=\"a\"> lead, <script>x, y</script>scripted tail, \
+        <div class=\"sidebar\">aside, <a href=\"#\">link one</a></div> joined\
+        <div>inner <a href=\"#\">link, <b>two</b> <a href=\"#\">nested</a></a><br>after br,</div> \
+        <h2>head <a href=\"#\">er</a></h2><form><input type=\"hidden\"><input></form>\
+        <iframe src=\"https://youtube.com/x\"></iframe><ul><li>one</li><li> </li></ul>\
+        <div><img src=\"a\"><embed></div><p>wo</p><p>rd</p></div></body></html>";
+    let mut tree = load_html(
+        HtmlInput::Bytes(page.as_bytes()),
+        usize::MAX,
+        &ParseLimits::default(),
+        &Call::default(),
+    )
+    .unwrap();
+    let root = tree.root();
+    assert_below_matches(&tree, root, "parsed");
+    let mut measures = Measures::default();
+    assert_all_measures_match(&mut measures, &tree, "parsed");
+
+    let drop = |tree: &mut Tree, measures: &mut Measures, node: NodeId, at: &str| {
+        measures.forget(tree, tree.node(node).parent());
+        delete_element(tree, node, true);
+        assert_all_measures_match(measures, tree, at);
+    };
+    let script = first(&tree, "script");
+    drop(&mut tree, &mut measures, script, "script");
+    let unlikely = tree
+        .iter(root, &["div"])
+        .find(|&div| tree.get(div, "class") == Some("sidebar"))
+        .unwrap();
+    drop(&mut tree, &mut measures, unlikely, "unlikely");
+
+    let inner = first(&tree, "br");
+    let inner = tree.node(inner).parent().unwrap();
+    measures.forget(&tree, tree.node(inner).parent());
+    tree.set_name(inner, "p");
+    assert_all_measures_match(&mut measures, &tree, "rename");
+
+    let outer = first(&tree, "div");
+    measures.forget(&tree, Some(outer));
+    let text = tree.node_mut(outer).text.take();
+    let paragraph = tree.new_element("p");
+    tree.node_mut(paragraph).text = text;
+    tree.insert(outer, 0, paragraph);
+    assert_all_measures_match(&mut measures, &tree, "inserted first");
+
+    let heading = first(&tree, "h2");
+    measures.forget(&tree, Some(outer));
+    let tail = tree.node_mut(inner).tail.take();
+    let paragraph = tree.new_element("p");
+    tree.node_mut(paragraph).text = tail;
+    tree.add_next(inner, paragraph);
+    assert_all_measures_match(&mut measures, &tree, "inserted after");
+
+    let br = first(&tree, "br");
+    drop(&mut tree, &mut measures, br, "br");
+
+    let article = tree.new_element("div");
+    measures.forget(&tree, tree.node(heading).parent());
+    tree.append(article, heading);
+    assert_measure_matches(&mut measures, &tree, article, "moved");
+    assert_all_measures_match(&mut measures, &tree, "moved from");
+
+    let iframe = first(&tree, "iframe");
+    measures.forget(&tree, Some(iframe));
+    tree.node_mut(iframe).text = Some("VIDEO".into());
+    assert_all_measures_match(&mut measures, &tree, "video");
+
+    for tag in ["form", "ul", "img"] {
+        let node = first(&tree, tag);
+        drop(&mut tree, &mut measures, node, tag);
+    }
+}
+
+/// The measures of every corpus page after the removals and the paragraph transform, then after
+/// removing blocks in reverse document order as the conditional clean does.
+#[test]
+fn measure_matches_text_content_on_the_corpus() {
+    let Some(pages) = measure::corpus() else {
+        assert!(
+            !require_fixtures(),
+            "PARITY_REQUIRE_FIXTURES is set but the fixtures or the upstream checkout are missing"
+        );
+        eprintln!("resource_guards: fixtures or the upstream checkout are missing; skipped");
+        return;
+    };
+    let mut removed = 0;
+    for page in &pages {
+        let bytes = std::fs::read(&page.path).unwrap();
+        let Ok(mut tree) = measure::load(&bytes) else {
+            continue;
+        };
+        let call = Call::default();
+        let root = tree.root();
+        let unread: Vec<NodeId> = tree
+            .iter(root, &["script", "style", "fencedframe"])
+            .collect();
+        for element in unread {
+            delete_element(&mut tree, element, true);
+        }
+        remove_unlikely_candidates(&mut tree, root, &call).unwrap();
+        assert_below_matches(&tree, root, &page.source);
+        transform_misused_divs_into_paragraphs(&mut tree, root, None, &call).unwrap();
+        let mut measures = Measures::default();
+        assert_all_measures_match(&mut measures, &tree, &page.source);
+
+        let blocks: Vec<NodeId> = tree
+            .iter(
+                root,
+                &["table", "ul", "div", "aside", "header", "footer", "section"],
+            )
+            .collect();
+        // a sample: every naive check walks the subtree again
+        let step = (blocks.len() / 20).max(1);
+        for (index, &block) in blocks.iter().enumerate().rev() {
+            for forward in [true, false] {
+                assert_eq!(
+                    measures.nearest_len(&tree, block, forward, &call).unwrap(),
+                    naive_nearest(&tree, block, forward),
+                    "{}: {block:?}",
+                    page.source
+                );
+            }
+            if index % step != 0 {
+                continue;
+            }
+            let Some(parent) = tree.node(block).parent() else {
+                continue;
+            };
+            measures.forget(&tree, Some(parent));
+            delete_element(&mut tree, block, true);
+            removed += 1;
+            let mut current = Some(parent);
+            while let Some(node) = current {
+                assert_measure_matches(&mut measures, &tree, node, &page.source);
+                current = tree.node(node).parent();
+            }
+        }
+    }
+    assert!(removed > 0, "no block was removed");
 }

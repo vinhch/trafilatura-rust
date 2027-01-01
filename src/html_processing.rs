@@ -289,6 +289,7 @@ fn find_refs(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<Vec<NodeId
 }
 
 /// Characters in `trim(&tree.text_content(id))`, counted without building either string.
+/// `readability_lxml/measure.rs` replays it from cached subtree counts.
 pub(crate) fn trimmed_len(tree: &Tree, id: NodeId) -> usize {
     let mut len = 0usize;
     // `text_content` joins the pieces with nothing between them, so a word can span several

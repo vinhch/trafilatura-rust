@@ -125,8 +125,8 @@ pub mod __internals {
     pub use crate::pystr::{PY_WORD_CLASS, is_alpha, repr, splitlines};
     pub use crate::pyunicodedata::normalize_nfc;
     pub use crate::readability_lxml::{
-        Candidates, remove_unlikely_candidates, sanitize as sanitize_article, score_paragraphs,
-        select_best_candidate, summary, transform_misused_divs_into_paragraphs,
+        Below, Candidates, Measures, remove_unlikely_candidates, sanitize as sanitize_article,
+        score_paragraphs, select_best_candidate, summary, transform_misused_divs_into_paragraphs,
     };
     pub use crate::settings::{
         Config, DEDUPE_SCAN_CAP, DEFAULT_MAX_NODES, DateParams, Document, Extractor, Focus, Format,

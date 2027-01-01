@@ -95,7 +95,7 @@ impl NodeId {
     }
 
     /// The arena slot of this id.
-    pub(in crate::dom) fn index(self) -> usize {
+    pub(crate) fn index(self) -> usize {
         usize::try_from(self.0.get().saturating_sub(1)).unwrap_or(usize::MAX)
     }
 }

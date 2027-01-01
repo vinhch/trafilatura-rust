@@ -1,5 +1,7 @@
-//! Upstream's fork of readability-lxml, what `Document.summary()` reaches. The text measures walk
-//! the subtree each time, checking `call` before each walk.
+//! Upstream's fork of readability-lxml, what `Document.summary()` reaches. The subtree measures
+//! upstream walks for each time come from the cached twin in `measure`.
+
+mod measure;
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -9,10 +11,11 @@ use regex::Regex;
 use crate::cancel::Call;
 use crate::dom::{NodeId, Tree};
 use crate::error::{ExtractError, Rejection};
-use crate::html_processing::{tick, trimmed_len};
+use crate::html_processing::tick;
 use crate::justext_lite::check_size;
 use crate::pystr;
 use crate::xml::delete_element;
+pub use measure::{Below, Measures};
 
 /// A shorter paragraph is not scored, and a shorter block is boilerplate: upstream's
 /// `min_text_length`, which `try_readability` sets to 25.
@@ -146,25 +149,24 @@ impl Candidates {
 
 /// The length of the element's trimmed text, its subtree included.
 // upstream: readability_lxml.py::text_length
-fn text_length(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<usize, ExtractError> {
-    call.check()?;
-    Ok(trimmed_len(tree, element))
+fn text_length(
+    measures: &mut Measures,
+    tree: &Tree,
+    element: NodeId,
+    call: &Call<'_>,
+) -> Result<usize, ExtractError> {
+    Ok(measures.get(tree, element, call)?.trimmed_len())
 }
 
 // upstream: readability_lxml.py::Document.get_link_density
-fn link_density(tree: &Tree, element: NodeId, call: &Call<'_>) -> Result<f64, ExtractError> {
-    let total = text_length(tree, element, call)?.max(1);
-    let mut links = 0usize;
-    for link in tree.iterdescendants(element, &["a"]) {
-        links = links.saturating_add(text_length(tree, link, call)?);
-    }
-    Ok(links as f64 / total as f64)
-}
-
-fn commas(tree: &Tree, element: NodeId) -> usize {
-    tree.itertext(element)
-        .map(|piece| piece.matches(',').count())
-        .sum()
+fn link_density(
+    measures: &mut Measures,
+    tree: &Tree,
+    element: NodeId,
+    call: &Call<'_>,
+) -> Result<f64, ExtractError> {
+    let measure = measures.get(tree, element, call)?;
+    Ok(measure.link_len() as f64 / measure.trimmed_len().max(1) as f64)
 }
 
 /// `drop_tree`. `parentless` is the root of the copied document: upstream raises when it has no
@@ -228,6 +230,8 @@ fn get_article(
         None => vec![best],
     };
     let mut visited = 0;
+    // a moved sibling keeps its subtree, and nothing reads its old parent again
+    let mut measures = Measures::default();
     for sibling in siblings {
         tick(&mut visited, call)?;
         let mut append = sibling == best
@@ -235,7 +239,7 @@ fn get_article(
                 .score(sibling)
                 .is_some_and(|score| score >= threshold);
         if !append && tree.tag(sibling) == "p" {
-            let density = link_density(tree, sibling, call)?;
+            let density = link_density(&mut measures, tree, sibling, call)?;
             let content = tree.node(sibling).text.as_deref().unwrap_or("");
             let length = content.chars().count();
             append = (length > 80 && density < 0.25)
@@ -266,8 +270,9 @@ pub fn score_paragraphs(
     call: &Call<'_>,
 ) -> Result<Candidates, ExtractError> {
     let mut candidates = Candidates::default();
+    let mut measures = Measures::default();
     for element in tree.iter(root, &["p", "pre", "td"]) {
-        let length = text_length(tree, element, call)?;
+        let length = text_length(&mut measures, tree, element, call)?;
         let Some(parent) = tree.node(element).parent() else {
             continue;
         };
@@ -281,7 +286,10 @@ pub fn score_paragraphs(
             candidates.score_node(tree, grandparent);
         }
         // one more than the commas: the pieces `split(",")` yields
-        let pieces = commas(tree, element).saturating_add(1);
+        let pieces = measures
+            .get(tree, element, call)?
+            .commas()
+            .saturating_add(1);
         let score = pieces.saturating_add(1) as f64 + f64::min(length as f64 / 100.0, 3.0);
         candidates.add(parent, score);
         if let Some(grandparent) = grandparent {
@@ -290,7 +298,7 @@ pub fn score_paragraphs(
     }
     // good content has few links and is mostly unaffected by this
     for (element, score) in &mut candidates.scores {
-        *score *= 1.0 - link_density(tree, *element, call)?;
+        *score *= 1.0 - link_density(&mut measures, tree, *element, call)?;
     }
     Ok(candidates)
 }
@@ -371,17 +379,12 @@ pub fn transform_misused_divs_into_paragraphs(
     call: &Call<'_>,
 ) -> Result<(), ExtractError> {
     let divs: Vec<NodeId> = tree.iterdescendants(root, &["div"]).collect();
+    // read before any rename: a renamed div is still a block to its ancestors, as `p` is one
+    let below = Below::new(tree, root, call)?;
     for element in divs {
         call.check()?;
         // a div without block descendants becomes a `p`, a link wrapper only if it has loose text
-        let has_block = tree.iterdescendants(element, &[]).any(|inner| {
-            DIV_TO_P_PREFIXES
-                .iter()
-                .any(|prefix| tree.tag(inner).starts_with(prefix))
-        });
-        if !has_block
-            && (tree.iterdescendants(element, &["a"]).next().is_none()
-                || has_loose_text(tree, element))
+        if !below.has_block(element) && (!below.has_link(element) || has_loose_text(tree, element))
         {
             tree.set_name(element, "p");
         }
@@ -425,10 +428,17 @@ pub fn sanitize(
     let headers: Vec<NodeId> = tree
         .iter(node, &["h1", "h2", "h3", "h4", "h5", "h6"])
         .collect();
-    for header in headers {
-        call.check()?;
-        if candidates.class_weight(tree, header) < 0 || link_density(tree, header, call)? > 0.33 {
-            drop_element(tree, header, parentless)?;
+    // a dropped header's ancestors are never read here again, and this cache is freed before the
+    // one of the conditional clean is built
+    {
+        let mut measures = Measures::default();
+        for header in headers {
+            call.check()?;
+            if candidates.class_weight(tree, header) < 0
+                || link_density(&mut measures, tree, header, call)? > 0.33
+            {
+                drop_element(tree, header, parentless)?;
+            }
         }
     }
 
@@ -460,13 +470,17 @@ pub fn sanitize(
             &["table", "ul", "div", "aside", "header", "footer", "section"],
         )
         .collect();
+    // built after the iframe step, which changes text
+    let mut measures = Measures::default();
     for element in blocks.into_iter().rev() {
         call.check()?;
         let weight = candidates.class_weight(tree, element);
         let score = candidates.score(element).unwrap_or(0.0);
         if f64::from(weight) + score < 0.0
-            || (commas(tree, element) < 10 && is_boilerplate(tree, element, weight, call)?)
+            || (measures.get(tree, element, call)?.commas() < 10
+                && is_boilerplate(&mut measures, tree, element, weight, call)?)
         {
+            measures.forget(tree, tree.node(element).parent());
             drop_element(tree, element, parentless)?;
         }
     }
@@ -477,33 +491,22 @@ pub fn sanitize(
 
 /// The conditions under which `sanitize` removes a block of few commas.
 fn is_boilerplate(
+    measures: &mut Measures,
     tree: &Tree,
     element: NodeId,
     weight: i32,
     call: &Call<'_>,
 ) -> Result<bool, ExtractError> {
-    let mut counts = [0usize; TEXT_CLEAN_ELEMS.len()];
-    let mut hidden = 0usize;
-    let mut visited = 0;
-    for inner in tree.iterdescendants(element, &[]) {
-        tick(&mut visited, call)?;
-        let tag = tree.tag(inner);
-        for (count, name) in counts.iter_mut().zip(TEXT_CLEAN_ELEMS) {
-            if tag == name {
-                *count += 1;
-            }
-        }
-        if tag == "input" && tree.get(inner, "type") == Some("hidden") {
-            hidden += 1;
-        }
-    }
-    let [p, img, li, _, embed, input] = counts.map(|count| count as f64);
+    let measure = measures.get(tree, element, call)?;
+    let counts = measure.tag_counts();
+    let hidden = measure.hidden_inputs();
+    let [p, img, li, _, embed, input] = counts.map(f64::from);
     let li = li - 100.0;
-    let input = input - hidden as f64;
+    let input = input - f64::from(hidden);
 
     // the text length without surrounding whitespace
-    let length = text_length(tree, element, call)?;
-    let density = link_density(tree, element, call)?;
+    let length = text_length(measures, tree, element, call)?;
+    let density = link_density(measures, tree, element, call)?;
     let short = length < MIN_TEXT_LENGTH;
     if (p != 0.0 && img > 1.0 + p * 1.3)
         || (li > p && !LIST_TAGS.contains(&tree.tag(element)))
@@ -519,27 +522,9 @@ fn is_boilerplate(
         return Ok(false);
     }
     // kept between long neighbours: the nearest non-empty sibling on each side
-    let mut nearest = 0usize;
-    for forward in [true, false] {
-        let mut current = element;
-        loop {
-            let node = tree.node(current);
-            let sibling = if forward {
-                node.next_sibling()
-            } else {
-                node.prev_sibling()
-            };
-            let Some(sibling) = sibling else {
-                break;
-            };
-            let length = text_length(tree, sibling, call)?;
-            if length != 0 {
-                nearest = nearest.saturating_add(length);
-                break;
-            }
-            current = sibling;
-        }
-    }
+    let after = measures.nearest_len(tree, element, true, call)?;
+    let before = measures.nearest_len(tree, element, false, call)?;
+    let nearest = after.saturating_add(before);
     Ok(nearest <= 1000)
 }
 
