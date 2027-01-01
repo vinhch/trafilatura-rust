@@ -140,8 +140,8 @@ impl Options {
         self
     }
 
-    /// Sets whether the fallback extractors are skipped, upstream's `fast`; off, a short
-    /// extraction is also compared with the jusText classifier.
+    /// Sets whether the fallback extractors are skipped, upstream's `fast`; off, the result is
+    /// also compared with the readability and jusText extractors, which can replace it.
     pub fn fast(mut self, fast: bool) -> Self {
         self.fast = fast;
         self

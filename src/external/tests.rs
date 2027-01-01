@@ -1,8 +1,13 @@
 use crate::api::{Input, Options};
-use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip};
+use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip, assert_every_check_stops};
 use crate::context::Ctx;
-use crate::dom::{ParseLimits, parse_document};
-use crate::external::justext_rescue;
+use crate::deduplication::DedupCache;
+use crate::dom::{ParseLimits, Tree, dump, parse_document};
+use crate::error::ExtractError;
+use crate::external::{
+    compare_extraction, justext_gate, justext_rescue, justext_wins, prefer_readability,
+};
+use crate::extraction::{Source, internal_extraction};
 use crate::settings::{Config, Extractor, Focus, Format};
 
 const SENTENCE: &str =
@@ -94,4 +99,226 @@ fn rescue_checks_the_call_over_code_blocks() {
     let candidate = justext_rescue(&tree, tree.root(), &ctx, None, None).unwrap();
     assert_eq!(candidate.tree.children(candidate.body).count(), blocks);
     assert_eq!(trip.checks(), 64);
+}
+
+fn parsed(html: &str) -> Tree {
+    parse_document(html, &ParseLimits::default(), &Call::default()).unwrap()
+}
+
+fn options(focus: Focus) -> Extractor {
+    let mut options = Extractor::new(
+        Config::default(),
+        Format::Txt,
+        false,
+        false,
+        None,
+        false,
+        false,
+        Default::default(),
+        Default::default(),
+    );
+    options.focus = focus;
+    options.fast = false;
+    options
+}
+
+#[test]
+fn prefer_readability_length_rules() {
+    // (len_text, len_algo, algo_text) -> preferred, on a body with a paragraph and no table
+    let body_tree = parsed("<html><body><p>own text</p></body></html>");
+    let body = body_tree.find(body_tree.root(), "body").unwrap();
+    let prefers = |len_text, len_algo, algo_text: &str| {
+        let algo = parsed(&format!("<div>{algo_text}</div>"));
+        prefer_readability(
+            &body_tree,
+            body,
+            &algo,
+            algo.root(),
+            len_text,
+            len_algo,
+            &options(Focus::Balanced),
+        )
+    };
+    assert!(!prefers(100, 0, ""));
+    assert!(!prefers(100, 100, "a"));
+    assert!(!prefers(201, 100, "a"));
+    assert!(prefers(0, 10, "a"));
+    assert!(prefers(10, 21, "a"));
+    assert!(!prefers(10, 21, "{"));
+}
+
+/// Whether jusText replaces a body of `len_text` characters by a candidate of `len_jt`, with the
+/// default `min_extracted_size` of 250.
+fn overrides(body_html: &str, len_text: usize, len_jt: usize) -> bool {
+    let tree = parsed(&format!("<html>{body_html}</html>"));
+    let body = tree.find(tree.root(), "body").unwrap();
+    justext_gate(&tree, body, len_text, 250)
+        .is_some_and(|unclean| justext_wins(len_text, len_jt, unclean, false))
+}
+
+// upstream: unit_tests.py::test_compare_extraction_justext_override
+#[test]
+fn test_compare_extraction_justext_override() {
+    // upstream patches the jusText candidate and gives the own text; here the two lengths are the
+    // inputs of the accept rule
+    for (unclean, own_len, jt_len, expect_jt) in [
+        (true, 350, 100, false),
+        (true, 250, 100, true),
+        (false, 150, 149, false),
+        (false, 150, 300, true),
+    ] {
+        let body = if unclean {
+            "<body><p>text</p><aside>x</aside></body>"
+        } else {
+            "<body><p>text</p></body>"
+        };
+        assert_eq!(
+            overrides(body, own_len, jt_len),
+            expect_jt,
+            "{own_len} {jt_len}"
+        );
+    }
+}
+
+#[test]
+fn justext_override_needs_an_unclean_or_short_body() {
+    // a clean body of at least `min_extracted_size` never runs jusText, however long the candidate
+    assert!(!overrides("<body><p>text</p></body>", 250, 10_000));
+    assert!(overrides("<body><p>text</p></body>", 249, 250));
+    // an unclean body keeps its images unless jusText adds text
+    assert!(!justext_wins(300, 200, true, true));
+    assert!(justext_wins(300, 301, true, true));
+}
+
+/// `compare_extraction` on the tree of `page` with an empty own body.
+fn compared(page: &str, focus: Focus, call: &Call<'_>) -> Result<String, ExtractError> {
+    let mut tree = parsed(page);
+    let root = tree.root();
+    let body = tree.new_element("body");
+    let options = options(focus);
+    let ctx = Ctx::new(std::borrow::Cow::Borrowed(&options), call);
+    compare_extraction(
+        &mut tree,
+        root,
+        body,
+        String::new(),
+        &ctx,
+        None,
+        &ParseLimits::default(),
+    )
+    .map(|(_, text)| text)
+}
+
+const FOX: &str = "The quick brown fox jumps over the lazy dog, and then rests for a while.";
+
+#[test]
+fn compare_extraction_precision_prunes_the_readability_input() {
+    // oracle: compare_extraction(html.fromstring(page), Element("body"), "", options)
+    let page = format!(
+        "<html><body><div id=\"content\">{}</div><div class=\"related-posts\">{}</div></body></html>",
+        format!("<p>{FOX}</p>").repeat(6),
+        format!("<p>Related: {FOX}</p>").repeat(12),
+    );
+    for (focus, len, related) in [(Focus::Balanced, 1421, 12), (Focus::Precision, 437, 0)] {
+        let text = compared(&page, focus, &Call::default()).unwrap();
+        assert_eq!(text.chars().count(), len, "{focus:?}");
+        assert_eq!(text.matches("Related").count(), related, "{focus:?}");
+    }
+}
+
+/// A page whose `article` the main extractor takes and whose `story` block only readability
+/// reaches, with markup characters and a control character in the attributes of the latter.
+fn story_page() -> String {
+    let own: String = (0..4).map(|i| format!("<p>Own {i}. {FOX}</p>")).collect();
+    let story: String = (0..8)
+        .map(|i| {
+            format!(
+                "<p>{i}. {FOX} {FOX} <a href=\"/x?a=1&amp;b=&lt;2&quot;\u{1}\" title=\"t&amp;&lt;&quot;\">link {i}</a> &amp; &lt;tag&gt;</p>"
+            )
+        })
+        .collect();
+    format!("<html><body><article>{own}</article><div class=\"story\">{story}</div></body></html>")
+}
+
+#[test]
+fn readability_winner_survives_reparse_of_escaped_attributes() {
+    // oracle: extract(page, include_links=True)
+    let own: Vec<String> = (0..4).map(|i| format!("Own {i}. {FOX}")).collect();
+    let story: Vec<String> = (0..8)
+        .map(|i| format!("{i}. {FOX} {FOX} [link {i}](</x?a=1&b=\\<2\">) & <tag>"))
+        .collect();
+    let text = Options::new()
+        .fast(false)
+        .links(true)
+        .build()
+        .extract(&Input::text(&story_page()), &Call::default())
+        .unwrap();
+    assert_eq!(text, format!("{}\n{}", own.join("\n"), story.join("\n")));
+}
+
+#[test]
+fn slow_mode_caller_tree_matches_string_input() {
+    let page = story_page();
+    let tree = parsed(&page);
+    let before = dump(&tree);
+    let options = options(Focus::Balanced);
+    let call = Call::default();
+    let ctx = Ctx::new(std::borrow::Cow::Borrowed(&options), &call);
+    let limits = ParseLimits::default();
+    let from = |source: Source<'_>| {
+        internal_extraction(source, None, &ctx, &limits)
+            .unwrap()
+            .text
+            .unwrap()
+    };
+    let from_tree = from(Source::Tree(&tree, tree.root()));
+    let from_text = from(Source::Input(crate::utils::HtmlInput::Str(&page)));
+    assert_eq!(from_tree, from_text);
+    assert!(from_tree.contains("7. "));
+    assert_eq!(dump(&tree), before);
+}
+
+#[test]
+fn slow_mode_page_without_body_keeps_own_result() {
+    // oracle: extract(page) for each; readability fails on the second, whose root it removes
+    let extract = |page: &str| {
+        Options::new()
+            .fast(false)
+            .build()
+            .extract(&Input::text(page), &Call::default())
+    };
+    for class in ["", " class=\"comment\""] {
+        let page = format!("<div{class}><p>{FOX}</p><p>{FOX}</p></div>");
+        assert_eq!(extract(&page).unwrap(), FOX, "{class}");
+    }
+    let frameset =
+        format!("<html><frameset><noframes><div><p>{FOX}</p></div></noframes></frameset></html>");
+    assert!(extract(&frameset).is_err());
+}
+
+#[test]
+fn slow_mode_dedup_counts_each_text_once() {
+    // oracle: four extract(page, deduplicate=True) calls in one process: 1631 characters, then None
+    let cache = DedupCache::new(4096).unwrap();
+    let extractor = Options::new().fast(false).build();
+    let page = story_page();
+    for call_number in 0..4 {
+        let result = extractor.extract(&Input::text(&page), &Call::default().dedup(&cache));
+        if call_number < 3 {
+            assert_eq!(result.unwrap().chars().count(), 1631, "call {call_number}");
+        } else {
+            assert!(result.is_err(), "call {call_number}");
+        }
+    }
+}
+
+#[test]
+fn slow_mode_stops_when_cancelled() {
+    // readability, the reparse and jusText all run: the own body is empty
+    let page = format!(
+        "<html><body><div id=\"content\">{}</div><aside>{FOX}</aside></body></html>",
+        format!("<p>{FOX}</p>").repeat(2)
+    );
+    let checks = assert_every_check_stops(|call| compared(&page, Focus::Balanced, call));
+    assert!(checks > 10, "{checks}");
 }

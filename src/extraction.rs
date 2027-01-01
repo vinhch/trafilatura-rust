@@ -13,7 +13,7 @@ use crate::context::{BaseBudget, Ctx};
 use crate::deduplication::{content_fingerprint, duplicate_test, run_scoped};
 use crate::dom::{LocalName, NodeId, ParseLimits, Tree};
 use crate::error::{ExtractError, MissingFields, Rejection, TreeLimit, caught};
-use crate::external::justext_rescue;
+use crate::external::{compare_extraction, justext_rescue};
 use crate::html_processing::{
     build_html_output, convert_tags, prune_unwanted_nodes, tick, tree_cleaning,
 };
@@ -233,11 +233,17 @@ fn prepare_tree(
 // upstream: core.py::_extract_and_compare
 fn extract_and_compare(
     tree: &mut Tree,
+    raw_root: NodeId,
     cleaned: NodeId,
     ctx: &Ctx<'_>,
+    url: Option<&str>,
+    limits: &ParseLimits,
 ) -> Result<(NodeId, String), ExtractError> {
-    // deviation: D-1 (`if not options.fast`: compare_extraction, readability and jusText)
-    extract_content(tree, cleaned, ctx)
+    let (body, text) = extract_content(tree, cleaned, ctx)?;
+    if ctx.options.fast {
+        return Ok((body, text));
+    }
+    compare_extraction(tree, raw_root, body, text, ctx, url, limits)
 }
 
 /// The stage 4 retry: stages 1 and 2 again on `esc_root`, with no comment capture, no baseline and
@@ -248,10 +254,10 @@ fn recall_retry(
     esc_root: NodeId,
     ctx: &Ctx<'_>,
     url: Option<&str>,
+    limits: &ParseLimits,
 ) -> Result<(NodeId, String), ExtractError> {
-    // deviation: D-1 (slow mode's compare_extraction compares with the raw tree, `core.py::_extract_and_compare`)
     let (cleaned, _) = prepare_tree(tree, esc_root, ctx, url, false)?;
-    extract_and_compare(tree, cleaned, ctx)
+    extract_and_compare(tree, esc_root, cleaned, ctx, url, limits)
 }
 
 /// Stage 4 from the escalation input to the acceptance rule, on the raw tree (a thread forum, or
@@ -443,7 +449,6 @@ pub fn trafilatura_sequence(
     }
     call.check()?;
     // only the forum branch below reads the backup, and `temp_comments` is empty without comments
-    // deviation: D-1 (slow mode's compare_extraction compares with the raw tree, `core.py::_extract_and_compare`)
     let (mut cleaned, backup) = prepare_tree(tree, root, ctx, url, options.comments && is_forum)?;
     call.check()?;
 
@@ -481,7 +486,7 @@ pub fn trafilatura_sequence(
     }
     call.check()?;
 
-    let (mut postbody, mut temp_text) = extract_and_compare(tree, cleaned, ctx)?;
+    let (mut postbody, mut temp_text) = extract_and_compare(tree, root, cleaned, ctx, url, limits)?;
     call.check()?;
 
     // 3. baseline rescue on the raw tree, accepted only when it adds text
@@ -524,7 +529,7 @@ pub fn trafilatura_sequence(
                 &temp_comments,
                 limits.max_nodes,
                 current,
-                recall_retry,
+                |tree, esc_root, ctx, url| recall_retry(tree, esc_root, ctx, url, limits),
             )? {
                 (postbody, temp_text) = retried;
                 // an accepted candidate saw the full page: its exclusions are deliberate
@@ -632,7 +637,7 @@ fn bare_extraction_pass(
     call.check()?;
 
     let lang = options.lang.as_deref().filter(|lang| !lang.is_empty());
-    // deviation: D-1 (`options.fast or not LANGID_FLAG`: the check runs in fast mode)
+    // upstream skips this check out of fast mode only with py3langid, which is not ported
     if let Some(lang) = lang
         && !check_html_lang(&tree, root, lang, false)
     {
@@ -650,7 +655,7 @@ fn bare_extraction_pass(
             }),
             None => Cow::Borrowed(&options.date_params),
         };
-        // deviation: D-1 (upstream passes `options.fast` as `extensive`)
+        // upstream passes `options.fast` as `extensive`, which the configured date parameters override
         let document = extract_metadata(
             &tree,
             root,

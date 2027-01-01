@@ -53,6 +53,7 @@ mod pyjson;
 mod pystr;
 mod pyunicodedata;
 mod pyurl;
+mod readability_lxml;
 mod settings;
 mod substring_set;
 #[cfg(test)]
@@ -90,7 +91,10 @@ pub mod __internals {
         AttrValue, LiveIter, LocalName, Node, NodeId, ParseLimits, Tree, dump, dump_from,
         parse_document, parse_fragment,
     };
-    pub use crate::external::{Candidate, justext_rescue, try_justext};
+    pub use crate::external::{
+        Candidate, compare_extraction, justext_rescue, prefer_readability, sanitize_external,
+        try_justext, try_readability,
+    };
     pub use crate::extraction::{
         Source, bare_extraction, determine_returnstring, forum_thread_page, internal_extraction,
         yaml_scalar,
@@ -120,6 +124,10 @@ pub mod __internals {
     pub use crate::pyjson::{Json, JsonRef, Kind, dumps_str, loads};
     pub use crate::pystr::{PY_WORD_CLASS, is_alpha, repr, splitlines};
     pub use crate::pyunicodedata::normalize_nfc;
+    pub use crate::readability_lxml::{
+        Candidates, remove_unlikely_candidates, sanitize as sanitize_article, score_paragraphs,
+        select_best_candidate, summary, transform_misused_divs_into_paragraphs,
+    };
     pub use crate::settings::{
         Config, DEDUPE_SCAN_CAP, DEFAULT_MAX_NODES, DateParams, Document, Extractor, Focus, Format,
         MANUALLY_CLEANED, MANUALLY_STRIPPED, MAX_FILE_SIZE, MIN_DUPLICATE_LENGTH, MIN_FILE_SIZE,

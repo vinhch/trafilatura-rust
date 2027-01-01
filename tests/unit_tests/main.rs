@@ -20,11 +20,10 @@
 //! - `test_deprecations` (Python-only parameters), `test_incompatible_options` (a `Focus` makes the
 //!   combination unrepresentable, and the crate does not log), `test_settings_element_lists`
 //!   (mutates `MANUALLY_CLEANED` in place; the crate's lists are constants, D-8).
-//! - The slow path (D-1, Phase 11): `test_sanitize_tree_*`, `test_readability_*`, `test_external`,
-//!   `test_is_probably_readerable`, `test_prefer_readability_rejects_raw_json`,
-//!   `test_compare_extraction_justext_*`, and the readability lines of
-//!   `test_extraction_options`. `test_recall_escalation_justext_over_longer_retry` patches both
-//!   candidates and sits beside the private stage 4 (`src/extraction/tests/escalate.rs`).
+//! - `test_is_probably_readerable` (no public API reaches it).
+//!   `test_recall_escalation_justext_over_longer_retry` and
+//!   `test_compare_extraction_justext_override` patch both candidates and sit beside the private
+//!   code (`src/extraction/tests/escalate.rs`, `src/external/tests.rs`).
 //! - Python objects and caches: `test_extractor_parity` (compares Python `Extractor` attributes;
 //!   `Options::build` is the one translation), `test_reset_caches` and the cache lines of
 //!   `test_trim` (the crate keeps no caches, `docs/architecture.md` no process-global state),
@@ -73,6 +72,7 @@ mod comments;
 mod config_html;
 mod dedup_recall;
 mod escalation;
+mod fallbacks;
 mod file_cases;
 mod htmlprocessing;
 mod markdown_math;
