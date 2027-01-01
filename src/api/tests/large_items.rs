@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// Past the cap by 1%: upstream still keeps a text node, script or comment one byte past it.
+/// Past the cap by 1%: upstream loses the item and what follows it (D-44).
 const ITEM_BYTES: usize = 10_100_000;
 
 const TAIL: &str = "TAILMARK paragraph with enough words to be kept as text too.";

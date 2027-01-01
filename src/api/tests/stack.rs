@@ -193,8 +193,9 @@ fn extract_deep_pages(parser: Parser, fast: bool) {
                     result.unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
                 assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
                 // upstream slow mode keeps this many levels of the framed quotes, in every format.
-                // The quotes come out flat, so no walk is deep: on these recall pages the own
-                // extraction is long enough to skip readability, whose result is what keeps them nested
+                // Balanced focus (the plain page) takes readability's result, which keeps the quotes
+                // nested, and is rejected (D-32). Recall focus (this page) skips readability when the
+                // own extraction passes ten times `min_extracted_size`, so the quotes stay flat
                 if !fast && page.name == "Blockquote in the recall frame" {
                     assert_eq!(text.matches("Level ").count(), 253, "{format:?}");
                 }
