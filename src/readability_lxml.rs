@@ -408,9 +408,16 @@ pub fn transform_misused_divs_into_paragraphs(
             let paragraph = new_paragraph(tree, text, max_nodes)?;
             tree.insert(element, 0, paragraph);
         }
-        let mut children: Vec<NodeId> = tree.children(element).collect();
-        children.reverse();
-        for child in children {
+        let children: Vec<NodeId> = tree.children(element).collect();
+        // a `br` with a blank tail goes first, in document order: its tail still reaches the sibling
+        // before it ahead of that sibling's turn below, and is copied once, not on every later drop
+        for &child in &children {
+            tick(&mut visited, call)?;
+            if tree.tag(child) == "br" && !has_content(tree.node(child).tail.as_deref()) {
+                delete_element(tree, child, true);
+            }
+        }
+        for child in children.into_iter().rev() {
             tick(&mut visited, call)?;
             if has_content(tree.node(child).tail.as_deref()) {
                 let tail = tree.node_mut(child).tail.take();

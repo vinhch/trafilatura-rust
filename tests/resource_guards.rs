@@ -291,13 +291,14 @@ fn slow_mode_empty_sibling_runs_are_linear() {
     assert_slow_mode_is_linear("empty_sibling_runs", &body);
 }
 
-// The conditional clean drops every `<ul>`, and each hands its tail to the sibling before it: dropping
-// in reverse document order copies the growing tail once per drop.
-fn assert_dropped_tails_are_linear(name: &str, parser: Parser) {
+// A dropped element hands its tail to the sibling before it: dropping a run in reverse document order
+// copies the growing tail once per drop.
+fn assert_dropped_tails_are_linear(name: &str, parser: Parser, element: &str, run: &str) {
     let text = format!("<p>{}</p>", "Some words, and more of them. ".repeat(20));
-    let run = format!("<ul></ul>{}", "w".repeat(64)).repeat(80_000);
-    let page =
-        format!("<html><body><article>{text}<section>{run}</section></article></body></html>");
+    let run = run.repeat(80_000);
+    let page = format!(
+        "<html><body><article>{text}<{element}><p>x</p>{run}</{element}></article></body></html>"
+    );
     let extractor = Options::new()
         .fast(false)
         .max_nodes(None)
@@ -313,13 +314,36 @@ fn assert_dropped_tails_are_linear(name: &str, parser: Parser) {
 
 #[test]
 fn slow_mode_dropped_block_tails_are_linear() {
-    assert_dropped_tails_are_linear("dropped_block_tails", Parser::default());
+    assert_dropped_blocks_are_linear("dropped_block_tails", Parser::default());
 }
 
 #[cfg(feature = "rusty_xml")]
 #[test]
 fn slow_mode_dropped_block_tails_are_linear_with_rusty_xml() {
-    assert_dropped_tails_are_linear("dropped_block_tails_rusty_xml", Parser::RustyXml);
+    assert_dropped_blocks_are_linear("dropped_block_tails_rusty_xml", Parser::RustyXml);
+}
+
+// The conditional clean drops every `<ul>`.
+fn assert_dropped_blocks_are_linear(name: &str, parser: Parser) {
+    let run = format!("<ul></ul>{}", "w".repeat(64));
+    assert_dropped_tails_are_linear(name, parser, "section", &run);
+}
+
+// The div-to-paragraph transform drops every `<br>`; a blank tail is not wrapped, so it moves on.
+fn assert_blank_br_tails_are_linear(name: &str, parser: Parser) {
+    let run = format!("<br>{}", " ".repeat(64));
+    assert_dropped_tails_are_linear(name, parser, "div", &run);
+}
+
+#[test]
+fn slow_mode_blank_br_tails_are_linear() {
+    assert_blank_br_tails_are_linear("blank_br_tails", Parser::default());
+}
+
+#[cfg(feature = "rusty_xml")]
+#[test]
+fn slow_mode_blank_br_tails_are_linear_with_rusty_xml() {
+    assert_blank_br_tails_are_linear("blank_br_tails_rusty_xml", Parser::RustyXml);
 }
 
 /// `len(trim(text_content))`, the walk `Measures` replays.

@@ -246,7 +246,9 @@ impl Measures {
     ) -> Result<usize, ExtractError> {
         let mut passed = Vec::new();
         let mut current = node;
+        let mut visited = 0;
         let found = loop {
+            tick(&mut visited, call)?;
             if let Some(&length) = self.nearest.get(&(current, forward)) {
                 break length;
             }

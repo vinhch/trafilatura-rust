@@ -1,7 +1,7 @@
-use crate::cancel::Call;
-use crate::dom::{ParseLimits, parse_document};
+use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip};
+use crate::dom::{LocalName, ParseLimits, Tree, parse_document};
 use crate::error::ExtractError;
-use crate::readability_lxml::summary;
+use crate::readability_lxml::{Measures, summary, transform_misused_divs_into_paragraphs};
 
 const FOX: &str = "The quick brown fox jumps over the lazy dog, and then rests for a while.";
 
@@ -156,4 +156,50 @@ fn summary_stops_past_max_nodes() {
         summary_of(page, Some(4)),
         Err(ExtractError::Rejected(_))
     ));
+}
+
+// A marked sibling is not measured, so the walk over a run of them needs a check of its own.
+#[test]
+fn nearest_len_checks_the_call_over_marked_siblings() {
+    let mut tree = Tree::new(LocalName::from("body"), Box::default());
+    let root = tree.root();
+    let mut measures = Measures::default();
+    for _ in 0..=CHECK_INTERVAL {
+        let sibling = tree.new_element("div");
+        tree.append(root, sibling);
+        measures.mark_dropped(&tree, sibling);
+    }
+    let first = tree.children(root).next().unwrap();
+    let trip = CheckTrip::at(2);
+    let stopped = measures.nearest_len(&tree, first, true, &Call::default().trip(&trip));
+    assert!(
+        matches!(stopped, Err(ExtractError::Cancelled)),
+        "{stopped:?}"
+    );
+}
+
+#[test]
+fn br_removal_keeps_each_tail_in_its_place() {
+    let call = Call::default();
+    for (page, expected) in [
+        // whitespace after a `br` joins the text of the `br` before it, inside its paragraph
+        (
+            "<div>lead<br>  <br> tail <br>   <p>x</p><br>  </div>",
+            "<div><p>lead</p>  <p> tail    </p><p>x</p>  </div>",
+        ),
+        // without a sibling before, it joins the parent's text
+        (
+            "<div><br>  <br>   <p>x</p></div>",
+            "<div>     <p>x</p></div>",
+        ),
+    ] {
+        let page = format!("<html><body>{page}</body></html>");
+        let mut tree = parse_document(&page, &ParseLimits::default(), &call).unwrap();
+        let root = tree.root();
+        transform_misused_divs_into_paragraphs(&mut tree, root, None, &call).unwrap();
+        assert_eq!(
+            tree.tostring(root, false, true),
+            format!("<html><body>{expected}</body></html>")
+        );
+    }
 }
