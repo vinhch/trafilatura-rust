@@ -82,6 +82,12 @@ fn summary_matches_upstream() {
             "<form>f</form><textarea>t</textarea><iframe src=\"https://example.org\"></iframe><iframe src=\"HTTPS://WWW.YOUTUBE.COM/e\"></iframe>",
             "<iframe src=\"HTTPS://WWW.YOUTUBE.COM/e\">VIDEO</iframe>",
         ),
+        // the empty image block reads the one before it first; that one is judged without the
+        // links of the list dropped in between
+        (
+            "<div><p>plain text of the outer block</p><ul><li><a href=\"#\">a very long link text that outweighs the plain text of the block around it</a></li></ul></div><div><img src=\"a\"></div>",
+            "<div><p>plain text of the outer block</p></div>",
+        ),
     ] {
         assert_eq!(
             summary_of(&around(block), None).unwrap(),
