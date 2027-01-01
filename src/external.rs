@@ -82,6 +82,7 @@ fn justext_body(
     // `handle_image` has added an element per graphic
     check_size(out, max_nodes)?;
     for block in blocks(out, body) {
+        tick(&mut visited, call)?;
         if out.tag(block) != "code" {
             tidy_spacing(out, block, call)?;
         }
