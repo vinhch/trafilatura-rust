@@ -160,8 +160,8 @@ pub(crate) fn on_small_stack(check: impl FnOnce() + Send + 'static) {
 fn extract_deep_pages(parser: Parser, fast: bool) {
     on_small_stack(move || {
         for page in pages() {
-            // slow mode rejects the nested quotes (D-32); its outcomes have a test of their own
-            if !fast && page.name.starts_with("Blockquote") {
+            // slow mode rejects the plain nested quotes (D-32); their outcomes have a test of their own
+            if !fast && page.name == "Blockquote" {
                 continue;
             }
             for format in TREE_FORMATS {
@@ -192,6 +192,10 @@ fn extract_deep_pages(parser: Parser, fast: bool) {
                 let text =
                     result.unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
                 assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
+                // upstream slow mode keeps this many levels of the framed quotes, in every format
+                if !fast && page.name == "Blockquote in the recall frame" {
+                    assert_eq!(text.matches("Level ").count(), 253, "{format:?}");
+                }
                 if page.recall {
                     // `extract` runs `bare_extraction_pass` once outside the rerun (one call chain:
                     // `internal_extraction`, `bare_extraction`), so one count is the whole rerun.

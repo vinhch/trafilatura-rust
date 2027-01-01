@@ -124,14 +124,14 @@ fn extract_peak(extract: impl Fn() -> Result<String, ExtractError>) -> (usize, S
     (peak, measure::outcome(&result))
 }
 
-/// Fails when slow mode's peak passes three times fast mode's. Slow mode runs first, so a regex
+/// Fails when slow mode's peak passes three times fast mode's; returns the slow and fast peaks. Slow mode runs first, so a regex
 /// built on first use is charged to it and never raises the fast figure; on a page with a tiny peak
 /// that alone passes the bound, and then both are measured again.
 fn assert_within_three_times_fast(
     name: &str,
     fast: impl Fn() -> Result<String, ExtractError>,
     slow: impl Fn() -> Result<String, ExtractError>,
-) {
+) -> (usize, usize) {
     let measure_both = || (extract_peak(&slow), extract_peak(&fast));
     let mut peaks = measure_both();
     if peaks.0.0 > peaks.1.0.saturating_mul(3) {
@@ -146,15 +146,40 @@ fn assert_within_three_times_fast(
         slow_peak <= fast_peak.saturating_mul(3),
         "{name}: slow peak {slow_peak} bytes, fast peak {fast_peak}"
     );
+    (slow_peak, fast_peak)
 }
 
-#[test]
-fn slow_mode_peak_is_within_three_times_fast() {
-    for name in measure::synthetic_names() {
+/// The page loop is split so that nextest runs the parts in parallel processes.
+const PEAK_PARTS: usize = 4;
+
+/// Every `PEAK_PARTS`th synthetic page from `part` on.
+fn assert_synthetic_peaks(part: usize) {
+    for name in measure::synthetic_names().skip(part).step_by(PEAK_PARTS) {
         let _guard = PROFILER.lock().unwrap_or_else(PoisonError::into_inner);
         let page = measure::synthetic_named(name).unwrap();
         assert_within_three_times_fast(name, || page.extract(), || page.extract_slow());
     }
+}
+
+// `.cargo/mutants.toml` skips these by their common name prefix.
+#[test]
+fn slow_mode_peak_is_within_three_times_fast_part_0() {
+    assert_synthetic_peaks(0);
+}
+
+#[test]
+fn slow_mode_peak_is_within_three_times_fast_part_1() {
+    assert_synthetic_peaks(1);
+}
+
+#[test]
+fn slow_mode_peak_is_within_three_times_fast_part_2() {
+    assert_synthetic_peaks(2);
+}
+
+#[test]
+fn slow_mode_peak_is_within_three_times_fast_part_3() {
+    assert_synthetic_peaks(3);
 }
 
 /// Bare `&` is one byte in the input and five in the article that readability serializes and
@@ -170,11 +195,19 @@ fn assert_escape_heavy_peak(parser: Parser) {
             .build()
             .extract(&Input::text(&html), &Call::default())
     };
-    assert_within_three_times_fast(
+    let (slow_peak, fast_peak) = assert_within_three_times_fast(
         &format!("escape_heavy {parser:?}"),
         || run(true),
         || run(false),
     );
+    // the serialized article is several times the input: a rejected readability pass would not reach
+    // this, and would pass the bound above without running that path
+    if parser == Parser::Libxml2 {
+        assert!(
+            slow_peak > fast_peak + measure::CAP_BYTES,
+            "slow {slow_peak}, fast {fast_peak}"
+        );
+    }
 }
 
 #[test]
