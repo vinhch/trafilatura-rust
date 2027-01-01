@@ -206,7 +206,7 @@ fn candidate(page: &str, links: bool) -> (String, String) {
 }
 
 #[test]
-fn a_link_that_nests_another_is_not_reopened() {
+fn a_link_that_nests_another_is_reopened_once() {
     let block = "abcdefghi ".repeat(20);
     let href = format!("http://e.org/{}", "x".repeat(100_000));
     for blocks in [100, 400] {
@@ -214,33 +214,51 @@ fn a_link_that_nests_another_is_not_reopened() {
             "<html><body><a href=\"{href}\"><div><a href=\"/y\"></a></div>{}</a></body></html>",
             format!("<div>{block}</div>").repeat(blocks)
         );
-        // oracle: justext_rescue with links off; with them on, upstream adds a `ref` per block
-        let xml = format!(
-            "<body>{}</body>",
-            format!("<p>{}</p>", block.trim_end()).repeat(blocks)
-        );
-        let text = vec![block.trim_end(); blocks].join(" ");
-        for links in [false, true] {
-            assert_eq!(
-                candidate(&page, links),
-                (xml.clone(), text.clone()),
-                "{links}"
-            );
+        // oracle: justext_rescue; with links on, upstream's `ref` of every block after the first
+        // unwrapped
+        let end = block.trim_end();
+        let plain = format!("<p>{end}</p>").repeat(blocks - 1);
+        let text = vec![end; blocks].join(" ");
+        for (links, first) in [
+            (false, format!("<p>{end}</p>")),
+            (true, format!("<p><ref target=\"{href}\">{end}</ref></p>")),
+        ] {
+            let xml = format!("<body>{first}{plain}</body>");
+            assert_eq!(candidate(&page, links), (xml, text.clone()), "{links}");
         }
     }
 }
 
 #[test]
 fn the_end_of_a_link_not_reopened_closes_nothing_else() {
-    // oracle: justext_rescue, links on, with the refs to `/o` unwrapped
+    // oracle: justext_rescue, links on, with the second `ref` to `/o` unwrapped
     let page = format!(
         "<html><body><a href=\"/o\"><b><div><a href=\"/y\"></a></div><div>{LONG}</div></b><div>{LONG}<i>x</i></a> after {LONG}</div></body></html>"
     );
     let end = LONG.trim_end();
-    let xml = format!("<body><p>{end}</p><p>{LONG}x after {end}</p></body>");
-    for links in [false, true] {
-        assert_eq!(candidate(&page, links).0, xml, "{links}");
-    }
+    assert_eq!(
+        candidate(&page, true).0,
+        format!("<body><p><ref target=\"/o\">{end}</ref></p><p>{LONG}x after {end}</p></body>")
+    );
+    assert_eq!(
+        candidate(&page, false).0,
+        format!("<body><p>{end}</p><p>{LONG}x after {end}</p></body>")
+    );
+}
+
+#[test]
+fn a_nesting_link_opened_inside_a_block_is_not_reopened() {
+    // oracle: justext_rescue, links on, with the second `ref` to `/o` unwrapped
+    let page = format!(
+        "<html><body><div>{LONG}{LONG}<a href=\"/o\">go<div><a href=\"/y\"></a></div><div>{LONG}</div></a></div></body></html>"
+    );
+    assert_eq!(
+        candidate(&page, true).0,
+        format!(
+            "<body><p>{LONG}{LONG}<ref target=\"/o\">go</ref></p><p>{}</p></body>",
+            LONG.trim_end()
+        )
+    );
 }
 
 #[test]

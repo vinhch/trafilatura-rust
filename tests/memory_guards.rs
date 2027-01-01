@@ -78,8 +78,8 @@ mod rusty_xml {
     }
 }
 
-/// jusText reopens the inline elements open at a block's start. A link that nests another is left
-/// out, so its address is not copied into every block (D-43).
+/// jusText reopens the inline elements open at a block's start. A link that nests another goes into
+/// one block only, so its address is not copied into every block (D-43).
 #[test]
 fn a_nesting_link_is_not_copied_into_each_block() {
     let _guard = PROFILER.lock().unwrap_or_else(PoisonError::into_inner);

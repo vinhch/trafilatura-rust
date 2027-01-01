@@ -694,6 +694,8 @@ pub fn extract_paragraphs(
             }
         }
     }
+    // the nesting links that a block built so far holds
+    let mut held = HashSet::new();
     let mut paragraphs = Vec::new();
     let mut blocks = std::mem::take(&mut splitter.blocks);
     for (block, class) in blocks.drain(..).zip(classes) {
@@ -707,9 +709,19 @@ pub fn extract_paragraphs(
             _ => splitter
                 .chain(block.opened)
                 .into_iter()
-                .map(|node| (!nesting.contains(&node)).then_some(node))
+                // a nesting link goes into the first block that holds it only
+                .map(|node| (!nesting.contains(&node) || held.insert(node)).then_some(node))
                 .collect(),
         };
+        if block.kind != Kind::Code {
+            for piece in &block.pieces {
+                if let Piece::Open(node) = *piece
+                    && nesting.contains(&node)
+                {
+                    held.insert(node);
+                }
+            }
+        }
         let element = build(src, &block, &opened, out, max_nodes, &mut visited, call)?;
         paragraphs.push(Paragraph {
             text: block.text,
