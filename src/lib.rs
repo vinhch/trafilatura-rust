@@ -38,10 +38,12 @@ mod courlan;
 mod deduplication;
 mod dom;
 mod error;
+mod external;
 mod extraction;
 mod html_processing;
 mod htmldate;
 mod json_metadata;
+mod justext_lite;
 mod main_extractor;
 mod metadata;
 mod pydatetime;
@@ -88,6 +90,7 @@ pub mod __internals {
         AttrValue, LiveIter, LocalName, Node, NodeId, ParseLimits, Tree, dump, dump_from,
         parse_document, parse_fragment,
     };
+    pub use crate::external::{Candidate, justext_rescue, try_justext};
     pub use crate::extraction::{
         Source, bare_extraction, determine_returnstring, forum_thread_page, internal_extraction,
         yaml_scalar,
@@ -102,6 +105,7 @@ pub mod __internals {
         AuthorList, JSON_AUTHOR_1, JSON_AUTHOR_2, extract_json, extract_json_author,
         extract_json_parse_error, normalize_authors, normalize_json, process_parent,
     };
+    pub use crate::justext_lite::{Kind as BlockKind, Paragraph, extract_paragraphs};
     pub use crate::main_extractor::{
         extract_comments, extract_content, handle_code_blocks, handle_formatting, handle_image,
         handle_lists, handle_other_elements, handle_paragraphs, handle_quotes, handle_table,

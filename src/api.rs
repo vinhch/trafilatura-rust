@@ -69,6 +69,7 @@ pub fn settings_format(format: Format) -> settings::Format {
 #[derive(Clone, Debug)]
 pub struct Options {
     format: Option<Format>,
+    fast: bool,
     focus: Focus,
     comments: bool,
     formatting: Option<bool>,
@@ -95,7 +96,7 @@ impl Default for Options {
 }
 
 impl Options {
-    /// Upstream's defaults: no format (unset means [`Format::Txt`] for [`Extractor::extract`] and
+    /// Upstream's defaults, except that `fast` is on: no format (unset means [`Format::Txt`] for [`Extractor::extract`] and
     /// [`Format::Python`] for [`Extractor::bare_extraction`]), [`Focus::Balanced`], comments and
     /// tables on, formatting unset (on for Markdown), links and images off, no target language,
     /// `Config::default()`, `max_nodes` at `DEFAULT_MAX_NODES` (500,000) and
@@ -106,6 +107,7 @@ impl Options {
     pub fn new() -> Self {
         Self {
             format: None,
+            fast: true,
             focus: Focus::Balanced,
             comments: true,
             formatting: None,
@@ -135,6 +137,13 @@ impl Options {
     /// Sets the trade-off between the text kept and the noise let in.
     pub fn focus(mut self, focus: Focus) -> Self {
         self.focus = focus;
+        self
+    }
+
+    /// Sets whether the fallback extractors are skipped, upstream's `fast`; off, a short
+    /// extraction is also compared with the jusText classifier.
+    pub fn fast(mut self, fast: bool) -> Self {
+        self.fast = fast;
         self
     }
 
@@ -276,6 +285,7 @@ impl Options {
                 self.author_blacklist.clone(),
                 self.url_blacklist.clone(),
             );
+            settings.fast = self.fast;
             settings.comments = self.comments;
             settings.links = self.links;
             settings.images = self.images;

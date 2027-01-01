@@ -36,6 +36,7 @@ fn run_escalate(
         None,
         false,
         "",
+        None,
         (body, "c".repeat(current_len)),
         retry,
     )
@@ -214,6 +215,7 @@ fn escalate_input_follows_forum_and_comments() {
             None,
             is_forum,
             temp_comments,
+            None,
             (body, "c".repeat(100)),
             |tree, esc_root, retry_ctx, _| {
                 let text = tree.text_content(esc_root);
@@ -264,4 +266,43 @@ fn escalate_retry_counts_in_the_same_scope() {
     });
     assert!(result.is_ok(), "{result:?}");
     assert_eq!(cache.get(&text), Some(1));
+}
+
+// upstream: unit_tests.py::test_recall_escalation_justext_over_longer_retry
+#[test]
+fn test_recall_escalation_justext_over_longer_retry() {
+    // Above the justext ratio, the justext candidate wins even when the recall retry is longer.
+    // Upstream patches both candidates; here the page carries the jusText one at the same lengths.
+    for (words, winner) in [(1000, "justext"), (40, "retry")] {
+        let mut options = cascade_options(false, false, true);
+        options.fast = false;
+        let call = Call::default();
+        let ctx = Ctx::new(Cow::Borrowed(&options), &call);
+        let page = format!(
+            "<html><body><p>{}</p></body></html>",
+            "justext ".repeat(words)
+        );
+        let mut tree = load(&page);
+        let root = tree.root();
+        let body = tree.new_element("body");
+        let current = (body, "c".repeat(350));
+        let retry = retry_with("retry ".repeat(2000));
+        let (_, text) = escalate(&mut tree, root, &ctx, None, false, "", None, current, retry)
+            .unwrap()
+            .unwrap();
+        assert!(text.starts_with(winner), "{words}");
+    }
+}
+
+#[test]
+fn rejected_rescue_in_recall_focus_runs_no_retry() {
+    let mut options = cascade_options(false, true, true);
+    options.fast = false;
+    let result = run_escalate(
+        &options,
+        100,
+        |_, _, _, _| panic!("recall focus must not retry"),
+        &Call::default(),
+    );
+    assert_eq!(result, Ok(None));
 }

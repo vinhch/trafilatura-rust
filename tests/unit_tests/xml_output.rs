@@ -574,8 +574,7 @@ fn test_longer_fallback_can_replace_requested_image() {
 #[test]
 fn test_recall_escalation_captured_comment_list() {
     // A captured ol/ul comment list must not come back in the body through the recall escalation
-    // (#881). Upstream runs both fast=False and fast=True; the crate has the fast mode only (D-1), so
-    // both cases assert the fast-mode output.
+    // (#881), with fast=False and fast=True.
     // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_recall_escalation_captured_comment_list"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let intro: String = (0..5)
         .map(|i| {
@@ -596,8 +595,11 @@ fn test_recall_escalation_captured_comment_list() {
         "<html><body><div>{intro}</div><ol class='commentlist'>{replies}</ol></body></html>"
     );
     for fast in [false, true] {
-        let result =
-            extract(&doc, &Kw::new().format(ApiFormat::Xml).comments(true)).unwrap_or_default();
+        let result = extract(
+            &doc,
+            &Kw::new().format(ApiFormat::Xml).comments(true).fast(fast),
+        )
+        .unwrap_or_default();
         let (body, comments) = result.split_once("<comments").unwrap();
         assert_eq!(result.matches("<comments").count(), 1, "fast={fast}");
         assert!(body.contains("Article paragraph"), "fast={fast}: {result}");

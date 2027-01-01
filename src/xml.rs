@@ -738,6 +738,7 @@ pub use formats::{build_json_output, xml_to_csv};
 #[cfg(feature = "__internals")]
 pub use control::remove_blank_text;
 pub use markdown::md_link;
+pub(crate) use tei::TEI_VALID_TAGS;
 pub use tei::build_tei_output;
 #[cfg(feature = "__internals")]
 pub use tei::{

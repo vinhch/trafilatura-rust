@@ -22,7 +22,7 @@ pub const PKG_VERSION: &str = env!("TRAFILATURA_UPSTREAM_VERSION");
 
 /// The elements a TEI body may hold; `check_tei` merges any other element into its parent.
 // upstream: xml.py::TEI_VALID_TAGS
-const TEI_VALID_TAGS: [&str; 17] = [
+pub(crate) const TEI_VALID_TAGS: [&str; 17] = [
     "ab", "body", "cell", "code", "del", "div", "graphic", "head", "hi", "item", "lb", "list", "p",
     "quote", "ref", "row", "table",
 ];

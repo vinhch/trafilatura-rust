@@ -129,14 +129,16 @@ pub struct DateParams {
     pub max_date: Option<String>,
 }
 
-/// All options of one extraction, as upstream's `Extractor` minus `fast` (D-1), `config`, whose
-/// values are copied into the size fields, and `source`, `min_file_size` and `tei_validation`,
-/// which no ported code reads (`tei_validation`: D-27).
+/// All options of one extraction, as upstream's `Extractor` minus `config`, whose values are
+/// copied into the size fields, and `source`, `min_file_size` and `tei_validation`, which no ported
+/// code reads (`tei_validation`: D-27).
 // upstream: settings.py::Extractor
 #[derive(Clone, Debug)]
 pub struct Extractor {
     /// Output format.
     pub format: Format,
+    /// Whether the fallback extractors are skipped, upstream's `fast`.
+    pub fast: bool,
     /// Precision or recall focus.
     pub focus: Focus,
     /// Whether comments are extracted.
@@ -211,6 +213,7 @@ impl Extractor {
         };
         Self {
             format,
+            fast: true,
             focus,
             comments: true,
             formatting: formatting.unwrap_or(format == Format::Markdown),

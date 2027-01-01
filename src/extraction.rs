@@ -13,6 +13,7 @@ use crate::context::{BaseBudget, Ctx};
 use crate::deduplication::{content_fingerprint, duplicate_test, run_scoped};
 use crate::dom::{LocalName, NodeId, ParseLimits, Tree};
 use crate::error::{ExtractError, MissingFields, Rejection, TreeLimit, caught};
+use crate::external::justext_rescue;
 use crate::html_processing::{
     build_html_output, convert_tags, prune_unwanted_nodes, tick, tree_cleaning,
 };
@@ -168,6 +169,10 @@ pub const ESCALATION_PAGE_SHARE: f64 = 0.2;
 // upstream: core.py::ESCALATION_ACCEPT_RATIO
 pub const ESCALATION_ACCEPT_RATIO: f64 = 1.5;
 
+/// jusText tends to over-include, so its candidate replaces the current text only above this ratio.
+// upstream: core.py::ESCALATION_JUSTEXT_RATIO
+pub const ESCALATION_JUSTEXT_RATIO: f64 = 2.0;
+
 // `\s` as Python's `re` reads it, which includes `\x1c`-`\x1f` (`regex`'s does not). A pattern is a
 // literal that compiles (`forum_pattern_compiles` forces it); `None` would make every page no
 // forum instead of panicking.
@@ -249,10 +254,12 @@ fn recall_retry(
     extract_and_compare(tree, cleaned, ctx)
 }
 
-/// Stage 4 from the escalation input to the acceptance rule: runs `retry` with the focus set to
-/// recall on the raw tree (a thread forum, or comments off) or on a copy pruned of the comment
-/// containers, and returns its result when it is at least `min_extracted_size` characters and more
-/// than `ESCALATION_ACCEPT_RATIO` times the current text. A rejection inside `retry` leaves the
+/// Stage 4 from the escalation input to the acceptance rule, on the raw tree (a thread forum, or
+/// comments off) or on a copy pruned of the comment containers. Out of fast mode the jusText
+/// candidate comes first and wins above `ESCALATION_JUSTEXT_RATIO` times the current text.
+/// Otherwise, except in recall focus, runs `retry` with the focus set to recall and returns its
+/// result when it is at least `min_extracted_size` characters and more than
+/// `ESCALATION_ACCEPT_RATIO` times the current text. A rejection inside `retry` leaves the
 /// first pass standing (`None`); a cancellation propagates.
 // upstream: core.py::trafilatura_sequence (stage 4)
 #[allow(clippy::too_many_arguments)] // the stage's inputs, as upstream's locals
@@ -263,6 +270,7 @@ fn escalate(
     url: Option<&str>,
     is_forum: bool,
     temp_comments: &str,
+    max_nodes: Option<usize>,
     (_, current_text): (NodeId, String),
     retry: impl FnOnce(
         &mut Tree,
@@ -290,13 +298,24 @@ fn escalate(
         prune_unwanted_nodes(tree, copy, comment_nodes, false, call)?;
         copy
     };
+    let len_text = current_text.chars().count();
+    if !ctx.options.fast {
+        call.check()?;
+        let candidate = justext_rescue(tree, esc_root, ctx, url, max_nodes)?;
+        if candidate.text.chars().count() as f64 > ESCALATION_JUSTEXT_RATIO * len_text as f64 {
+            call.check()?;
+            let body = candidate.tree.copy_into(candidate.body, tree, call)?;
+            return Ok(Some((body, candidate.text)));
+        }
+    }
+    if ctx.options.focus == Focus::Recall {
+        return Ok(None);
+    }
     // upstream's `except Exception` leaves `r_text` empty, which fails the floor
     let Some((r_body, r_text)) = caught(retry(tree, esc_root, &r_ctx, url))? else {
         return Ok(None);
     };
-    let len_text = current_text.chars().count();
     let r_len = r_text.chars().count();
-    // deviation: D-1 (the jusText candidate, `ESCALATION_JUSTEXT_RATIO`, is never tried)
     let accepted = r_len >= ctx.options.min_extracted_size
         && r_len as f64 > ESCALATION_ACCEPT_RATIO * len_text as f64;
     Ok(accepted.then_some((r_body, r_text)))
@@ -485,9 +504,12 @@ pub fn trafilatura_sequence(
     }
 
     // 4. recall escalation: a short extraction covering little of the page is retried in recall mode
-    // deviation: D-1 (upstream's `options.focus == "balanced" or not options.fast` is `balanced` in fast mode)
     let len_text = temp_text.chars().count();
-    if options.focus == Focus::Balanced && 0 < len_text && len_text < ESCALATION_MAX_LENGTH {
+    if options.focus != Focus::Precision
+        && (options.focus == Focus::Balanced || !options.fast)
+        && 0 < len_text
+        && len_text < ESCALATION_MAX_LENGTH
+    {
         // the page measure is only taken when the two cheaper tests hold; it is upstream's
         // len(html2txt(tree)), counted read-only (docs/architecture.md, Performance and memory, twin of html2txt_tree)
         let page_len = html2txt_len(tree, root, call)?;
@@ -500,6 +522,7 @@ pub fn trafilatura_sequence(
                 url,
                 is_forum,
                 &temp_comments,
+                limits.max_nodes,
                 current,
                 recall_retry,
             )? {

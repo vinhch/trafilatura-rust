@@ -22,9 +22,9 @@
 //!   (mutates `MANUALLY_CLEANED` in place; the crate's lists are constants, D-8).
 //! - The slow path (D-1, Phase 11): `test_sanitize_tree_*`, `test_readability_*`, `test_external`,
 //!   `test_is_probably_readerable`, `test_prefer_readability_rejects_raw_json`,
-//!   `test_compare_extraction_justext_*`, `test_recall_escalation_justext`,
-//!   `test_recall_escalation_justext_over_longer_retry`, `test_recall_escalation_rejected_justext`,
-//!   and the justext and readability lines of `test_extraction_options`.
+//!   `test_compare_extraction_justext_*`, and the readability lines of
+//!   `test_extraction_options`. `test_recall_escalation_justext_over_longer_retry` patches both
+//!   candidates and sits beside the private stage 4 (`src/extraction/tests/escalate.rs`).
 //! - Python objects and caches: `test_extractor_parity` (compares Python `Extractor` attributes;
 //!   `Options::build` is the one translation), `test_reset_caches` and the cache lines of
 //!   `test_trim` (the crate keeps no caches, `docs/architecture.md` no process-global state),
@@ -72,6 +72,7 @@ mod code_blocks;
 mod comments;
 mod config_html;
 mod dedup_recall;
+mod escalation;
 mod file_cases;
 mod htmlprocessing;
 mod markdown_math;
@@ -137,12 +138,12 @@ fn zero_config() -> Config {
     }
 }
 
-/// The keyword arguments of upstream's `extract`, with its defaults. There is no `fast` field:
-/// the crate has the fast mode only (D-1), so a `fast=True` argument is dropped and every
-/// `fast=False` one is marked in the test.
+/// The keyword arguments of upstream's `extract`, with its defaults, except that `fast` is on:
+/// the fallbacks of `fast=False` are only partly ported (D-1).
 #[derive(Clone)]
 struct Kw {
     format: ApiFormat,
+    fast: bool,
     focus: Focus,
     comments: bool,
     formatting: Option<bool>,
@@ -159,6 +160,7 @@ impl Kw {
     fn new() -> Self {
         Self {
             format: ApiFormat::Txt,
+            fast: true,
             focus: Focus::Balanced,
             comments: true,
             formatting: None,
@@ -187,6 +189,11 @@ impl Kw {
 
     fn html(self) -> Self {
         self.format(ApiFormat::Html)
+    }
+
+    fn fast(mut self, fast: bool) -> Self {
+        self.fast = fast;
+        self
     }
 
     fn focus(mut self, focus: Focus) -> Self {
@@ -238,6 +245,7 @@ impl Kw {
     fn options(&self) -> Options {
         let options = Options::new()
             .format(self.format)
+            .fast(self.fast)
             .focus(self.focus)
             .comments(self.comments)
             .links(self.links)
@@ -269,6 +277,7 @@ impl Kw {
             HashSet::new(),
             HashSet::new(),
         );
+        settings.fast = self.fast;
         settings.comments = self.comments;
         settings.links = self.links;
         settings.images = self.images;
