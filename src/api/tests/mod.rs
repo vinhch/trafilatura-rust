@@ -3,6 +3,7 @@ use std::thread;
 use super::*;
 
 mod batch;
+mod large_items;
 #[cfg(feature = "rusty_xml")]
 mod rusty_xml;
 pub(crate) mod stack;

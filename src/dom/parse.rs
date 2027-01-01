@@ -142,6 +142,7 @@ pub fn parse_fragment(
 }
 
 /// The tree of `html` from `limits.parser`.
+// deviation: D-44
 pub(super) fn build_tree(
     html: &str,
     limits: &ParseLimits,
