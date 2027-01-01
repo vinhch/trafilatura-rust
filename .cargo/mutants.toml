@@ -11,7 +11,8 @@ examine_globs = ["src/main_extractor.rs", "src/main_extractor/tables.rs", "src/m
 all_features = true # the integration test targets need the __internals feature
 gitignore = true
 timeout_multiplier = 2.0
-# The slow-mode heap guard takes minutes, and its 3x slack catches no mutant of the modules above.
+# The slow-mode heap guard is skipped: its four parts took 59 to 110 s each in scripts/test.sh. Whether
+# it would catch a mutant of the modules above is not measured.
 additional_cargo_test_args = ["--", "--skip", "slow_mode_peak_is_within_three_times_fast"]
 exclude_re = [
   # A childless ref takes the wraps_inline branch, whose define_newelem builds the same element (name, text, tail, kept attributes) the generic branch builds.

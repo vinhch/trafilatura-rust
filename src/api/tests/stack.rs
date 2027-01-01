@@ -192,7 +192,9 @@ fn extract_deep_pages(parser: Parser, fast: bool) {
                 let text =
                     result.unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
                 assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
-                // upstream slow mode keeps this many levels of the framed quotes, in every format
+                // upstream slow mode keeps this many levels of the framed quotes, in every format.
+                // The quotes come out flat, so no walk is deep: on these recall pages the own
+                // extraction is long enough to skip readability, whose result is what keeps them nested
                 if !fast && page.name == "Blockquote in the recall frame" {
                     assert_eq!(text.matches("Level ").count(), 253, "{format:?}");
                 }
