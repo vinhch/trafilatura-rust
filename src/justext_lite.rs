@@ -325,6 +325,8 @@ fn kind(stack: &[&str]) -> Kind {
 enum Piece<'a> {
     Text(&'a str),
     Open(NodeId),
+    /// An element open at the block's start that is not reopened.
+    Skip,
     Close,
 }
 
@@ -500,7 +502,7 @@ fn open_inline(src: &Tree, node: NodeId, out: &mut Tree) -> NodeId {
 fn build(
     src: &Tree,
     block: &Block<'_>,
-    opened: &[NodeId],
+    opened: &[Option<NodeId>],
     out: &mut Tree,
     max_nodes: Option<usize>,
     visited: &mut usize,
@@ -513,16 +515,21 @@ fn build(
         return Ok(root);
     }
     let mut stack = vec![root];
-    let reopened = opened.iter().map(|&node| Piece::Open(node));
+    // an element left out stands as its parent, so that its `Close` closes nothing else
+    let reopened = opened
+        .iter()
+        .map(|&node| node.map_or(Piece::Skip, Piece::Open));
     let pieces = block.pieces.iter().map(|piece| match *piece {
         Piece::Text(text) => Piece::Text(text),
         Piece::Open(node) => Piece::Open(node),
+        Piece::Skip => Piece::Skip,
         Piece::Close => Piece::Close,
     });
     for piece in reopened.chain(pieces) {
         tick(visited, call)?;
         let current = stack.last().copied().unwrap_or(root);
         match piece {
+            Piece::Skip => stack.push(current),
             Piece::Close => {
                 stack.pop();
             }
@@ -675,6 +682,18 @@ pub fn extract_paragraphs(
 
     let mut classes: Vec<Class> = splitter.blocks.iter().map(|block| block.class).collect();
     revise(&mut classes, call)?;
+    // Reopening a link copies its address into the block, and a link that nests another can be
+    // open across any number of content blocks, since the inner one's end tag clears `in_link`.
+    // deviation: D-43
+    let mut nesting = HashSet::new();
+    for link in src.iterdescendants(root, &["a"]) {
+        tick(&mut visited, call)?;
+        for outer in src.iterancestors(link, &["a"]) {
+            if !nesting.insert(outer) {
+                break;
+            }
+        }
+    }
     let mut paragraphs = Vec::new();
     let mut blocks = std::mem::take(&mut splitter.blocks);
     for (block, class) in blocks.drain(..).zip(classes) {
@@ -685,7 +704,11 @@ pub fn extract_paragraphs(
         // code takes its text alone
         let opened = match block.kind {
             Kind::Code => Vec::new(),
-            _ => splitter.chain(block.opened),
+            _ => splitter
+                .chain(block.opened)
+                .into_iter()
+                .map(|node| (!nesting.contains(&node)).then_some(node))
+                .collect(),
         };
         let element = build(src, &block, &opened, out, max_nodes, &mut visited, call)?;
         paragraphs.push(Paragraph {

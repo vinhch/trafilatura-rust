@@ -190,3 +190,68 @@ fn revise_stops_on_a_cancelled_call() {
         Err(ExtractError::Cancelled)
     );
 }
+
+/// The candidate of `page` as XML, and its text.
+fn candidate(page: &str, links: bool) -> (String, String) {
+    let mut options = options(false);
+    options.links = links;
+    let call = Call::default();
+    let ctx = Ctx::new(std::borrow::Cow::Borrowed(&options), &call);
+    let tree = load(page);
+    let candidate = justext_rescue(&tree, tree.root(), &ctx, None, None).unwrap();
+    (
+        candidate.tree.tostring(candidate.body, false, false),
+        candidate.text,
+    )
+}
+
+#[test]
+fn a_link_that_nests_another_is_not_reopened() {
+    let block = "abcdefghi ".repeat(20);
+    let href = format!("http://e.org/{}", "x".repeat(100_000));
+    for blocks in [100, 400] {
+        let page = format!(
+            "<html><body><a href=\"{href}\"><div><a href=\"/y\"></a></div>{}</a></body></html>",
+            format!("<div>{block}</div>").repeat(blocks)
+        );
+        // oracle: justext_rescue with links off; with them on, upstream adds a `ref` per block
+        let xml = format!(
+            "<body>{}</body>",
+            format!("<p>{}</p>", block.trim_end()).repeat(blocks)
+        );
+        let text = vec![block.trim_end(); blocks].join(" ");
+        for links in [false, true] {
+            assert_eq!(
+                candidate(&page, links),
+                (xml.clone(), text.clone()),
+                "{links}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_end_of_a_link_not_reopened_closes_nothing_else() {
+    // oracle: justext_rescue, links on, with the refs to `/o` unwrapped
+    let page = format!(
+        "<html><body><a href=\"/o\"><b><div><a href=\"/y\"></a></div><div>{LONG}</div></b><div>{LONG}<i>x</i></a> after {LONG}</div></body></html>"
+    );
+    let end = LONG.trim_end();
+    let xml = format!("<body><p>{end}</p><p>{LONG}x after {end}</p></body>");
+    for links in [false, true] {
+        assert_eq!(candidate(&page, links).0, xml, "{links}");
+    }
+}
+
+#[test]
+fn a_link_without_a_nested_one_is_reopened() {
+    // oracle: justext_rescue, links on
+    let page = format!(
+        "<html><body><div>{LONG}</div><div><a href=\"/x\">Start of the link<p>end</a> {LONG}</p></div><div>{LONG}</div></body></html>"
+    );
+    let end = LONG.trim_end();
+    assert_eq!(
+        candidate(&page, true).0,
+        format!("<body><p>{end}</p><p><ref target=\"/x\"/>{end}</p><p>{end}</p></body>")
+    );
+}

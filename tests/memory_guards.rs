@@ -4,14 +4,18 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! Peak heap of one parse, as a multiple of the input size, from dhat. A binary of its own: the dhat
+//! Peak heap from dhat: of one parse as a multiple of the input size, and of the jusText fallback.
+//! A binary of its own: the dhat
 //! allocator counts every thread of the process, so each test here holds `PROFILER` from before its
 //! input is built. Needs `--features __internals`. dhat counts a `realloc` as its size change, so the
 //! figures are below the process peak.
 
+use std::borrow::Cow;
 use std::sync::{Mutex, PoisonError};
 
-use trafilatura_rust::__internals::{ParseLimits, parse_document};
+use trafilatura_rust::__internals::{
+    Config, Ctx, Extractor, Format, ParseLimits, parse_document, try_justext,
+};
 use trafilatura_rust::{Call, Parser};
 
 #[global_allocator]
@@ -72,4 +76,38 @@ mod rusty_xml {
     fn a_text_run_of_references_stays_under_its_bound() {
         assert_parse_peak(Parser::RustyXml, "<p>", "&amp;", 200);
     }
+}
+
+/// jusText reopens the inline elements open at a block's start. A link that nests another is left
+/// out, so its address is not copied into every block (D-43).
+#[test]
+fn a_nesting_link_is_not_copied_into_each_block() {
+    let _guard = PROFILER.lock().unwrap_or_else(PoisonError::into_inner);
+    let html = format!(
+        "<html><body><a href=\"http://e.org/{}\"><div><a href=\"/y\"></a></div>{}</a></body></html>",
+        "x".repeat(100_000),
+        format!("<div>{}</div>", "abcdefghi ".repeat(20)).repeat(400)
+    );
+    let mut options = Extractor::new(
+        Config::default(),
+        Format::Txt,
+        false,
+        false,
+        None,
+        false,
+        false,
+        Default::default(),
+        Default::default(),
+    );
+    options.links = true;
+    let call = Call::default();
+    let ctx = Ctx::new(Cow::Borrowed(&options), &call);
+    let tree = parse_document(&html, &ParseLimits::default(), &call).unwrap();
+    let _profiler = dhat::Profiler::builder().testing().build();
+    let (out, body) = try_justext(&tree, tree.root(), &ctx, None, None).unwrap();
+    let peak = dhat::HeapStats::get().max_bytes;
+    assert_eq!(out.children(body).count(), 400);
+    eprintln!("memory_guards: nesting link: peak {peak}");
+    // 400 copies of the address are 40 MB
+    assert!(peak < 2_000_000, "peak {peak} bytes");
 }
