@@ -1,6 +1,9 @@
 use crate::api::{Input, Options};
-use crate::cancel::Call;
-use crate::settings::Focus;
+use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip};
+use crate::context::Ctx;
+use crate::dom::{ParseLimits, parse_document};
+use crate::external::justext_rescue;
+use crate::settings::{Config, Extractor, Focus, Format};
 
 const SENTENCE: &str =
     "Introductory paragraph with regular prose content that is moderately long. ";
@@ -65,4 +68,30 @@ fn fast_true_skips_the_rescue() {
     for focus in [Focus::Balanced, Focus::Recall] {
         assert_eq!(extract(&doc, focus, true), intro);
     }
+}
+
+#[test]
+fn rescue_checks_the_call_over_code_blocks() {
+    // code blocks skip tidy_spacing, so only the block loop of `justext_body` itself checks there
+    let blocks = 4 * CHECK_INTERVAL;
+    let pre = format!("<pre>{}</pre>", SENTENCE.repeat(3));
+    let page = format!("<html><body>{}</body></html>", pre.repeat(blocks));
+    let tree = parse_document(&page, &ParseLimits::default(), &Call::default()).unwrap();
+    let options = Extractor::new(
+        Config::default(),
+        Format::Txt,
+        false,
+        false,
+        None,
+        false,
+        false,
+        Default::default(),
+        Default::default(),
+    );
+    let trip = CheckTrip::counting();
+    let call = Call::default().trip(&trip);
+    let ctx = Ctx::new(std::borrow::Cow::Borrowed(&options), &call);
+    let candidate = justext_rescue(&tree, tree.root(), &ctx, None, None).unwrap();
+    assert_eq!(candidate.tree.children(candidate.body).count(), blocks);
+    assert_eq!(trip.checks(), 64);
 }
