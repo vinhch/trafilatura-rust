@@ -3,7 +3,8 @@
     python -m parity.generate --upstream PATH --out DIR [--only SUBSTRING]
 
 Output: DIR/<version>/index.json, DIR/<version>/pages/<id>.json, DIR/<version>/f1.json, where <version>
-is the upstream release pinned in Cargo.toml. Each page is extracted as upstream is (`lxml`).
+is the upstream release pinned in Cargo.toml. Each page is extracted as upstream is, with `fast=True`
+(`lxml`) and with `fast=False` (`lxml_slow`, the sets of `SLOW_SETS`).
 """
 
 import argparse
@@ -25,6 +26,14 @@ LOCK_FILE = Path(__file__).resolve().parents[1] / "uv.lock"
 FORMATS = ("txt", "markdown", "html", "xml", "xmltei", "json")
 # Document fields that are bodies, trees or the extracted text, not metadata
 _NOT_METADATA = {"body", "commentsbody", "comments", "raw_text", "text"}
+# Slow-mode (`fast=False`) option sets: name -> (formats, `Extractor` arguments beyond the format).
+# Mirrored by `SLOW_SETS` of tests/parity/slow.rs.
+SLOW_SETS = {
+    "default": (FORMATS, {}),
+    "rich": (("markdown", "html"), {"links": True, "images": True, "with_metadata": True}),
+    "precision": (("txt", "xml"), {"precision": True}),
+    "recall": (("txt", "xml"), {"recall": True}),
+}
 
 
 def _upstream_table() -> dict:
@@ -103,41 +112,51 @@ def corpus(upstream_root: Path) -> list[Path]:
     return sorted(pages, key=lambda p: p.relative_to(upstream_root).as_posix())
 
 
-def _options(output_format: str, with_metadata: bool, extensive_date_search: bool):
+def _options(output_format: str, with_metadata: bool, extensive_date_search: bool, **extra):
     from trafilatura.settings import Extractor
 
     return Extractor(
         output_format=output_format,
-        fast=True,
         dedup=False,
-        with_metadata=with_metadata,
         date_params={"original_date": True, "extensive_search": extensive_date_search, "max_date": MAX_DATE},
+        **{"fast": True, "with_metadata": with_metadata} | extra,
     )
+
+
+def _guarded(errors: dict, key: str, fn):
+    "An upstream exception is recorded under errors[key] and the value is null, unlike a plain None return."
+    try:
+        return fn()
+    except Exception as err:
+        errors[key] = f"{type(err).__name__}: {err}"
+        print(f"  {key}: {errors[key]}", file=sys.stderr)
+        return None
+
+
+def _formats(data: bytes, formats, extensive_date_search: bool, errors: dict, **extra) -> dict:
+    "`extract` of the page in each of `formats`; `extra` are `Extractor` arguments."
+    with_metadata = extra.pop("with_metadata", False)
+    from trafilatura import extract
+
+    return {
+        f: _guarded(errors, f, lambda f=f: extract(data, options=_options(f, with_metadata, extensive_date_search, **extra)))
+        for f in formats
+    }
 
 
 def run_variant(data: bytes, extensive_date_search: bool) -> dict:
     "One variant's result for one page: tree dump, every output format, metadata."
-    from trafilatura import bare_extraction, extract
+    from trafilatura import bare_extraction
     from trafilatura.utils import load_html
 
     from .treedump import dump_tree
 
     errors: dict[str, str] = {}
 
-    def guarded(key, fn):
-        "An upstream exception is recorded under errors[key] and the value is null, unlike a plain None return."
-        try:
-            return fn()
-        except Exception as err:
-            errors[key] = f"{type(err).__name__}: {err}"
-            print(f"  {key}: {errors[key]}", file=sys.stderr)
-            return None
-
-    tree = guarded("tree", lambda: load_html(data))
-    formats = {
-        f: guarded(f, lambda f=f: extract(data, options=_options(f, False, extensive_date_search))) for f in FORMATS
-    }
-    doc = guarded("metadata", lambda: bare_extraction(data, options=_options("python", True, extensive_date_search)))
+    tree = _guarded(errors, "tree", lambda: load_html(data))
+    formats = _formats(data, FORMATS, extensive_date_search, errors)
+    options = _options("python", True, extensive_date_search)
+    doc = _guarded(errors, "metadata", lambda: bare_extraction(data, options=options))
     metadata = None
     if doc is not None:
         metadata = {k: v for k, v in doc.as_dict().items() if k not in _NOT_METADATA}
@@ -147,6 +166,28 @@ def run_variant(data: bytes, extensive_date_search: bool) -> dict:
         "metadata": metadata,
         "errors": errors,
     }
+
+
+def run_slow(data: bytes, extensive_date_search: bool) -> dict:
+    "Every set of `SLOW_SETS` for one page: its formats and the exceptions upstream let escape."
+    runs = {}
+    for name, (formats, extra) in SLOW_SETS.items():
+        errors: dict[str, str] = {}
+        outputs = _formats(data, formats, extensive_date_search, errors, fast=False, **extra)
+        runs[name] = {"formats": outputs, "errors": errors}
+    return runs
+
+
+def omit_equal(fast: dict, runs: dict) -> dict:
+    """The sets of `runs` (`run_slow`) that a page record stores: `default` when it differs from `fast`,
+    the page's `lxml` record, and every other set when it differs from `default`. A set differs when
+    one of its formats has another output or error."""
+    kept = {}
+    for name, run in runs.items():
+        base = fast if name == "default" else runs["default"]
+        if any(run[key].get(f) != base[key].get(f) for f in run["formats"] for key in ("formats", "errors")):
+            kept[name] = run
+    return kept
 
 
 def valid_utf8(data: bytes) -> bool:
@@ -277,7 +318,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             print(source, file=sys.stderr)
             data = path.read_bytes()
-            page = {"source": source, "lxml": run_variant(data, extensive)}
+            lxml = run_variant(data, extensive)
+            page = {"source": source, "lxml": lxml, "lxml_slow": omit_equal(lxml, run_slow(data, extensive))}
             results.append(({"id": page_id(source), "source": source, "valid_utf8": valid_utf8(data)}, page))
 
         full = not args.only

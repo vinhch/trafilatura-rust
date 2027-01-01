@@ -162,3 +162,40 @@ fn shown_diff_names_a_final_newline_difference() {
     assert!(shown("a\nb\n", "a\nb").contains("differs only in the final newline"));
     assert!(!shown("a\r\nb", "a\nb").contains("differs only in the final newline"));
 }
+
+#[test]
+fn known_metadata_is_read_in_every_metadata_header() {
+    let known = ["2008-07-30".to_string()];
+    let class = |expected: &str, actual: &str| {
+        let actual = Ok(actual.to_string());
+        classify_output(&OutputCase {
+            source: "page.html",
+            expected: Some(expected),
+            upstream_error: false,
+            actual: &actual,
+            known_values: &known,
+        })
+        .0
+    };
+    for (header, body) in [
+        (
+            "---\ndate: \"DATE\"\n---\nbody",
+            "---\ntitle: x\n---\ndate: \"DATE\"",
+        ),
+        (
+            "<html>\n  <head>\n    <meta name=\"date\" content=\"DATE\"/>\n  </head>\n</html>",
+            "<html>\n  <head>\n  </head>\n    <meta name=\"date\" content=\"DATE\"/>\n</html>",
+        ),
+    ] {
+        let with = |text: &str, date: &str| text.replace("DATE", date);
+        assert_eq!(
+            class(&with(header, "2008-07-30"), &with(header, "2007-12-16")),
+            ["known-metadata"]
+        );
+        // the same line below the header is text
+        assert_eq!(
+            class(&with(body, "2008-07-30"), &with(body, "2007-12-16")),
+            ["port-bug"]
+        );
+    }
+}

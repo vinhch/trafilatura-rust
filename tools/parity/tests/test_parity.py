@@ -371,3 +371,30 @@ def test_rewrite_refuses_an_anchor_that_is_not_there_once(copies):
 
     with pytest.raises(SystemExit, match="D-41"):
         rewrite_main_extractor(D41_LIVE * copies)
+
+
+def test_slow_sets_are_omitted_when_equal():
+    def record(errors=None, **formats):
+        return {"formats": formats, "errors": errors or {}}
+
+    # the `lxml` record also holds tree and metadata errors, which no slow set compares
+    fast = record(txt="a", xml="<a/>", errors={"tree": "boom"})
+    same = {"default": record(txt="a", xml="<a/>"), "precision": record(txt="a"), "recall": record(xml="<a/>")}
+    assert generate.omit_equal(fast, same) == {}
+
+    # `default` is compared with `lxml`, every other set with slow `default`, not with `lxml`
+    runs = {
+        "default": record(txt="b", xml="<a/>"),
+        "precision": record(txt="b", xml="<a/>"),
+        "recall": record(txt="a"),
+        "rich": record(txt=None, errors={"txt": "ValueError: x"}),
+    }
+    assert generate.omit_equal(fast, runs) == {name: runs[name] for name in ("default", "recall", "rich")}
+    assert generate.omit_equal(record(txt=None), {"default": record(txt=None, errors={"txt": "KeyError: 'y'"})}) != {}
+
+
+def test_run_slow_runs_every_set_without_errors():
+    page = b"<html><head><title>T</title></head><body><article><p>" + b"word " * 100 + b"</p></article></body></html>"
+    runs = generate.run_slow(page, True)
+    assert {name: run["errors"] for name, run in runs.items()} == {name: {} for name in generate.SLOW_SETS}
+    assert runs["rich"]["formats"]["markdown"].startswith("---\ntitle: T\n")

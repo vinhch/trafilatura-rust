@@ -35,6 +35,7 @@ mod metadata;
 mod output;
 mod page_measure;
 mod self_tests;
+mod slow;
 mod tree;
 
 use hunk_listing::*;

@@ -12,14 +12,15 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
-use trafilatura_rust::{Call, Extractor, Format, Input, Options, Parser};
+use trafilatura_rust::{Call, Extractor, Focus, Format, Input, Options, Parser};
 
 /// Pages whose output differs between the parsers: (page id, D-42 item). A listed page that no
 /// longer differs fails the test.
 const EXPECTED: &[(&str, u8)] = &[];
 
-/// Every format `extract` returns, with the defaults; Markdown and XML also with links and images,
-/// and text with the metadata header.
+/// Every format `extract` returns, with the defaults (slow mode); Markdown and XML also with links
+/// and images, text with the metadata header, the `rich`, `precision` and `recall` sets of the
+/// slow-mode parity check, and XML in fast mode.
 fn option_sets() -> Vec<(&'static str, Options)> {
     let format = |format| Options::new().format(format);
     let rich = |f| format(f).links(true).images(true);
@@ -34,6 +35,13 @@ fn option_sets() -> Vec<(&'static str, Options)> {
         ("markdown+links+images", rich(Format::Markdown)),
         ("xml+links+images", rich(Format::Xml)),
         ("txt+metadata", format(Format::Txt).with_metadata(true)),
+        ("markdown+rich", rich(Format::Markdown).with_metadata(true)),
+        ("html+rich", rich(Format::Html).with_metadata(true)),
+        ("txt+precision", format(Format::Txt).focus(Focus::Precision)),
+        ("xml+precision", format(Format::Xml).focus(Focus::Precision)),
+        ("txt+recall", format(Format::Txt).focus(Focus::Recall)),
+        ("xml+recall", format(Format::Xml).focus(Focus::Recall)),
+        ("xml+fast", format(Format::Xml).fast(true)),
     ]
 }
 

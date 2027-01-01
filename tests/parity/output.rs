@@ -78,15 +78,26 @@ pub(crate) fn classify_output(case: &OutputCase) -> (Vec<&'static str>, Vec<(Hun
     (classes.into_iter().collect(), classified)
 }
 
-/// The lines strictly between `<teiHeader>` and `</teiHeader>`, or `None` when the output has no
-/// header.
+/// The lines strictly inside the metadata header: the `teiHeader` of `xmltei`, the front matter of
+/// Markdown or the `head` of HTML. `None` when the output has no header.
 fn header_content(lines: &[&str]) -> Option<Range<usize>> {
-    let open = lines.iter().position(|line| line.trim() == "<teiHeader>")?;
+    let (open, end) = match lines.first()?.trim() {
+        "---" => (0, "---"),
+        "<html>" => (
+            lines.iter().position(|line| line.trim() == "<head>")?,
+            "</head>",
+        ),
+        _ => (
+            lines.iter().position(|line| line.trim() == "<teiHeader>")?,
+            "</teiHeader>",
+        ),
+    };
     let close = open
+        + 1
         + lines
             .iter()
-            .skip(open)
-            .position(|line| line.trim() == "</teiHeader>")?;
+            .skip(open + 1)
+            .position(|line| line.trim() == end)?;
     Some(open + 1..close)
 }
 
@@ -107,10 +118,10 @@ pub(crate) fn mentions_value(line: &str, value: &str) -> bool {
         .any(|segment| segment == value || segment.split(", ").any(|piece| piece.trim() == value))
 }
 
-/// Rule for the TEI header of a page `METADATA_KNOWN` lists: both ranges lie inside the `teiHeader`
+/// Rule for the metadata header of a page `METADATA_KNOWN` lists: both ranges lie inside the header
 /// of their side, and each line pair holds a fixture value of a listed field on one side. The text
 /// part is outside the header, so a text difference is never this class.
-// Oracle: the header of `xmltei` carries the metadata fields; the metadata check already pins them.
+// Oracle: the header carries the metadata fields; the metadata check already pins them.
 fn known_metadata_hunk(
     expected: &[&str],
     actual: &[&str],
@@ -134,7 +145,8 @@ fn known_metadata_hunk(
         known_values
             .iter()
             .filter(|value| value.chars().count() >= 4)
-            .any(|value| mentions_value(line, value))
+            // the front matter and `<meta>` of the slow-mode `rich` set quote the value
+            .any(|value| mentions_value(line, value) || line.contains(&format!("\"{value}\"")))
     };
     !left.is_empty()
         && left.len() == right.len()
