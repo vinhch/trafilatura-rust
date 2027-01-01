@@ -6,6 +6,7 @@
 use super::*;
 use crate::cancel::Call;
 use crate::dom::MAX_DEPTH;
+use crate::error::{Rejection, TreeLimit};
 use crate::settings::Focus;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -93,9 +94,9 @@ struct Page {
 impl Page {
     /// The options of this page for `format`. With metadata off, `drop_script_text` is on, which
     /// the recall frame needs for its script-text rerun (`api.rs`, `Options::build`).
-    fn extractor(&self, format: Format) -> Extractor {
+    fn extractor(&self, format: Format, fast: bool) -> Extractor {
         Options::new()
-            .fast(true)
+            .fast(fast)
             .format(format)
             .focus(if self.recall {
                 Focus::Recall
@@ -161,7 +162,7 @@ fn extract_deep_pages(parser: Parser) {
         for page in pages() {
             for format in TREE_FORMATS {
                 let reruns = AtomicUsize::new(0);
-                let mut extractor = page.extractor(format);
+                let mut extractor = page.extractor(format, true);
                 extractor.limits.parser = parser;
                 let text = extractor
                     .extract(
@@ -205,7 +206,7 @@ fn bare_extraction_deep_html_fits_512k_stack() {
         for page in pages() {
             let reruns = AtomicUsize::new(0);
             let document = page
-                .extractor(Format::Python)
+                .extractor(Format::Python, true)
                 .bare_extraction(
                     &Input::text(&page.html),
                     &Call::default().count_reruns(&reruns),
@@ -224,6 +225,43 @@ fn bare_extraction_deep_html_fits_512k_stack() {
                 assert_eq!(reruns.load(Ordering::SeqCst), 1, "{}", page.name);
             }
         }
+    });
+}
+
+/// Slow mode keeps the nested quotes that fast mode flattens, and a quote is two steps of the
+/// Markdown walk, so this page is rejected where upstream returns text (D-32). XML-TEI rejects it at
+/// the reparse, as upstream does.
+#[test]
+fn slow_mode_deep_blockquote_outcomes_fit_512k_stack() {
+    on_small_stack(|| {
+        let page = pages()
+            .into_iter()
+            .find(|page| page.name == "Blockquote")
+            .unwrap();
+        let input = Input::text(&page.html);
+        let too_deep = |limit| ExtractError::Rejected(Rejection::TreeTooLarge(limit));
+        for format in TREE_FORMATS {
+            let result = page
+                .extractor(format, false)
+                .extract(&input, &Call::default());
+            match format {
+                Format::Txt | Format::Markdown | Format::Csv => {
+                    assert_eq!(
+                        result,
+                        Err(too_deep(TreeLimit::RecursionDepth)),
+                        "{format:?}"
+                    );
+                }
+                Format::XmlTei => {
+                    assert_eq!(result, Err(too_deep(TreeLimit::XmlDepth)), "{format:?}");
+                }
+                _ => assert!(result.is_ok_and(|text| !text.is_empty()), "{format:?}"),
+            }
+        }
+        let document = page
+            .extractor(Format::Python, false)
+            .bare_extraction(&input, &Call::default());
+        assert_eq!(document.err(), Some(too_deep(TreeLimit::RecursionDepth)));
     });
 }
 

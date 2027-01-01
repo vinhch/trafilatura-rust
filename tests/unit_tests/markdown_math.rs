@@ -737,10 +737,10 @@ fn test_math_recovery() {
     );
 
     // end to end: Markdown output renders the recovered formula as $...$
-    // oracle: scripts/oracle.sh extract(doc, output_format="markdown", config=min sizes 0, fast=True)
+    // oracle: scripts/oracle.sh extract(doc, output_format="markdown", config=min sizes 0)
     let doc = r#"<html><body><article><p>Some introductory prose that is long enough to be retained here.</p><p>The error was <math alttext="1.33\times 10^{-4}"><semantics><annotation encoding="application/x-tex">1.33\times 10^{-4}</annotation></semantics></math> overall.</p></article></body></html>"#;
     assert_eq!(
-        extract(doc, &Kw::zero().markdown().fast(true)).as_deref(),
+        extract(doc, &Kw::zero().markdown()).as_deref(),
         Some(
             "Some introductory prose that is long enough to be retained here.\n\nThe error was $1.33\\times 10^{-4}$ overall."
         )

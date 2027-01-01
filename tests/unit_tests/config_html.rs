@@ -109,10 +109,10 @@ fn test_html_conversion() {
         tree.tostring(html_tree, false, false),
         "<html><body><ol><li>a</li></ol><ul><li>b</li></ul></body></html>"
     );
-    // oracle: extract(doc, output_format="html", config=zero_config, fast=True) -> the <ol> block asserted
+    // oracle: extract(doc, output_format="html", config=zero_config) -> the <ol> block asserted
     // below inside <p>Body text here.</p>
     let doc = "<html><body><article><p>Body text here.</p><ol><li>first</li><li>second</li></ol></article></body></html>";
-    let out = extract(doc, &Kw::zero().html().fast(true)).unwrap();
+    let out = extract(doc, &Kw::zero().html()).unwrap();
     assert!(out.contains("<ol>\n      <li>first</li>\n      <li>second</li>\n    </ol>"));
 }
 

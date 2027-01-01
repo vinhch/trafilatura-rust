@@ -112,8 +112,9 @@ pub enum TreeLimit {
     },
     /// Table construction minted more cells than its budget in one tree (D-9).
     TableCells,
-    /// A caller-supplied tree needs more than `MAX_DEPTH` (256) recursive steps in one walk (D-32).
-    /// Always on, and not configurable: a parsed page never reaches it.
+    /// A walk needs more than `MAX_DEPTH` (256) recursive steps (D-32). Always on, and not
+    /// configurable. A caller tree reaches it, and so does a parsed page in slow mode with 129
+    /// nested `blockquote` elements whose output keeps formatting.
     RecursionDepth,
     /// The XML or XML-TEI output nests elements deeper than libxml2's parser accepts, 256 levels,
     /// where upstream reparses it with `XMLParser(remove_blank_text=True)` and raises

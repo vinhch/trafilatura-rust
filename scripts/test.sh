@@ -36,6 +36,7 @@ readonly stack_tests=(
   api::tests::stack::extract_deep_html_fits_512k_stack
   api::tests::stack::extract_deep_html_rusty_xml_fits_512k_stack
   api::tests::stack::bare_extraction_deep_html_fits_512k_stack
+  api::tests::stack::slow_mode_deep_blockquote_outcomes_fit_512k_stack
   api::tests::stack::html2txt_deep_html_fits_512k_stack
 )
 

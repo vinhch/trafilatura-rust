@@ -67,7 +67,7 @@ fn test_trim() {
 #[test]
 fn test_remove_control_characters() {
     // end to end, see issue #1056
-    // oracle: extract(page, output_format=fmt, fast=True) contains the Persian word, for txt,
+    // oracle: extract(page, output_format=fmt) contains the Persian word, for txt,
     // markdown, xml and json
     let word = "\u{646}\u{6af}\u{627}\u{647}\u{200c}\u{647}\u{627}";
     let page = format!(
@@ -80,10 +80,10 @@ fn test_remove_control_characters() {
         ApiFormat::Xml,
         ApiFormat::Json,
     ] {
-        let result = extract(&page, &Kw::new().format(format).fast(true)).unwrap();
+        let result = extract(&page, &Kw::new().format(format)).unwrap();
         assert!(result.contains(word), "{format:?}");
     }
-    // oracle: extract(page, output_format="txt" and "xml", fast=True): not None, no line of the
+    // oracle: extract(page, output_format="txt" and "xml"): not None, no line of the
     // two joiners, the Persian word kept
     let page = format!(
         "<html><body><article>\
@@ -91,10 +91,10 @@ fn test_remove_control_characters() {
          <p>\u{200c}\u{200d}</p><p>{}</p></article></body></html>",
         format!("{word} ").repeat(20)
     );
-    let txt = extract(&page, &Kw::new().fast(true)).unwrap();
+    let txt = extract(&page, &Kw::new()).unwrap();
     assert!(!txt.contains("\u{200c}\u{200d}"));
     assert!(txt.contains(word));
-    let xml = extract(&page, &Kw::new().format(ApiFormat::Xml).fast(true)).unwrap();
+    let xml = extract(&page, &Kw::new().format(ApiFormat::Xml)).unwrap();
     assert!(!xml.contains("<p>\u{200c}\u{200d}</p>"));
     assert!(xml.contains(word));
 }
