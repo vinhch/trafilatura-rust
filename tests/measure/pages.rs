@@ -58,7 +58,7 @@ pub fn deep_list_page(name: &'static str, items: usize) -> Synthetic {
     Synthetic {
         name,
         input: document(&body).into_bytes(),
-        options: Options::new().format(Format::Markdown),
+        options: Options::new().fast(true).format(Format::Markdown),
         expect: Expect::Ok,
     }
 }
@@ -75,7 +75,7 @@ pub fn dense_json_page(script_bytes: usize, metadata: bool) -> Synthetic {
     Synthetic {
         name: "dense_json",
         input: filled(&prefix, "1,", &suffix, script_bytes).into_bytes(),
-        options: Options::new().with_metadata(metadata),
+        options: Options::new().fast(true).with_metadata(metadata),
         expect: Expect::Ok,
     }
 }
@@ -116,7 +116,7 @@ pub fn markup_json_ld_page(values: usize) -> Synthetic {
     Synthetic {
         name: "markup_json_ld",
         input,
-        options: Options::new(),
+        options: Options::new().fast(true),
         expect: Expect::Ok,
     }
 }
@@ -194,7 +194,7 @@ pub fn byte_run_page(name: &'static str, bytes: usize) -> Synthetic {
     Synthetic {
         name,
         input,
-        options: Options::new(),
+        options: Options::new().fast(true),
         expect: run.expect,
     }
 }
@@ -313,7 +313,7 @@ pub(super) fn non_utf8_detect_page(name: &'static str, len: usize) -> Synthetic 
     Synthetic {
         name,
         input: non_utf8_detect_bytes(len),
-        options: Options::new(),
+        options: Options::new().fast(true),
         expect: Expect::Ok,
     }
 }
@@ -337,7 +337,7 @@ pub(super) fn legacy_single_byte_page(name: &'static str) -> Synthetic {
     Synthetic {
         name,
         input,
-        options: Options::new(),
+        options: Options::new().fast(true),
         expect: Expect::Ok,
     }
 }
@@ -369,7 +369,12 @@ pub fn sitename_graph_page(name: &'static str, n: usize) -> Synthetic {
         script.push_str(r#",{"@type":"Organization","name":"A"}"#);
     }
     script.push_str("]}</script>");
-    head_page(name, &script, "", Options::new().with_metadata(true))
+    head_page(
+        name,
+        &script,
+        "",
+        Options::new().fast(true).with_metadata(true),
+    )
 }
 
 /// A short `<article>`, then `n` paragraphs of one image each outside it. The article is under
@@ -382,7 +387,7 @@ pub fn image_only_page(name: &'static str, n: usize) -> Synthetic {
     Synthetic {
         name,
         input: document(&body).into_bytes(),
-        options: Options::new().images(true),
+        options: Options::new().fast(true).images(true),
         expect: Expect::Ok,
     }
 }
@@ -396,7 +401,12 @@ pub fn json_author_retry_page(name: &'static str, n: usize) -> Synthetic {
         script.push_str(r#""author":{"name":"Jane Doe"},"#);
     }
     script.push_str("broken</script>");
-    head_page(name, &script, "", Options::new().with_metadata(true))
+    head_page(
+        name,
+        &script,
+        "",
+        Options::new().fast(true).with_metadata(true),
+    )
 }
 
 /// `100 * n` bytes of `x`, then `n` `"author"` objects whose name holds a `}`, with no closing brace
@@ -409,7 +419,12 @@ pub fn json_author_blocker_page(name: &'static str, n: usize) -> Synthetic {
         script.push_str(r#""author":{"name":"A} B","#);
     }
     script.push_str("broken</script>");
-    head_page(name, &script, "", Options::new().with_metadata(true))
+    head_page(
+        name,
+        &script,
+        "",
+        Options::new().fast(true).with_metadata(true),
+    )
 }
 
 /// `n` heads, each in a `<span>` with a tail, inside one paragraph, in TEI.
@@ -422,7 +437,7 @@ pub fn tei_head_move_page(name: &'static str, n: usize) -> Synthetic {
     Synthetic {
         name,
         input: document(&body).into_bytes(),
-        options: Options::new().format(Format::XmlTei),
+        options: Options::new().fast(true).format(Format::XmlTei),
         expect: Expect::Ok,
     }
 }
@@ -441,7 +456,7 @@ pub fn forum_salvage_page(name: &'static str, n: usize) -> Synthetic {
         write!(body, "<p>Comment post number {k}x of the thread.</p>").unwrap();
     }
     body.push_str("</div>");
-    head_page(name, FORUM_HEAD, &body, Options::new())
+    head_page(name, FORUM_HEAD, &body, Options::new().fast(true))
 }
 
 /// Appends a `<p>` of at least `len` bytes of random lowercase words.
@@ -477,7 +492,7 @@ pub fn forum_salvage_posts_16m_page(name: &'static str) -> Synthetic {
         push_random_paragraph(&mut body, SALVAGE_POST_BYTES, &mut state);
     }
     body.push_str("</div>");
-    head_page(name, FORUM_HEAD, &body, Options::new())
+    head_page(name, FORUM_HEAD, &body, Options::new().fast(true))
 }
 
 /// A 16 MiB `<article>` in paragraphs of 4 KiB, and 406 comment posts it does not hold: 4 of 500 KiB,
@@ -496,7 +511,7 @@ pub fn forum_salvage_article_16m_page(name: &'static str) -> Synthetic {
         }
     }
     body.push_str("</div>");
-    head_page(name, FORUM_HEAD, &body, Options::new())
+    head_page(name, FORUM_HEAD, &body, Options::new().fast(true))
 }
 
 /// The page `measure_heap` keeps among the Phase 25 trigger pages, for the peak of the forum salvage.
@@ -529,7 +544,12 @@ pub fn authors_meta_page(name: &'static str, n: usize) -> Synthetic {
     for k in 0..n {
         write!(head, r#"<meta name="author" content="Author Number{k}x">"#).unwrap();
     }
-    head_page(name, &head, "", Options::new().with_metadata(true))
+    head_page(
+        name,
+        &head,
+        "",
+        Options::new().fast(true).with_metadata(true),
+    )
 }
 
 /// `n` JSON-LD scripts of one Person each (the scripts scope: one list holds the names across the
@@ -543,7 +563,12 @@ pub fn authors_scripts_page(name: &'static str, n: usize) -> Synthetic {
         )
         .unwrap();
     }
-    head_page(name, &head, "", Options::new().with_metadata(true))
+    head_page(
+        name,
+        &head,
+        "",
+        Options::new().fast(true).with_metadata(true),
+    )
 }
 
 /// One JSON-LD Article whose `author` is a string of `n` names joined by `, ` (one call).
@@ -553,5 +578,10 @@ pub fn authors_one_call_page(name: &'static str, n: usize) -> Synthetic {
         r#"{LD_JSON_OPEN}{{"@context":"https://schema.org","@type":"Article","author":"{}"}}</script>"#,
         names.join(", ")
     );
-    head_page(name, &head, "", Options::new().with_metadata(true))
+    head_page(
+        name,
+        &head,
+        "",
+        Options::new().fast(true).with_metadata(true),
+    )
 }

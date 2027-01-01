@@ -10,10 +10,13 @@ use trafilatura_rust::{Call, Extractor, Format, Input, Options, Parser};
 const OPTION_SETS: usize = 6;
 
 /// Index `i`: format `[Txt, Markdown, Html][i / 2]`; an odd `i` turns links, images and formatting on,
-/// an even one leaves them at the defaults of `Options::new()`. Each set is built once per parser.
+/// an even one leaves them at the defaults of `Options::new()`. Each format runs one of the two in
+/// fast mode and the other in slow mode. Each set is built once per parser.
 static EXTRACTORS: LazyLock<[[Extractor; 2]; OPTION_SETS]> = LazyLock::new(|| {
     std::array::from_fn(|i| {
-        let options = Options::new().format([Format::Txt, Format::Markdown, Format::Html][i / 2]);
+        let options = Options::new()
+            .format([Format::Txt, Format::Markdown, Format::Html][i / 2])
+            .fast((i / 2 + i) % 2 == 1);
         let options = if i % 2 == 1 {
             options.links(true).images(true).formatting(true)
         } else {

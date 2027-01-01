@@ -38,8 +38,28 @@ fn text_of(extractor: &Extractor) -> String {
 }
 
 #[test]
+fn default_options_run_slow_mode() {
+    // upstream's `test_formatting` keeps this link text, which only the fallbacks do
+    let page = r#"<html><body><p><a href="">Link text</a></p></body></html>"#;
+    let text = |options: Options| {
+        let config = settings::Config {
+            min_output_size: 0,
+            min_extracted_size: 0,
+            ..settings::Config::default()
+        };
+        options
+            .config(config)
+            .build()
+            .extract(&Input::text(page), &Call::default())
+    };
+    assert_eq!(text(Options::new()), text(Options::new().fast(false)));
+    assert_eq!(text(Options::new()).as_deref(), Ok("Link text"));
+    assert_ne!(text(Options::new()), text(Options::new().fast(true)));
+}
+
+#[test]
 fn default_formats_per_entry_point() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     // oracle: extract(PAGE, fast=True)
     assert_eq!(text_of(&extractor), format!("Heading\n{FIRST}\n{SECOND}"));
 
@@ -59,7 +79,7 @@ fn default_formats_per_entry_point() {
 
 #[test]
 fn explicit_format_applies_to_both() {
-    let extractor = Options::new().format(Format::Markdown).build();
+    let extractor = Options::new().fast(true).format(Format::Markdown).build();
     // oracle: extract(PAGE, fast=True, output_format="markdown")
     assert_eq!(
         text_of(&extractor),
@@ -84,7 +104,7 @@ fn explicit_format_applies_to_both() {
         )
     );
 
-    let html = Options::new().format(Format::Html).build();
+    let html = Options::new().fast(true).format(Format::Html).build();
     // oracle: extract(PAGE, fast=True, output_format="html")
     assert_eq!(
         text_of(&html),
@@ -94,7 +114,7 @@ fn explicit_format_applies_to_both() {
     );
 
     // oracle: extract(PAGE, fast=True, output_format="python") raises ValueError
-    let python = Options::new().format(Format::Python).build();
+    let python = Options::new().fast(true).format(Format::Python).build();
     assert_eq!(
         python.extract(&Input::text(PAGE), &Call::default()),
         rejected(Rejection::InvalidValue)
@@ -108,11 +128,12 @@ fn explicit_format_applies_to_both() {
 #[test]
 fn markdown_implies_formatting() {
     let bold = "First paragraph with **bold** words";
-    let markdown = Options::new().format(Format::Markdown).build();
+    let markdown = Options::new().fast(true).format(Format::Markdown).build();
     assert!(text_of(&markdown).contains(bold));
 
     // oracle: extract(PAGE, fast=True, output_format="markdown", include_formatting=False)
     let plain = Options::new()
+        .fast(true)
         .format(Format::Markdown)
         .formatting(false)
         .build();
@@ -120,12 +141,16 @@ fn markdown_implies_formatting() {
     assert!(text_of(&plain).contains(&format!("{FIRST}\n")));
 
     // oracle: extract(PAGE, fast=True, include_formatting=True)
-    let txt = Options::new().formatting(true).build();
+    let txt = Options::new().fast(true).formatting(true).build();
     assert!(text_of(&txt).starts_with("## Heading\n\n"));
     assert!(text_of(&txt).contains(bold));
 
     // oracle: extract(PAGE, fast=True, output_format="markdown", include_links=True)
-    let links = Options::new().format(Format::Markdown).links(true).build();
+    let links = Options::new()
+        .fast(true)
+        .format(Format::Markdown)
+        .links(true)
+        .build();
     assert!(text_of(&links).contains("a [link](x) inside"));
 }
 
@@ -145,7 +170,13 @@ fn extractor_is_reusable_across_urls_and_threads() {
     assert_send_sync::<Options>();
     assert_send_sync::<Document>();
 
-    let build = || Options::new().links(true).format(Format::Markdown).build();
+    let build = || {
+        Options::new()
+            .fast(true)
+            .links(true)
+            .format(Format::Markdown)
+            .build()
+    };
     let shared = build();
     let results: Vec<(usize, String)> = thread::scope(|scope| {
         // Every thread starts before the first join, so the eight run concurrently.
@@ -243,7 +274,7 @@ fn max_nodes_option_reaches_parse() {
         "<html><body>{}</body></html>",
         "<p>some text in a paragraph</p>".repeat(20)
     );
-    let limited = Options::new().max_nodes(Some(5)).build();
+    let limited = Options::new().fast(true).max_nodes(Some(5)).build();
     assert_eq!(
         limited.extract(&Input::text(&page), &Call::default()),
         rejected(Rejection::TreeTooLarge(TreeLimit::MaxNodes))
@@ -256,6 +287,7 @@ fn max_nodes_option_reaches_parse() {
     );
     assert!(
         Options::new()
+            .fast(true)
             .max_nodes(None)
             .build()
             .extract(&Input::text(&page), &Call::default())
@@ -263,6 +295,7 @@ fn max_nodes_option_reaches_parse() {
     );
     assert!(
         Options::new()
+            .fast(true)
             .build()
             .extract(&Input::text(&page), &Call::default())
             .is_ok()
@@ -275,7 +308,7 @@ fn max_input_bytes_option_reaches_load() {
         "<html><body>{}</body></html>",
         "<p>some text in a paragraph</p>".repeat(20)
     );
-    let limited = Options::new().max_input_bytes(Some(10)).build();
+    let limited = Options::new().fast(true).max_input_bytes(Some(10)).build();
     let too_large = rejected(Rejection::InputTooLarge(InputLimit::MaxInputBytes));
     assert_eq!(
         limited.extract(&Input::text(&page), &Call::default()),
@@ -287,10 +320,11 @@ fn max_input_bytes_option_reaches_load() {
             .unwrap_err(),
         ExtractError::Rejected(Rejection::InputTooLarge(InputLimit::MaxInputBytes))
     );
-    let unlimited = Options::new().max_input_bytes(None).build();
+    let unlimited = Options::new().fast(true).max_input_bytes(None).build();
     assert_eq!(
         unlimited.extract(&Input::text(&page), &Call::default()),
         Options::new()
+            .fast(true)
             .build()
             .extract(&Input::text(&page), &Call::default())
     );
@@ -301,6 +335,7 @@ fn max_input_bytes_option_reaches_load() {
 fn max_output_bytes_option_reaches_every_text_walk() {
     let limited = |format| {
         Options::new()
+            .fast(true)
             .format(format)
             .max_output_bytes(Some(10))
             .build()
@@ -314,6 +349,7 @@ fn max_output_bytes_option_reaches_every_text_walk() {
     }
     assert_eq!(
         Options::new()
+            .fast(true)
             .max_output_bytes(Some(10))
             .build()
             .bare_extraction(&Input::text(PAGE), &Call::default())
@@ -329,10 +365,13 @@ fn max_output_bytes_option_reaches_every_text_walk() {
             "{format:?}"
         );
     }
-    let unlimited = Options::new().max_output_bytes(None).build();
-    assert_eq!(text_of(&unlimited), text_of(&Options::new().build()));
+    let unlimited = Options::new().fast(true).max_output_bytes(None).build();
     assert_eq!(
-        Options::new().build().text.max_output_bytes,
+        text_of(&unlimited),
+        text_of(&Options::new().fast(true).build())
+    );
+    assert_eq!(
+        Options::new().fast(true).build().text.max_output_bytes,
         Some(DEFAULT_MAX_OUTPUT_BYTES)
     );
 }
@@ -340,6 +379,7 @@ fn max_output_bytes_option_reaches_every_text_walk() {
 #[test]
 fn options_reach_the_extractor() {
     let options = Options::new()
+        .fast(true)
         .focus(Focus::Precision)
         .comments(false)
         .links(true)
@@ -375,13 +415,13 @@ fn options_reach_the_extractor() {
     );
     assert_eq!(defaults.limits.max_depth, ParseLimits::default().max_depth);
 
-    let recall = Options::new().focus(Focus::Recall).build();
+    let recall = Options::new().fast(true).focus(Focus::Recall).build();
     assert_eq!(recall.text.focus, Focus::Recall);
 }
 
 #[test]
 fn bytes_input_matches_text_and_record_id_leaves_txt_unchanged() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let from_bytes = extractor
         .extract(&Input::bytes(PAGE.as_bytes()), &Call::default())
         .unwrap();
@@ -395,7 +435,7 @@ fn bytes_input_matches_text_and_record_id_leaves_txt_unchanged() {
 
 #[test]
 fn rejections_and_cancellation_propagate() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     // oracle: core.bare_extraction("", fast=True) is None: load_html("") is None, which raises
     // ValueError inside the function
     assert_eq!(
@@ -425,6 +465,7 @@ fn default_options_reject_a_page_over_the_node_limit() {
     // D-5: html, head and body count too, so 500,000 paragraphs are over the limit.
     let page = paragraph_page(500_000);
     let result = Options::new()
+        .fast(true)
         .build()
         .extract(&Input::text(&page), &Call::default());
     assert_eq!(
@@ -440,6 +481,7 @@ fn default_options_accept_a_page_just_under_the_node_limit() {
     let page = paragraph_page(499_000);
     assert!(
         Options::new()
+            .fast(true)
             .build()
             .extract(&Input::text(&page), &Call::default())
             .is_ok()
@@ -448,13 +490,14 @@ fn default_options_accept_a_page_just_under_the_node_limit() {
 
 #[test]
 fn build_drops_script_text() {
-    assert!(Options::new().build().limits.drop_script_text);
+    assert!(Options::new().fast(true).build().limits.drop_script_text);
 }
 
 #[test]
 fn keep_script_text_keeps_the_parse_text() {
     assert!(
         !Options::new()
+            .fast(true)
             .keep_script_text(true)
             .build()
             .limits
@@ -466,6 +509,7 @@ fn keep_script_text_keeps_the_parse_text() {
 fn metadata_keeps_script_text() {
     assert!(
         !Options::new()
+            .fast(true)
             .with_metadata(true)
             .build()
             .limits
@@ -489,13 +533,18 @@ fn document_of(options: &Options, page: &str, call: &Call<'_>) -> Result<Documen
 #[test]
 fn metadata_option_fills_the_document() {
     let call = Call::default().max_date("2026-10-01");
-    let document = document_of(&Options::new().with_metadata(true), METADATA_PAGE, &call).unwrap();
+    let document = document_of(
+        &Options::new().fast(true).with_metadata(true),
+        METADATA_PAGE,
+        &call,
+    )
+    .unwrap();
     assert_eq!(document.title.as_deref(), Some("T"));
     assert_eq!(document.author.as_deref(), Some("Jane Doe"));
     assert_eq!(document.hostname.as_deref(), Some("example.org"));
     assert_eq!(document.filedate.as_deref(), Some("2026-10-01"));
 
-    let without = document_of(&Options::new(), METADATA_PAGE, &call).unwrap();
+    let without = document_of(&Options::new().fast(true), METADATA_PAGE, &call).unwrap();
     assert_eq!(without.title, None);
     assert_eq!(without.author, None);
     assert_eq!(without.hostname, None);
@@ -504,7 +553,7 @@ fn metadata_option_fills_the_document() {
 
 #[test]
 fn max_date_is_per_call() {
-    let extractor = Options::new().with_metadata(true).build();
+    let extractor = Options::new().fast(true).with_metadata(true).build();
     let input = Input::text(METADATA_PAGE);
     let earlier = extractor
         .bare_extraction(&input, &Call::default().max_date("2024-01-31"))
@@ -519,7 +568,11 @@ fn max_date_is_per_call() {
 #[test]
 fn invalid_max_date_is_kept_as_filedate() {
     let call = Call::default().max_date("2026/10/01");
-    let document = document_of(&Options::new().with_metadata(true), METADATA_PAGE, &call);
+    let document = document_of(
+        &Options::new().fast(true).with_metadata(true),
+        METADATA_PAGE,
+        &call,
+    );
     assert_eq!(
         document.map(|document| document.filedate),
         Ok(Some("2026/10/01".to_owned()))
@@ -530,7 +583,7 @@ fn invalid_max_date_is_kept_as_filedate() {
 fn default_max_date_is_today_utc() {
     let before = today_utc();
     let document = document_of(
-        &Options::new().with_metadata(true),
+        &Options::new().fast(true).with_metadata(true),
         METADATA_PAGE,
         &Call::default(),
     )
@@ -542,18 +595,22 @@ fn default_max_date_is_today_utc() {
 
 #[test]
 fn url_blacklist_alone_turns_metadata_on() {
-    let blocked = Options::new().url_blacklist(["https://example.org/a"]);
+    let blocked = Options::new()
+        .fast(true)
+        .url_blacklist(["https://example.org/a"]);
     assert_eq!(
         document_of(&blocked, METADATA_PAGE, &Call::default()).err(),
         Some(ExtractError::Rejected(Rejection::BlacklistedUrl))
     );
-    let other = Options::new().url_blacklist(["https://example.org/b"]);
+    let other = Options::new()
+        .fast(true)
+        .url_blacklist(["https://example.org/b"]);
     assert!(document_of(&other, METADATA_PAGE, &Call::default()).is_ok());
 }
 
 #[test]
 fn only_with_metadata_rejects_a_page_without_date() {
-    let options = Options::new().only_with_metadata(true);
+    let options = Options::new().fast(true).only_with_metadata(true);
     let error = document_of(&options, METADATA_PAGE, &Call::default()).err();
     let Some(ExtractError::Rejected(Rejection::MissingMetadata(missing))) = error else {
         panic!("{error:?}");
@@ -564,7 +621,7 @@ fn only_with_metadata_rejects_a_page_without_date() {
 
 #[test]
 fn only_with_metadata_lists_missing_fields_in_upstream_order() {
-    let options = Options::new().only_with_metadata(true);
+    let options = Options::new().fast(true).only_with_metadata(true);
     let page = METADATA_PAGE.replace("<title>T</title>", "");
     let error = document_of(&options, &page, &Call::default()).err();
     assert_eq!(
@@ -582,6 +639,7 @@ fn only_with_metadata_lists_missing_fields_in_upstream_order() {
 #[test]
 fn author_blacklist_drops_the_author() {
     let options = Options::new()
+        .fast(true)
         .with_metadata(true)
         .author_blacklist(["Jane Doe"]);
     let document = document_of(&options, METADATA_PAGE, &Call::default()).unwrap();
@@ -604,6 +662,7 @@ fn recall_revert_reruns_with_script_text() {
     // oracle: extract(page, favor_recall=True, fast=True)
     assert_eq!(
         Options::new()
+            .fast(true)
             .focus(Focus::Recall)
             .build()
             .extract(&Input::text(&page), &Call::default()),
@@ -634,6 +693,7 @@ fn forum_thread_keeps_replies_in_place() {
     };
     let extract = |page: &str| {
         Options::new()
+            .fast(true)
             .comments(true)
             .build()
             .extract(&Input::text(page), &Call::default())
@@ -671,7 +731,7 @@ fn public_formats_map_to_settings() {
 #[test]
 fn extract_xmltei_forces_metadata() {
     // The page is not asked for metadata; the TEI format carries its header anyway.
-    let xml_tei = Options::new().format(Format::XmlTei).build();
+    let xml_tei = Options::new().fast(true).format(Format::XmlTei).build();
     let output = text_of(&xml_tei);
     assert!(output.contains("<teiHeader>"), "{output}");
     assert!(
@@ -693,6 +753,7 @@ const SCRIPT_DATE_PAGE: &str = concat!(
 fn xmltei_reads_date_from_script_text() {
     // oracle: scripts/oracle.sh 'from trafilatura import extract; page = "<html><head><title>Title</title></head><body><article><p>The first paragraph describes the subject in some detail, so the extractor keeps it as the main text of the page. A second sentence adds more words about the same subject, and a third one closes the paragraph with enough length to pass the size check.</p></article><script>var meta = {\"datePublished\": \"2014-03-05\"};</script></body></html>"; out = extract(page, fast=True, output_format="xmltei", date_extraction_params={"original_date": True, "extensive_search": True, "max_date": "2026-11-06"}); print("\n".join(l for l in out.splitlines() if "date" in l))'
     let output = Options::new()
+        .fast(true)
         .format(Format::XmlTei)
         .build()
         .extract(
@@ -707,6 +768,7 @@ fn xmltei_reads_date_from_script_text() {
 fn metadata_finds_a_date_only_in_script_text() {
     // oracle: scripts/oracle.sh 'from trafilatura import bare_extraction; page = "<html><head><title>Title</title></head><body><article><p>The first paragraph describes the subject in some detail, so the extractor keeps it as the main text of the page. A second sentence adds more words about the same subject, and a third one closes the paragraph with enough length to pass the size check.</p></article><script>var meta = {\"datePublished\": \"2014-03-05\"};</script></body></html>"; doc = bare_extraction(page, fast=True, with_metadata=True, date_extraction_params={"original_date": True, "extensive_search": True, "max_date": "2026-11-06"}); print(doc.date)'
     let document = Options::new()
+        .fast(true)
         .with_metadata(true)
         .format(Format::Txt)
         .build()
@@ -725,7 +787,7 @@ fn a_decoded_character_xml_cannot_hold_rejects_the_text_formats() {
     // nothing raises
     let page = |reference: &str| PAGE.replace("Heading", &format!("x &amp;{reference} y"));
     for format in [Format::Txt, Format::Markdown, Format::Json, Format::Csv] {
-        let extractor = Options::new().format(format).build();
+        let extractor = Options::new().fast(true).format(format).build();
         let run = |page: String| extractor.extract(&Input::text(&page), &Call::default());
         assert_eq!(
             run(page("#12;")),
@@ -735,11 +797,11 @@ fn a_decoded_character_xml_cannot_hold_rejects_the_text_formats() {
         assert!(run(page("#28;")).is_ok(), "{format:?}");
     }
     for format in [Format::Xml, Format::XmlTei, Format::Html] {
-        let extractor = Options::new().format(format).build();
+        let extractor = Options::new().fast(true).format(format).build();
         let output = extractor.extract(&Input::text(&page("#12;")), &Call::default());
         assert!(output.is_ok(), "{format:?} {output:?}");
     }
-    let python = Options::new().format(Format::Python).build();
+    let python = Options::new().fast(true).format(Format::Python).build();
     let run = |page: String| python.bare_extraction(&Input::text(&page), &Call::default());
     assert_eq!(
         run(page("#12;")).unwrap_err(),

@@ -35,7 +35,7 @@ fn batch_worker_stack_fits_corpus() {
         .map(|source| upstream.join(source))
         .collect();
 
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let mut callbacks = 0;
     let mut extracted = 0;
     let mut rejected = 0;

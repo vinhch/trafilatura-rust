@@ -96,7 +96,7 @@ impl Default for Options {
 }
 
 impl Options {
-    /// Upstream's defaults, except that `fast` is on: no format (unset means [`Format::Txt`] for [`Extractor::extract`] and
+    /// Upstream's defaults (`fast` off): no format (unset means [`Format::Txt`] for [`Extractor::extract`] and
     /// [`Format::Python`] for [`Extractor::bare_extraction`]), [`Focus::Balanced`], comments and
     /// tables on, formatting unset (on for Markdown), links and images off, no target language,
     /// `Config::default()`, `max_nodes` at `DEFAULT_MAX_NODES` (500,000) and
@@ -107,7 +107,7 @@ impl Options {
     pub fn new() -> Self {
         Self {
             format: None,
-            fast: true,
+            fast: false,
             focus: Focus::Balanced,
             comments: true,
             formatting: None,

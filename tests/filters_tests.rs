@@ -7,8 +7,7 @@
 //! Ports of upstream `tests/filters_tests.py`, case by case with the upstream names: the `extract`
 //! lines of `test_filters`.
 //!
-//! The criterion of each assertion is the upstream result with `fast=True` forced on the libxml2
-//! parse; `fast=False` calls carry a `deviation: D-1` comment. Upstream's tests build their pages
+//! Upstream's tests build their pages
 //! with `html.fromstring`, so they run through the tree entry point (`extract_tree`).
 //!
 //! Not ported here: the `language_filter` and `check_html_lang` lines of `test_filters`, which are
@@ -105,7 +104,6 @@ fn test_filters() {
     // the `html` tag is the only language check, and it does not reject `de-DE` for `de`
     let my_p = "<p>In sleep a king, but waking no such matter.</p>";
     let options = settings(Config::default(), None, Some("de"));
-    // deviation: D-1, upstream runs this one with `fast=False`
     assert!(
         extract_tree(
             &format!(
@@ -138,9 +136,14 @@ fn test_filters_language_detection_lines() {
         )
     };
     let options = |lang: &str| settings(Config::default(), None, Some(lang));
-    assert!(extract_tree(&page("en-US"), &options("en")).is_some());
-    assert!(extract_tree(&page("en-US"), &options("de")).is_none());
-    // caught; deviation: D-1, upstream runs this one with `fast=False`
+    let fast = |lang: &str| {
+        let mut settings = options(lang);
+        settings.fast = true;
+        settings
+    };
+    assert!(extract_tree(&page("en-US"), &fast("en")).is_some());
+    assert!(extract_tree(&page("en-US"), &fast("de")).is_none());
+    // caught
     assert!(extract_tree(&page("de-DE"), &options("de")).is_none());
 }
 

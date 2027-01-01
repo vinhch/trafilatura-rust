@@ -136,8 +136,7 @@ pub fn recover_wild_text(
         }
     }
     // blockquote, pre and q are already renamed to quote and code by convert_tags
-    // deviation: D-1, keep_teasers is options.fast, which is true here
-    prune_unwanted_sections(tree, root, &potential_tags, ctx, true)?;
+    prune_unwanted_sections(tree, root, &potential_tags, ctx, ctx.options.fast)?;
     // `.//code|.//p|.//quote|.//table|.//div[contains(@class, 'w3-code')]`, plus
     // `|.//div|.//lb|.//list` in recall, or in balanced focus
     // `|.//list[preceding-sibling::*[1][self::p][<its text ends with a colon>]]` (#431): one

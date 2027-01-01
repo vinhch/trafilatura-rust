@@ -160,6 +160,7 @@ pub(crate) fn run_metadata_page(
         let bytes = std::fs::read(upstream.join(source)).unwrap();
         let call = Call::default().max_date(max_date);
         let extracted = Options::new()
+            .fast(true)
             .with_metadata(true)
             .build()
             .bare_extraction(&Input::bytes(&bytes), &call);

@@ -120,14 +120,19 @@ fn test_htmlprocessing() {
 
     // paywalls
     let html = r#"<html><body><main><p>1</p><p id="premium">2</p><p>3</p></main></body></html>"#;
-    assert_eq!(extract(html, &Kw::zero()).unwrap(), "1\n3");
-    // deviation: D-1, upstream asserts the same with `fast=False`
+    for fast in [true, false] {
+        assert_eq!(extract(html, &Kw::zero().fast(fast)).unwrap(), "1\n3");
+    }
     // fencedframe
     let html = "<html><body><article><p>real</p><fencedframe><p>ad</p></fencedframe><p>more</p></article></body></html>";
-    assert!(!extract(html, &Kw::zero()).unwrap().contains("ad"));
-    // deviation: D-1, upstream asserts the same with `fast=False`
+    for fast in [true, false] {
+        assert!(
+            !extract(html, &Kw::zero().fast(fast))
+                .unwrap()
+                .contains("ad")
+        );
+    }
     let html = "<html><body><fencedframe><article><h1>ad</h1><p>buy now buy now buy now buy now</p></article></fencedframe></body></html>";
-    // deviation: D-1, upstream runs this one with `fast=False`
     assert!(!extract(html, &Kw::zero()).unwrap().contains("ad"));
     assert_eq!(extract(html, &Kw::new()), None);
 
@@ -242,7 +247,7 @@ fn test_htmlprocessing() {
 fn test_htmlprocessing_xml_tree() {
     let html = "<html><body><article><h1>Test headline</h1><p>Test</p></article></body></html>";
     assert!(
-        extract_xml_tree(html, &Kw::zero())
+        extract_xml_tree(html, &Kw::zero().fast(true))
             .unwrap()
             .contains(r#"<head rend="h1">Test headline</head>"#)
     );
@@ -253,7 +258,7 @@ fn test_htmlprocessing_xml_tree() {
 fn test_htmlprocessing_tei_tree() {
     let html = "<html><body><article><h1>Test headline</h1><p>Test</p></article></body></html>";
     assert!(
-        extract_xmltei_tree(html, &Kw::zero())
+        extract_xmltei_tree(html, &Kw::zero().fast(true))
             .unwrap()
             .contains(r#"<ab rend="h1" type="header">Test headline</ab>"#)
     );
@@ -290,7 +295,7 @@ fn test_extract_restored_subtree_not_extracted_twice() {
     let page = format!(
         "<html><body><main id='content'><article><p>Lead paragraph of the story.</p>{hidden}</article><p>Outside paragraph one.</p></main></body></html>"
     );
-    let result = extract(&page, &Kw::zero()).unwrap();
+    let result = extract(&page, &Kw::zero().fast(true)).unwrap();
     assert_eq!(result.matches("Lead paragraph of the story.").count(), 1);
     assert!(result.contains("Outside paragraph one."));
 }

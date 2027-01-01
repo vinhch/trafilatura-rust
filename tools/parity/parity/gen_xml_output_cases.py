@@ -8,7 +8,7 @@ Two kinds of case, each with three outputs: `xmltotxt(tree, False)` (TXT), `xmlt
 and the HTML output (`convert_to_html` on a deepcopy, then `tostring(pretty_print=True,
 encoding="unicode")` stripped). An output is
 `Ok(text)`, or `Err("ValueError")` / `Err("KeyError")` for the exception upstream raises; the crate has one
-error for both. Every `Extractor` is built with `fast=True` (deviation D-1).
+error for both. Every `Extractor` is built with `fast=True`.
 
 `HtmlOutCase`: every `(html, op, options)` of `gen_main_extractor_cases.HTML_CASES` after its `build()`,
 imported and not copied, plus the `summary` `rend` and `hi` `rend` cases (a `rend` Python `int` rejects, or one missing from

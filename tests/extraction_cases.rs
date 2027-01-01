@@ -44,6 +44,7 @@ fn extractor(case: &ExtractCase) -> Extractor {
         other => panic!("unknown focus {other}"),
     };
     Options::new()
+        .fast(true)
         .format(format)
         .focus(focus)
         .comments(case.options.comments)
@@ -207,6 +208,7 @@ fn utf8_page_is_extracted_with_its_prefixed_tag_unwrapped() {
         (Format::Html, 7722),
     ] {
         let result = Options::new()
+            .fast(true)
             .format(format)
             .build()
             .extract(&Input::bytes(&bytes), &Call::default());

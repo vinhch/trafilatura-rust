@@ -121,7 +121,8 @@ fn test_extract_with_metadata() {
     let kw = Kw::new()
         .format(ApiFormat::Python)
         .formatting(true)
-        .url(url);
+        .url(url)
+        .fast(true);
     let parsed = metadata_document(html, &kw, None).unwrap();
     let content = parsed.text.clone().unwrap_or_default();
     assert!(content.contains("AAA"));
@@ -155,6 +156,7 @@ fn test_extract_with_metadata() {
     let html = r#"<html><head><meta http-equiv="content-language" content="es"></head><body><article><p>AAA, <p>BBB</p>, CCC.</p></article></body></html>"#;
     assert_eq!(
         Options::new()
+            .fast(true)
             .with_metadata(true)
             .target_language("en")
             .build()
@@ -236,13 +238,13 @@ fn test_images() {
                 .contains("![Example image](test.jpg)")
         );
         assert!(
-            extract(&page, &Kw::new().images(true))
+            extract(&page, &Kw::new().images(true).fast(true))
                 .unwrap()
                 .contains("![Example image](test.jpg)")
         );
     }
 
-    let img = |body: &str, kw: Kw| extract_doc(body, false, &kw.images(true));
+    let img = |body: &str, kw: Kw| extract_doc(body, false, &kw.images(true).fast(true));
     let a_title_text = Some("![a title text](test.jpg)".to_string());
     assert_eq!(
         img(
@@ -319,7 +321,7 @@ fn test_images() {
 fn test_images_xml_output() {
     if let Some(page) = resource_text("http_sample.html") {
         assert!(
-            extract_xml(&page, &Kw::zero().images(true))
+            extract_xml(&page, &Kw::zero().images(true).fast(true))
                 .unwrap()
                 .contains(r#"<graphic src="test.jpg" title="Example image"/>"#)
         );
@@ -331,7 +333,7 @@ fn extract_image_doc(img: &str) -> Option<String> {
     extract_doc(
         &format!("<p>{img}</p>"),
         false,
-        &Kw::zero().images(true).url("https://a.b/c.html"),
+        &Kw::zero().images(true).url("https://a.b/c.html").fast(true),
     )
 }
 
@@ -463,7 +465,7 @@ fn test_links() {
             .contains("testlink.html")
     );
     assert!(
-        extract_tree(html, &Kw::zero().links(true))
+        extract_tree(html, &Kw::zero().links(true).fast(true))
             .unwrap()
             .contains(
                 "[Test link text.](testlink.html) This part of the text has to be long enough."
@@ -473,7 +475,7 @@ fn test_links() {
     assert!(
         extract_tree(
             html,
-            &Kw::zero().url("https://www.example.com/").links(true)
+            &Kw::zero().url("https://www.example.com/").links(true).fast(true)
         )
         .unwrap()
         .contains("[Test link text.](https://www.example.com/testlink.html) This part of the text has to be long enough.")
@@ -482,7 +484,7 @@ fn test_links() {
     let html = r#"<html><body><p><a href="http://[::1">Test link text.</a> This part of the text has to be long enough.</p></body></html>"#;
     for url in ["https://www.example.com/", "https://ex]ample.org/"] {
         assert!(
-            extract_tree(html, &Kw::zero().url(url).links(true))
+            extract_tree(html, &Kw::zero().url(url).links(true).fast(true))
                 .unwrap()
                 .contains(
                     "[Test link text.](http://[::1) This part of the text has to be long enough."
@@ -492,7 +494,7 @@ fn test_links() {
     // link without target
     let html = "<html><body><p><a>Test link text.</a> This part of the text has to be long enough.</p></body></html>";
     assert!(
-        extract_tree(html, &Kw::zero().links(true))
+        extract_tree(html, &Kw::zero().links(true).fast(true))
             .unwrap()
             .contains("[Test link text.] This part of the text has to be long enough.")
     );
@@ -503,7 +505,7 @@ fn test_links() {
                 .contains("testlink.html")
         );
         assert!(
-            extract(&page, &Kw::zero().links(true))
+            extract(&page, &Kw::zero().links(true).fast(true))
                 .unwrap()
                 .contains("[link](testlink.html)")
         );
@@ -514,12 +516,12 @@ fn test_links() {
         "abcd".repeat(20)
     );
     assert!(
-        extract_tree(&html, &Kw::zero().focus(Focus::Balanced))
+        extract_tree(&html, &Kw::zero().focus(Focus::Balanced).fast(true))
             .unwrap()
             .contains("abc")
     );
     assert_eq!(
-        extract_tree(&html, &Kw::zero().focus(Focus::Precision)).unwrap(),
+        extract_tree(&html, &Kw::zero().focus(Focus::Precision).fast(true)).unwrap(),
         ""
     );
 }
@@ -528,13 +530,13 @@ fn test_links() {
 #[test]
 fn test_links_xml_output() {
     let html = "<html><body><article><a>Segment 1</a><h1><a>Segment 2</a></h1><p>Segment 3</p></article></body></html>";
-    let result = extract_xml_tree(html, &Kw::zero().links(true)).unwrap();
+    let result = extract_xml_tree(html, &Kw::zero().links(true).fast(true)).unwrap();
     assert!(result.contains('1'));
     assert!(result.contains('2'));
     assert!(result.contains('3'));
     if let Some(page) = resource_text("http_sample.html") {
         assert!(
-            extract_xml(&page, &Kw::zero().links(true))
+            extract_xml(&page, &Kw::zero().links(true).fast(true))
                 .unwrap()
                 .contains(r#"<ref target="testlink.html">link</ref>"#)
         );
@@ -542,14 +544,13 @@ fn test_links_xml_output() {
     // test license link; the license attribute is metadata of the XML output
     let html = r#"<html><body><p>Test text under <a rel="license" href="">CC BY-SA license</a>.</p></body></html>"#;
     assert!(
-        extract_xml_with_metadata_tree(html, &Kw::zero().links(true))
+        extract_xml_with_metadata_tree(html, &Kw::zero().links(true).fast(true))
             .unwrap()
             .contains(r#"license="CC BY-SA license""#)
     );
 }
 
 // upstream: unit_tests.py::test_links_relative_to_page
-// D-1: upstream passes fast=True; the values are the upstream test's own.
 #[test]
 fn test_links_relative_to_page() {
     // Relative links are resolved against <base href> joined with the page URL, else the page URL (#382).
@@ -599,7 +600,8 @@ fn test_links_relative_to_page() {
         );
         let kw = Kw::zero()
             .url("https://example.org/a/b/page.html")
-            .links(true);
+            .links(true)
+            .fast(true);
         let result = extract(&html, &kw).unwrap();
         assert!(
             result.contains(&format!(
@@ -611,7 +613,6 @@ fn test_links_relative_to_page() {
 }
 
 // upstream: unit_tests.py::test_images_relative_to_page
-// D-1: upstream passes fast=True.
 #[test]
 fn test_images_relative_to_page() {
     // Relative image sources are resolved against <base href> joined with the page URL, else the page URL (#382).
@@ -645,7 +646,8 @@ fn test_images_relative_to_page() {
         );
         let kw = Kw::zero()
             .url("https://example.org/a/b/page.html")
-            .images(true);
+            .images(true)
+            .fast(true);
         let result = extract(&html, &kw).unwrap();
         assert!(
             result.contains(&format!("![]({expected})")),
@@ -655,7 +657,7 @@ fn test_images_relative_to_page() {
 }
 
 // upstream: unit_tests.py::test_links_relative_to_base_without_page_url
-// D-1: upstream passes fast=True and with_metadata=False; the crate's default is no metadata.
+// Upstream passes with_metadata=False, the crate's default.
 #[test]
 fn test_links_relative_to_base_without_page_url() {
     // Without a page URL, links are resolved against an absolute <base href> only (#382).
@@ -672,7 +674,7 @@ fn test_links_relative_to_base_without_page_url() {
             "<html><head>{head}</head><body><p><a href=\"file.html\">Test link text.</a> \
              This part of the text has to be long enough.</p></body></html>"
         );
-        let result = extract(&html, &Kw::zero().links(true)).unwrap();
+        let result = extract(&html, &Kw::zero().links(true).fast(true)).unwrap();
         assert!(
             result.contains(&format!(
                 "[Test link text.]({expected}) This part of the text has to be long enough."
@@ -688,8 +690,6 @@ fn permalink_paragraph() -> String {
 }
 
 // upstream: unit_tests.py::test_heading_permalink_symbols
-// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_heading_permalink_symbols() {
     // Decorative documentation permalinks carry no heading content, but their tails do.
@@ -725,8 +725,6 @@ fn test_heading_permalink_symbols() {
 }
 
 // upstream: unit_tests.py::test_heading_permalink_symbols_preserve_content
-// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols_preserve_content"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_heading_permalink_symbols_preserve_content() {
     // Meaningful links, ordinary symbols and non-heading links must survive.
@@ -762,8 +760,6 @@ fn test_heading_permalink_symbols_preserve_content() {
 }
 
 // upstream: unit_tests.py::test_heading_permalink_symbols_preserve_wrapper_whitespace
-// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_heading_permalink_symbols_preserve_wrapper_whitespace"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_heading_permalink_symbols_preserve_wrapper_whitespace() {
     // Removing an empty wrapper must preserve its whitespace and following text.
@@ -863,25 +859,30 @@ fn test_tei() {
 fn test_tei_validation() {
     // open local resources to avoid redownloading at each run
     if let Some(page) = resource_text("httpbin_sample.html") {
-        let result = extract_xmltei(&page, &Kw::new().url("mocked")).unwrap();
+        let result = extract_xmltei(&page, &Kw::new().url("mocked").fast(true)).unwrap();
         assert!(validate_tei(&result));
         assert!(!validate_tei(&page));
     }
     if let Some(page) = resource_text("http_sample.html") {
         for kw in [
-            Kw::new().url("mocked").comments(true),
-            Kw::new().url("mocked").comments(false),
+            Kw::new().url("mocked").comments(true).fast(true),
+            Kw::new().url("mocked").comments(false).fast(true),
         ] {
             let result = extract_xmltei(&page, &kw).unwrap();
             assert!(validate_tei(&result));
         }
         // include ID in metadata
-        let result = extract_xmltei_with_id(&page, "mocked", "0001").unwrap();
+        let result = xmltei_output(
+            Source::Input(HtmlInput::Str(&page)),
+            &Kw::new().url("mocked").fast(true),
+            Some("0001"),
+        )
+        .unwrap();
         assert!(validate_tei(&result));
     }
     let extracted = extract_xmltei_tree(
         "<html><head/><body><div><h2><p>text</p></h2></div></body></html>",
-        &Kw::zero().url("mocked"),
+        &Kw::zero().url("mocked").fast(true),
     )
     .unwrap();
     assert!(validate_tei(&extracted));
@@ -890,7 +891,7 @@ fn test_tei_validation() {
 // The `extract` lines of `test_tei`; `test_tei` itself holds the parts that need neither.
 #[test]
 fn test_tei_tree() {
-    let kw = Kw::zero().url("mocked");
+    let kw = Kw::zero().url("mocked").fast(true);
     let extracted = extract_xmltei_tree(
         "<html><body><article><h1>title</h1><h2>subtitle</h2><p>text</p></article></body></html>",
         &kw,

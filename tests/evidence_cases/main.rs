@@ -37,7 +37,7 @@ fn parse_format(value: &str) -> Format {
 /// Builds the options of the closed vocabulary of the generator (`KWARGS`) and the page URL, which
 /// belongs to the input and not to the options.
 fn build<'a>(options: &[(&str, &'a str)]) -> (Extractor, Option<&'a str>) {
-    let mut builder = Options::new();
+    let mut builder = Options::new().fast(true);
     let mut url = None;
     for &(key, value) in options {
         builder = match key {

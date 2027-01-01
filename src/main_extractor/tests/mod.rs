@@ -21,7 +21,7 @@ use crate::settings::{
 };
 
 fn options_with_recall(recall: bool) -> Extractor {
-    Extractor::new(
+    let mut options = Extractor::new(
         Config::default(),
         Format::Python,
         false,
@@ -31,7 +31,9 @@ fn options_with_recall(recall: bool) -> Extractor {
         false,
         Default::default(),
         Default::default(),
-    )
+    );
+    options.fast = true;
+    options
 }
 
 fn options() -> Extractor {

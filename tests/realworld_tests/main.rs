@@ -6,10 +6,8 @@
 )]
 //! The text tests of upstream's `tests/realworld_tests.py` over the cached real pages of the
 //! upstream checkout (`tests/cache`), found with `common::upstream_root()`; no page is copied into
-//! this repository. Upstream runs them with `fast=False`; the crate has fast mode only (D-1), so an
-//! assertion that fails here is checked against upstream's `fast=True` output and, where upstream
-//! fails it too, asserts the fast-mode outcome with a comment citing D-1. The metadata test
-//! `test_pages` is not ported.
+//! this repository. Both run with `fast=False`, the default. The metadata test `test_pages` is not
+//! ported.
 
 #[allow(dead_code)]
 #[path = "../common/mod.rs"]
@@ -254,10 +252,7 @@ fn test_extract() {
 }
 
 /// The `xmloutput=True` variant of upstream's `test_extract`: the same assertions, with the ones
-/// made for `xmloutput is False` left out. Upstream's assertions that fail under fast mode
-/// fail the same way for the XML output, so the D-1 values of
-/// `extract_cases` hold here too. Oracle: `scripts/oracle.sh 'from parity.oracle_fast_unit import run_realworld; print(run_realworld("test_extract"))'`,
-/// which lists the failing assert lines per case (`xmloutput` True and False give the same lines); the output is recorded in `tests/unit_tests/oracle_fast_cases.rs`.
+/// made for `xmloutput is False` left out.
 // upstream: realworld_tests.py::test_extract
 #[test]
 fn test_extract_xml() {
@@ -355,9 +350,6 @@ fn extract_cases(c: &mut Checks<'_>, formatting: bool, xml: bool) {
     c.has("Warum wird das Erdöl knapp?");
     c.lacks("Die Natur ist aus chemischen Elementen aufgebaut");
     c.load("https://www.rnz.de/nachrichten_artikel,-zz-dpa-Schlaglichter-Frank-Witzel-erhaelt-Deutschen-Buchpreis-2015-_arid,133484.html");
-    // oracle: extract(page, url=url, fast=True) with no options, include_formatting=True and
-    // output_format="xml" contains "Für einen Roman" and "Auszeichnung der Branche." (the cleaning
-    // that removes every paragraph is undone)
     c.has("Für einen Roman");
     c.has("Auszeichnung der Branche.");
     c.load("https://buchperlen.wordpress.com/2013/10/20/leandra-lou-der-etwas-andere-modeblog-jetzt-auch-zwischen-buchdeckeln/");
@@ -783,18 +775,13 @@ fn extract_cases(c: &mut Checks<'_>, formatting: bool, xml: bool) {
     c.lacks("Sauvons l’Université !");
     c.lacks("La semaine de SLU");
     c.load("https://www.spiegel.de/spiegel/print/d-161500790.html");
-    // D-1: the slow default (fast=False) keeps the two sentences and drops the footer; fast mode
-    // drops the sentences and keeps the footer
-    // oracle: extract(page, url, fast=True) contains "Wie konnte es dazu kommen?" -> False,
-    // "Die Geschichte beginnt am 26. Oktober" -> False, "Die digitale Welt der Nachrichten." -> True,
-    // "Vervielfältigung nur mit Genehmigung" -> True
-    c.lacks("Wie konnte es dazu kommen?");
-    c.lacks("Die Geschichte beginnt am 26. Oktober");
+    c.has("Wie konnte es dazu kommen?");
+    c.has("Die Geschichte beginnt am 26. Oktober");
     c.has("Es stützt seine Version.");
     c.lacks("und Vorteile sichern!");
     c.lacks("Verschickt");
-    c.has("Die digitale Welt der Nachrichten.");
-    c.has("Vervielfältigung nur mit Genehmigung");
+    c.lacks("Die digitale Welt der Nachrichten.");
+    c.lacks("Vervielfältigung nur mit Genehmigung");
     c.load("https://lemire.me/blog/2019/08/02/json-parsing-simdjson-vs-json-for-modern-c/");
     c.has("I use a Skylake processor with GNU GCC 8.3.");
     c.has("gsoc-2018");

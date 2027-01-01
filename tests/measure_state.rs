@@ -114,8 +114,9 @@ fn batches(set: &str, threads: usize, path: &str) -> Value {
     let mut live = Vec::with_capacity(BATCHES);
     let profiler = profiler(path);
     let options = match set {
-        "txt" => Options::new().format(Format::Txt),
+        "txt" => Options::new().fast(true).format(Format::Txt),
         _ => Options::new()
+            .fast(true)
             .format(Format::Markdown)
             .with_metadata(true)
             .images(true)

@@ -33,8 +33,7 @@ tab that it is enabled.
    `gen_xpath_cases`, `gen_html_processing_cases`, `gen_main_extractor_cases`,
    `gen_xml_output_cases`, `gen_output_format_cases`, `gen_extraction_cases`, `gen_metadata_cases`,
    `gen_dedup_cases`, `gen_repeated_output_cases`, `gen_evidence_cases`, `gen_tree_cases`, `gen_encoding_cases` and both
-   outputs of `gen_url`, plus `tests/unit_tests/oracle_fast_cases.rs` (its header holds the command;
-   `tools/parity/tests/test_oracle_fast_unit.py` fails until it matches the pin). The selector
+   outputs of `gen_url`. The selector
    generator fails with "token table out of date" until each new token has a
    value in its table. After a `main_extractor.py` change, run the `report()` of
    `gen_main_extractor_cases` and add a case for each line it lists. `gen_decimal` holds the

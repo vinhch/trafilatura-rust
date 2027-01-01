@@ -213,7 +213,7 @@ impl Extractor {
         };
         Self {
             format,
-            fast: true,
+            fast: false,
             focus,
             comments: true,
             formatting: formatting.unwrap_or(format == Format::Markdown),

@@ -95,6 +95,7 @@ impl Page {
     /// the recall frame needs for its script-text rerun (`api.rs`, `Options::build`).
     fn extractor(&self, format: Format) -> Extractor {
         Options::new()
+            .fast(true)
             .format(format)
             .focus(if self.recall {
                 Focus::Recall

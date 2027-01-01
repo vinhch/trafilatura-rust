@@ -180,6 +180,7 @@ pub(crate) fn run_output_page(
         .iter()
         .map(|&(name, format)| {
             let actual = Options::new()
+                .fast(true)
                 .format(format)
                 .build()
                 .extract(&Input::bytes(&bytes), &call);

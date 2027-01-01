@@ -30,6 +30,7 @@ fn options(format: Format, with_metadata: bool) -> Extractor {
         HashSet::new(),
     );
     options.with_metadata = with_metadata;
+    options.fast = true;
     options
 }
 
@@ -47,6 +48,7 @@ fn cascade_options(precision: bool, recall: bool, comments: bool) -> Extractor {
         HashSet::new(),
     );
     options.comments = comments;
+    options.fast = true;
     options
 }
 

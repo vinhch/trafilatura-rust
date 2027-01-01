@@ -5,10 +5,9 @@
     clippy::indexing_slicing
 )]
 //! Synthetic pages where every word is unique, so any word repeated in the output is a duplicate
-//! (upstream's `tests/repeated_output_tests.py`). Upstream runs these with the slow default
-//! (`fast=False`); the crate has fast mode only (D-1), so the sets of pages that come back empty or
-//! repeat a word are the fast-mode outcome from `tools/parity/parity/gen_repeated_output_cases.py`.
-//! An upstream assertion that holds in fast mode is asserted as written.
+//! (upstream's `tests/repeated_output_tests.py`), run with the default `fast=False`. The sets of
+//! pages that come back empty or repeat a word come from
+//! `tools/parity/parity/gen_repeated_output_cases.py`.
 
 #[path = "repeated_output_tests/cases.rs"]
 mod cases;
@@ -371,7 +370,7 @@ fn test_frame_lead_text_kept() {
 }
 
 /// Replies of a captured comment list appear once, even when the article is too short, in every
-/// config. The triples that still repeat in fast mode are `COMMENT_LIST_REPEATED`.
+/// config. The triples that still repeat are `COMMENT_LIST_REPEATED`.
 #[test]
 fn test_short_article_comment_list_not_repeated() {
     let mut failures = Vec::new();

@@ -62,11 +62,17 @@ pub fn load(bytes: &[u8]) -> Result<Tree, ExtractError> {
     )
 }
 
-/// `extract` over a page with the options the fixtures use: `Options::new()` and `Format::Txt`.
+/// `extract` over a page with the options the fixtures use: `Options::new().fast(true)` and `Format::Txt`.
 pub fn extract(bytes: &[u8]) -> Result<String, ExtractError> {
     static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
     EXTRACTOR
-        .get_or_init(|| Options::new().format(Format::Txt).parser(parser()).build())
+        .get_or_init(|| {
+            Options::new()
+                .fast(true)
+                .format(Format::Txt)
+                .parser(parser())
+                .build()
+        })
         .extract(&Input::bytes(bytes), &Call::default())
 }
 
@@ -92,6 +98,7 @@ fn extract_rich(
 ) -> Result<String, ExtractError> {
     slot.get_or_init(|| {
         Options::new()
+            .fast(true)
             .format(format)
             .with_metadata(true)
             .images(true)
@@ -114,6 +121,7 @@ pub fn extract_meta_txt(bytes: &[u8]) -> Result<String, ExtractError> {
     EXTRACTOR
         .get_or_init(|| {
             Options::new()
+                .fast(true)
                 .format(Format::Txt)
                 .with_metadata(true)
                 .parser(parser())
@@ -131,6 +139,7 @@ pub fn extract_links_html(bytes: &[u8]) -> Result<String, ExtractError> {
     EXTRACTOR
         .get_or_init(|| {
             Options::new()
+                .fast(true)
                 .format(Format::Html)
                 .with_metadata(true)
                 .images(true)
@@ -150,6 +159,7 @@ pub fn extract_tei(bytes: &[u8]) -> Result<String, ExtractError> {
     EXTRACTOR
         .get_or_init(|| {
             Options::new()
+                .fast(true)
                 .format(Format::XmlTei)
                 .parser(parser())
                 .build()
@@ -164,7 +174,13 @@ pub fn extract_tei(bytes: &[u8]) -> Result<String, ExtractError> {
 pub fn extract_xml(bytes: &[u8]) -> Result<String, ExtractError> {
     static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
     EXTRACTOR
-        .get_or_init(|| Options::new().format(Format::Xml).parser(parser()).build())
+        .get_or_init(|| {
+            Options::new()
+                .fast(true)
+                .format(Format::Xml)
+                .parser(parser())
+                .build()
+        })
         .extract(
             &Input::bytes(bytes),
             &Call::default().max_date(RICH_MAX_DATE),
@@ -321,7 +337,7 @@ pub fn ordered_list_page(name: &'static str, items: usize) -> Synthetic {
     Synthetic {
         name,
         input: document(&ordered_list(items)).into_bytes(),
-        options: Options::new().format(Format::Markdown),
+        options: Options::new().fast(true).format(Format::Markdown),
         expect: Expect::Ok,
     }
 }
@@ -379,7 +395,7 @@ fn large_page(name: &'static str) -> Synthetic {
     page(
         name,
         &large,
-        Options::new().max_nodes(Some(2_000_000)),
+        Options::new().fast(true).max_nodes(Some(2_000_000)),
         Expect::Ok,
     )
 }
@@ -394,7 +410,7 @@ fn inline_script_page(name: &'static str, mib: usize, metadata: bool) -> Synthet
     page(
         name,
         &body,
-        Options::new().with_metadata(metadata),
+        Options::new().fast(true).with_metadata(metadata),
         Expect::Ok,
     )
 }
@@ -406,12 +422,12 @@ fn json_ld_page(name: &'static str, mib: usize) -> Synthetic {
         &format!("\"}}</script>{}", short_paragraph()),
         mib * MIB,
     );
-    page(name, &body, Options::new(), Expect::Ok)
+    page(name, &body, Options::new().fast(true), Expect::Ok)
 }
 
 fn csv_pre_page(name: &'static str, mib: usize) -> Synthetic {
     let body = filled("<pre>", "1,alpha,2.5,beta\n", "</pre>", mib * MIB);
-    page(name, &body, Options::new(), Expect::Ok)
+    page(name, &body, Options::new().fast(true), Expect::Ok)
 }
 
 /// A page builder; the table passes it the name it is listed under.
@@ -427,16 +443,36 @@ type Build = fn(&'static str) -> Synthetic;
 const PAGES: &[(&str, Build)] = &[
     ("large_page", large_page),
     ("node_limit", |name| {
-        page(name, &paragraphs(499_000), Options::new(), Expect::Ok)
+        page(
+            name,
+            &paragraphs(499_000),
+            Options::new().fast(true),
+            Expect::Ok,
+        )
     }),
     ("node_limit_over", |name| {
-        page(name, &paragraphs(501_000), Options::new(), Expect::TooLarge)
+        page(
+            name,
+            &paragraphs(501_000),
+            Options::new().fast(true),
+            Expect::TooLarge,
+        )
     }),
     ("cell_budget", |name| {
-        page(name, &wide_table(10_000), Options::new(), Expect::Ok)
+        page(
+            name,
+            &wide_table(10_000),
+            Options::new().fast(true),
+            Expect::Ok,
+        )
     }),
     ("cell_budget_over", |name| {
-        page(name, &wide_table(10_001), Options::new(), Expect::TooLarge)
+        page(
+            name,
+            &wide_table(10_001),
+            Options::new().fast(true),
+            Expect::TooLarge,
+        )
     }),
     ("ordered_list_50k", |name| ordered_list_page(name, 50_000)),
     ("ordered_list_200k", |name| ordered_list_page(name, 200_000)),
@@ -468,7 +504,7 @@ const PAGES: &[(&str, Build)] = &[
         page(
             name,
             &body,
-            Options::new().max_nodes(Some(2_000_000)),
+            Options::new().fast(true).max_nodes(Some(2_000_000)),
             Expect::TooLarge,
         )
     }),
@@ -476,7 +512,7 @@ const PAGES: &[(&str, Build)] = &[
         page(
             name,
             &recall_page(20 * MIB),
-            Options::new().focus(Focus::Recall),
+            Options::new().fast(true).focus(Focus::Recall),
             Expect::Ok,
         )
     }),
@@ -630,7 +666,7 @@ pub fn date_candidates_page() -> Synthetic {
     Synthetic {
         name: "date_candidates",
         input: document(&body).into_bytes(),
-        options: Options::new().with_metadata(true),
+        options: Options::new().fast(true).with_metadata(true),
         expect: Expect::Ok,
     }
 }

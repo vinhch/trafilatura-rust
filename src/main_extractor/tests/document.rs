@@ -513,6 +513,7 @@ const SVG_TITLE: &str = "<svg><title>t</title></svg>";
 /// `extract` in text format on a full page, through the public API.
 fn extract_txt(page: &str) -> Result<String, ExtractError> {
     let extractor = crate::api::Options::new()
+        .fast(true)
         .format(crate::api::Format::Txt)
         .build();
     extractor.extract(&crate::api::Input::text(page), &Call::default())

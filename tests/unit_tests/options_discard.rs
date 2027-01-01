@@ -20,7 +20,7 @@ const COLSPAN_CONTENT_ROW: &str = "<tr><td>a</td><td colspan='2'><p>b</p><p>c</p
 
 #[test]
 fn test_extraction_options() {
-    // The justext and readability lines of upstream's test are the slow path (D-1), not ported.
+    // upstream's `try_readability` lines are `test_extraction_options_readability` (fallbacks.rs)
     let my_html = r#"<html><head><meta http-equiv="content-language" content="EN"/></head><body><div="article-body"><p>Text.<!-- comment --><?php echo "This is a PHP processing instruction"; ?></p></div></body></html>"#;
     // oracle: extract(my_html, output_format="python") raises ValueError
     assert_eq!(
@@ -33,18 +33,20 @@ fn test_extraction_options() {
     );
     assert!(extract(my_html, &Kw::new().config(new_config())).is_none());
     assert!(extract(my_html, &Kw::zero()).is_some());
-    // oracle: extract(my_html, target_language="de", config=ZERO_CONFIG) is None. Upstream's
-    // fast=True line gives the same value, so this one assertion covers both.
-    assert!(
-        or_none(
-            Options::new()
-                .target_language("de")
-                .config(zero_config())
-                .build()
-                .extract(&Input::text(my_html), &Call::default())
-        )
-        .is_none()
-    );
+    for fast in [false, true] {
+        assert!(
+            or_none(
+                Options::new()
+                    .fast(fast)
+                    .target_language("de")
+                    .config(zero_config())
+                    .build()
+                    .extract(&Input::text(my_html), &Call::default())
+            )
+            .is_none(),
+            "fast={fast}"
+        );
+    }
 
     // oracle: bare_extraction(my_html, with_metadata=True).date, with the config of each call
     let page = format!(
@@ -83,62 +85,59 @@ fn test_extraction_options_xml_output() {
 fn test_precision_recall() {
     // test precision- and recall-oriented settings; the test cases could be better
     let html = "<html><body><p>This here is the text.</p></body></html>";
-    assert!(extract_tree(html, &Kw::zero().focus(Focus::Precision)).is_some());
-    assert!(extract_tree(html, &Kw::zero().focus(Focus::Recall)).is_some());
+    assert!(extract_tree(html, &Kw::zero().focus(Focus::Precision).fast(true)).is_some());
+    assert!(extract_tree(html, &Kw::zero().focus(Focus::Recall).fast(true)).is_some());
 
     let html = r#"<html><body><div class="article-body"><div class="teaser-content"><p>This here is a teaser text.</p></div><div><p>This here is the text.</p></div></body></html>"#;
     assert!(
-        extract_tree(html, &Kw::zero().focus(Focus::Recall))
+        extract_tree(html, &Kw::zero().focus(Focus::Recall).fast(true))
             .unwrap()
             .contains("teaser text")
     );
     assert!(
-        !extract_tree(html, &Kw::zero())
+        !extract_tree(html, &Kw::zero().fast(true))
             .unwrap()
             .contains("teaser text")
     );
     assert!(
-        !extract_tree(html, &Kw::zero().focus(Focus::Precision))
+        !extract_tree(html, &Kw::zero().focus(Focus::Precision).fast(true))
             .unwrap()
             .contains("teaser text")
     );
 
     let html = r#"<html><body><article><div><p><a href="test.html">1.</a><br/><a href="test2.html">2.</a></p></div></article></body></html>"#;
-    let result = extract_tree(html, &Kw::zero().focus(Focus::Recall)).unwrap();
+    let result = extract_tree(html, &Kw::zero().focus(Focus::Recall).fast(true)).unwrap();
     assert!(!result.contains('1'));
-    let result = extract_tree(html, &Kw::zero().focus(Focus::Precision)).unwrap();
+    let result = extract_tree(html, &Kw::zero().focus(Focus::Precision).fast(true)).unwrap();
     assert!(!result.contains('1'));
 
     let html = r#"<html><body><div class="article-body"><p>content</p><p class="link">Test</p></div></body></html>"#;
-    let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced)).unwrap();
+    let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced).fast(true)).unwrap();
     assert!(result.contains("content"));
     assert!(result.contains("Test"));
-    let result = extract_tree(html, &Kw::zero().focus(Focus::Precision)).unwrap();
+    let result = extract_tree(html, &Kw::zero().focus(Focus::Precision).fast(true)).unwrap();
     assert!(result.contains("content"));
     assert!(!result.contains("Test"));
 
     let html =
         "<html><body><article><aside><p>Here is the text.</p></aside></article></body></html>";
-    let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced)).unwrap();
+    let result = extract_tree(html, &Kw::zero().focus(Focus::Balanced).fast(true)).unwrap();
     // the cleaning would remove every paragraph and leave no text: undone in every mode
     assert_eq!(result, "Here is the text.");
-    let result = extract_tree(html, &Kw::zero().focus(Focus::Recall)).unwrap();
+    let result = extract_tree(html, &Kw::zero().focus(Focus::Recall).fast(true)).unwrap();
     assert_eq!(result, "Here is the text.");
 
-    // deviation: D-1, upstream runs this one with `fast=False` and asserts a non-empty result (the
-    // fallback recovers the `small` text); oracle: extract(copy(my_document), favor_recall=True,
-    // config=ZERO_CONFIG) with fast=True: ""
     let html = "<html><body><div><h2>Title</h2><small>Text.</small></div></body></html>";
     let result = extract_tree(html, &Kw::zero().focus(Focus::Recall)).unwrap();
-    assert!(result.is_empty());
+    assert!(!result.is_empty());
 
     let html = "<html><body><div><span>Text.</span></div></body></html>";
     assert_eq!(
-        extract_tree(html, &Kw::zero().focus(Focus::Precision)).as_deref(),
+        extract_tree(html, &Kw::zero().focus(Focus::Precision).fast(true)).as_deref(),
         Some("")
     );
     assert_eq!(
-        extract_tree(html, &Kw::zero().focus(Focus::Recall)).as_deref(),
+        extract_tree(html, &Kw::zero().focus(Focus::Recall).fast(true)).as_deref(),
         Some("Text.")
     );
 }
@@ -163,7 +162,6 @@ fn test_url_blacklist() {
 
 #[test]
 fn test_url_with_options() {
-    // oracle: the FILE_CASES row of test_url_with_options (fast=True)
     let doc = r#"<html><body><article><p>Some real article body text here with a <a href="/x">link</a>.</p></article></body></html>"#;
     let page = Input::text(doc).url("https://example.org/page");
     let extractor = Kw::zero()
@@ -489,9 +487,6 @@ fn test_link_density_menu_list_pruned() {
 #[test]
 fn test_extract_keeps_pandoc_footnotes() {
     // end-to-end: both endnote texts appear in the extracted output
-    // deviation: D-1, upstream runs this with the default `fast=False`
-    // oracle: extract(_FOOTNOTE_DOC, url="https://example.org/essay") with fast=True keeps the same
-    // three passages
     let doc = r##"<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>On Measuring Extraction Quality</title></head>
 <body><main><article>
@@ -724,7 +719,7 @@ fn test_extract_leaves_caller_tree_intact() {
         &ParseLimits::default(),
     )
     .unwrap();
-    // oracle: extract(tree, config=ZERO_CONFIG) with fast=True, no prune: both paragraphs
+    // oracle: extract(tree, config=ZERO_CONFIG), no prune: both paragraphs
     assert_eq!(
         document.text.as_deref(),
         Some("First paragraph.\nSecond paragraph.")
@@ -836,7 +831,7 @@ fn test_table_colspan_content() {
             COLSPAN_CONTENT_ROW.repeat(rows)
         );
         assert_eq!(
-            extract(&html, &Kw::zero().tables(true)).as_deref(),
+            extract(&html, &Kw::zero().tables(true).fast(true)).as_deref(),
             Some(expected),
             "{rows} rows"
         );

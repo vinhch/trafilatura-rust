@@ -2,7 +2,7 @@ use super::*;
 
 /// `_table_txt(table)`.
 fn table_txt(table: &str) -> Option<String> {
-    extract_doc(table, false, &Kw::zero().tables(true))
+    extract_doc(table, false, &Kw::zero().tables(true).fast(true))
 }
 
 /// `handle_table(html.fromstring(table), TAG_CATALOG, Extractor(recall=recall))` as `tostring`, `None`
@@ -249,7 +249,10 @@ fn test_table_image_in_cell() {
         let html = format!(
             "<html><body><article><table>{IMG_TABLE_HEADER}<tr>{cell1}{IMG_TABLE_TAIL}</tr></table></article></body></html>"
         );
-        let result = extract(&html, &Kw::zero().markdown().images(true).tables(true));
+        let result = extract(
+            &html,
+            &Kw::zero().markdown().images(true).tables(true).fast(true),
+        );
         assert_eq!(
             result,
             Some(format!("| a | b | c | \n| {expected_cell1} | b c | d |")),

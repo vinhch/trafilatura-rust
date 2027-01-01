@@ -112,12 +112,10 @@ fn test_html_conversion() {
     // oracle: extract(doc, output_format="html", config=zero_config, fast=True) -> the <ol> block asserted
     // below inside <p>Body text here.</p>
     let doc = "<html><body><article><p>Body text here.</p><ol><li>first</li><li>second</li></ol></article></body></html>";
-    let out = extract(doc, &Kw::zero().html()).unwrap();
+    let out = extract(doc, &Kw::zero().html().fast(true)).unwrap();
     assert!(out.contains("<ol>\n      <li>first</li>\n      <li>second</li>\n    </ol>"));
 }
 
-// Upstream runs `extract` here with the default `fast=False`; this port takes the fast-mode value
-// (D-1): the fast-mode oracle run of the test passes with the same assertions.
 #[test]
 fn test_html_output_comments_option() {
     let source = r#"<html><body><article><p>Body text.</p></article><div class="comments"><p>A reader comment.</p></div></body></html>"#;
@@ -369,8 +367,6 @@ fn test_template_content_dropped() {
 }
 
 // upstream: unit_tests.py::test_inline_quotation_stays_in_its_paragraph
-// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_inline_quotation_stays_in_its_paragraph"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_inline_quotation_stays_in_its_paragraph() {
     // An inline <q> is unwrapped, so its sentence stays in one paragraph in every output format.

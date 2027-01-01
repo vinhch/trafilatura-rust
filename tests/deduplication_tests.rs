@@ -418,7 +418,10 @@ fn repeat_touches_like_lru_get() {
     );
     let cache = DedupCache::new(3).expect("maxsize 3 is valid");
     let call = Call::default().dedup(&cache);
-    let result = Options::new().build().extract(&Input::text(&page), &call);
+    let result = Options::new()
+        .fast(true)
+        .build()
+        .extract(&Input::text(&page), &call);
     assert!(result.is_ok(), "{result:?}");
     assert_eq!(cache.len(), 3);
     assert_eq!(cache.get(a), Some(1));
@@ -467,7 +470,7 @@ fn wrapper_div_leaves_the_cache_to_its_paragraphs() {
     );
     let cache = DedupCache::new(4).expect("maxsize 4 is valid");
     let call = Call::default().dedup(&cache);
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let runs: Vec<String> = (0..5)
         .map(|_| {
             extractor
@@ -507,7 +510,7 @@ fn single_child_wrapper_with_a_tail_leaves_the_cache_to_its_paragraphs() {
     );
     let cache = DedupCache::new(3).expect("maxsize 3 is valid");
     let call = Call::default().dedup(&cache);
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let runs: Vec<Result<String, ExtractError>> = (0..6)
         .map(|_| extractor.extract(&Input::text(&doc), &call))
         .collect();

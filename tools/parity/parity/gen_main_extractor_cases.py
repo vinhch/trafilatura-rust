@@ -5,9 +5,8 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
     scripts/oracle.sh 'from parity.gen_main_extractor_cases import main; main()' > tests/main_extractor_cases/cases.rs
 
 Two kinds of case, each with the options it sets (`tables`, `images`, `links`, `formatting`, `focus`,
-`comments`, `url`). Every `Extractor` is built with `fast=True`: the crate takes upstream's fast path
-(deviation D-1), and the default `fast=False` would prune a teaser block in `recover_wild_text` that the
-crate keeps.
+`comments`, `url`). Every `Extractor` is built with `fast=True`, so the cases pin upstream's fast path: the default
+`fast=False` prunes a teaser block in `recover_wild_text` that fast mode keeps.
 
 `XmlCase`: a handler runs on an `etree.fromstring` snippet of converted tags (`list`, `item`, `cell`, `hi`).
 The handler gets the first element named `target` in document order, the root when `target` is empty; a

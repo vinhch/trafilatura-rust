@@ -38,7 +38,36 @@ fn text_of(extractor: &Extractor) -> String {
 
 #[test]
 fn matches_sequential_extract() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
+    let pages: Vec<String> = (0..12).map(page).collect();
+
+    let mut results = Vec::new();
+    let end = extractor.extract_batch(
+        pages.iter().enumerate(),
+        threads(4),
+        &Call::default(),
+        |(_, page): (usize, &String), call: &Call<'_>| extractor.extract(&Input::text(page), call),
+        |index, result| results.push((index, result)),
+    );
+
+    let expected: Vec<_> = pages
+        .iter()
+        .enumerate()
+        .map(|(index, page)| {
+            (
+                index,
+                Ok(extractor.extract(&Input::text(page), &Call::default())),
+            )
+        })
+        .collect();
+    assert_eq!(end, Ok(BatchEnd::Completed));
+    assert_eq!(by_index(results), expected);
+}
+
+#[test]
+fn batch_slow_mode_matches_single() {
+    let extractor = Options::new().fast(false).build();
+    // short pages, so each call reaches the readability and jusText comparison
     let pages: Vec<String> = (0..12).map(page).collect();
 
     let mut results = Vec::new();
@@ -66,7 +95,7 @@ fn matches_sequential_extract() {
 
 #[test]
 fn one_thread_keeps_order() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let pages: Vec<String> = (0..12).map(page).collect();
 
     let mut order = Vec::new();
@@ -111,7 +140,7 @@ fn more_threads_than_items() {
         (next <= 3).then_some(next)
     });
     let mut callbacks = 0;
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(8),
         &Call::default(),
@@ -127,7 +156,7 @@ fn more_threads_than_items() {
 fn huge_threads_finite_items_no_panic() {
     let items: Vec<usize> = vec![1, 2, 3];
     let mut callbacks = 0;
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         BatchOptions::new(NonZeroUsize::MAX),
         &Call::default(),
@@ -169,7 +198,7 @@ fn huge_threads_no_size_hint_capped() {
 fn cancel_mid_batch_stops() {
     let token = CancelToken::new();
     let mut results = Vec::new();
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         std::iter::repeat(PAGE).enumerate(),
         threads(4),
         &Call::default().cancel(&token),
@@ -206,7 +235,7 @@ fn cancel_mid_batch_stops() {
 fn endless_iterator_cancel_returns() {
     let token = CancelToken::new();
     let mut callbacks = 0;
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         std::iter::repeat(PAGE).enumerate(),
         threads(4),
         &Call::default().cancel(&token),
@@ -238,7 +267,7 @@ fn blocked_next_then_cancel_returns() {
     });
     let started = Instant::now();
     let mut callbacks = 0;
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(2),
         &Call::default().cancel(&token),
@@ -258,7 +287,7 @@ fn blocked_next_then_cancel_returns() {
 #[test]
 fn batch_deadline_stops() {
     let call = Call::default().deadline(Instant::now() + Duration::from_millis(50));
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         std::iter::repeat(PAGE),
         threads(2),
         &call,
@@ -271,7 +300,7 @@ fn batch_deadline_stops() {
 
 #[test]
 fn per_item_deadline_reaches_op() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let mut results = Vec::new();
     let end = extractor.extract_batch(
         vec![PAGE; 3],
@@ -295,7 +324,7 @@ fn per_item_deadline_reaches_op() {
 
 #[test]
 fn per_item_duration_max_no_panic() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let expected = text_of(&extractor);
     let mut results = Vec::new();
     let end = extractor.extract_batch(
@@ -319,7 +348,7 @@ fn channel_bounds_pulls() {
     let pulls = AtomicUsize::new(0);
     let items = std::iter::repeat_with(|| pulls.fetch_add(1, Ordering::SeqCst));
     let mut first = true;
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(2),
         &Call::default().cancel(&token),
@@ -341,7 +370,7 @@ fn channel_bounds_pulls() {
 
 #[test]
 fn callback_panic_propagates() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
         extractor.extract_batch(
             std::iter::repeat_n(PAGE, 10).enumerate(),
@@ -362,7 +391,7 @@ fn callback_panic_propagates() {
 #[test]
 fn op_panic_reports_worker_panicked() {
     let mut results = Vec::new();
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         0..10usize,
         threads(4),
         &Call::default(),
@@ -428,7 +457,7 @@ fn pulled_item_after_cancel_is_skipped() {
     });
     let ran = Mutex::new(Vec::new());
     let mut results = Vec::new();
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(1),
         &Call::default().cancel(&token),
@@ -461,7 +490,7 @@ fn pulled_item_after_deadline_is_skipped() {
     });
     let ran = Mutex::new(Vec::new());
     let mut results = Vec::new();
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(1),
         &Call::default().trip(&trip),
@@ -487,7 +516,7 @@ fn pre_cancelled_batch_pulls_nothing() {
     let pulls = AtomicUsize::new(0);
     let items = std::iter::repeat_with(|| pulls.fetch_add(1, Ordering::SeqCst));
     let mut callbacks = 0;
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(4),
         &Call::default().cancel(&token),
@@ -511,7 +540,7 @@ fn iterator_panic_poisons_lock_and_reports_worker_panicked() {
         Some(calls)
     });
     let mut results = Vec::new();
-    let end = Options::new().build().extract_batch(
+    let end = Options::new().fast(true).build().extract_batch(
         items,
         threads(2),
         &Call::default(),
@@ -537,7 +566,7 @@ fn json_ld_page(values: usize) -> String {
 // oracle: none; D-33 counts the values of each parse from zero, so no item sees another's count
 #[test]
 fn batch_item_under_cap_matches_lone_call() {
-    let extractor = Options::new().build();
+    let extractor = Options::new().fast(true).build();
     let pages = [
         json_ld_page(MAX_JSON_VALUES + 1),
         json_ld_page(MAX_JSON_VALUES),

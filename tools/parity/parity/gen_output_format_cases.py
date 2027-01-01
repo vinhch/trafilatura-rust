@@ -10,7 +10,7 @@ references, as upstream does: non-ASCII text reaches libxml2 as text. The snippe
 (the `check_snippet` rules of `gen_xml_output_cases`, but `&#13;` is allowed), and also has no comment and no
 processing instruction, which `tests/trees` does not keep.
 
-`DocCase`: a page through `extract` with `fast=True` (D-1), as XML, XML-TEI, JSON without metadata, JSON with
+`DocCase`: a page through `extract` with `fast=True`, as XML, XML-TEI, JSON without metadata, JSON with
 metadata and CSV with metadata. The page is parsed by upstream's own parse (lxml's `get_html_parser()`).
 
 `BUFFER_SPLIT_KEPT`: a probe of libxml2's parse buffer. A run of blanks between two elements straddles a

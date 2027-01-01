@@ -305,11 +305,13 @@ fn script_text_drop_keeps_output() {
         for focus in [Focus::Precision, Focus::Balanced, Focus::Recall] {
             for comments in [true, false] {
                 let extractor = Options::new()
+                    .fast(true)
                     .format(Format::Txt)
                     .focus(focus)
                     .comments(comments)
                     .build();
                 let kept_extractor = Options::new()
+                    .fast(true)
                     .format(Format::Txt)
                     .focus(focus)
                     .comments(comments)

@@ -177,6 +177,7 @@ pub fn extractor(options: &CaseOptions) -> Extractor {
         HashSet::new(),
         HashSet::new(),
     );
+    extractor.fast = true;
     extractor.tables = options.tables;
     extractor.images = options.images;
     extractor.links = options.links;

@@ -16,7 +16,7 @@ fn gate_skips_only_when_fixtures_are_not_required() {
 fn accepted_page_counts_against_the_cap() {
     let ids: Vec<String> = (0..11).map(|i| format!("page{i}")).collect();
     let accepted: Vec<(&str, &str, &str)> =
-        ids.iter().map(|id| (id.as_str(), "txt", "D-1")).collect();
+        ids.iter().map(|id| (id.as_str(), "txt", "D-n")).collect();
     let classed: Vec<&str> = ids.iter().map(String::as_str).collect();
     assert_eq!(
         accepted_failures(&accepted, "txt", &classed, 10),

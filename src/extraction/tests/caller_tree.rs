@@ -639,6 +639,7 @@ fn parsed_mixed_shapes_fit_512k_stack() {
             let html = page(in_cell, lists);
             for format in TREE_FORMATS {
                 let result = Options::new()
+                    .fast(true)
                     .format(format)
                     .focus(Focus::Recall)
                     .formatting(true)

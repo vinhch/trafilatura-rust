@@ -5,7 +5,7 @@ Regenerate with (from the repository root, Git Bash or Linux; Docker on Windows 
     scripts/oracle.sh 'from parity.gen_extraction_cases import main; main()' > tests/extraction_cases/cases.rs
 
 Everything runs on upstream's own parse (lxml's `get_html_parser()`), so the expected values come from the same
-tree as the Rust side. Every `Extractor` is built with `fast=True` (D-1) and `dedup=False`. Every page is a
+tree as the Rust side. Every `Extractor` is built with `fast=True` and `dedup=False`. Every page is a
 full `<html>` document: a fragment such as `"123"`, or the empty load `""`, is rejected by the length
 check of `load_html` and is a unit test with the plain-lxml value.
 

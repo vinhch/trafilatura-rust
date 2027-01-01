@@ -160,7 +160,7 @@ fn test_no_duplicate_content_nonadjacent() {
     let html = format!(
         "<html><body><p>{wild}</p><article><dl><dt>Term</dt><dd><p>{dup}</p></dd></dl></article></body></html>"
     );
-    let result = extract(&html, &Kw::new()).unwrap_or_default();
+    let result = extract(&html, &Kw::new().fast(true)).unwrap_or_default();
     assert_eq!(result.matches(&dup).count(), 1);
     assert_eq!(result.matches(&wild).count(), 1);
     assert!(result.contains("Term"));
@@ -182,7 +182,7 @@ fn test_no_duplicate_content_short_elements() {
         "<p>numbered list below</p><ol><li>this is 1</li><li>this is 2</li><li>this is 3</li></ol>"
     );
     let doc = format!(r#"<html><body><div class="entry-content">{body}</div></body></html>"#);
-    let result = extract(&doc, &Kw::new()).unwrap_or_default();
+    let result = extract(&doc, &Kw::new().fast(true)).unwrap_or_default();
     assert_eq!(result.matches("this is sample intro").count(), 1);
 }
 
@@ -199,7 +199,7 @@ fn test_recover_wild_text_inline_formatting_dedup() {
     let doc = format!(
         "<html><body><article><dl><dt>Term one</dt><dd><p>{para}</p></dd></dl></article></body></html>"
     );
-    let result = extract(&doc, &Kw::new().formatting(true)).unwrap_or_default();
+    let result = extract(&doc, &Kw::new().formatting(true).fast(true)).unwrap_or_default();
     assert_eq!(result.matches("formatting inside").count(), 1);
 }
 
@@ -233,8 +233,7 @@ fn test_recover_wild_text_dedup_scan_cap() {
 #[test]
 fn test_recover_wild_text_list_after_colon() {
     // regression #431: a list introduced by a paragraph ending in a colon is recovered in the
-    // default mode. deviation: D-1, upstream runs every call here with the default `fast=False`;
-    // oracle: the test passes with fast=True too, so the assertions are upstream's.
+    // default mode.
     let intro = "The personal information we collect about you may be used to:";
     let items: String = ["provide services as requested", "conduct data analysis"]
         .iter()
@@ -385,7 +384,7 @@ fn test_recall_escalation() {
         })
         .collect();
     let doc = format!("<html><body>{ps}{divs}</body></html>");
-    let result = extract(&doc, &Kw::new()).unwrap_or_default();
+    let result = extract(&doc, &Kw::new().fast(true)).unwrap_or_default();
     assert_eq!(result.matches("Wild paragraph").count(), 3);
     assert_eq!(result.matches("Main content block").count(), 30);
 }
@@ -420,7 +419,7 @@ fn test_escalation_retry_no_comment_capture() {
     let doc = format!(
         "<html><body><article><h1>Title of the page</h1><ul>{intro}</ul><form>{cont}<div class='user-comment-area'>{replies}</div></form></article></body></html>"
     );
-    let result = extract(&doc, &Kw::new()).unwrap_or_default();
+    let result = extract(&doc, &Kw::new().fast(true)).unwrap_or_default();
     assert!(result.contains("Continuation paragraph 5"));
     assert!(result.contains("ZQXJKVREPLY"));
 }
@@ -446,12 +445,12 @@ fn test_main_pass_excludes_comments_when_disabled() {
             "<html><body><article>{intro}</article><{tag} class='{class}'>{items}</{tag}></body></html>"
         )
     });
-    // deviation: D-1, upstream runs every page with `fast=False` and with `fast=True`; the values
-    // are the same
-    for page in std::iter::once(&doc).chain(&doc_lists) {
-        let result = extract(page, &Kw::new().comments(false)).unwrap_or_default();
-        assert!(result.contains("Short intro"));
-        assert_eq!(result.matches("Reader comment number").count(), 0);
+    for fast in [false, true] {
+        for page in std::iter::once(&doc).chain(&doc_lists) {
+            let result = extract(page, &Kw::new().fast(fast).comments(false)).unwrap_or_default();
+            assert!(result.contains("Short intro"));
+            assert_eq!(result.matches("Reader comment number").count(), 0);
+        }
     }
 }
 
@@ -475,11 +474,11 @@ fn test_main_pass_excludes_details_wrapped_comments() {
             .collect::<String>()
     );
     let doc = format!("<html><body>{body}{comments}</body></html>");
-    // deviation: D-1, upstream runs this with `fast=False` and with `fast=True`; the values are the
-    // same
-    let result = extract(&doc, &Kw::new().comments(false)).unwrap_or_default();
-    assert!(result.contains("Real article paragraph"));
-    assert_eq!(result.matches("Reader comment number").count(), 0);
+    for fast in [false, true] {
+        let result = extract(&doc, &Kw::new().fast(fast).comments(false)).unwrap_or_default();
+        assert!(result.contains("Real article paragraph"));
+        assert_eq!(result.matches("Reader comment number").count(), 0);
+    }
     // a non-comment <details> is legitimate content and must survive
     let faq = "<details class='faq'><summary>More</summary><p>Kept expandable content paragraph that is genuine.</p></details>";
     let doc_faq = format!("<html><body>{body}{faq}</body></html>");
@@ -506,7 +505,7 @@ fn test_main_pass_excludes_details_wrapped_comments() {
 #[test]
 fn test_comment_container_with_h1_kept() {
     // A comment-named container holding the page h1 is the main content, the comment prune keeps
-    // it. Only the `fast=True` arm of upstream is ported: an arm with explicit `fast=False` is not.
+    // it.
     let body: String = (0..4)
         .map(|i| {
             format!("<p>Article paragraph {i} with enough real prose to be the main text.</p>")
@@ -524,8 +523,10 @@ fn test_comment_container_with_h1_kept() {
             inner
         };
         let doc = format!("<html><body><{tag} class='{class}'>{inner}</{tag}></body></html>");
-        let result = extract(&doc, &Kw::new().comments(false)).unwrap_or_default();
-        assert!(result.contains("Article paragraph 2"), "{tag}");
+        for fast in [false, true] {
+            let result = extract(&doc, &Kw::new().fast(fast).comments(false)).unwrap_or_default();
+            assert!(result.contains("Article paragraph 2"), "{tag} fast={fast}");
+        }
     }
 }
 
@@ -537,33 +538,30 @@ fn test_infinite_scroll_container_with_h1_kept() {
         .repeat(4);
     let appended =
         "<p>Appended follow-up story text that belongs to another article entirely.</p>".repeat(4);
-    // deviation: D-1, upstream runs the checks below with `fast=False` and with `fast=True`; the
-    // values are the same
-    let doc = format!(
-        "<html><body><div class='site-content infinite-scroll-container'><article><h1>Real title</h1>{real}</article></div></body></html>"
-    );
-    assert!(
-        extract(&doc, &Kw::new())
-            .unwrap_or_default()
-            .contains("Real article paragraph")
-    );
-    // still pruned: an infinite-scroll container without an h1, an mvp container even with one
-    for (class, head) in [("infinite-scroll", "h2"), ("mvp-post-add-box", "h1")] {
+    for fast in [false, true] {
         let doc = format!(
-            "<html><body><article><h1>Real title</h1>{real}<div class='{class}'><{head}>Next story</{head}>{appended}</div></article></body></html>"
+            "<html><body><div class='site-content infinite-scroll-container'><article><h1>Real title</h1>{real}</article></div></body></html>"
         );
-        let result = extract(&doc, &Kw::new()).unwrap_or_default();
-        assert!(result.contains("Real article paragraph"), "{class}");
-        assert!(!result.contains("Appended follow-up"), "{class}");
+        assert!(
+            extract(&doc, &Kw::new().fast(fast))
+                .unwrap_or_default()
+                .contains("Real article paragraph")
+        );
+        // still pruned: an infinite-scroll container without an h1, an mvp container even with one
+        for (class, head) in [("infinite-scroll", "h2"), ("mvp-post-add-box", "h1")] {
+            let doc = format!(
+                "<html><body><article><h1>Real title</h1>{real}<div class='{class}'><{head}>Next story</{head}>{appended}</div></article></body></html>"
+            );
+            let result = extract(&doc, &Kw::new().fast(fast)).unwrap_or_default();
+            assert!(result.contains("Real article paragraph"), "{class}");
+            assert!(!result.contains("Appended follow-up"), "{class}");
+        }
     }
 }
 
 #[test]
 fn test_infinite_scroll_container_with_primary_h2_kept() {
     // Regression (#961): the primary article may use an h2 inside an infinite-scroll shell.
-    // deviation: D-1, upstream's default and `favor_precision` arms run with `fast=False`; the
-    // values are the fast-mode ones of `oracle_fast_cases.rs`, where all three arms PASS. The
-    // `fast=True` arm of upstream is the default here.
     let paragraphs: Vec<String> = (0..4)
         .map(|i| {
             format!(
@@ -578,7 +576,11 @@ fn test_infinite_scroll_container_with_primary_h2_kept() {
     let doc = format!(
         "<html><body><div class='infinite-scroll'><nav><a href='/'>Home</a></nav><div class='article'><h2>Community workshop</h2><div id='content'>{body}</div></div></div></body></html>"
     );
-    for kw in [Kw::new(), Kw::new().focus(Focus::Precision)] {
+    for kw in [
+        Kw::new(),
+        Kw::new().focus(Focus::Precision),
+        Kw::new().fast(true),
+    ] {
         let result = extract(&doc, &kw).unwrap_or_default();
         for text in &paragraphs {
             assert!(result.contains(text.as_str()), "{text}");
@@ -887,7 +889,7 @@ fn test_table_caption_image_kept() {
     let doc = format!(
         "<html><body><article><p>Intro {words}</p><table><caption><img src='https://e.com/c.png' alt='Chart'/> Caption words</caption><tr><td>Cell one {words}</td><td>Cell two</td></tr></table><p>Outro {words}</p></article></body></html>"
     );
-    let result = extract(&doc, &Kw::new().images(true).markdown()).unwrap();
+    let result = extract(&doc, &Kw::new().images(true).markdown().fast(true)).unwrap();
     assert_eq!(result.matches("![Chart](https://e.com/c.png)").count(), 1);
     assert_eq!(result.matches("Caption words").count(), 1);
 }
@@ -934,8 +936,6 @@ fn test_image_tail_not_duplicated() {
 }
 
 // upstream: unit_tests.py::test_image_in_link_tail_stays_in_place
-// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_image_in_link_tail_stays_in_place"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_image_in_link_tail_stays_in_place() {
     // Text after an image nested in or following markup keeps its position.
@@ -969,8 +969,6 @@ fn test_image_in_link_tail_stays_in_place() {
 }
 
 // upstream: unit_tests.py::test_image_in_link_keeps_order
-// D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_image_in_link_keeps_order"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_image_in_link_keeps_order() {
     // An image lifted out of a link stays before the text following the link.

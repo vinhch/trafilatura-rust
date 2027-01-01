@@ -22,6 +22,7 @@ fn rejected(rejection: Rejection) -> Result<(), ExtractError> {
 fn outcome_words_match_0_1_0() {
     // `MissingFields` has no public constructor, so the payload comes from a real rejection
     let no_metadata = Options::new()
+        .fast(true)
         .only_with_metadata(true)
         .build()
         .bare_extraction(

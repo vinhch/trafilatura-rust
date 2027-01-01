@@ -3,8 +3,6 @@ use super::*;
 // upstream: unit_tests.py::test_code_blocks
 #[test]
 fn test_code_blocks() {
-    // D-1: upstream extracts with fast=False; the fast-mode output satisfies every assertion.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_code_blocks"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
     let xml = Kw::zero().format(ApiFormat::Xml);
     let highlightjs = "<div class=\"s-prose js-post-body\" itemprop=\"text\">\n\
         <p>Code:</p>\n\
@@ -186,10 +184,9 @@ for name and age:</p>
     assert!(testresult.contains(rendition), "{testresult}");
 }
 
-// D-1: upstream extracts with fast=False; the fast-mode output is the same.
 #[test]
 fn code_language_word_class_matches_python() {
-    let markdown = Kw::zero().format(ApiFormat::Markdown);
+    let markdown = Kw::zero().format(ApiFormat::Markdown).fast(true);
     // Python's \w takes a superscript two (isalnum) and refuses a combining mark.
     // oracle: scripts/oracle.sh extract('<div><p>Code:</p>\n<pre lang="c\u00b2"><code>a\nb</code></pre></div>', config=ZERO_CONFIG, output_format="markdown", fast=True) == 'Code:\n\n```c\xb2\na\nb\n```'
     // oracle: the same with lang "e\u0301" == 'Code:\n\n```\na\nb\n```'

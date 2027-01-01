@@ -1,5 +1,4 @@
 use super::*;
-use xml_output::oracle_value;
 
 /// `_ESCALATION_INTRO`: long enough to clear the minimum extraction size.
 fn escalation_intro() -> String {
@@ -33,6 +32,7 @@ struct ThreadPage {
     long_intro: bool,
     wrap: bool,
     focus: Focus,
+    fast: bool,
     replies: usize,
 }
 
@@ -71,13 +71,6 @@ fn thread_doc(page: &ThreadPage, intro: &str) -> String {
 // upstream: unit_tests.py::test_thread_page_reply_count
 #[test]
 fn test_thread_page_reply_count() {
-    // D-1: upstream runs the ids without `fast` with `fast=False`; fast mode passes every id too.
-    // oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_thread_page_reply_count"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
-    assert!(
-        oracle_value("test_thread_page_reply_count")
-            .lines()
-            .all(|line| line.starts_with("PASS "))
-    );
     let base = ThreadPage {
         id: "",
         jsonld: false,
@@ -85,6 +78,7 @@ fn test_thread_page_reply_count() {
         long_intro: false,
         wrap: true,
         focus: Focus::Balanced,
+        fast: false,
         replies: 0,
     };
     let forum = ThreadPage {
@@ -99,6 +93,7 @@ fn test_thread_page_reply_count() {
         },
         ThreadPage {
             id: "blog_excludes_comments_fast",
+            fast: true,
             ..base
         },
         ThreadPage {
@@ -112,6 +107,7 @@ fn test_thread_page_reply_count() {
         },
         ThreadPage {
             id: "blog_comment_leak_fast",
+            fast: true,
             wrap: false,
             ..base
         },
@@ -138,6 +134,7 @@ fn test_thread_page_reply_count() {
         },
         ThreadPage {
             id: "dfp_fast",
+            fast: true,
             reply_tag: "p",
             ..forum
         },
@@ -147,6 +144,7 @@ fn test_thread_page_reply_count() {
     for page in pages {
         let page_intro = if page.long_intro { &long_op } else { &intro };
         let kw = Kw::new()
+            .fast(page.fast)
             .format(ApiFormat::Xml)
             .comments(true)
             .focus(page.focus);

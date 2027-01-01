@@ -740,7 +740,7 @@ fn test_math_recovery() {
     // oracle: scripts/oracle.sh extract(doc, output_format="markdown", config=min sizes 0, fast=True)
     let doc = r#"<html><body><article><p>Some introductory prose that is long enough to be retained here.</p><p>The error was <math alttext="1.33\times 10^{-4}"><semantics><annotation encoding="application/x-tex">1.33\times 10^{-4}</annotation></semantics></math> overall.</p></article></body></html>"#;
     assert_eq!(
-        extract(doc, &Kw::zero().markdown()).as_deref(),
+        extract(doc, &Kw::zero().markdown().fast(true)).as_deref(),
         Some(
             "Some introductory prose that is long enough to be retained here.\n\nThe error was $1.33\\times 10^{-4}$ overall."
         )
@@ -814,7 +814,6 @@ fn test_mixed_content_extraction() {
     // Test extraction from HTML with mixed content.
     let html =
         r#"<html><body><p>Text here</p><img src="img.jpg"/><video src="video.mp4"/></body></html>"#;
-    // deviation: D-1, upstream runs this with `fast=False`; the value is the same
     assert_eq!(extract(html, &Kw::zero()).as_deref(), Some("Text here"));
 }
 
@@ -822,7 +821,6 @@ fn test_mixed_content_extraction() {
 fn test_nonstd_html_entities() {
     // Test handling non-standard HTML entities.
     let html = "<html><body><p>Text &customentity; more text</p></body></html>";
-    // deviation: D-1, upstream runs this with `fast=False`; the value is the same
     assert_eq!(
         extract(html, &Kw::zero()).as_deref(),
         Some("Text &customentity; more text")
@@ -837,7 +835,6 @@ fn test_large_doc_performance() {
         "<p>Sample text</p>".repeat(10000)
     );
     let start = std::time::Instant::now();
-    // deviation: D-1, upstream runs this with `fast=False`
     extract(&large_html, &Kw::zero());
     assert!(
         start.elapsed() < std::time::Duration::from_secs(5),

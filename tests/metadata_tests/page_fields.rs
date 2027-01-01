@@ -987,6 +987,7 @@ fn image_source_that_urljoin_rejects_drops_the_document_only_with_images() {
     let bare = |images| {
         let input = trafilatura_rust::Input::text(&page).url("https://example.org/");
         let options = trafilatura_rust::Options::new()
+            .fast(true)
             .with_metadata(true)
             .images(images);
         options.build().bare_extraction(&input, &Call::default())

@@ -26,7 +26,7 @@ fn nested_headings_over_a_large_leaf_do_not_pile_up_their_texts() {
     page.push_str(&format!("<b>{leaf}</b>"));
     page.push_str(&"</h1>".repeat(levels));
     page.push_str("</body></html>");
-    let extractor = Options::new().with_metadata(true).build();
+    let extractor = Options::new().fast(true).with_metadata(true).build();
     // one warm-up call builds the lazily compiled statics
     extractor
         .bare_extraction(

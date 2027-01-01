@@ -9,6 +9,7 @@ use crate::api::{BatchEnd, BatchOptions};
 fn both(input: &Input<'_>, format: Format) -> (String, String) {
     let extract = |parser| {
         Options::new()
+            .fast(true)
             .format(format)
             .with_metadata(true)
             .parser(parser)
@@ -48,7 +49,7 @@ fn rusty_xml_extract_matches_default() {
             assert_eq!(rusty, libxml2);
         }
     }
-    let options = Options::new().parser(Parser::RustyXml).build();
+    let options = Options::new().fast(true).parser(Parser::RustyXml).build();
     assert_eq!(options.limits.parser, Parser::RustyXml);
 }
 
@@ -65,7 +66,7 @@ fn rusty_xml_decodes_bytes_once() {
 
 #[test]
 fn rusty_xml_batch_matches_single() {
-    let extractor = Options::new().parser(Parser::RustyXml).build();
+    let extractor = Options::new().fast(true).parser(Parser::RustyXml).build();
     let pages: Vec<String> = (0..8)
         .map(|index| PAGE.replace("First paragraph", &format!("Paragraph {index}")))
         .collect();

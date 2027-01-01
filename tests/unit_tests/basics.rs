@@ -80,7 +80,7 @@ fn test_remove_control_characters() {
         ApiFormat::Xml,
         ApiFormat::Json,
     ] {
-        let result = extract(&page, &Kw::new().format(format)).unwrap();
+        let result = extract(&page, &Kw::new().format(format).fast(true)).unwrap();
         assert!(result.contains(word), "{format:?}");
     }
     // oracle: extract(page, output_format="txt" and "xml", fast=True): not None, no line of the
@@ -91,10 +91,10 @@ fn test_remove_control_characters() {
          <p>\u{200c}\u{200d}</p><p>{}</p></article></body></html>",
         format!("{word} ").repeat(20)
     );
-    let txt = extract(&page, &Kw::new()).unwrap();
+    let txt = extract(&page, &Kw::new().fast(true)).unwrap();
     assert!(!txt.contains("\u{200c}\u{200d}"));
     assert!(txt.contains(word));
-    let xml = extract(&page, &Kw::new().format(ApiFormat::Xml)).unwrap();
+    let xml = extract(&page, &Kw::new().format(ApiFormat::Xml).fast(true)).unwrap();
     assert!(!xml.contains("<p>\u{200c}\u{200d}</p>"));
     assert!(xml.contains(word));
 }
@@ -117,8 +117,7 @@ fn test_input() {
     let (_, _, _, length) =
         baseline_of(HtmlInput::Str(&page), &ParseLimits::default(), &call).unwrap();
     assert!(length > 0);
-    // fast=True upstream
-    assert!(extract(&page, &Kw::new()).is_some());
+    assert!(extract(&page, &Kw::new().fast(true)).is_some());
 
     // GZip
     #[cfg(feature = "decompress")]
@@ -237,17 +236,18 @@ fn test_exotic_tags() {
     assert!(
         extract(
             "<html><body><main><div>1.<br/>2.<br/>3.<br/></div></main></body></html>",
-            &Kw::zero()
+            &Kw::zero().fast(true)
         )
         .unwrap()
         .contains("1.\n2.\n3.")
     );
     // HTML5: <details>
     let html = "<html><body><article><details><summary>Epcot Center</summary><p>Epcot is a theme park at Walt Disney World Resort featuring exciting attractions, international pavilions, award-winning fireworks and seasonal special events.</p></details></article></body></html>";
-    let result = extract(html, &Kw::zero()).unwrap();
-    assert!(result.contains("Epcot Center"));
-    assert!(result.contains("award-winning fireworks"));
-    // deviation: D-1, upstream asserts these two again with `fast=False`
+    for fast in [true, false] {
+        let result = extract(html, &Kw::zero().fast(fast)).unwrap();
+        assert!(result.contains("Epcot Center"));
+        assert!(result.contains("award-winning fireworks"));
+    }
 
     // edge cases
     let html = r#"<!DOCTYPE html>
@@ -303,7 +303,7 @@ fn test_exotic_tags() {
     assert!(
         extract(
             r#"<html><body><article><p>text</p><div class="comments"><p>comment</p></div></article></body></html>"#,
-            &Kw::zero().comments(true)
+            &Kw::zero().comments(true).fast(true)
         )
         .unwrap()
         .ends_with("\ncomment")
@@ -379,7 +379,6 @@ fn test_formatting() {
     let html = r#"<html><body><article><h3>Title</h3><p>Here is a code sample:</p><code><span>import</span> <span>something</span><br/>something.run("somewhere")</code><p>Sometimes code is wrapped using <code>pre</code> and <code>code</code>:</p><pre><code>import trafilatura
 trafilatura.extract("")</code></pre><p>Less often code is wrapped using just <code>pre</code>:</p><pre>
 trafilatura.extract("")</pre></article></body></html>"#;
-    // oracle: extract(html, include_formatting=True, config=zero min sizes, fast=True), scripts/oracle.sh
     assert_eq!(
         extract_tree(html, &Kw::zero().formatting(true)).unwrap(),
         r#"### Title
@@ -412,15 +411,13 @@ trafilatura.extract("")
         "Wild text"
     );
     // links
-    // deviation: D-1, upstream asserts "Link text" (`fast=False`: the fallback keeps the link text);
-    // oracle: extract(html.fromstring(html), config=ZERO_CONFIG) with fast=True
     assert_eq!(
         extract_tree(
             r#"<html><body><p><a href="">Link text</a></p></body></html>"#,
             &Kw::zero()
         )
         .unwrap(),
-        ""
+        "Link text"
     );
     // line-breaks
     assert_eq!(
@@ -436,9 +433,6 @@ trafilatura.extract("")
         "Here is the text."
     );
     // lists with links
-    // deviation: D-1, upstream asserts the markdown list ("- Number 0\n- Number [1](test.html)\n...");
-    // oracle: extract(html.fromstring(html), output_format="markdown", include_links=True,
-    // config=ZERO_CONFIG) with fast=True
     let html = r#"<html><body><article>
         <ul>
             <li>Number 0</li>
@@ -451,7 +445,7 @@ trafilatura.extract("")
     "#;
     assert_eq!(
         extract_tree(html, &Kw::zero().markdown().links(true)).unwrap(),
-        ""
+        "- Number 0\n- Number [1](test.html)\n- [Number 2](test.html) n2\n- Number 3\n- Number 4 n4\n\nTest"
     );
     // XML and Markdown formatting within <p>-tag
     let html = r#"<html><body><p><b>bold</b>, <i>italics</i>, <tt>tt</tt>, <strike>deleted</strike>, <u>underlined</u>, <a href="test.html">link</a> and additional text to bypass detection.</p></body></html>"#;
@@ -470,19 +464,15 @@ trafilatura.extract("")
             marked.replace(" link ", " [link](test.html) "),
         ),
     ] {
-        assert_eq!(extract_tree(html, &kw).unwrap(), expected);
+        assert_eq!(extract_tree(html, &kw.fast(true)).unwrap(), expected);
     }
     // line-break following formatting
     let html = "<html><body><article><p><strong>Staff Review of the Financial Situation</strong><br>Domestic financial conditions remained accommodative over the intermeeting period.</p></article></body></html>";
     assert_eq!(
-        extract_tree(html, &Kw::zero()).unwrap(),
+        extract_tree(html, &Kw::zero().fast(true)).unwrap(),
         "Staff Review of the Financial Situation\nDomestic financial conditions remained accommodative over the intermeeting period."
     );
     // code in a pre block
-    // deviation: D-1, upstream asserts "python code below:\n```\n..." (`fast=False`: the fallback
-    // keeps the text before the block); oracle: extract(html.fromstring(html),
-    // output_format="markdown", include_formatting=True, config=ZERO_CONFIG) with fast=True. The
-    // upstream test asserts it twice.
     let html = "
     <html><head><body><article>python code below:
 <pre><code>
@@ -494,7 +484,7 @@ def test:
     ";
     assert_eq!(
         extract_tree(html, &Kw::zero().markdown().formatting(true)).unwrap(),
-        "```\ndef test:\n    print('hello')\n    print('world')\n    \n```"
+        "python code below:\n```\ndef test:\n    print('hello')\n    print('world')\n    \n```"
     );
 }
 
@@ -536,13 +526,11 @@ fn test_formatting_xml_tree() {
     assert!(result.contains("<p>"));
     assert!(result.contains(r##"<hi rend="#b">Wild text</hi>"##));
     // empty elements
-    // deviation: D-1, upstream asserts "<main>\n    <p>There is text here.</p>\n  </main>" (`fast=False`);
-    // oracle: extract(html.fromstring(html), output_format="xml", config=ZERO_CONFIG) with fast=True
     let result = xml(
         "<html><body><div>\t\n</div><div>There is text here.</div></body></html>",
         Kw::zero(),
     );
-    assert!(result.contains("<main/>"));
+    assert!(result.contains("<main>\n    <p>There is text here.</p>\n  </main>"));
     // lists with links
     let result = xml(
         r#"<html><body><article><ul><li>Number 1</li><li>Number <a href="test.html">2</a></li><li>Number 3</li><p>Test</p></article></body></html>"#,
@@ -560,13 +548,13 @@ fn test_formatting_xml_tree() {
         (false, "link"),
         (true, r#"<ref target="test.html">link</ref>"#),
     ] {
-        let result = xml(html, Kw::zero().formatting(true).links(links));
+        let result = xml(html, Kw::zero().formatting(true).links(links).fast(true));
         assert!(result.contains(&xml_p(link)));
     }
     // double <p>-elems
     let result = xml(
         "<html><body><p>AAA, <p>BBB</p>, CCC.</p></body></html>",
-        Kw::zero().formatting(true).links(true),
+        Kw::zero().formatting(true).links(true).fast(true),
     );
     assert!(result.contains("AAA"));
     assert!(result.contains("BBB"));
@@ -574,7 +562,7 @@ fn test_formatting_xml_tree() {
     // title with formatting
     let result = xml(
         r#"<html><body><article><h4 id="1theinoperator">1) The <code>in</code> Operator</h4><p>The easiest way to check if a Python string contains a substring is to use the <code>in</code> operator. The <code>in</code> operator is used to check data structures for membership in Python. It returns a Boolean (either <code>True</code> or <code>False</code>) and can be used as follows:</p></article></body></html>"#,
-        Kw::zero().formatting(true),
+        Kw::zero().formatting(true).fast(true),
     );
     assert!(result.contains(r#"<head rend="h4">1) The <code>in</code> Operator</head>"#));
     assert!(result.contains("<p>The easiest way to check if a Python string contains a substring is to use the <code>in</code> operator. The <code>in</code> operator is used to check data structures for membership in Python. It returns a Boolean (either <code>True</code> or <code>False</code>) and can be used as follows:</p>"));
@@ -885,8 +873,8 @@ fn test_markdown_metadata_yaml_safe_lines() {
     );
     let result = extract_with_metadata(html, &Kw::zero().markdown(), None).unwrap();
     assert!(result.contains("title: \"COP30: a beginner\u{2019}s guide\""));
-    // oracle: extract(html, output_format="markdown", config=ZERO_CONFIG, with_metadata=True) with
-    // fast=True gives the header lines `title: "COP30: a beginner's guide"` (U+2019 for the
+    // oracle: extract(html, output_format="markdown", config=ZERO_CONFIG, with_metadata=True)
+    // gives the header lines `title: "COP30: a beginner's guide"` (U+2019 for the
     // apostrophe, as in the title above) and `author: Indu K Murthy`
     assert!(result.contains("author: Indu K Murthy"));
 }
@@ -895,7 +883,6 @@ const HEADBITS: &str = r#"<meta charset="utf-8"><title>Some title</title>"#;
 
 #[test]
 fn test_extract_recovers_implied_head_article() {
-    // oracle: parity.oracle_fast_unit.run("test_extract_recovers_implied_head_article") passes in fast mode
     let doc = format!(
         "<!DOCTYPE html><html>{HEADBITS}\
          <main><article><h1>On implied heads</h1>\
@@ -914,7 +901,6 @@ fn test_extract_recovers_implied_head_article() {
 
 #[test]
 fn test_extract_recovers_implied_head_article_before_a_list() {
-    // oracle: parity.oracle_fast_unit.run("test_extract_recovers_implied_head_article_before_a_list") passes in fast mode
     let items: String = (0..3)
         .map(|number| {
             format!(
@@ -933,8 +919,11 @@ fn test_extract_recovers_implied_head_article_before_a_list() {
          <p>A third paragraph closes the article with a remark about libxml2 and its implied head.</p>\
          </article></main><ul>{items}</ul>"
     );
-    // `{}` and `{"fast": True}` are the default options (D-1)
-    for kw in [Kw::new(), Kw::new().focus(Focus::Recall)] {
+    for kw in [
+        Kw::new(),
+        Kw::new().fast(true),
+        Kw::new().focus(Focus::Recall),
+    ] {
         let out = extract(&doc, &kw.url("https://example.org/implied")).unwrap_or_default();
         assert!(out.contains("extractor cannot treat the shape as an error"));
     }

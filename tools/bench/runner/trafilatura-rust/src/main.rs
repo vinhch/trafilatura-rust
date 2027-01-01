@@ -4,7 +4,7 @@ use trafilatura_rust::{Call, Format, Input, Options};
 
 fn main() {
     let a = common::args();
-    let options = Options::new()
+    let options = Options::new().fast(true)
         .format(Format::Txt)
         .with_metadata(a.meta)
         .comments(a.mode != "out");

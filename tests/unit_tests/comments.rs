@@ -26,8 +26,6 @@ fn comment_blocks(output: &str) -> (Tree, Vec<NodeId>) {
 }
 
 // upstream: unit_tests.py::test_comments_keep_inline_formatting_in_paragraph
-// D-1: upstream runs both `fast` values; only fast=True is ported.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_comments_keep_inline_formatting_in_paragraph"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_comments_keep_inline_formatting_in_paragraph() {
     let first = "I really love this post, thanks a lot for sharing it with everybody here.";
@@ -35,47 +33,51 @@ fn test_comments_keep_inline_formatting_in_paragraph() {
     let document = formatted_comment_doc(&format!(
         "<p>I really  <b>love</b>   this post, <i>thanks</i>  a lot for sharing it with everybody here.</p><p>{second}</p>"
     ));
-    for format in [
-        ApiFormat::Txt,
-        ApiFormat::Markdown,
-        ApiFormat::Json,
-        ApiFormat::Xml,
-    ] {
-        let kw = Kw::new().format(format).formatting(true).comments(true);
-        let result = extract(&document, &kw).unwrap();
-        if format == ApiFormat::Xml {
-            let (tree, blocks) = comment_blocks(&result);
-            assert_eq!(
-                blocks.iter().map(|&b| tree.tag(b)).collect::<Vec<_>>(),
-                ["p", "p"]
-            );
-            assert_eq!(tree.itertext(blocks[0]).collect::<String>(), first);
-            assert_eq!(
-                tree.children(blocks[0])
-                    .map(|child| tree.get(child, "rend"))
-                    .collect::<Vec<_>>(),
-                [Some("#b"), Some("#i")]
-            );
-            assert_eq!(tree.node(blocks[1]).text.as_deref(), Some(second));
-            continue;
+    for fast in [false, true] {
+        for format in [
+            ApiFormat::Txt,
+            ApiFormat::Markdown,
+            ApiFormat::Json,
+            ApiFormat::Xml,
+        ] {
+            let kw = Kw::new()
+                .fast(fast)
+                .format(format)
+                .formatting(true)
+                .comments(true);
+            let result = extract(&document, &kw).unwrap();
+            if format == ApiFormat::Xml {
+                let (tree, blocks) = comment_blocks(&result);
+                assert_eq!(
+                    blocks.iter().map(|&b| tree.tag(b)).collect::<Vec<_>>(),
+                    ["p", "p"]
+                );
+                assert_eq!(tree.itertext(blocks[0]).collect::<String>(), first);
+                assert_eq!(
+                    tree.children(blocks[0])
+                        .map(|child| tree.get(child, "rend"))
+                        .collect::<Vec<_>>(),
+                    [Some("#b"), Some("#i")]
+                );
+                assert_eq!(tree.node(blocks[1]).text.as_deref(), Some(second));
+                continue;
+            }
+            let (result, expected) = if format == ApiFormat::Json {
+                let parsed: serde_json::Value = serde_json::from_str(&result).unwrap();
+                (parsed["comments"].as_str().unwrap().to_string(), first)
+            } else {
+                (
+                    result,
+                    "I really **love** this post, *thanks* a lot for sharing it with everybody here.",
+                )
+            };
+            assert_eq!(result.matches(expected).count(), 1, "{format:?}: {result}");
+            assert_eq!(result.matches(second).count(), 1, "{format:?}: {result}");
         }
-        let (result, expected) = if format == ApiFormat::Json {
-            let parsed: serde_json::Value = serde_json::from_str(&result).unwrap();
-            (parsed["comments"].as_str().unwrap().to_string(), first)
-        } else {
-            (
-                result,
-                "I really **love** this post, *thanks* a lot for sharing it with everybody here.",
-            )
-        };
-        assert_eq!(result.matches(expected).count(), 1, "{format:?}: {result}");
-        assert_eq!(result.matches(second).count(), 1, "{format:?}: {result}");
     }
 }
 
 // upstream: unit_tests.py::test_comments_preserve_nested_inline_text
-// D-1: upstream runs `extract_with_metadata` with the default fast=False; the fast-mode result is the same.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_comments_preserve_nested_inline_text"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_comments_preserve_nested_inline_text() {
     let cases = [
@@ -119,8 +121,6 @@ fn test_comments_preserve_nested_inline_text() {
 }
 
 // upstream: unit_tests.py::test_comments_without_formatting_still_preserve_text
-// D-1: upstream runs with the default fast=False; the fast-mode result is the same.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_comments_without_formatting_still_preserve_text"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_comments_without_formatting_still_preserve_text() {
     let comment = "<p>I really <b>love</b> this post, <i>thanks</i> a lot for sharing it with everybody here.</p>";
@@ -150,8 +150,6 @@ fn article_paragraphs() -> String {
 }
 
 // upstream: unit_tests.py::test_div_text_comments_captured
-// D-1: upstream runs `fast` False and True; only fast=True is ported.
-// oracle: scripts/oracle.sh 'from parity.oracle_fast_unit import run; print(run("test_div_text_comments_captured"))' -> recorded in `tests/unit_tests/oracle_fast_cases.rs`
 #[test]
 fn test_div_text_comments_captured() {
     // comments written straight into divs, with no p or list markup inside the comment
@@ -172,16 +170,22 @@ fn test_div_text_comments_captured() {
          <ul class='Comments-List'>{replies}</ul></div></article></body></html>",
         article_paragraphs()
     );
-    let result = extract(&doc, &Kw::new().format(ApiFormat::Xml).comments(true)).unwrap();
-    let (body, comments) = result.split_once("<comments").unwrap();
-    assert_eq!(body.matches("Article paragraph").count(), 6, "{result}");
-    assert!(!body.contains("Reader reply"), "{result}");
-    assert_eq!(comments.matches("Reader reply").count(), 3, "{result}");
-    assert!(!result.contains("reader0"), "{result}");
-    assert!(!result.contains("2 hours ago"), "{result}");
-    assert!(!comments.contains(">Comments<"), "{result}");
+    for fast in [false, true] {
+        let result = extract(
+            &doc,
+            &Kw::new().fast(fast).format(ApiFormat::Xml).comments(true),
+        )
+        .unwrap();
+        let (body, comments) = result.split_once("<comments").unwrap();
+        assert_eq!(body.matches("Article paragraph").count(), 6, "{result}");
+        assert!(!body.contains("Reader reply"), "{result}");
+        assert_eq!(comments.matches("Reader reply").count(), 3, "{result}");
+        assert!(!result.contains("reader0"), "{result}");
+        assert!(!result.contains("2 hours ago"), "{result}");
+        assert!(!comments.contains(">Comments<"), "{result}");
 
-    let without = extract(&doc, &Kw::new().comments(false)).unwrap();
-    assert!(without.contains("Article paragraph 5"), "{without}");
-    assert!(!without.contains("Reader reply"), "{without}");
+        let without = extract(&doc, &Kw::new().fast(fast).comments(false)).unwrap();
+        assert!(without.contains("Article paragraph 5"), "{without}");
+        assert!(!without.contains("Reader reply"), "{without}");
+    }
 }

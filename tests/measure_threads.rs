@@ -62,7 +62,7 @@ fn main() {
         .collect();
     assert!(!pages.is_empty(), "the corpus sample is empty");
 
-    let extractor = Options::new().format(Format::Txt).build();
+    let extractor = Options::new().fast(true).format(Format::Txt).build();
     let threads_available = std::thread::available_parallelism().map_or(1, NonZeroUsize::get);
 
     // Untimed: the first pass pays cold caches and page faults, which would lower the one-thread

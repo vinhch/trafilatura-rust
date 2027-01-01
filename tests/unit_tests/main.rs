@@ -7,12 +7,8 @@
 //! Ports of upstream `tests/unit_tests.py`, case by case with the upstream names.
 //!
 //! `extract` runs through the public API (`Kw` holds the keyword arguments); a test that passes an
-//! `html.fromstring` tree uses the tree entry point (`extract_tree`) over the libxml2 tree. The
-//! criterion of every assertion is the upstream result with `fast=True` forced, on the libxml2 tree:
-//! an assertion that holds is ported as it is, one that does not asserts that result with a
-//! `deviation: D-1` comment (the slow path of `fast=False` is not ported).
-//! Every explicit `fast=False` call has a D-1 comment, even when the
-//! value is the same. Assertions that need the XML or JSON output are in separate tests, named for
+//! `html.fromstring` tree uses the tree entry point (`extract_tree`) over the libxml2 tree.
+//! Assertions that need the XML or JSON output are in separate tests, named for
 //! the upstream test they split; the whole tests of the XML, XML-TEI, JSON and CSV output are in
 //! `xml_output.rs`, `code_blocks.rs` and `basics.rs`.
 //!
@@ -73,13 +69,10 @@ mod config_html;
 mod dedup_recall;
 mod escalation;
 mod fallbacks;
-mod file_cases;
 mod htmlprocessing;
 mod markdown_math;
 mod metadata_links_tei;
 mod options_discard;
-#[allow(dead_code)]
-mod oracle_fast_cases;
 mod serializer;
 mod tables;
 mod thread_pages;
@@ -138,8 +131,7 @@ fn zero_config() -> Config {
     }
 }
 
-/// The keyword arguments of upstream's `extract`, with its defaults, except that `fast` is on:
-/// the fallbacks of `fast=False` are only partly ported (D-1).
+/// The keyword arguments of upstream's `extract`, with its defaults.
 #[derive(Clone)]
 struct Kw {
     format: ApiFormat,
@@ -160,7 +152,7 @@ impl Kw {
     fn new() -> Self {
         Self {
             format: ApiFormat::Txt,
-            fast: true,
+            fast: false,
             focus: Focus::Balanced,
             comments: true,
             formatting: None,

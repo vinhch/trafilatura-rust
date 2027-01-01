@@ -24,10 +24,12 @@ backslash-u escape that a tool might rewrite.
 
 import ast
 import functools
+import importlib.util
 import json
 import os
 import re
 import sys
+import types
 from pathlib import Path
 
 from parity.gen_xpath_cases import rust_str as ascii_rust_str
@@ -38,6 +40,67 @@ STRING_FIELDS = ("title", "author", "sitename", "pagetype")
 
 class SurrogateError(ValueError):
     "A value holds a lone surrogate, which no Rust string literal can."
+
+
+def _pytest_stub() -> types.ModuleType:
+    """Stand-in for pytest: parametrize records its cases on the test function, the rest does nothing."""
+
+    class Dyn:
+        def __getattr__(self, name):
+            return Dyn()
+
+        def __call__(self, *args, **kwargs):
+            if len(args) == 1 and callable(args[0]) and not kwargs:
+                return args[0]
+            return Dyn()
+
+    def parametrize(names, values, ids=None):
+        def deco(f):
+            f.__dict__.setdefault("_params", []).append((names, values))
+            return f
+
+        return deco
+
+    stub = types.ModuleType("pytest")
+    stub.mark = Dyn()
+    stub.mark.parametrize = parametrize
+    stub.fixture = Dyn()
+    stub.param = lambda *args, **kwargs: args
+    return stub
+
+
+@functools.cache
+def _load_upstream_tests(file_name: str) -> types.ModuleType:
+    """Upstream's tests/<file_name> as a module."""
+    sys.modules["pytest"] = _pytest_stub()
+    path = os.path.join(os.environ["TRAFILATURA_UPSTREAM"], "tests", file_name)
+    spec = importlib.util.spec_from_file_location(f"upstream_{file_name.removesuffix('.py')}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _parameter_sets(f) -> list[dict]:
+    """The keyword arguments of each case of an upstream test, expanded as pytest expands parametrize."""
+    cases = [{}]
+    for names, values in getattr(f, "_params", []):
+        keys = (
+            [n.strip() for n in names.split(",")]
+            if isinstance(names, str)
+            else list(names)
+        )
+        cases = [
+            {**base, **dict(zip(keys, v if len(keys) > 1 else (v,)))}
+            for base in cases
+            for v in values
+        ]
+    return cases
+
+
+def upstream_params(file_name: str, test: str) -> tuple[types.ModuleType, list[dict]]:
+    """Upstream's tests/<file_name> as a module, and the keyword arguments of each case of its parametrized `test`."""
+    module = _load_upstream_tests(file_name)
+    return module, _parameter_sets(getattr(module, test))
 
 
 def rust_str(text: str) -> str:
@@ -441,7 +504,6 @@ def caret(text: str) -> str:
 
 def added_json_texts() -> list[str]:
     "Inputs of the metadata rows of the 2.4.0 sync, after the cases above so that those keep their order."
-    from parity.oracle_fast_unit import upstream_params
 
     node_types = ["NGO", "Corporation", "TechArticle", "DiscussionForumPosting", "Report", ["Report"], ["Thing", "DiscussionForumPosting"], [True]]
     texts = []
@@ -620,7 +682,6 @@ def parse_error_inputs() -> list[str]:
 
 def added_parse_error_inputs() -> list[str]:
     "Texts of the metadata rows of the 2.4.0 sync (list `@type` and `articleSection`, wrapped blocks, several authors), after the cases above."
-    from parity.oracle_fast_unit import upstream_params
 
     module, regex_fallback = upstream_params("json_metadata_tests.py", "test_json_regex_fallback")
     base = {"@context": "https://schema.org", "headline": "Real Headline", "author": {"name": "Jane Doe"}}
@@ -737,7 +798,6 @@ def normalize_authors_inputs() -> list[tuple[str | None, str]]:
 
 def added_authors_pairs() -> list[tuple[str | None, str]]:
     "The (current, new) inputs of upstream's author tables that the cases above lack, and the credit and dateline forms of the 2.4.0 sync."
-    from parity.oracle_fast_unit import upstream_params
 
     pairs: list[tuple[str | None, str]] = [("John Doe", "John Doe"), ("Alice", "www.facebook.com/alice")]
     pairs += [(params["current"], caret(params["new"])) for params in upstream_params("json_metadata_tests.py", "test_normalize_authors")[1]]
@@ -946,7 +1006,6 @@ def metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
 
 def added_metadata_snippets() -> list[tuple[str, str | None, tuple[str, ...]]]:
     "Pages of the parametrized upstream tests that the 2.4.0 sync ports, after the pages above; the page of each case is built as its test builds it."
-    from parity.oracle_fast_unit import upstream_params
 
     def head_page(head: str) -> str:
         return f"<html><head>{head}</head><body/></html>"
