@@ -1,4 +1,5 @@
 use super::*;
+use crate::cancel::CancelToken;
 use crate::context::Ctx;
 use crate::dom::{ParseLimits, parse_document};
 use crate::external::{justext_rescue, try_justext};
@@ -52,10 +53,10 @@ fn classify_follows_length_and_link_density() {
 fn revise_looks_past_a_bad_side_for_a_near_good_block() {
     use Class::*;
     let mut classes = vec![Bad, Short, NearGood, Good];
-    revise(&mut classes);
+    revise(&mut classes, &Call::default()).unwrap();
     assert_eq!(classes, [Bad, Bad, Good, Good]);
     let mut classes = vec![Good, Short, NearGood, Bad];
-    revise(&mut classes);
+    revise(&mut classes, &Call::default()).unwrap();
     assert_eq!(classes, [Good, Good, Good, Bad]);
 }
 
@@ -157,4 +158,35 @@ fn inline_amplification_past_max_nodes_is_an_empty_candidate() {
     assert!(!text(None).is_empty());
     let (out, body) = try_justext(&tree, tree.root(), &ctx, None, Some(10_000)).unwrap();
     assert_eq!(out.tostring(body, false, true), "<body/>");
+}
+
+#[test]
+fn graphic_conversion_past_max_nodes_is_an_empty_candidate() {
+    // 10 images: 12 elements once the blocks are built, 22 once `handle_image` has added its own
+    let page = format!(
+        "<html><body><p>{LONG}{}</p></body></html>",
+        "<img src=\"a.jpg\">".repeat(10)
+    );
+    let tree = load(&page);
+    let call = Call::default();
+    let options = options(true);
+    let ctx = Ctx::new(Cow::Borrowed(&options), &call);
+    let text = |max_nodes| {
+        justext_rescue(&tree, tree.root(), &ctx, None, max_nodes)
+            .unwrap()
+            .text
+    };
+    assert_eq!(text(Some(15)), "");
+    assert!(!text(Some(22)).is_empty());
+}
+
+#[test]
+fn revise_stops_on_a_cancelled_call() {
+    let token = CancelToken::new();
+    token.cancel();
+    let mut classes = vec![Class::Short; 3];
+    assert_eq!(
+        revise(&mut classes, &Call::default().cancel(&token)),
+        Err(ExtractError::Cancelled)
+    );
 }

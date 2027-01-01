@@ -79,6 +79,8 @@ fn justext_body(
         out.append(body, block);
     }
     convert_markup(out, body, ctx, url)?;
+    // `handle_image` has added an element per graphic
+    check_size(out, max_nodes)?;
     for block in blocks(out, body) {
         if out.tag(block) != "code" {
             tidy_spacing(out, block, call)?;

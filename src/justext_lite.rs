@@ -56,6 +56,9 @@ static KEEP_HIDDEN: LazyLock<Option<Regex>> = LazyLock::new(|| {
     ))
 });
 
+// upstream: justext_lite.py::HEADINGS
+const HEADINGS: &[&str] = &["h1", "h2", "h3", "h4", "h5", "h6"];
+
 /// Inline markup carried into the output.
 // upstream: justext_lite.py::INLINE
 #[rustfmt::skip]
@@ -191,35 +194,42 @@ fn classify(text: &str, link_chars: usize, in_select: bool) -> Class {
 
 /// The nearest class not in `skip` on the left and on the right of each position, `Bad` past an end.
 // upstream: justext_lite.py::_nearest
-fn nearest(classes: &[Class], skip: &[Class]) -> (Vec<Class>, Vec<Class>) {
+fn nearest(
+    classes: &[Class],
+    skip: &[Class],
+    call: &Call<'_>,
+) -> Result<(Vec<Class>, Vec<Class>), ExtractError> {
     let side = |ordered: &mut dyn Iterator<Item = &Class>| {
         let mut last = Class::Bad;
-        ordered
-            .map(|class| {
-                let seen = last;
-                if !skip.contains(class) {
-                    last = *class;
-                }
-                seen
-            })
-            .collect::<Vec<_>>()
+        let mut visited = 0;
+        let mut seen = Vec::with_capacity(classes.len());
+        for class in ordered {
+            tick(&mut visited, call)?;
+            seen.push(last);
+            if !skip.contains(class) {
+                last = *class;
+            }
+        }
+        Ok::<_, ExtractError>(seen)
     };
-    let left = side(&mut classes.iter());
-    let mut right = side(&mut classes.iter().rev());
+    let left = side(&mut classes.iter())?;
+    let mut right = side(&mut classes.iter().rev())?;
     right.reverse();
-    (left, right)
+    Ok((left, right))
 }
 
 /// Short and near-good blocks follow their neighbours.
 // upstream: justext_lite.py::_revise
-fn revise(classes: &mut [Class]) {
-    let (prev_gb, next_gb) = nearest(classes, &[Class::Short, Class::NearGood]);
-    let (prev_any, next_any) = nearest(classes, &[Class::Short]);
+fn revise(classes: &mut [Class], call: &Call<'_>) -> Result<(), ExtractError> {
+    let (prev_gb, next_gb) = nearest(classes, &[Class::Short, Class::NearGood], call)?;
+    let (prev_any, next_any) = nearest(classes, &[Class::Short], call)?;
     let sides = prev_gb.iter().zip(&next_gb);
     let looked_past = prev_any.iter().zip(&next_any);
+    let mut visited = 0;
     for ((class, (&prev, &next)), (&prev_near, &next_near)) in
         classes.iter_mut().zip(sides).zip(looked_past)
     {
+        tick(&mut visited, call)?;
         if *class != Class::Short {
             continue;
         }
@@ -239,8 +249,9 @@ fn revise(classes: &mut [Class]) {
             }
         };
     }
-    let (prev_gb, next_gb) = nearest(classes, &[Class::NearGood]);
+    let (prev_gb, next_gb) = nearest(classes, &[Class::NearGood], call)?;
     for (class, (prev, next)) in classes.iter_mut().zip(prev_gb.into_iter().zip(next_gb)) {
+        tick(&mut visited, call)?;
         if *class == Class::NearGood {
             *class = if prev == Class::Bad && next == Class::Bad {
                 Class::Bad
@@ -249,6 +260,7 @@ fn revise(classes: &mut [Class]) {
             };
         }
     }
+    Ok(())
 }
 
 /// Whether the subtree of `node` is left out of the text; its tail is kept.
@@ -290,11 +302,9 @@ fn skip(src: &Tree, tag: &str, node: NodeId) -> bool {
 // upstream: justext_lite.py::_kind
 fn kind(stack: &[&str]) -> Kind {
     // direct parent only, an unclosed heading can hold the rest of the page
-    let heading = stack.last().and_then(|last| {
-        ["h1", "h2", "h3", "h4", "h5", "h6"]
-            .into_iter()
-            .find(|level| level == last)
-    });
+    let heading = stack
+        .last()
+        .and_then(|last| HEADINGS.iter().find(|level| *level == last));
     if let Some(level) = heading {
         Kind::Heading(level)
     } else if stack.contains(&"pre") {
@@ -349,7 +359,7 @@ struct Splitter<'a> {
 }
 
 impl<'a> Splitter<'a> {
-    // upstream: justext_lite.py::extract_paragraphs (close)
+    /// Ends the block of the pieces gathered so far and classifies it.
     fn close(&mut self) {
         if !self.pieces.is_empty() {
             let joined: String = self
@@ -664,7 +674,7 @@ pub fn extract_paragraphs(
     splitter.close();
 
     let mut classes: Vec<Class> = splitter.blocks.iter().map(|block| block.class).collect();
-    revise(&mut classes);
+    revise(&mut classes, call)?;
     let mut paragraphs = Vec::new();
     let mut blocks = std::mem::take(&mut splitter.blocks);
     for (block, class) in blocks.drain(..).zip(classes) {
