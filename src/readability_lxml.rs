@@ -169,17 +169,27 @@ fn link_density(
     Ok(measure.link_len() as f64 / measure.trimmed_len().max(1) as f64)
 }
 
-/// `drop_tree`. `parentless` is the root of the copied document: upstream raises when it has no
-/// parent to be dropped from. Every other element without one has a parent in lxml, where dropping
-/// it does not change what is serialized.
-fn drop_element(
-    tree: &mut Tree,
+/// `parentless` is the root of the copied document: upstream raises when it has no parent to be
+/// dropped from. Every other element without one has a parent in lxml, where dropping it does not
+/// change what is serialized.
+fn check_droppable(
+    tree: &Tree,
     element: NodeId,
     parentless: Option<NodeId>,
 ) -> Result<(), ExtractError> {
     if parentless == Some(element) && tree.node(element).parent().is_none() {
         return Err(ExtractError::Rejected(Rejection::EmptyTree));
     }
+    Ok(())
+}
+
+/// `drop_tree`.
+fn drop_element(
+    tree: &mut Tree,
+    element: NodeId,
+    parentless: Option<NodeId>,
+) -> Result<(), ExtractError> {
+    check_droppable(tree, element, parentless)?;
     delete_element(tree, element, true);
     Ok(())
 }
@@ -472,7 +482,7 @@ pub fn sanitize(
         .collect();
     // built after the iframe step, which changes text
     let mut measures = Measures::default();
-    for element in blocks.into_iter().rev() {
+    for &element in blocks.iter().rev() {
         call.check()?;
         let weight = candidates.class_weight(tree, element);
         let score = candidates.score(element).unwrap_or(0.0);
@@ -480,8 +490,16 @@ pub fn sanitize(
             || (measures.get(tree, element, call)?.commas() < 10
                 && is_boilerplate(&mut measures, tree, element, weight, call)?)
         {
-            measures.forget(tree, tree.node(element).parent());
-            drop_element(tree, element, parentless)?;
+            check_droppable(tree, element, parentless)?;
+            measures.mark_dropped(tree, element);
+        }
+    }
+    // removed in document order: a tail joins the one before it once, where removing in reverse
+    // would copy the growing tail on every drop
+    for element in blocks {
+        tick(&mut visited, call)?;
+        if measures.is_dropped(element) {
+            delete_element(tree, element, true);
         }
     }
 

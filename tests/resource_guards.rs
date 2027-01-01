@@ -20,9 +20,7 @@ use trafilatura_rust::__internals::{
     Below, HtmlInput, Measures, NodeId, ParseLimits, Tree, char_len, delete_element, load_html,
     remove_unlikely_candidates, summary, transform_misused_divs_into_paragraphs, trim,
 };
-#[cfg(feature = "rusty_xml")]
-use trafilatura_rust::Parser;
-use trafilatura_rust::{Call, Input, Options};
+use trafilatura_rust::{Call, Input, Options, Parser};
 
 /// Whether `PARITY_REQUIRE_FIXTURES` is set and non-empty, as `common::require_fixtures` reads it.
 /// Not imported from `common`: `measure` already loads that module, and a second `mod` is refused.
@@ -293,6 +291,37 @@ fn slow_mode_empty_sibling_runs_are_linear() {
     assert_slow_mode_is_linear("empty_sibling_runs", &body);
 }
 
+// The conditional clean drops every `<ul>`, and each hands its tail to the sibling before it: dropping
+// in reverse document order copies the growing tail once per drop.
+fn assert_dropped_tails_are_linear(name: &str, parser: Parser) {
+    let text = format!("<p>{}</p>", "Some words, and more of them. ".repeat(20));
+    let run = format!("<ul></ul>{}", "w".repeat(64)).repeat(80_000);
+    let page =
+        format!("<html><body><article>{text}<section>{run}</section></article></body></html>");
+    let extractor = Options::new()
+        .fast(false)
+        .max_nodes(None)
+        .parser(parser)
+        .build();
+    let start = Instant::now();
+    let result = extractor.extract(&Input::text(&page), &Call::default());
+    let elapsed = start.elapsed();
+    eprintln!("resource_guards: {name}: {elapsed:?}");
+    assert!(result.is_ok(), "{name}: {result:?}");
+    assert!(elapsed < Duration::from_secs(10), "{name}: {elapsed:?}");
+}
+
+#[test]
+fn slow_mode_dropped_block_tails_are_linear() {
+    assert_dropped_tails_are_linear("dropped_block_tails", Parser::default());
+}
+
+#[cfg(feature = "rusty_xml")]
+#[test]
+fn slow_mode_dropped_block_tails_are_linear_with_rusty_xml() {
+    assert_dropped_tails_are_linear("dropped_block_tails_rusty_xml", Parser::RustyXml);
+}
+
 /// `len(trim(text_content))`, the walk `Measures` replays.
 fn naive_len(tree: &Tree, node: NodeId) -> usize {
     trim(&tree.text_content(node)).chars().count()
@@ -300,7 +329,18 @@ fn naive_len(tree: &Tree, node: NodeId) -> usize {
 
 /// Asserts that the cached measure of `node` equals the walks it replaces.
 fn assert_measure_matches(measures: &mut Measures, tree: &Tree, node: NodeId, at: &str) {
-    let measure = measures.get(tree, node, &Call::default()).unwrap();
+    assert_measure_equals_walks(measures, tree, tree, node, at);
+}
+
+/// Asserts that the cached measure of `node` in `measured` equals the walks over it in `tree`.
+fn assert_measure_equals_walks(
+    measures: &mut Measures,
+    measured: &Tree,
+    tree: &Tree,
+    node: NodeId,
+    at: &str,
+) {
+    let measure = measures.get(measured, node, &Call::default()).unwrap();
     let at = format!("{at}: node {node:?} <{}>", tree.tag(node));
     assert_eq!(measure.trimmed_len(), naive_len(tree, node), "{at}");
     assert_eq!(
@@ -452,8 +492,91 @@ fn measure_matches_text_content_after_every_mutation() {
     }
 }
 
-/// The measures of every corpus page after the removals and the paragraph transform, then after
-/// removing blocks in reverse document order as the conditional clean does.
+/// The tree of a page after the removals and the paragraph transform, as the conditional clean
+/// meets it.
+fn prepared(bytes: &[u8], at: &str) -> Option<Tree> {
+    let mut tree = measure::load(bytes).ok()?;
+    let call = Call::default();
+    let root = tree.root();
+    let unread: Vec<NodeId> = tree
+        .iter(root, &["script", "style", "fencedframe"])
+        .collect();
+    for element in unread {
+        delete_element(&mut tree, element, true);
+    }
+    remove_unlikely_candidates(&mut tree, root, &call).unwrap();
+    assert_below_matches(&tree, root, at);
+    transform_misused_divs_into_paragraphs(&mut tree, root, None, &call).unwrap();
+    Some(tree)
+}
+
+/// Marks every `step`-th block in reverse document order, as the conditional clean does, and checks
+/// the measures against `removed`, a second tree of the page whose blocks are removed at once. Then
+/// removes the marked blocks in document order and compares the two trees. Returns how many.
+fn assert_marks_match_removal(bytes: &[u8], step: Option<usize>, at: &str) -> usize {
+    let (Some(mut tree), Some(mut removed)) = (prepared(bytes, at), prepared(bytes, at)) else {
+        return 0;
+    };
+    let call = Call::default();
+    let root = tree.root();
+    let mut measures = Measures::default();
+    assert_all_measures_match(&mut measures, &tree, at);
+
+    let blocks: Vec<NodeId> = tree
+        .iter(
+            root,
+            &["table", "ul", "div", "aside", "header", "footer", "section"],
+        )
+        .collect();
+    // a sample by default: every naive check walks the subtree again
+    let step = step.unwrap_or((blocks.len() / 20).max(1));
+    let mut count = 0;
+    for (index, &block) in blocks.iter().enumerate().rev() {
+        for forward in [true, false] {
+            assert_eq!(
+                measures.nearest_len(&tree, block, forward, &call).unwrap(),
+                naive_nearest(&removed, block, forward),
+                "{at}: {block:?}"
+            );
+        }
+        if index % step != 0 || tree.node(block).parent().is_none() {
+            continue;
+        }
+        measures.mark_dropped(&tree, block);
+        let mut current = removed.node(block).parent();
+        delete_element(&mut removed, block, true);
+        count += 1;
+        while let Some(node) = current {
+            assert_measure_equals_walks(&mut measures, &tree, &removed, node, at);
+            current = removed.node(node).parent();
+        }
+    }
+    for block in blocks {
+        if measures.is_dropped(block) {
+            delete_element(&mut tree, block, true);
+        }
+    }
+    assert_eq!(
+        tree.tostring(root, false, true),
+        removed.tostring(removed.root(), false, true),
+        "{at}"
+    );
+    count
+}
+
+// Every block marked: nested drops, runs of dropped siblings, and tails with and without a sibling
+// before them.
+#[test]
+fn marked_blocks_measure_and_remove_like_dropped_ones() {
+    let page = "<html><body><div> lead, <ul><li>a</li></ul> one, <section>in, <ul></ul> two \
+        <div><table></table>deep,</div> three</section> four<ul></ul>, five<aside>x</aside></div> \
+        <footer></footer> six <div><img src=\"a\"></div><div></div> seven </body></html>";
+    assert!(assert_marks_match_removal(page.as_bytes(), Some(1), "nested") > 5);
+    assert!(assert_marks_match_removal(page.as_bytes(), Some(2), "every other") > 2);
+}
+
+/// The measures of every corpus page after the removals and the paragraph transform, then with
+/// blocks marked as the conditional clean marks them.
 #[test]
 fn measure_matches_text_content_on_the_corpus() {
     let Some(pages) = measure::corpus() else {
@@ -467,55 +590,7 @@ fn measure_matches_text_content_on_the_corpus() {
     let mut removed = 0;
     for page in &pages {
         let bytes = std::fs::read(&page.path).unwrap();
-        let Ok(mut tree) = measure::load(&bytes) else {
-            continue;
-        };
-        let call = Call::default();
-        let root = tree.root();
-        let unread: Vec<NodeId> = tree
-            .iter(root, &["script", "style", "fencedframe"])
-            .collect();
-        for element in unread {
-            delete_element(&mut tree, element, true);
-        }
-        remove_unlikely_candidates(&mut tree, root, &call).unwrap();
-        assert_below_matches(&tree, root, &page.source);
-        transform_misused_divs_into_paragraphs(&mut tree, root, None, &call).unwrap();
-        let mut measures = Measures::default();
-        assert_all_measures_match(&mut measures, &tree, &page.source);
-
-        let blocks: Vec<NodeId> = tree
-            .iter(
-                root,
-                &["table", "ul", "div", "aside", "header", "footer", "section"],
-            )
-            .collect();
-        // a sample: every naive check walks the subtree again
-        let step = (blocks.len() / 20).max(1);
-        for (index, &block) in blocks.iter().enumerate().rev() {
-            for forward in [true, false] {
-                assert_eq!(
-                    measures.nearest_len(&tree, block, forward, &call).unwrap(),
-                    naive_nearest(&tree, block, forward),
-                    "{}: {block:?}",
-                    page.source
-                );
-            }
-            if index % step != 0 {
-                continue;
-            }
-            let Some(parent) = tree.node(block).parent() else {
-                continue;
-            };
-            measures.forget(&tree, Some(parent));
-            delete_element(&mut tree, block, true);
-            removed += 1;
-            let mut current = Some(parent);
-            while let Some(node) = current {
-                assert_measure_matches(&mut measures, &tree, node, &page.source);
-                current = tree.node(node).parent();
-            }
-        }
+        removed += assert_marks_match_removal(&bytes, None, &page.source);
     }
     assert!(removed > 0, "no block was removed");
 }

@@ -115,10 +115,13 @@ impl Measure {
 
 /// The measures of one tree, built on demand, children first, so each node is walked once.
 /// A change below a measured node must be reported with [`Measures::forget`].
+/// A node marked with [`Measures::mark_dropped`] reads as removed with its tail kept.
 #[derive(Debug, Default)]
 pub struct Measures {
     nodes: Vec<Option<Measure>>,
     nearest: HashMap<(NodeId, bool), usize>,
+    /// Indexed by node, as long as the highest marked one.
+    dropped: Vec<bool>,
 }
 
 impl Measures {
@@ -169,8 +172,12 @@ impl Measures {
             ..Measure::default()
         };
         for child in tree.children(node) {
-            let inner = self.cached(child).unwrap_or_default();
             let tail = Span::of(tree.node(child).tail.as_deref());
+            if self.is_dropped(child) {
+                sum.text = sum.text.join(tail);
+                continue;
+            }
+            let inner = self.cached(child).unwrap_or_default();
             sum.text = sum.text.join(inner.text).join(tail);
             sum.link_len = sum.link_len.saturating_add(inner.link_len);
             let tag = tree.tag(child);
@@ -192,6 +199,24 @@ impl Measures {
         sum
     }
 
+    /// Marks `node`, which has a parent or is never read as a child, as removed: its ancestors'
+    /// measures and the sibling lookups skip it and still count its tail. The tree is not changed.
+    pub fn mark_dropped(&mut self, tree: &Tree, node: NodeId) {
+        self.forget(tree, tree.node(node).parent());
+        let slot = node.index();
+        if slot >= self.dropped.len() {
+            self.dropped.resize(slot.saturating_add(1), false);
+        }
+        if let Some(entry) = self.dropped.get_mut(slot) {
+            *entry = true;
+        }
+    }
+
+    /// Whether `node` was marked with [`Measures::mark_dropped`].
+    pub fn is_dropped(&self, node: NodeId) -> bool {
+        self.dropped.get(node.index()).copied().unwrap_or(false)
+    }
+
     /// Drops the measures of `node` and its ancestors, before a change to what `node` holds.
     /// The nearest-sibling answers stay: see [`Measures::nearest_len`].
     pub fn forget(&mut self, tree: &Tree, node: Option<NodeId>) {
@@ -210,7 +235,7 @@ impl Measures {
 
     /// The trimmed length of the nearest sibling after (`forward`) or before `node` that has text,
     /// 0 without one. Each answer is kept for every sibling passed, so a run of empty ones is read
-    /// once. It stays right only while elements are removed in reverse document order, each after
+    /// once. It stays right only while elements are marked in reverse document order, each after
     /// its own question, as `sanitize` does.
     pub fn nearest_len(
         &mut self,
@@ -235,9 +260,11 @@ impl Measures {
             let Some(sibling) = sibling else {
                 break 0;
             };
-            let length = self.get(tree, sibling, call)?.trimmed_len();
-            if length != 0 {
-                break length;
+            if !self.is_dropped(sibling) {
+                let length = self.get(tree, sibling, call)?.trimmed_len();
+                if length != 0 {
+                    break length;
+                }
             }
             current = sibling;
         };
