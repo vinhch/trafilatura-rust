@@ -682,8 +682,11 @@ pub fn extract_paragraphs(
 
     let mut classes: Vec<Class> = splitter.blocks.iter().map(|block| block.class).collect();
     revise(&mut classes, call)?;
-    // Reopening a link copies its address into the block, and a link that nests another can be
-    // open across any number of content blocks, since the inner one's end tag clears `in_link`.
+    // Reopening a link copies its address into the block. A nested `<a>`'s end tag clears
+    // `in_link`, so later blocks under the outer link count as content and each copies it:
+    // memory and output grow by address length x blocks. No upstream test, comment or issue, and
+    // nothing in jusText, shows that this is intended.
+    // Rejected alternative (D-43 in docs/deviations.md): share the strings and cap the bytes.
     // deviation: D-43
     let mut nesting = HashSet::new();
     for link in src.iterdescendants(root, &["a"]) {
