@@ -4,11 +4,15 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
-//! Peak heap from dhat: of one parse as a multiple of the input size, and of the jusText fallback.
+//! Peak heap from dhat: of one parse as a multiple of the input size, of the jusText fallback, and of
+//! slow mode as a multiple of fast mode.
 //! A binary of its own: the dhat
 //! allocator counts every thread of the process, so each test here holds `PROFILER` from before its
 //! input is built. Needs `--features __internals`. dhat counts a `realloc` as its size change, so the
 //! figures are below the process peak.
+
+#[allow(dead_code)]
+mod measure;
 
 use std::borrow::Cow;
 use std::sync::{Mutex, PoisonError};
@@ -16,7 +20,7 @@ use std::sync::{Mutex, PoisonError};
 use trafilatura_rust::__internals::{
     Config, Ctx, Extractor, Format, ParseLimits, parse_document, try_justext,
 };
-use trafilatura_rust::{Call, Parser};
+use trafilatura_rust::{Call, ExtractError, Input, Options, Parser};
 
 #[global_allocator]
 static ALLOC: dhat::Alloc = dhat::Alloc;
@@ -110,4 +114,72 @@ fn a_nesting_link_is_not_copied_into_each_block() {
     eprintln!("memory_guards: nesting link: peak {peak}");
     // 400 copies of the address are 40 MB
     assert!(peak < 2_000_000, "peak {peak} bytes");
+}
+
+/// The heap peak of one call over what was live before it, and the call's outcome.
+fn extract_peak(extract: impl Fn() -> Result<String, ExtractError>) -> (usize, String) {
+    let _profiler = dhat::Profiler::builder().testing().build();
+    let result = extract();
+    let peak = dhat::HeapStats::get().max_bytes;
+    (peak, measure::outcome(&result))
+}
+
+/// Fails when slow mode's peak passes three times fast mode's. Slow mode runs first, so a regex
+/// built on first use is charged to it and never raises the fast figure; on a page with a tiny peak
+/// that alone passes the bound, and then both are measured again.
+fn assert_within_three_times_fast(
+    name: &str,
+    fast: impl Fn() -> Result<String, ExtractError>,
+    slow: impl Fn() -> Result<String, ExtractError>,
+) {
+    let measure_both = || (extract_peak(&slow), extract_peak(&fast));
+    let mut peaks = measure_both();
+    if peaks.0.0 > peaks.1.0.saturating_mul(3) {
+        peaks = measure_both();
+    }
+    let ((slow_peak, slow_outcome), (fast_peak, fast_outcome)) = peaks;
+    eprintln!(
+        "memory_guards: {name}: fast {fast_peak} ({fast_outcome}), slow {slow_peak} ({slow_outcome})"
+    );
+    assert_eq!(slow_outcome, fast_outcome, "{name}");
+    assert!(
+        slow_peak <= fast_peak.saturating_mul(3),
+        "{name}: slow peak {slow_peak} bytes, fast peak {fast_peak}"
+    );
+}
+
+#[test]
+fn slow_mode_peak_is_within_three_times_fast() {
+    for name in measure::synthetic_names() {
+        let _guard = PROFILER.lock().unwrap_or_else(PoisonError::into_inner);
+        let page = measure::synthetic_named(name).unwrap();
+        assert_within_three_times_fast(name, || page.extract(), || page.extract_slow());
+    }
+}
+
+/// Bare `&` is one byte in the input and five in the article that readability serializes and
+/// reparses.
+fn assert_escape_heavy_peak(parser: Parser) {
+    let _guard = PROFILER.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut html = String::from("<html><body><p>");
+    html.push_str(&"&".repeat(measure::CAP_BYTES - html.len()));
+    let run = |fast: bool| {
+        Options::new()
+            .fast(fast)
+            .parser(parser)
+            .build()
+            .extract(&Input::text(&html), &Call::default())
+    };
+    assert_within_three_times_fast(
+        &format!("escape_heavy {parser:?}"),
+        || run(true),
+        || run(false),
+    );
+}
+
+#[test]
+fn escape_heavy_slow_mode_peak_is_bounded() {
+    assert_escape_heavy_peak(Parser::Libxml2);
+    #[cfg(feature = "rusty_xml")]
+    assert_escape_heavy_peak(Parser::RustyXml);
 }

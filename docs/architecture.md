@@ -123,7 +123,10 @@ difference below cites its D-n.
   The `dom` primitives (edits, walks, `tostring`) are linear in the subtree and take no `Call`, except `copy`,
   `copy_into`, `holds_dropped_text` and `strip_elements`, which take a `&Call` and check it in their loops.
   A function that loops over nodes checks it itself, and `convert_tags`, which runs several walks in a
-  row, checks it before each one. A single `dom` walk runs unchecked; its bound is `max_nodes` (D-5). The
+  row, checks it before each one. A single `dom` walk runs unchecked; its bound is `max_nodes` (D-5). Slow mode's
+  serialization of the readability article is one such walk, and it grows with escaping (`&` becomes `&amp;`): it took
+  0.16 s for the 336 MB article of a 64 MiB run of `&` and 0.13 s for the 268 MB article of `bytepath_lt_run_cap`
+  (release, docker linux/x86_64). The reparse that follows checks like any parse and took 3.1 s and 4.4 s. The
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
   (`dom/parse/reader.rs`) checks after every `READ_CHECK_BYTES` (256 KiB) bytes it hands out, so a run that
   yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget) and on the

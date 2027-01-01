@@ -4,6 +4,7 @@
     clippy::panic,
     clippy::indexing_slicing
 )]
+//! size: the one page table and file writer every measure target shares
 //! Shared by `measure_time.rs`, `measure_heap.rs`, `measure_ir.rs`, `measure_sample.rs`, `resource_guards.rs` and
 //! `benches/extract.rs`: the page list and its sample, the `load_html` and `extract` calls, the
 //! synthetic pages and the JSON files. The two measure targets are separate binaries because the heap one installs the dhat
@@ -69,6 +70,20 @@ pub fn extract(bytes: &[u8]) -> Result<String, ExtractError> {
         .get_or_init(|| {
             Options::new()
                 .fast(true)
+                .format(Format::Txt)
+                .parser(parser())
+                .build()
+        })
+        .extract(&Input::bytes(bytes), &Call::default())
+}
+
+/// `extract`, with the options of `extract` but slow mode (`fast(false)`).
+pub fn extract_slow_txt(bytes: &[u8]) -> Result<String, ExtractError> {
+    static EXTRACTOR: OnceLock<Extractor> = OnceLock::new();
+    EXTRACTOR
+        .get_or_init(|| {
+            Options::new()
+                .fast(false)
                 .format(Format::Txt)
                 .parser(parser())
                 .build()
@@ -263,6 +278,19 @@ pub struct Synthetic {
 impl Synthetic {
     pub fn extract(&self) -> Result<String, ExtractError> {
         self.extract_with(parser())
+    }
+
+    /// `extract` with the page's options in slow mode.
+    pub fn extract_slow(&self) -> Result<String, ExtractError> {
+        self.options
+            .clone()
+            .fast(false)
+            .parser(parser())
+            .build()
+            .extract(
+                &Input::bytes(&self.input),
+                &Call::default().max_date(RICH_MAX_DATE),
+            )
     }
 
     pub fn extract_with(&self, parser: Parser) -> Result<String, ExtractError> {

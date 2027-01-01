@@ -78,6 +78,9 @@ fn measure_page(id: &str, bytes: &[u8]) -> Value {
     let extract = profiled(true, measure::dhat_file(id, "extract"), || {
         measure::extract(bytes)
     });
+    let slow = profiled(true, measure::dhat_file(id, "slow-txt"), || {
+        measure::extract_slow_txt(bytes)
+    });
     let md = profiled(true, measure::dhat_file(id, "rich-md"), || {
         measure::extract_rich_md(bytes)
     });
@@ -95,6 +98,9 @@ fn measure_page(id: &str, bytes: &[u8]) -> Value {
         "extract_alloc_bytes": extract.alloc_bytes,
         "extract_alloc_count": extract.alloc_count,
         "extract_peak_bytes": extract.peak_bytes,
+        "slow_txt_alloc_bytes": slow.alloc_bytes,
+        "slow_txt_alloc_count": slow.alloc_count,
+        "slow_txt_peak_bytes": slow.peak_bytes,
         "rich_md_alloc_bytes": md.alloc_bytes,
         "rich_md_alloc_count": md.alloc_count,
         "rich_md_peak_bytes": md.peak_bytes,
@@ -138,7 +144,14 @@ fn measure_synthetic(page: &measure::Synthetic) -> Value {
     let extract = profiled(false, measure::dhat_file(page.name, "extract"), || {
         page.extract()
     });
+    let slow = profiled(false, measure::dhat_file(page.name, "slow-txt"), || {
+        page.extract_slow()
+    });
     json!({
+        "slow_txt_outcome": measure::outcome(&slow.outcome),
+        "slow_txt_alloc_bytes": slow.alloc_bytes,
+        "slow_txt_alloc_count": slow.alloc_count,
+        "slow_txt_peak_bytes": slow.peak_bytes,
         "outcome": measure::outcome(&extract.outcome),
         "alloc_bytes": extract.alloc_bytes,
         "alloc_count": extract.alloc_count,

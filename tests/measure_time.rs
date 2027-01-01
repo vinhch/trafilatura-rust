@@ -54,12 +54,13 @@ fn timed<T>(mut call: impl FnMut() -> Result<T, ExtractError>) -> (u64, Result<T
     )
 }
 
-/// Times `load_html`, `extract` and the two rich runs, and digests the last output of each.
+/// Times `load_html`, `extract`, its slow mode and the two rich runs, and digests the last output of each.
 fn measure_page(bytes: &[u8]) -> Value {
     let (load_ns, load) = timed(|| measure::load(bytes));
     let loaded = load.is_ok();
     drop(load);
     let (extract_ns, extract) = timed(|| measure::extract(bytes));
+    let (slow_ns, slow) = timed(|| measure::extract_slow_txt(bytes));
     let (md_ns, md) = timed(|| measure::extract_rich_md(bytes));
     let (html_ns, html) = timed(|| measure::extract_rich_html(bytes));
     json!({
@@ -68,6 +69,8 @@ fn measure_page(bytes: &[u8]) -> Value {
         "extract_ok": extract.is_ok(),
         "extract_median_ns": extract_ns,
         "output_digest": measure::digest_of(&extract),
+        "slow_txt_median_ns": slow_ns,
+        "slow_txt_digest": measure::digest_of(&slow),
         "rich_md_median_ns": md_ns,
         "rich_md_digest": measure::digest_of(&md),
         "rich_html_median_ns": html_ns,
@@ -80,7 +83,13 @@ fn measure_synthetic(page: &measure::Synthetic) -> Value {
     let start = Instant::now();
     let result = page.extract();
     let elapsed = start.elapsed();
+    let start = Instant::now();
+    let slow = page.extract_slow();
+    let slow_elapsed = start.elapsed();
     json!({
+        "slow_txt_outcome": measure::outcome(&slow),
+        "slow_txt_elapsed_ns": u64::try_from(slow_elapsed.as_nanos()).unwrap_or(u64::MAX),
+        "slow_txt_digest": measure::digest_of(&slow),
         "outcome": measure::outcome(&result),
         "output_bytes": result.as_ref().ok().map(String::len),
         "elapsed_ns": u64::try_from(elapsed.as_nanos()).unwrap_or(u64::MAX),

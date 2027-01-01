@@ -157,19 +157,40 @@ pub(crate) fn on_small_stack(check: impl FnOnce() + Send + 'static) {
 }
 
 /// Every deep page in every tree format on `parser`, on a 512 KiB stack.
-fn extract_deep_pages(parser: Parser) {
+fn extract_deep_pages(parser: Parser, fast: bool) {
     on_small_stack(move || {
         for page in pages() {
+            // slow mode rejects the nested quotes (D-32); its outcomes have a test of their own
+            if !fast && page.name.starts_with("Blockquote") {
+                continue;
+            }
             for format in TREE_FORMATS {
                 let reruns = AtomicUsize::new(0);
-                let mut extractor = page.extractor(format, true);
+                let mut extractor = page.extractor(format, fast);
                 extractor.limits.parser = parser;
-                let text = extractor
-                    .extract(
-                        &Input::text(&page.html),
-                        &Call::default().count_reruns(&reruns),
+                let result = extractor.extract(
+                    &Input::text(&page.html),
+                    &Call::default().count_reruns(&reruns),
+                );
+                // upstream slow mode raises on these pages too: its XML-TEI reparse stops at 256 levels
+                if !fast
+                    && format == Format::XmlTei
+                    && matches!(
+                        page.name.as_str(),
+                        "List" | "Emphasis" | "Emphasis in the recall frame" | "Reference"
                     )
-                    .unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
+                {
+                    let too_deep = Rejection::TreeTooLarge(TreeLimit::XmlDepth);
+                    assert_eq!(
+                        result,
+                        Err(ExtractError::Rejected(too_deep)),
+                        "{}",
+                        page.name
+                    );
+                    continue;
+                }
+                let text =
+                    result.unwrap_or_else(|error| panic!("{}, {format:?}: {error:?}", page.name));
                 assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
                 if page.recall {
                     // `extract` runs `bare_extraction_pass` once outside the rerun (one call chain:
@@ -191,13 +212,20 @@ fn extract_deep_pages(parser: Parser) {
 
 #[test]
 fn extract_deep_html_fits_512k_stack() {
-    extract_deep_pages(Parser::Libxml2);
+    extract_deep_pages(Parser::Libxml2, true);
 }
 
 #[cfg(feature = "rusty_xml")]
 #[test]
 fn extract_deep_html_rusty_xml_fits_512k_stack() {
-    extract_deep_pages(Parser::RustyXml);
+    extract_deep_pages(Parser::RustyXml, true);
+}
+
+#[test]
+fn slow_mode_deep_page_fits_512k_stack() {
+    extract_deep_pages(Parser::Libxml2, false);
+    #[cfg(feature = "rusty_xml")]
+    extract_deep_pages(Parser::RustyXml, false);
 }
 
 #[test]
