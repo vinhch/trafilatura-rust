@@ -126,11 +126,11 @@ difference below cites its D-n.
   row, checks it before each one. A single `dom` walk runs unchecked; its bound is `max_nodes` (D-5). Slow mode's
   serialization of the readability article is one such walk, and it grows with escaping (`&` becomes `&amp;`): it took
   0.16 s for the 336 MB article of a 64 MiB run of `&` and 0.13 s for the 268 MB article of `bytepath_lt_run_cap`
-  (release, docker linux/x86_64). The reparse that follows checks like any parse and took 3.1 s and 4.4 s. The
+  (release, docker linux/x86_64). The reparse that follows checks like any parse and took about 0.24 s and 0.2 s. The
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
   (`dom/parse/reader.rs`) checks after every `READ_CHECK_BYTES` (256 KiB) bytes it hands out, so a run that
-  yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget) and on the
-  byte-by-byte paths alike. Under `Parser::RustyXml` the adapter (`dom/parse/sax.rs`) checks before the parse,
+  yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget,
+  except a decoded run of references, 256 at most) and on the byte-by-byte paths alike. Under `Parser::RustyXml` the adapter (`dom/parse/sax.rs`) checks before the parse,
   about every `CHECK_INTERVAL` parser callbacks, and from the parser's interrupt, polled about every 16 KiB of input,
   which covers input that produces no callback. The parser does not poll inside one text run, comment or attribute
   value, so such a token is bounded only by `max_input_bytes`: the slowest of the measured 64 MiB UTF-8 pages that are one such
@@ -341,6 +341,7 @@ Places where a measured win lives. A change to a place listed here lands with be
 | `dom/walk.rs`: `Tree::copy`, `copy_into` | `reserve`, not `reserve_exact`, for the copy | `reserve_exact` raises the sample TXT peak +8.6% (3,600,139 to 3,911,369 bytes) | `scripts/measure.sh --callgrind` (arc `copy_grow_calls` of `tools/parity/parity/measure_ir.py`); measure set: peak of `scripts/measure.sh --docker --only '@sample'` | 16 |
 | `dom/serialize.rs`: `uri_escape` | `format!` per escaped byte, not a hex push | a hex push raised `push_html_attribute` Ir: rich_md 314,105 to 314,356, rich_html 313,005 to 314,092, meta_txt 313,126 to 314,195 | `uri_escape_matches_percent_encoding`; measure set: `scripts/measure.sh --callgrind` | 16, `4a67c52` |
 | `dom/mod.rs`: `Node` layout | `NonZeroU32` ids, boxed attributes, `LeanString` text and attribute values | `Node` 120 to 96 bytes; peak -16.5% to -20.1%, allocations -5.9% to -23.8%, whole Ir -1.3% to -3.9% (cumulative, from the Phase 17 row). `LeanString` on top: `Node` 80 bytes; peak -9.8% to -17.7%, allocations -15.9% to -26.9%, corpus whole Ir -0.8% to -1.6% | `size_of::<Node>()` test in `src/dom/tests/nodes.rs`; measure set: `--compare-full`, `--callgrind` | 17, `f5de5da`, `7cab22f`, `58265e9` |
+| `dom/parse/reader.rs`: `take_reference_run` | a run of two or more of `&lt;`, `&gt;`, `&amp;` and `&quot;` in text reaches the tokenizer as one decoded chunk; a run that follows another reference directly stays on the tokenizer's own path | reparse of the 268 MB article of `bytepath_lt_run_cap` 4.1 s to 0.2 s; slow mode on that page 6.04 s to 1.80 s on Linux (4.03 to 1.22 times fast mode) and 6.38 s to 1.67 s on Windows; corpus `parse_ir` -0.08% to +0.27% by set | `decoded_reference_runs_match_the_plain_tokenizer`, `a_reference_run_past_the_budget_stays_decoded`; measure set: `--callgrind` | - |
 | `dom/parse/emitter.rs`: `decode` | `str::from_utf8` before the lossy decode, whose chunk walk also runs on valid input | corpus parse Ir -0.8% to -2.2%, whole Ir -0.3% to -1.1% (text runs, attribute values and names) | `decode_replaces_invalid_bytes`; measure set: `--callgrind` | - |
 | `dom/mod.rs`: `Tree::add_text_owned` | parsed text moves into the tree | `data_table_20m` peak 2104.2 to 1871.6 MiB, `cell_budget` 505.1 to 405.3 MiB | `add_text_owned_moves_into_empty_target` | 8, `ae598a9` |
 | `extraction.rs`: `prepare_tree` | the backup copy is made only where it is read | `large_page` peak 1394.6 to 849.0 MiB, `data_table_20m` 1871.6 to 959.3 MiB | `prepare_tree_copies_backup_only_when_asked` | 8, `0400519` |

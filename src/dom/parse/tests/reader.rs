@@ -5,18 +5,20 @@ use crate::cancel::CheckTrip;
 use crate::dom::parse::builder::build_with;
 use crate::dom::parse::emitter::{Emitter, Token, tokens};
 use crate::dom::parse::reader::{CheckedReader, READ_CHECK_BYTES};
+use crate::test_rng::Xorshift;
 
 const BUDGET: usize = READ_CHECK_BYTES;
 
 /// The token-less runs of several budgets: the fast path (`read_until`) and the byte-by-byte paths
 /// (`read_byte`). `before` is the number of tokens the page yields before the run.
 /// Check order: `run`'s check, the loop's check at token 0, then the reader's.
-const RUNS: [(&str, &str, &str, usize); 5] = [
+const RUNS: [(&str, &str, &str, usize); 6] = [
     ("comment text", "<!--", "a", 0),
     ("comment dashes", "<!--", "-", 0),
     ("script comment dashes", "<script><!--", "-", 1),
     ("attribute spaces", "<a", " ", 0),
     ("less-than run", "", "<", 0),
+    ("reference run", "", "&lt;", 0),
 ];
 
 #[test]
@@ -131,4 +133,94 @@ fn lookahead_sees_past_the_budget() {
     }
     assert!(reader.try_read_string(b"-->", true).unwrap());
     assert_eq!(reader.read_byte().unwrap(), None);
+}
+
+#[test]
+fn a_reference_run_past_the_budget_stays_decoded() {
+    // A run cut short at a budget would fall to the tokenizer's per-reference path for good.
+    let html = "&lt;".repeat(BUDGET);
+    let call = Call::default();
+    let mut reader = CheckedReader::new(&html, &call);
+    let mut scratch = [0; 4];
+    let mut decoded = 0;
+    while let Some(chunk) = reader.read_until(b"&<\0\r", &mut scratch).unwrap() {
+        assert!(chunk.len() > 1 && chunk.iter().all(|&byte| byte == b'<'));
+        decoded += chunk.len();
+    }
+    assert_eq!(decoded, BUDGET);
+}
+
+#[test]
+fn decoded_reference_runs_match_the_plain_tokenizer() {
+    const FRAGMENTS: [&str; 32] = [
+        "&lt;",
+        "&gt;",
+        "&amp;",
+        "&quot;",
+        "&lt",
+        "&amp",
+        "&",
+        "lt;",
+        ";",
+        "&#60;",
+        "&#0;",
+        "&nbsp;",
+        "&x;",
+        "a",
+        "=",
+        " ",
+        "<",
+        ">",
+        "\r",
+        "\n",
+        "\0",
+        "é",
+        "\"",
+        "'",
+        "<p a=",
+        "<title>",
+        "</title>",
+        "<textarea>",
+        "<script>",
+        "<style>",
+        "<!--",
+        "<plaintext>",
+    ];
+    let check = |html: &str| {
+        let mut emitter = Emitter::new(&ParseLimits::default(), false);
+        let call = Call::default();
+        let found: Vec<Token> = tokens(html, &mut emitter, &call).collect();
+        assert_eq!(found, uncut_tokens(html), "{html:?}");
+    };
+    // Every sequence of three fragments, bare, in RCDATA and after a run, then seeded long ones.
+    for prefix in ["", "<title>", "x&lt;&lt;"] {
+        for a in FRAGMENTS {
+            for b in FRAGMENTS {
+                for c in FRAGMENTS {
+                    check(&format!("{prefix}{a}{b}{c}"));
+                }
+            }
+        }
+    }
+    let mut rng = Xorshift(0x5eed);
+    for _ in 0..20_000 {
+        let html: String = (0..rng.below(40))
+            .map(|_| {
+                // Mostly the four decoded references, so that runs are long.
+                let bound = if rng.below(3) == 0 {
+                    FRAGMENTS.len()
+                } else {
+                    4
+                };
+                FRAGMENTS[rng.below(bound as u64) as usize]
+            })
+            .collect();
+        check(&html);
+    }
+    // Longer than one decoded chunk and than one check budget.
+    for run in ["&lt;", "&amp;&quot;&gt;"] {
+        let html = run.repeat(100_000);
+        check(&html);
+        check(&format!("a{html}&lt"));
+    }
 }
