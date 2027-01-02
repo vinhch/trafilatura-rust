@@ -4,7 +4,8 @@ use trafilatura_rust::{Call, Format, Input, Options};
 
 fn main() {
     let a = common::args();
-    let options = Options::new().fast(true)
+    let options = Options::new()
+        .fast(std::env::var_os("BENCH_SLOW").is_none())
         .format(Format::Txt)
         .with_metadata(a.meta)
         .comments(a.mode != "out");

@@ -108,7 +108,7 @@ classified; the first rule that applies decides the output, and the test fails o
 | `match` | equal text, or no text upstream and a `Rejected` error from the crate, whole output |
 | `decompress` | compressed input without the `decompress` feature (D-4), whole output |
 | `upstream-error` | upstream raised and the crate returned a `Rejected` error, whole output |
-| `known-metadata` | outputs with a metadata header only (`xmltei`; slow-mode `rich`), per hunk: both sides of the hunk lie inside their header (`teiHeader`, Markdown front matter or HTML `head`), and each line pair holds a fixture value of four characters or more, of a field `METADATA_KNOWN` lists for the page, on one side as a whole text segment (the run between `>` and `<`) or as one of its `", "`-separated pieces, not inside a longer word (the metadata check pins those fields). The text part is outside the header, so it is still compared exactly |
+| `known-metadata` | outputs with a metadata header only (`xmltei`; slow-mode `rich`), per hunk: both sides of the hunk lie inside their header (`teiHeader`, Markdown front matter or HTML `head`), and each line pair holds a fixture value of four characters or more, of a field `METADATA_KNOWN` lists for the page, on one side as a whole text segment (the run between `>` and `<`) or as one of its `", "`-separated pieces, not inside a longer word, or holds it in double quotes, as front matter and `<meta>` write it (the metadata check pins those fields). The text part is outside the header, so it is still compared exactly |
 | `port-bug` | any other hunk, or text on one side only |
 
 The report is `.temp/parity/output-report.md`: per format the outputs and hunks of each class, the
@@ -576,8 +576,7 @@ the module: half of them start from `etree.fromstring` snippets of converted tag
 (`xml_tree`) lives in `tests/trees`. `xml_cases_match_upstream` runs a handler on such a snippet and
 compares the dumps of its result and of the whole snippet afterwards; `html_cases_match_upstream` runs
 `tree_cleaning`, `convert_tags` and the extractor on an HTML snippet and compares the dumps and texts of
-the bodies. Every `Extractor` the generator builds uses `fast=True`, because the crate takes upstream's
-fast path (D-1). `scripts/oracle.sh 'from parity.gen_main_extractor_cases import report; report()'`
+the bodies. Every `Extractor` the generator builds uses `fast=True`, so the cases pin upstream's fast path. `scripts/oracle.sh 'from parity.gen_main_extractor_cases import report; report()'`
 lists the lines of upstream's `main_extractor.py` that no case reaches; a sync that adds a branch
 shows up there.
 

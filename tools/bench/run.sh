@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
 # Measure this crate, upstream Python and two other Rust ports (docs/benchmarks.md).
-# Usage: tools/bench/run.sh [--all] [runs]   (default: this crate with each parser, 3 runs, plus
+# A -slow contender is the same runner in slow mode; BENCH_CONTENDERS replaces the list.
+# Usage: tools/bench/run.sh [--all] [runs]   (default: this crate in both modes with each parser, 3 runs, plus
 # upstream Python's output, untimed; --all also times Python and adds the other two ports. Needs
 # docker, git and unpacked fixtures)
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 upstream=${TRAFILATURA_UPSTREAM:-$repo/../trafilatura}
-contenders="trafilatura-rust trafilatura-rust-rusty_xml"
+contenders="trafilatura-rust trafilatura-rust-rusty_xml trafilatura-rust-slow trafilatura-rust-rusty_xml-slow"
 all=
 if [ "${1:-}" = --all ]; then
   all=1
-  contenders="python $contenders markusmobius nchapman"
+  contenders="python python-slow $contenders markusmobius nchapman"
   shift
 fi
 runs=${1:-3}
+contenders=${BENCH_CONTENDERS:-$contenders}
 
 version=$(sed -n '/^\[package.metadata.upstream\]/,$ s/^version = "\(.*\)"/\1/p' "$repo/Cargo.toml" | head -1)
 [ -f "$repo/.temp/fixtures/$version/index.json" ] || { echo "unpack the fixtures first: scripts/fixtures.sh" >&2; exit 1; }

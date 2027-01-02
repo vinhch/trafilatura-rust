@@ -8,7 +8,11 @@ from statistics import mean, median
 
 REPO, UPSTREAM = Path(sys.argv[1]), Path(sys.argv[2])
 R = REPO / ".temp/bench/results"
-NAMES = [n for n in ("python", "trafilatura-rust", "trafilatura-rust-rusty_xml", "markusmobius", "nchapman") if (R / f"out-{n}").is_dir()]
+CONTENDERS = (
+    "python", "python-slow", "trafilatura-rust", "trafilatura-rust-slow", "trafilatura-rust-rusty_xml",
+    "trafilatura-rust-rusty_xml-slow", "markusmobius", "nchapman",
+)
+NAMES = [n for n in CONTENDERS if (R / f"out-{n}").is_dir()]
 NOISE = 0.05  # a time sample further than this from the median of its group is dropped
 
 
@@ -74,7 +78,8 @@ by_file = {os.path.basename(s): i for i, s in enumerate(sources) if s.startswith
 judged = [(by_file[d["file"]], d) for d in evaldata.values() if d["file"] in by_file]
 print(f"\noutput: main text without comments; F1 over {len(judged)} evaldata entries")
 for name in NAMES:
-    same = f"same as python {sum(text[name][i] == text['python'][i] for i in ids)}/{len(ids)}, " if "python" in text else ""
+    ref = "python-slow" if name.endswith("-slow") else "python"
+    same = f"same as {ref} {sum(text[name][i] == text[ref][i] for i in ids)}/{len(ids)}, " if ref in text else ""
     tp = fn = fp = 0
     for i, entry in judged:
         found = sum(squash(s) in text[name][i] for s in entry["with"])

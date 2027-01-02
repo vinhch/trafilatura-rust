@@ -14,7 +14,7 @@ exists today; phases are in `phase-plan.md`.
 
 | Upstream | Rust | Status | Scope |
 | --- | --- | --- | --- |
-| `core.py` | `extraction.rs` (`core` would shadow the `core` crate) | exists: `determine_returnstring`, `trafilatura_sequence`, `bare_extraction` and `internal_extraction` (upstream's `_internal_extraction`, which `extract` wraps), both taking a `Source` (a page or a caller's tree); the XML branch of `determine_returnstring` runs the empty-element cleaning loop (`drop_empty_body_elements` in `xml/control.rs`), then `control_xml_output` | the extraction cascade in fast mode, `bare_extraction`, `extract` and the output step |
+| `core.py` | `extraction.rs` (`core` would shadow the `core` crate) | exists: `determine_returnstring`, `trafilatura_sequence`, `bare_extraction` and `internal_extraction` (upstream's `_internal_extraction`, which `extract` wraps), both taking a `Source` (a page or a caller's tree); the XML branch of `determine_returnstring` runs the empty-element cleaning loop (`drop_empty_body_elements` in `xml/control.rs`), then `control_xml_output` | the extraction cascade, `bare_extraction`, `extract` and the output step |
 | `settings.py`, `settings.cfg` | `settings.rs` | partial: `Extractor`, `Config` (the extraction keys of `settings.cfg`), `Focus`, `Format`, `Document` (with `clean_and_trim`), `set_date_params`, the element lists, `BASIC_CLEAN_XPATH` and `DEFAULT_MAX_NODES` exist | `Extractor` options, `Document` (the result: metadata fields, texts and an owned compact tree of the body and comments body), the `settings.cfg` defaults and the shared tag lists |
 | `main_extractor.py` | `main_extractor.rs`, `main_extractor/tables.rs`, `main_extractor/quotes.rs`, `main_extractor/content.rs` | exists: every constant, helper and handler, `prune_unwanted_sections`, `recover_wild_text`, `extract_content` and `extract_comments`; `extract_body` is upstream's `_extract`, private because `extract` names the public entry point | content and comment extraction, the element handlers |
 | `htmlprocessing.py` | `html_processing.rs`, `html_processing/cleaning.rs`, `html_processing/convert.rs` | exists: tree cleaning (`cleaning.rs`), pruning, link density, `handle_textnode`, `process_node`, the conversions, `convert_tags` and the HTML output (`HTML_TAG_MAPPING`, `HTML_CONVERSIONS` as `html_conversion`, `convert_to_html`, `build_html_output`) | tree cleaning, pruning, link density, text-node handling, `convert_tags`, HTML output |
@@ -245,6 +245,7 @@ root with `Call`, `CancelToken`, `ExtractError`, `Rejection`, `Config`, `Focus`,
 | `format` | unset | Resolved per entry point as upstream's defaults are: `extract` takes `Txt`, `bare_extraction` takes `Python`. A set format applies to both. `extract` with `Python` fails with `Rejected(InvalidValue)` after a successful extraction, upstream's `ValueError`. |
 | `focus` | `Balanced` | |
 | `comments` | `true` | |
+| `fast` | `false` | Off, as upstream: `external.rs` compares the own extraction with the readability and jusText ones, and the recall escalation tries jusText and also runs under recall focus. `true` skips both fallbacks. |
 | `formatting` | unset | Resolved as upstream: Markdown implies it, other formats do not. |
 | `links`, `images` | `false` | |
 | `tables` | `true` | |

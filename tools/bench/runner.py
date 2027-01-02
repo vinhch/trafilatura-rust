@@ -2,6 +2,7 @@
 
 import ctypes
 import gzip
+import os
 import sys
 import time
 
@@ -14,7 +15,7 @@ from trafilatura.utils import line_processing, trim  # noqa: E402
 
 options = Extractor(
     output_format="txt",
-    fast=True,
+    fast="BENCH_SLOW" not in os.environ,
     dedup=False,
     comments=mode != "out",
     with_metadata=meta == "1",

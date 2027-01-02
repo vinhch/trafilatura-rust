@@ -2,7 +2,7 @@
 
 A Rust port of [trafilatura](https://github.com/adbar/trafilatura), the Python library that extracts the main text, comments and metadata of web pages. The goal is the same output as upstream Python at the pinned release, with a synchronous, cancellable, bounded and panic-free API that is safe to call from other languages.
 
-The extraction pipeline of upstream's fast mode works end to end: main text and comments from bytes or a string, as text, Markdown, HTML, XML, XML-TEI, JSON or CSV, or as a `Document` with the page's metadata. Upstream's unit and filter tests, ported by name, check it, along with cases generated from upstream Python and a comparison of the text, Markdown, HTML, XML, XML-TEI and JSON output of the corpus pages with upstream's.
+The extraction pipeline works end to end, the readability and jusText fallbacks of upstream's default mode included: main text and comments from bytes or a string, as text, Markdown, HTML, XML, XML-TEI, JSON or CSV, or as a `Document` with the page's metadata. Upstream's unit and filter tests, ported by name, check it, along with cases generated from upstream Python and a comparison of the text, Markdown, HTML, XML, XML-TEI and JSON output of the corpus pages with upstream's.
 
 ## Installation
 
@@ -101,6 +101,7 @@ The tables name each item and what it is for; [docs.rs](https://docs.rs/trafilat
 | `format(Format)` | The output format of both entry points |
 | `focus(Focus)` | The trade-off between text kept and noise let in: `Balanced`, `Precision` or `Recall` |
 | `comments(bool)` | Whether comments are extracted along with the main text |
+| `fast(bool)` | Upstream's `fast`, off by default. Off, the result of the main extractor is also compared with the readability and jusText extractors, which can replace it; on, both are skipped |
 | `formatting(bool)` | Whether headings, emphasis and lists are kept; unset, Markdown keeps them and the other formats do not |
 | `links(bool)` | Whether links are kept with their targets |
 | `images(bool)` | Whether images are kept |
@@ -303,6 +304,7 @@ let call = Call::default().max_date("2026-12-31");
 - For many pages, run them in parallel with `extract_batch` or your own pool: `Extractor` is shared without locks.
 - Turn `with_metadata` on only if you read the metadata: it costs extra time and memory per page.
 - Build your binary in release mode. A debug build is many times slower.
+- `Options::fast(true)` skips the readability and jusText fallbacks; the output is then that of upstream's `fast=True`.
 - Your binary may set another global allocator, about 6% faster in our run: [`rusty_alloc`](https://crates.io/crates/rusty_alloc-api) used about 20% more memory, [`mimalloc`](https://crates.io/crates/mimalloc) 2 to 3.5 times as much.
 - On Linux with glibc 2.36 or newer, linking your binary with `RUSTFLAGS="-C link-arg=-Wl,-z,pack-relative-relocs"` saves about 0.8 MiB per process at no speed cost. The binary then does not start on an older glibc.
 
@@ -310,11 +312,11 @@ let call = Call::default().max_date("2026-12-31");
 
 ## Scope and limitations
 
-- Fast mode only. The port covers upstream's `fast=True` path; the readability and jusText fallbacks that upstream runs by default are not ported yet ([D-1](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md)). When extraction finds nothing usable it returns a `Rejection` that says why, and a caller that wants a fallback runs its own extractor on that error.
+- No result. When extraction finds nothing usable it returns a `Rejection` that says why.
 - Bounded input. Besides upstream's limits, `max_nodes`, `max_input_bytes`, `max_output_bytes`, a nesting depth of 256 and 1,000 attributes per tag bound each call; the [deviations](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md) list every difference from upstream.
 - No I/O. The crate fetches nothing and writes nothing; it takes a page you already have.
 - Threads. Only `extract_batch` starts threads, and none outlives the call.
-- Stack. `extract`, `bare_extraction` and `html2txt` run within a 512 KiB stack, debug build included, so a default thread stack is enough; a tree you pass that would recurse deeper than 256 steps is rejected instead (D-32). A release that needs more is a breaking change. The workers of `extract_batch` size their own stack. `__internals` is outside this contract.
+- Stack. `extract`, `bare_extraction` and `html2txt` run within a 512 KiB stack, debug build included, so a default thread stack is enough; a tree you pass that would recurse deeper than 256 steps is rejected instead, and so is, with `fast(false)` and formatting kept, a page with 129 nested `blockquote` under balanced or precision focus (D-32). A release that needs more is a breaking change. The workers of `extract_batch` size their own stack. `__internals` is outside this contract.
 
 The [roadmap](https://github.com/vinhch/trafilatura-rust/blob/main/docs/phase-plan.md) lists what comes next.
 

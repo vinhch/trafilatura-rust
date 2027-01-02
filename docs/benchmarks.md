@@ -19,7 +19,7 @@ This crate follows upstream Python and is not a line-by-line port; where it diff
 - Host: Intel Core i7-12700H, Windows 11, one Linux x86_64 container (Docker 29, 20 CPUs, 31 GiB).
   Rust 1.101.0, default release profile, system allocator, one thread.
 - Corpus: 1,046 pages of the parity corpus (upstream `tests/eval`, `tests/cache`, `tests/resources`).
-- Options: fast mode, dedup off, plain text, comments on. The upstream trafilatura 2.4.0 and trafilatura-rust runs use
+- Options: fast mode (Slow mode has `fast=False`), dedup off, plain text, comments on. The upstream trafilatura 2.4.0 and trafilatura-rust runs use
   `max_date` 2026-10-01 and the extensive date search. markusmobius/rust-trafilatura is set to the extensive date
   search; nchapman/trafilatura-rs has none.
 - One timed call decodes, parses and extracts a page. nchapman/trafilatura-rs takes `&str`, so its runner decodes
@@ -82,6 +82,46 @@ Main text without comments, whitespace collapsed. F1 is over the 990 entries of 
 | Recall | 0.936 | 0.936 | 0.936 | 0.931 | 0.918 |
 | F1 | 0.922 | 0.922 | 0.922 | 0.918 | 0.910 |
 
+## Slow mode
+
+`fast=False`, the default of upstream and of `Options`, beside fast mode. trafilatura-rust at `76c41e6`
+and upstream trafilatura 2.4.0 with `fast=False`, measured in one session of their own on the same host,
+container, corpus, options and averaging, so compare these columns with each other, not with the tables
+above.
+
+Metadata on:
+
+| | trafilatura-rust, fast | trafilatura-rust, slow | rusty_xml, fast | rusty_xml, slow | upstream trafilatura 2.4.0, slow |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Time per page, mean (ms) | 2.62 | 3.05 | 1.98 | 2.38 | 18.98 |
+| Time, corpus sum (ms) | 2,740 | 3,190 | 2,067 | 2,492 | 19,857 |
+| Samples kept, of 6 | 6 | 6 | 6 | 6 | 5 |
+| Range of kept samples (ms) | 2,706-2,782 | 3,155-3,251 | 2,044-2,079 | 2,457-2,537 | 19,479-20,179 |
+| Peak heap per page, mean (KB) | 543 | 711 | 531 | 699 | 1,968 |
+| Peak heap, largest (MB) | 7.8 | 8.8 | 7.8 | 8.8 | 31.6 |
+| Allocations per page, mean | 5,262 | 7,708 | 5,362 | 7,823 | 338,502 |
+| Peak RSS, corpus (MiB) | 29 | 31 | 29 | 30 | 138 |
+| Peak RSS, largest page alone (MiB) | 13 | 13 | 14 | 14 | 64 |
+| Peak RSS, no pages (MiB) | 4.5 | 4.5 | 4.9 | 4.9 | 42 |
+
+Metadata off:
+
+| | trafilatura-rust, fast | trafilatura-rust, slow | rusty_xml, fast | rusty_xml, slow | upstream trafilatura 2.4.0, slow |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Time per page, mean (ms) | 1.79 | 2.20 | 1.18 | 1.56 | 12.33 |
+| Time, corpus sum (ms) | 1,869 | 2,301 | 1,234 | 1,632 | 12,899 |
+| Samples kept, of 6 | 6 | 6 | 6 | 6 | 6 |
+| Range of kept samples (ms) | 1,831-1,901 | 2,239-2,341 | 1,225-1,254 | 1,616-1,670 | 12,672-13,210 |
+| Peak heap per page, mean (KB) | 474 | 666 | 479 | 666 | 1,910 |
+| Peak heap, largest (MB) | 7.8 | 8.8 | 7.8 | 8.8 | 22.2 |
+| Allocations per page, mean | 3,616 | 6,062 | 3,717 | 6,178 | 221,522 |
+| Peak RSS, corpus (MiB) | 21 | 21 | 19 | 21 | 81 |
+| Peak RSS, largest page alone (MiB) | 10 | 11 | 11 | 11 | 64 |
+| Peak RSS, no pages (MiB) | 4.6 | 4.5 | 4.9 | 4.9 | 42 |
+
+Output in slow mode: all 1,046 pages give the same text as upstream trafilatura 2.4.0 with `fast=False`,
+with either parser; precision 0.908, recall 0.948, F1 0.928.
+
 ## Allocator and linker flag
 
 Both are choices of the final binary; the library sets neither. Measured on trafilatura-rust at
@@ -112,11 +152,12 @@ newer.
 
 ## Comparing a later run
 
-`tools/bench/run.sh` measures this crate the same way with each parser, to compare with the two
-trafilatura-rust columns, and writes upstream Python's output without timing it, for the same-text
-count. `tools/bench/run.sh --all` also times upstream Python and repeats the other two ports. It needs
-Docker, the upstream checkout and the unpacked fixtures (`scripts/fixtures.sh`), and `--all` fetches the
-other two ports at the revisions above. Change those revisions in the script and in the table together.
+`tools/bench/run.sh` measures this crate the same way in both modes with each parser, to compare with the
+trafilatura-rust columns, and writes upstream Python's output in both modes without timing it, for the
+same-text counts. `tools/bench/run.sh --all` also times upstream Python in both modes and repeats the other
+two ports. It needs Docker, the upstream checkout and the unpacked fixtures (`scripts/fixtures.sh`), and
+`--all` fetches the other two ports at the revisions above. Change those revisions in the script and in the
+table together.
 
 - Compare runs from one host and one container; absolute times do not carry across machines.
 - Recorded figures hold only for this host; on another one, run `--all` again.

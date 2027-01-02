@@ -11,7 +11,7 @@ mkdir -p "$R"
 
 cp /work/Cargo.lock $B/runner/trafilatura-rust/Cargo.lock
 for n in $CONTENDERS; do
-  [ $n = python ] && continue
+  case $n in python* | *-slow) continue ;; esac
   dir=$n
   flags=--locked
   # the copied root lock does not list the runner yet, so cargo has to add it
@@ -33,10 +33,12 @@ for p in json.load(open(sys.argv[1]))["pages"]: print("/upstream/" + p["source"]
 python3 -c 'import os,sys;print(max(open(sys.argv[1]).read().splitlines(),key=os.path.getsize))' $R/list.txt >$R/largest.txt
 
 run() { # name list mode meta [out]
-  if [ $1 = python ]; then
-    $UV_PROJECT_ENVIRONMENT/bin/python $B/runner.py /upstream "${@:2}"
+  local slow=()
+  [ "${1%-slow}" = "$1" ] || slow=(BENCH_SLOW=1)
+  if [ "${1%-slow}" = python ]; then
+    env "${slow[@]}" $UV_PROJECT_ENVIRONMENT/bin/python $B/runner.py /upstream "${@:2}"
   else
-    /tmp/$1 "${@:2}"
+    env "${slow[@]}" "/tmp/${1%-slow}" "${@:2}"
   fi
 }
 
@@ -66,7 +68,7 @@ done
 for n in $CONTENDERS; do
   echo "heap and output: $n" >&2
   for meta in 0 1; do
-    if [ $n = python ]; then
+    if [ ${n%-slow} = python ]; then
       LD_PRELOAD=/tmp/heapshim.so PYTHONMALLOC=malloc run $n $R/list.txt heap $meta >$R/heap-$n-$meta.tsv
     else
       LD_PRELOAD=/tmp/heapshim.so run $n $R/list.txt heap $meta >$R/heap-$n-$meta.tsv
@@ -76,10 +78,11 @@ for n in $CONTENDERS; do
   run $n $R/list.txt out 0 $R/out-$n >/dev/null
 done
 # the report compares every output with upstream's, timed or not
-if [ ! -d $R/out-python ]; then
-  echo "output: python" >&2
-  mkdir -p $R/out-python
-  run python $R/list.txt out 0 $R/out-python >/dev/null
-fi
+for n in python python-slow; do
+  [ -d $R/out-$n ] && continue
+  echo "output: $n" >&2
+  mkdir -p $R/out-$n
+  run $n $R/list.txt out 0 $R/out-$n >/dev/null
+done
 
 python3 $B/report.py /work /upstream $FIXTURES
