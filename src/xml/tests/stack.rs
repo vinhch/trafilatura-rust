@@ -40,13 +40,14 @@ type Counts = (usize, usize, usize, usize, usize);
 /// `(length, "<ul>", "<li>", "<strong>", "<a " and "x" counts)` of the HTML output.
 type HtmlCounts = (usize, usize, usize, usize, usize, usize);
 
-/// A shape of the depth test: its name, its level at an index, the levels the text walks accept in
-/// TXT and in Markdown, the counts for both text modes and
-/// the counts of the HTML output.
+/// A shape of the depth test: its name, its level at an index, the levels its expected text has in
+/// TXT and in Markdown, whether one level more is rejected in each, the counts for both text modes
+/// and the counts of the HTML output.
 type Shape = (
     &'static str,
     fn(usize) -> Level,
     [usize; 2],
+    [bool; 2],
     [Counts; 2],
     HtmlCounts,
 );
@@ -74,11 +75,10 @@ fn counts(text: &str) -> Counts {
 
 #[test]
 fn output_deep_nesting_fits_512k_stack() {
-    // one tree per recursive shape, on the smallest stack a host may give its threads, in a debug build:
-    // the text walks run at `MAX_DEPTH` steps and reject the next one (D-32), the HTML builder, which is
-    // iterative, runs past the depth the parser lets through. Measured by shrinking the stack: the text
-    // walks at `MAX_DEPTH` steps overflow below about 386 KiB, the quote chain, which holds a frame of
-    // `process_quote` between its steps, below about 452 KiB.
+    // one tree per shape, on the smallest stack a host may give its threads, in a debug build. The
+    // recursive parts of the text walks (the inline walk, and the formatting passes in Markdown) run
+    // at `MAX_DEPTH` steps and reject the next one (D-32). The output walk and the HTML builder are
+    // iterative and run past that depth.
     let levels = MAX_DEPTH + 16;
     let text_levels = MAX_DEPTH + 1;
     std::thread::Builder::new()
@@ -95,6 +95,7 @@ fn output_deep_nesting_fits_512k_stack() {
                         }
                     },
                     [text_levels; 2],
+                    [false, true],
                     // oracle: for fmt in (False, True): t = xml.xmltotxt(nest(kinds), fmt); (len(t), t.count("- "), t.count("x"), t.count("["), t.count("]")), with nest building 257 nested SubElement levels: a list at the even ones, an item with text x at the odd ones
                     [(16767, 128, 128, 0, 0), (16768, 128, 128, 0, 0)],
                     // oracle: for the same nest(kinds): out = build_html_output(doc, False) with doc.body = nest(kinds); (len(out), out.count("<ul>"), out.count("<li>"), out.count("<strong>"), out.count("<a "), out.count("x"))
@@ -104,6 +105,7 @@ fn output_deep_nesting_fits_512k_stack() {
                     "hi chain",
                     |_| ("hi", &[("rend", "#b")], Some("x")),
                     [text_levels; 2],
+                    [true, true],
                     // oracle: the same counts for 257 nested hi rend="#b", each with text x
                     [(257, 0, 257, 0, 0), (1285, 0, 257, 0, 0)],
                     // oracle: the same html counts for the hi chain
@@ -119,6 +121,7 @@ fn output_deep_nesting_fits_512k_stack() {
                         }
                     },
                     [text_levels; 2],
+                    [true, true],
                     // oracle: the same counts for 257 levels, hi rend="#b" at the even ones and ref target="u" at the odd ones, each with text x
                     [(1151, 0, 257, 128, 128), (1667, 0, 257, 128, 128)],
                     // oracle: the same html counts for ref in hi
@@ -127,18 +130,17 @@ fn output_deep_nesting_fits_512k_stack() {
                 (
                     "quote chain",
                     |_| ("quote", &[], Some("x")),
-                    // the Markdown walk takes two steps per quote, the re-entry of `_process_quote` being one (D-32): 128 quotes fit, the 129th is rejected
-                    [text_levels, MAX_DEPTH / 2],
-                    // oracle: the same counts for 257 nested quote elements in TXT and 128 in Markdown, each with text x
-                    [(513, 0, 257, 0, 0), (16768, 0, 128, 0, 0)],
+                    [text_levels; 2],
+                    [false, true],
+                    // oracle: the same counts for 257 nested quote elements, each with text x
+                    [(513, 0, 257, 0, 0), (66820, 0, 257, 0, 0)],
                     // oracle: the same html counts for 272 nested quote elements, each with text x
                     (7077, 0, 0, 0, 0, 272),
                 ),
             ];
-            for (name, level, accepted, expected, expected_html) in shapes {
-                for ((include_formatting, expected), accepted) in
-                    [false, true].into_iter().zip(expected).zip(accepted)
-                {
+            for (name, level, accepted, rejects, expected, expected_html) in shapes {
+                for (mode, include_formatting) in [false, true].into_iter().enumerate() {
+                    let (accepted, expected) = (accepted[mode], expected[mode]);
                     let mut tree = chain(accepted, level);
                     let text = text_of(&mut tree, include_formatting);
                     assert_eq!(
@@ -146,23 +148,29 @@ fn output_deep_nesting_fits_512k_stack() {
                         expected,
                         "{name}, formatting {include_formatting}"
                     );
-                    // one level more is one step past `MAX_DEPTH`
-                    let mut tree = chain(accepted + 1, level);
-                    let root = tree.root();
-                    assert_eq!(
-                        xml_to_text(
-                            &mut tree,
-                            Some(root),
-                            include_formatting,
-                            None,
-                            &Call::default()
-                        )
-                        .err(),
-                        Some(ExtractError::Rejected(Rejection::TreeTooLarge(
-                            TreeLimit::RecursionDepth
-                        ))),
-                        "{name}, formatting {include_formatting}, past the limit"
-                    );
+                    if rejects[mode] {
+                        // one level more is one step past `MAX_DEPTH`
+                        let mut tree = chain(accepted + 1, level);
+                        let root = tree.root();
+                        assert_eq!(
+                            xml_to_text(
+                                &mut tree,
+                                Some(root),
+                                include_formatting,
+                                None,
+                                &Call::default()
+                            )
+                            .err(),
+                            Some(ExtractError::Rejected(Rejection::TreeTooLarge(
+                                TreeLimit::RecursionDepth
+                            ))),
+                            "{name}, formatting {include_formatting}, past the limit"
+                        );
+                    } else {
+                        // no recursion: far past `MAX_DEPTH`
+                        let mut tree = chain(3_000, level);
+                        assert!(!text_of(&mut tree, include_formatting).is_empty(), "{name}");
+                    }
                 }
                 let mut tree = chain(levels, level);
                 let root = tree.root();

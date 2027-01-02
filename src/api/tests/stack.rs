@@ -160,10 +160,6 @@ pub(crate) fn on_small_stack(check: impl FnOnce() + Send + 'static) {
 fn extract_deep_pages(parser: Parser, fast: bool) {
     on_small_stack(move || {
         for page in pages() {
-            // slow mode rejects the plain nested quotes (D-32); their outcomes have a test of their own
-            if !fast && page.name == "Blockquote" {
-                continue;
-            }
             for format in TREE_FORMATS {
                 let reruns = AtomicUsize::new(0);
                 let mut extractor = page.extractor(format, fast);
@@ -177,7 +173,11 @@ fn extract_deep_pages(parser: Parser, fast: bool) {
                     && format == Format::XmlTei
                     && matches!(
                         page.name.as_str(),
-                        "List" | "Emphasis" | "Emphasis in the recall frame" | "Reference"
+                        "List"
+                            | "Blockquote"
+                            | "Emphasis"
+                            | "Emphasis in the recall frame"
+                            | "Reference"
                     )
                 {
                     let too_deep = Rejection::TreeTooLarge(TreeLimit::XmlDepth);
@@ -194,8 +194,8 @@ fn extract_deep_pages(parser: Parser, fast: bool) {
                 assert!(!text.is_empty(), "{}, {format:?}: empty output", page.name);
                 // upstream slow mode keeps this many levels of the framed quotes, in every format.
                 // Balanced focus (the plain page) takes readability's result, which keeps the quotes
-                // nested, and is rejected (D-32). Recall focus (this page) skips readability when the
-                // own extraction passes ten times `min_extracted_size`, so the quotes stay flat
+                // nested. Recall focus (this page) skips readability when the own extraction passes
+                // ten times `min_extracted_size`, so the quotes stay flat
                 if !fast && page.name == "Blockquote in the recall frame" {
                     assert_eq!(text.matches("Level ").count(), 253, "{format:?}");
                 }
@@ -263,9 +263,9 @@ fn bare_extraction_deep_html_fits_512k_stack() {
     });
 }
 
-/// Slow mode keeps the nested quotes that fast mode flattens, and a quote is two steps of the
-/// Markdown walk, so this page is rejected where upstream returns text (D-32). XML-TEI rejects it at
-/// the reparse, as upstream does.
+/// Slow mode keeps the nested quotes that fast mode flattens: every level the parser keeps gets its
+/// prefix, and the output walk has no depth limit of its own. XML-TEI rejects the page at the
+/// reparse, as upstream does.
 #[test]
 fn slow_mode_deep_blockquote_outcomes_fit_512k_stack() {
     on_small_stack(|| {
@@ -274,29 +274,45 @@ fn slow_mode_deep_blockquote_outcomes_fit_512k_stack() {
             .find(|page| page.name == "Blockquote")
             .unwrap();
         let input = Input::text(&page.html);
-        let too_deep = |limit| ExtractError::Rejected(Rejection::TreeTooLarge(limit));
+        // oracle: extract(page, output_format=f, fast=False, with_metadata=True, include_formatting=True,
+        // include_links=True, include_images=True, include_tables=True) for f = "txt", "markdown"
+        // and "csv": 254 quote lines, one level deeper each
+        let quotes: Vec<String> = (0..254)
+            .map(|level| {
+                format!(
+                    "{}Level {level} keeps this sentence of prose.",
+                    "> ".repeat(level + 1)
+                )
+            })
+            .collect();
+        let quotes = quotes.join(" \n");
+        let call = Call::default().max_date("2027-01-02");
         for format in TREE_FORMATS {
-            let result = page
-                .extractor(format, false)
-                .extract(&input, &Call::default());
+            let result = page.extractor(format, false).extract(&input, &call);
             match format {
-                Format::Txt | Format::Markdown | Format::Csv => {
-                    assert_eq!(
-                        result,
-                        Err(too_deep(TreeLimit::RecursionDepth)),
-                        "{format:?}"
+                Format::Txt | Format::Markdown => {
+                    let expected = format!(
+                        "---\ntitle: Deep page\nfingerprint: a731efcef87e7feb\n\
+                         filedate: \"2027-01-02\"\n---\n{quotes}"
                     );
+                    assert_eq!(result, Ok(expected), "{format:?}");
+                }
+                Format::Csv => {
+                    let field = format!("\t\"{quotes}\n\"\t");
+                    assert!(result.is_ok_and(|text| text.contains(&field)), "{format:?}");
                 }
                 Format::XmlTei => {
-                    assert_eq!(result, Err(too_deep(TreeLimit::XmlDepth)), "{format:?}");
+                    let too_deep = Rejection::TreeTooLarge(TreeLimit::XmlDepth);
+                    assert_eq!(result, Err(ExtractError::Rejected(too_deep)), "{format:?}");
                 }
                 _ => assert!(result.is_ok_and(|text| !text.is_empty()), "{format:?}"),
             }
         }
         let document = page
             .extractor(Format::Python, false)
-            .bare_extraction(&input, &Call::default());
-        assert_eq!(document.err(), Some(too_deep(TreeLimit::RecursionDepth)));
+            .bare_extraction(&input, &call)
+            .unwrap();
+        assert_eq!(document.text, Some(quotes + "\n"));
     });
 }
 

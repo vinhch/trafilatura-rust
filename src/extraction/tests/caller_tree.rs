@@ -189,7 +189,8 @@ use crate::error::TreeLimit;
 //     `handle_table`.
 // Output (`xml_to_text`, after extraction, a separate stage):
 //   `collect_inline_text` <-> `replace_text` (entered from `replace_element_text` and `open_element`),
-//   `process_element`, `escape_and_convert_math_tree`, `collapse_emphasis`, `merge_adjacent_hi`.
+//   `escape_and_convert_math_tree`, `collapse_emphasis`, `merge_adjacent_hi`. `process_element` keeps its
+//   open elements on an explicit stack.
 //
 // Counting rule: the count starts at 0 where a stage driver enters a walk, grows by 1 on each recursive call
 // into a deeper element and stays on a call on the same element; nested walks of one stage carry the count.
@@ -205,7 +206,7 @@ use crate::error::TreeLimit;
 // at MAX_DEPTH steps, found by shrinking the stack until the shape overflows. The stack rounds to 64 KiB steps,
 // so a figure is the top of the step that passes (a bisection to 4 KiB). Extraction stage alone: a pure list
 // chain 385, an inline chain below a cell or a list 321, an inline chain 321, the `lb` chain 321. Output stage
-// alone, through a heading, in Txt and Markdown: 385. A list step (`handle_lists` and `process_nested_elements`)
+// alone, through a heading, in Txt and Markdown: at most 385. A list step (`handle_lists` and `process_nested_elements`)
 // takes about 1,072 bytes (frame addresses): both keep only their loop and the recursive call, and the other branches sit in
 // `inline(never)` helpers, whose locals would otherwise stay on the stack for the whole recursion. The worst
 // figure, 385, leaves 127 KiB of the 512 KiB.

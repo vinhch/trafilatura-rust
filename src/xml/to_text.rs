@@ -1,12 +1,10 @@
 //! The text and Markdown walk of upstream `xml.py`: `xml_to_text` and the element handlers behind it.
 
-use lean_string::LeanString;
-
 use crate::cancel::Call;
-use crate::dom::{NodeId, Tree, descend};
-use crate::error::{ExtractError, Rejection};
+use crate::dom::{NodeId, Tree};
+use crate::error::ExtractError;
 use crate::html_processing::tick;
-use crate::pystr::{is_all_space, is_space, lstrip, splitlines, strip};
+use crate::pystr::{is_space, lstrip, strip};
 use crate::settings::{INLINE_CARRIED, INLINE_FORMATTABLE};
 use crate::utils::{sanitize, text_chars_test};
 
@@ -15,8 +13,11 @@ use super::{
     heading_prefix, image_markup, merge_adjacent_hi, replace_text, strip_block_whitespace,
 };
 
+use self::output::Output;
 use super::markdown::escape_cell;
 use super::unescape::{tree_holds_entity, unescape_tree};
+
+mod output;
 
 /// The elements that start on a line of their own.
 // upstream: xml.py::NEWLINE_ELEMS
@@ -29,98 +30,18 @@ pub(crate) const NEWLINE_ELEMS: [&str; 8] = [
 pub(crate) const SPECIAL_FORMATTING: [&str; 7] =
     ["code", "del", "head", "hi", "ref", "item", "cell"];
 
-/// The preceding characters that already separate content, so no extra space or newline is needed;
-/// the empty string stands for nothing emitted yet.
-// upstream: xml.py::SEPARATORS
-pub(crate) const SEPARATORS: [&str; 4] = [" ", "\n", "|", ""];
-
-/// The output of `xml_to_text`, as one string. Upstream keeps a list of pieces and `_last_char`
-/// reads the last character of the last piece, where an empty piece reads as `""`; this keeps where
-/// that character starts, so an empty piece gives `""` too.
-struct Output {
-    text: String,
-    last_start: usize,
-    /// Bytes the text may hold (D-34); `None` for no limit.
-    max_bytes: Option<usize>,
-    /// Set by the `push` that would pass `max_bytes`, which drops its piece, so the text never grows
-    /// past the limit and no buffer is doubled for it.
-    exceeded: bool,
-}
-
-impl Output {
-    fn new(max_bytes: Option<usize>) -> Self {
-        Self {
-            text: String::new(),
-            last_start: 0,
-            max_bytes,
-            exceeded: false,
-        }
-    }
-
-    /// Fails once a piece was dropped for passing the limit.
-    // deviation: D-34
-    fn check_limit(&self) -> Result<(), ExtractError> {
-        if self.exceeded {
-            return Err(ExtractError::Rejected(Rejection::OutputTooLarge));
-        }
-        Ok(())
-    }
-
-    /// Appends one piece, which may be empty, unless it would pass the byte limit.
-    // deviation: D-34
-    fn push(&mut self, piece: &str) {
-        if self
-            .max_bytes
-            .is_some_and(|max| self.text.len().saturating_add(piece.len()) > max)
-        {
-            self.exceeded = true;
-            return;
-        }
-        let start = self.text.len();
-        self.text.push_str(piece);
-        self.last_start = piece
-            .char_indices()
-            .next_back()
-            .map_or(self.text.len(), |(offset, _)| start.saturating_add(offset));
-    }
-
-    /// The last character emitted so far, `""` if nothing yet or if the last piece was empty.
-    // upstream: xml.py::_last_char
-    fn last_char(&self) -> &str {
-        self.text.get(self.last_start..).unwrap_or("")
-    }
-
-    /// Whether the last character already separates content.
-    fn ends_with_separator(&self) -> bool {
-        SEPARATORS.contains(&self.last_char())
-    }
-
-    /// Appends `text`, dropping a leading space after a separator; an empty text is not appended.
-    // upstream: xml.py::_append_spaced
-    fn append_spaced(&mut self, text: &str) {
-        let text = match text.strip_prefix(' ') {
-            Some(rest) if self.ends_with_separator() => rest,
-            _ => text,
-        };
-        if !text.is_empty() {
-            self.push(text);
-        }
-    }
-}
-
 /// The state of one `xml_to_text` walk: the output so far and the count of elements visited, for
 /// `tick`.
-struct State {
-    out: Output,
+struct State<'c, 'a> {
+    out: Output<'c, 'a>,
     visited: usize,
 }
 
-/// What the walk inherits: what stays the same down it, and the step count of the element it is on.
+/// What stays the same down the walk.
 #[derive(Clone, Copy)]
 struct Walk<'c, 'a> {
     include_formatting: bool,
     call: &'c Call<'a>,
-    depth: usize,
 }
 
 /// The Markdown marker of a list item: `N. `, `- ` or, for a definition under a `dl`, two spaces,
@@ -248,7 +169,7 @@ pub(crate) fn item_needs_marker(
 fn append_tail(
     tree: &Tree,
     element: NodeId,
-    out: &mut Output,
+    out: &mut Output<'_, '_>,
     in_cell: bool,
     in_item: bool,
     include_formatting: bool,
@@ -308,11 +229,13 @@ fn append_tail(
 /// the element's own text. Returns whether the children are consumed by that text, and whether the
 /// element renders inline text at all.
 // upstream: xml.py::process_element, up to the loop over the children
+#[allow(clippy::too_many_arguments)] // the walk's inherited context, as upstream's arguments
 fn open_element(
     tree: &mut Tree,
     element: NodeId,
-    state: &mut State,
+    state: &mut State<'_, '_>,
     walk: Walk<'_, '_>,
+    depth: usize,
     in_cell: bool,
     in_item: bool,
     marker: Option<&str>,
@@ -329,7 +252,7 @@ fn open_element(
         // a block element starts on its own line, not mashed onto preceding loose text
         out.push("\n");
     } else if matches!(tag, "head" | "p" | "quote" | "table")
-        && !is_all_space(out.last_char())
+        && !out.last_char().is_some_and(is_space)
         && !out.ends_with_separator()
         && (has_text(tree, element)
             || tree
@@ -363,7 +286,7 @@ fn open_element(
             in_cell,
             walk.call,
             visited,
-            walk.depth,
+            depth,
         )?;
         out.push(&escape_cell(&text, in_cell));
     } else if walk.include_formatting
@@ -376,7 +299,7 @@ fn open_element(
     }
 
     // a sublist starts on its own line, not mashed onto the parent item
-    if tag == "list" && in_item && !matches!(out.last_char(), "\n" | "") {
+    if tag == "list" && in_item && !matches!(out.last_char(), Some('\n') | None) {
         out.push("\n");
     }
     Ok((consumes_children, renders_inline))
@@ -389,11 +312,12 @@ fn open_element(
 fn close_element(
     tree: &Tree,
     element: NodeId,
-    out: &mut Output,
+    out: &mut Output<'_, '_>,
     include_formatting: bool,
     in_cell: bool,
     in_item: bool,
     renders_inline: bool,
+    quoted: bool,
     counts: ItemCounts,
 ) {
     let tag = tree.tag(element);
@@ -455,8 +379,8 @@ fn close_element(
         out.append_spaced(" ");
     }
 
-    // a graphic's tail is already handled above
-    if tag != "graphic" {
+    // a graphic's tail is already handled above; a quote's comes after its marked lines
+    if tag != "graphic" && !quoted {
         append_tail(
             tree,
             element,
@@ -474,36 +398,48 @@ fn close_element(
     }
 }
 
-/// Converts `element` and its children to the flattened text of the output, appended to `state`.
-/// `quote_body` is set for the re-entry of a quote by `process_quote` and never reaches a child.
-///
-/// Recursive: the steps are bounded by `MAX_DEPTH` (`walk.depth` counts them, D-32) and proven by
-/// `output_deep_nesting_fits_512k_stack`. Ticks `state.visited` per element.
-// upstream: xml.py::process_element
-#[allow(clippy::too_many_arguments)] // the walk's inherited context, as upstream's arguments
-fn process_element(
-    tree: &mut Tree,
+/// An element whose children the walk is in.
+struct Frame {
     element: NodeId,
-    state: &mut State,
-    walk: Walk<'_, '_>,
+    next: Option<NodeId>,
+    /// The `item` elements among the children walked. The walk removes only `lb` elements under a
+    /// `code`, never an `item`, so the count equals upstream's `itersiblings('item', preceding=True)`.
+    items_before: usize,
     in_cell: bool,
     in_item: bool,
     counts: ItemCounts,
-    quote_body: bool,
-) -> Result<(), ExtractError> {
+    child_outer_width: Option<usize>,
+    renders_inline: bool,
+    /// Whether the element opened a quote of the output.
+    quoted: bool,
+}
+
+/// Appends what comes before the children of `element`. `depth` is its level below the root of the
+/// walk, which the inline walk of `replace_text` counts from (D-32).
+// upstream: xml.py::process_element, up to the loop over the children
+#[allow(clippy::too_many_arguments)] // the walk's inherited context, as upstream's arguments
+fn enter_element(
+    tree: &mut Tree,
+    element: NodeId,
+    state: &mut State<'_, '_>,
+    walk: Walk<'_, '_>,
+    depth: usize,
+    in_cell: bool,
+    in_item: bool,
+    counts: ItemCounts,
+) -> Result<Frame, ExtractError> {
     tick(&mut state.visited, walk.call)?;
-    state.out.check_limit()?;
+    state.out.check()?;
     // only a real quotation gets the `>` marker, not preformatted text
-    if walk.include_formatting
+    let quoted = walk.include_formatting
         && !in_cell
         && !in_item
-        && !quote_body
         && tree.tag(element) == "quote"
-        && tree.get(element, "rend") != Some("pre")
-    {
-        return process_quote(tree, element, state, walk, counts);
+        && tree.get(element, "rend") != Some("pre");
+    if quoted {
+        state.out.open_quote();
     }
-    // in_cell and in_item are inherited down the recursion instead of re-walking the ancestors
+    // in_cell and in_item are inherited down the walk instead of re-walking the ancestors
     let in_cell = in_cell || tree.tag(element) == "cell";
     let in_item = in_item || tree.tag(element) == "item";
 
@@ -527,143 +463,99 @@ fn process_element(
         element,
         state,
         walk,
+        depth,
         in_cell,
         in_item,
         marker.as_deref(),
     )?;
-    if !consumes_children {
-        // the walk removes only `lb` elements under a `code`, never an `item`, so the running count
-        // equals upstream's `itersiblings('item', preceding=True)`
-        let mut items_before = 0usize;
-        let mut next = tree.first_child(element);
-        while let Some(child) = next {
-            next = tree.node(child).next_sibling();
-            let child_counts = ItemCounts {
-                own: items_before,
-                parent: counts.own,
-                outer_width: child_outer_width,
-                parent_outer_width: counts.outer_width,
-            };
-            let child_walk = Walk {
-                // deviation: D-32
-                depth: descend(walk.depth)?,
-                ..walk
-            };
-            process_element(
-                tree,
-                child,
-                state,
-                child_walk,
-                in_cell,
-                in_item,
-                child_counts,
-                false,
-            )?;
-            if tree.tag(child) == "item" {
-                items_before = items_before.saturating_add(1);
-            }
-        }
-    }
-    close_element(
-        tree,
+    Ok(Frame {
         element,
-        &mut state.out,
-        walk.include_formatting,
+        next: tree.first_child(element).filter(|_| !consumes_children),
+        items_before: 0,
         in_cell,
         in_item,
-        renders_inline,
         counts,
+        child_outer_width,
+        renders_inline,
+        quoted,
+    })
+}
+
+/// Appends what comes after the children of the element of `frame`, and ends its quote.
+// upstream: xml.py::process_element, from the loop over the children on
+fn leave_element(
+    tree: &Tree,
+    frame: &Frame,
+    out: &mut Output<'_, '_>,
+    include_formatting: bool,
+) -> Result<(), ExtractError> {
+    close_element(
+        tree,
+        frame.element,
+        out,
+        include_formatting,
+        frame.in_cell,
+        frame.in_item,
+        frame.renders_inline,
+        frame.quoted,
+        frame.counts,
     );
-    state.out.check_limit()
+    out.check()?;
+    if frame.quoted {
+        out.close_quote();
+        out.push("\n\u{2424}\n");
+        append_tail(tree, frame.element, out, false, false, true, frame.counts);
+        out.check()?;
+    }
+    Ok(())
 }
 
-/// What `process_quote` sets aside while the quote body renders: the output so far and the tail of
-/// the quote.
-struct QuoteSave {
-    outer: Output,
-    tail: Option<LeanString>,
-}
-
-/// Renders a quote on its own and marks each of its lines with `> `; an empty line inside is a bare
-/// `>`, trailing ones are dropped and the tail stays outside. The body is built in a buffer that
-/// may hold what the limit leaves, and the marked lines are pushed to the output as they are cut,
-/// so the limit of D-34 bounds both. The re-entry is one step of `walk.depth` (D-32). The work
-/// around the recursive call is in `enter_quote` and `exit_quote`, which keeps this frame small:
-/// `output_deep_nesting_fits_512k_stack` bounds a chain of quotes.
-// upstream: xml.py::_process_quote
-fn process_quote(
+/// Converts `root` and its children to the flattened text of the output, appended to `state`.
+///
+/// The open elements are on a stack of `Frame`s, so the walk itself has no depth limit. Ticks
+/// `state.visited` per element.
+// upstream: xml.py::process_element
+fn process_element(
     tree: &mut Tree,
-    element: NodeId,
-    state: &mut State,
+    root: NodeId,
+    state: &mut State<'_, '_>,
     walk: Walk<'_, '_>,
     counts: ItemCounts,
 ) -> Result<(), ExtractError> {
-    let inner = Walk {
-        // deviation: D-32
-        depth: descend(walk.depth)?,
-        ..walk
-    };
-    let saved = enter_quote(tree, element, state);
-    let walked = process_element(tree, element, state, inner, false, false, counts, true);
-    exit_quote(tree, element, state, saved, walked, walk.call, counts)
-}
-
-/// Starts the body of a quote: a line break if the output is not at one, then a fresh buffer that
-/// may hold what the limit leaves.
-fn enter_quote(tree: &mut Tree, element: NodeId, state: &mut State) -> QuoteSave {
-    if !matches!(state.out.last_char(), "\n" | "") {
-        state.out.push("\n");
-    }
-    // deviation: D-34
-    let budget = state
-        .out
-        .max_bytes
-        .map(|max| max.saturating_sub(state.out.text.len()));
-    QuoteSave {
-        outer: std::mem::replace(&mut state.out, Output::new(budget)),
-        tail: tree.node_mut(element).tail.take(),
-    }
-}
-
-/// Ends the body of a quote: restores the output and the tail, then pushes the lines of the body
-/// marked, the break after the quote and its tail.
-fn exit_quote(
-    tree: &mut Tree,
-    element: NodeId,
-    state: &mut State,
-    saved: QuoteSave,
-    walked: Result<(), ExtractError>,
-    call: &Call<'_>,
-    counts: ItemCounts,
-) -> Result<(), ExtractError> {
-    let body = std::mem::replace(&mut state.out, saved.outer).text;
-    tree.node_mut(element).tail = saved.tail;
-    walked?;
-
-    let out = &mut state.out;
-    let mut wrote_line = false;
-    let mut bare_pending = false;
-    for line in splitlines(&body).filter(|line| !line.is_empty()) {
-        tick(&mut state.visited, call)?;
-        if line.trim_matches('\u{2424}').is_empty() {
-            // a paragraph break becomes a bare `>`, written only if a marked line follows
-            bare_pending |= wrote_line;
+    let mut stack = vec![enter_element(
+        tree, root, state, walk, 0, false, false, counts,
+    )?];
+    while let Some(frame) = stack.last_mut() {
+        let Some(child) = frame.next else {
+            leave_element(tree, frame, &mut state.out, walk.include_formatting)?;
+            stack.pop();
             continue;
+        };
+        frame.next = tree.node(child).next_sibling();
+        let child_counts = ItemCounts {
+            own: frame.items_before,
+            parent: frame.counts.own,
+            outer_width: frame.child_outer_width,
+            parent_outer_width: frame.counts.outer_width,
+        };
+        if tree.tag(child) == "item" {
+            frame.items_before = frame.items_before.saturating_add(1);
         }
-        if wrote_line {
-            out.push("\n");
-        }
-        if bare_pending {
-            out.push(">\n");
-            bare_pending = false;
-        }
-        out.push("> ");
-        out.push(line);
-        wrote_line = true;
+        let (in_cell, in_item) = (frame.in_cell, frame.in_item);
+        let depth = stack.len();
+        let child_frame = enter_element(
+            tree,
+            child,
+            state,
+            walk,
+            depth,
+            in_cell,
+            in_item,
+            child_counts,
+        )?;
+        stack.push(child_frame);
     }
-    out.push("\n\u{2424}\n");
-    append_tail(tree, element, out, false, false, true, counts);
-    out.check_limit()
+    Ok(())
 }
 
 /// Converts the tree at `root` to plain text, or to Markdown when `include_formatting`. `None`
@@ -693,10 +585,9 @@ pub fn xml_to_text(
     let walk = Walk {
         include_formatting,
         call,
-        depth: 0,
     };
     let mut state = State {
-        out: Output::new(max_output_bytes),
+        out: Output::new(max_output_bytes, call),
         visited: 0,
     };
     let root = if include_formatting || tree_holds_entity(tree, root, call, &mut state.visited)? {
@@ -725,6 +616,6 @@ pub fn xml_to_text(
         outer_width: None,
         parent_outer_width: None,
     };
-    process_element(tree, root, &mut state, walk, false, false, counts, false)?;
+    process_element(tree, root, &mut state, walk, counts)?;
     Ok(sanitize(&state.out.text, true, false, call)?.unwrap_or_default())
 }

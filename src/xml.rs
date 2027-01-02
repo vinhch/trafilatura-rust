@@ -213,7 +213,7 @@ pub fn strip_double_tags(
 }
 
 /// Whether `replace_element_text` emits the element's children inline, instead of the walk of
-/// `process_element` recursing into them.
+/// `process_element` entering them.
 // upstream: xml.py::_consumes_inline_children
 pub(crate) fn consumes_inline_children(tree: &Tree, element: NodeId) -> bool {
     INLINE_CONSUMING.contains(&tree.tag(element)) && tree.first_child(element).is_some()
@@ -476,7 +476,7 @@ fn hi_marker(rend: &str) -> Option<&'static str> {
 /// `element`, in place. A `code` element, and a `hi` rendered as inline code, are verbatim and
 /// skipped whole; the tail of such an element is prose and is still converted.
 ///
-/// Recursive, bounded like `process_element`: `depth` is the step count of `element`. Ticks `visited` per
+/// Recursive, bounded by `MAX_DEPTH`: `depth` is the step count of `element`. Ticks `visited` per
 /// element.
 // upstream: xml.py::_escape_and_convert_math_tree
 fn escape_and_convert_math_tree(
@@ -539,7 +539,7 @@ fn redundant_child(tree: &Tree, element: NodeId, active: u8) -> Option<NodeId> {
 /// Splices out the redundant emphasis levels in the linear `hi` chains below `element`: nested
 /// `font` junk gives `***X***`, not `*******X*******`. Mutates the tree in place.
 ///
-/// Recursive, bounded like `process_element`: `depth` is the step count of `element`. Ticks `visited` per
+/// Recursive, bounded by `MAX_DEPTH`: `depth` is the step count of `element`. Ticks `visited` per
 /// element and per splice.
 // upstream: xml.py::_collapse_emphasis
 fn collapse_emphasis(
@@ -582,7 +582,7 @@ fn collapse_emphasis(
 /// Merges the adjacent `hi` siblings with the same `MERGEABLE_RENDS` rend below `element` into one,
 /// to avoid `**X** **Y**`. Mutates the tree in place.
 ///
-/// Recursive, bounded like `process_element`: `depth` is the step count of `element`. Ticks `visited` per
+/// Recursive, bounded by `MAX_DEPTH`: `depth` is the step count of `element`. Ticks `visited` per
 /// element and per adjacent pair.
 // upstream: xml.py::_merge_adjacent_hi
 fn merge_adjacent_hi(

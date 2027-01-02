@@ -108,6 +108,23 @@ fn quote_body_counts_against_the_output_limit() {
     assert_eq!(run(14), too_large);
 }
 
+// oracle: none; D-34 limits the bytes upstream would hold, each open quote body counted before marking
+#[test]
+fn nested_quote_bodies_count_against_the_output_limit() {
+    // at the peak the outer body holds "aaaa\n" (5 bytes), the marked inner quote (6), the break
+    // after it (5) and its own closing break (5): 21
+    let run = |limit| {
+        let mut tree = xml("<doc><quote>aaaa<quote>bbbb</quote></quote></doc>");
+        let root = tree.root();
+        xml_to_text(&mut tree, Some(root), true, Some(limit), &Call::default())
+    };
+    assert_eq!(run(21), Ok("> aaaa\n> > bbbb\n".to_string()));
+    assert_eq!(
+        run(20),
+        Err(ExtractError::Rejected(Rejection::OutputTooLarge))
+    );
+}
+
 #[test]
 fn quote_markers_follow_the_quote_rules() {
     // oracle: xml.xmltotxt(etree.fromstring(source), True) for each source

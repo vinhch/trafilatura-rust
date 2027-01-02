@@ -133,7 +133,7 @@ fn is_int_space(c: char) -> bool {
     }
 }
 
-fn is_line_break(c: char) -> bool {
+pub(crate) fn is_line_break(c: char) -> bool {
     matches!(
         c,
         '\n' | '\r'
