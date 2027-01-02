@@ -228,6 +228,25 @@ fn quote_lines_are_checked_every_check_interval() {
 }
 
 #[test]
+fn empty_quoted_lines_are_checked() {
+    // a line break alone writes nothing, and still counts as a quoted line
+    let empty = "\n".repeat(3 * CHECK_INTERVAL);
+    let counting = CheckTrip::counting();
+    let mut tree = xml(&format!("<doc><quote><code>x{empty}x</code></quote></doc>"));
+    let root = tree.root();
+    xml_to_text(
+        &mut tree,
+        Some(root),
+        true,
+        None,
+        &Call::default().trip(&counting),
+    )
+    .unwrap();
+    // 3 checks of the walk itself and one per CHECK_INTERVAL quoted lines
+    assert_eq!(counting.checks(), 6);
+}
+
+#[test]
 fn xml_to_text_raises_on_a_decoded_character_xml_cannot_hold() {
     // oracle: extract of a page with "&amp;#12;" in a paragraph, a graphic `alt` or `title` raises
     // ValueError for txt and markdown; "&amp;#28;" and "&amp;#11;" do not (`html.unescape` drops them)

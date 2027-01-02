@@ -72,6 +72,7 @@ fn matches(pattern: &LazyLock<Option<Regex>>, text: &str) -> bool {
         .is_some_and(|pattern| pattern.is_match(text))
 }
 
+// upstream: readability_lxml.py::TAG_SCORES
 fn tag_score(tag: &str) -> i32 {
     match tag {
         "div" | "article" => 5,
@@ -208,7 +209,9 @@ pub fn summary(
     let unread: Vec<NodeId> = tree
         .iter(root, &["script", "style", "fencedframe"])
         .collect();
+    let mut visited = 0;
     for element in unread {
+        tick(&mut visited, call)?;
         drop_element(tree, element, Some(root))?;
     }
     // no retry: it would rerun on the same mutated tree
@@ -360,6 +363,7 @@ fn new_paragraph(
     let paragraph = tree.new_element("p");
     tree.node_mut(paragraph).text = text;
     // the tree of a copy has a placeholder root that the parser would not count
+    // deviation: D-5
     check_size(tree, max_nodes.map(|max| max.saturating_add(1)))?;
     Ok(paragraph)
 }

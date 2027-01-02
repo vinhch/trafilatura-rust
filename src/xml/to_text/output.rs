@@ -154,11 +154,10 @@ impl<'c, 'a> Output<'c, 'a> {
             let Some(quote) = self.quotes.last_mut() else {
                 return;
             };
-            if quote.blanks == 0 {
-                return;
+            if quote.blanks > 0 {
+                quote.bare_pending |= marked;
+                quote.blanks = 0;
             }
-            quote.bare_pending |= marked;
-            quote.blanks = 0;
         }
         if let Err(error) = tick(&mut self.quoted_lines, self.call) {
             self.failed = Some(error);
