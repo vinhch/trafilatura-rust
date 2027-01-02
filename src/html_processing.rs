@@ -228,6 +228,7 @@ pub fn prune_unwanted_nodes(
 /// again. Holds only while the tree does not change.
 pub(crate) type LinkLengths = HashMap<NodeId, usize>;
 
+/// `trimmed_len` of a link, memoised: equal while the tree is unchanged.
 fn link_len(tree: &Tree, link: NodeId, lengths: &mut LinkLengths) -> usize {
     *lengths
         .entry(link)

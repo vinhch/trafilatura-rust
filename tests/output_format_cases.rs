@@ -41,6 +41,7 @@ fn output_of(case: &DocCase, format: Format, with_metadata: bool) -> Option<Stri
         HashSet::new(),
     );
     settings.url = case.url.map(str::to_string);
+    settings.fast = true;
     settings.date_params.original_date = true;
     let call = Call::default().max_date(cases::MAX_DATE);
     internal_extraction(

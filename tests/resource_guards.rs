@@ -12,13 +12,15 @@
 #[allow(dead_code)]
 mod measure;
 
-use std::collections::BTreeSet;
+use std::borrow::Cow;
+use std::collections::{BTreeSet, HashSet};
 use std::time::{Duration, Instant};
 
 use charset_norm::codecs::Errors;
 use trafilatura_rust::__internals::{
-    Below, HtmlInput, Measures, NodeId, ParseLimits, Tree, char_len, delete_element, load_html,
-    remove_unlikely_candidates, summary, transform_misused_divs_into_paragraphs, trim,
+    Below, Config, Ctx, Extractor, Format, HtmlInput, Measures, NodeId, ParseLimits, Tree,
+    char_len, delete_element, load_html, prune_unwanted_sections, remove_unlikely_candidates,
+    summary, transform_misused_divs_into_paragraphs, trim,
 };
 use trafilatura_rust::{Call, Input, Options, Parser};
 
@@ -298,6 +300,46 @@ fn nested_link_density_tests_are_linear() {
     let elapsed = start.elapsed();
     eprintln!("resource_guards: nested_link_density: {elapsed:?}");
     assert!(result.is_ok(), "{result:?}");
+    assert!(elapsed < Duration::from_secs(10), "{elapsed:?}");
+}
+
+// The table pass tests every enclosing table over the same nested links: a length memo that does not
+// outlive one table walks each link once per table.
+#[test]
+fn nested_table_link_density_tests_are_linear() {
+    let page = format!(
+        "<html><body>{}{}{}</body></html>",
+        "<table><tr><td>".repeat(50),
+        "<ref>".repeat(90),
+        "word ".repeat(600_000)
+    );
+    let call = Call::default();
+    let mut tree = load_html(
+        HtmlInput::Bytes(page.as_bytes()),
+        usize::MAX,
+        &ParseLimits::default(),
+        &call,
+    )
+    .unwrap();
+    let root = tree.root();
+    let options = Extractor::new(
+        Config::default(),
+        Format::Txt,
+        false,
+        false,
+        None,
+        false,
+        false,
+        HashSet::new(),
+        HashSet::new(),
+    );
+    let ctx = Ctx::new(Cow::Borrowed(&options), &call);
+    let start = Instant::now();
+    prune_unwanted_sections(&mut tree, root, &["table"], &ctx, true).unwrap();
+    let elapsed = start.elapsed();
+    eprintln!("resource_guards: nested_table_link_density: {elapsed:?}");
+    // every table is link-dense: the pass ran its test on each
+    assert!(tree.find(root, "table").is_none());
     assert!(elapsed < Duration::from_secs(10), "{elapsed:?}");
 }
 

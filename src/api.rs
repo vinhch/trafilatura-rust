@@ -198,6 +198,10 @@ impl Options {
 
     /// Sets the element count above which a page is rejected with
     /// `Rejection::TreeTooLarge(TreeLimit::MaxNodes)`, counted while parsing; `None` lifts the limit.
+    ///
+    /// It also bounds the fallback candidates of slow mode. With `None`, a jusText candidate can
+    /// hold up to about 250 elements per content block, not in proportion to the input.
+    // deviation: D-5
     pub fn max_nodes(mut self, max_nodes: Option<usize>) -> Self {
         self.max_nodes = max_nodes;
         self

@@ -20,8 +20,19 @@ fn paragraphs(tree: &Tree) -> Vec<Paragraph> {
     extract_paragraphs(tree, tree.root(), &mut out, None, &Call::default()).unwrap()
 }
 
+/// The text of each block `try_justext` builds, list items one by one.
 fn texts_of(tree: &Tree) -> Vec<String> {
-    paragraphs(tree).into_iter().map(|p| p.text).collect()
+    let options = options(false);
+    let call = Call::default();
+    let ctx = Ctx::new(Cow::Borrowed(&options), &call);
+    let (out, body) = try_justext(tree, tree.root(), &ctx, None, None).unwrap();
+    out.children(body)
+        .flat_map(|child| match out.tag(child) {
+            "list" => out.children(child).collect(),
+            _ => vec![child],
+        })
+        .map(|block| out.text_content(block))
+        .collect()
 }
 
 fn texts(html: &str) -> Vec<String> {

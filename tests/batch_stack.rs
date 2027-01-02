@@ -35,7 +35,13 @@ fn batch_worker_stack_fits_corpus() {
         .map(|source| upstream.join(source))
         .collect();
 
-    let extractor = Options::new().fast(true).build();
+    for fast in [false, true] {
+        run_corpus(&paths, fast);
+    }
+}
+
+fn run_corpus(paths: &[PathBuf], fast: bool) {
+    let extractor = Options::new().fast(fast).build();
     let mut callbacks = 0;
     let mut extracted = 0;
     let mut rejected = 0;
@@ -73,7 +79,7 @@ fn batch_worker_stack_fits_corpus() {
     assert_eq!(rejected, 1, "only tests/resources/utf8.html is rejected");
     assert!(extracted > 0, "no corpus page was extracted");
     eprintln!(
-        "batch_stack: {extracted} of {} corpus pages extracted",
+        "batch_stack: fast={fast}: {extracted} of {} corpus pages extracted",
         paths.len()
     );
 }

@@ -118,10 +118,6 @@ impl Kind {
 /// A block classified as content.
 #[derive(Debug)]
 pub struct Paragraph {
-    /// The block's plain text.
-    // Upstream's callers ignore it; the tests of the classifier read it.
-    #[cfg_attr(not(feature = "__internals"), allow(dead_code))]
-    pub text: String,
     /// The output kind.
     pub kind: Kind,
     /// The number of the outermost enclosing list, 0 outside lists.
@@ -465,6 +461,7 @@ impl<'a> Splitter<'a> {
 }
 
 /// Fails once `tree` holds more than `max_nodes` elements.
+// deviation: D-5
 pub(crate) fn check_size(tree: &Tree, max_nodes: Option<usize>) -> Result<(), ExtractError> {
     if max_nodes.is_some_and(|max| tree.len() > max) {
         return Err(ExtractError::Rejected(Rejection::TreeTooLarge(
@@ -499,6 +496,11 @@ fn open_inline(src: &Tree, node: NodeId, out: &mut Tree) -> NodeId {
 
 /// A `p` of `out` holding the block's inline markup, elements open at the block's start reopened.
 // upstream: justext_lite.py::_build
+// Upstream copies the same elements: every element open at the block's start is reopened in it, and
+// only `max_nodes` bounds the total. Not done: leaving out an element that a later step strips
+// anyway (formatting off, links off). It saves memory on default options only, and needs proof that
+// the output and the `max_nodes` outcome stay equal for every option set on both parsers.
+// deviation: D-5
 fn build(
     src: &Tree,
     block: &Block<'_>,
@@ -727,7 +729,6 @@ pub fn extract_paragraphs(
         }
         let element = build(src, &block, &opened, out, max_nodes, &mut visited, call)?;
         paragraphs.push(Paragraph {
-            text: block.text,
             kind: block.kind,
             list_id: block.list_id,
             block: element,

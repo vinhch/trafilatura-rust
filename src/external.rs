@@ -30,8 +30,8 @@ pub struct Candidate {
     pub text: String,
 }
 
-/// The tags of upstream's `SANITIZED_XPATH`: a body that holds one is unclean.
-const SANITIZED_TAGS: &[&str] = &[
+/// The tags upstream's XPath matches: a body that holds one is unclean.
+const SANITIZED_XPATH: &[&str] = &[
     "aside",
     "audio",
     "button",
@@ -71,6 +71,8 @@ fn blocks(tree: &Tree, body: NodeId) -> Vec<NodeId> {
     blocks
 }
 
+/// The body of `try_justext`, built in `out`; `try_justext` turns a rejection into an empty body,
+/// as upstream does with an exception.
 fn justext_body(
     src: &Tree,
     root: NodeId,
@@ -317,7 +319,7 @@ fn has_paragraph_text(tree: &Tree, body: NodeId) -> bool {
 /// Whether jusText is to examine `body`, whose text has `len_text` characters: `None` for a clean
 /// body of at least `min_size`, else whether it holds an element that `SANITIZED_XPATH` matches.
 fn justext_gate(tree: &Tree, body: NodeId, len_text: usize, min_size: usize) -> Option<bool> {
-    let unclean = tree.iterdescendants(body, SANITIZED_TAGS).next().is_some();
+    let unclean = tree.iterdescendants(body, SANITIZED_XPATH).next().is_some();
     (unclean || len_text < min_size).then_some(unclean)
 }
 
