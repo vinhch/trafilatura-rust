@@ -304,6 +304,44 @@ fn attributes_do_not_carry_into_the_next_tag() {
     );
 }
 
+// The SIMD ASCII skip starts at 16 vectors (1 KiB with AVX-512), so lengths and ASCII runs go past
+// that; one bad or cut sequence sits at a random place.
+#[test]
+fn decode_equals_lossy() {
+    let mut rng = crate::test_rng::Xorshift(0x5eed);
+    let pieces = ["a", " ", "é", "ệ", "中", "😀"];
+    let bad: [&[u8]; 6] = [
+        b"",
+        b"\x80",
+        b"\xff",
+        b"\xc0\xaf",
+        b"\xed\xa0\x80",
+        b"\xf0\x9f\x98",
+    ];
+    for round in 0..8_000 {
+        let mut bytes = Vec::new();
+        while bytes.len() < round % 3_000 {
+            if rng.below(64) == 0 {
+                bytes.resize(bytes.len() + rng.below(1_500) as usize, b'a');
+            } else {
+                bytes.extend_from_slice(pieces[rng.below(6) as usize].as_bytes());
+            }
+        }
+        let at = rng.below(bytes.len() as u64 + 1) as usize;
+        bytes.splice(at..at, bad[rng.below(6) as usize].iter().copied());
+        assert_eq!(
+            rogue_unit::utf8::validate(&bytes).map_err(|e| (e.valid_up_to(), e.error_len())),
+            std::str::from_utf8(&bytes).map_err(|e| (e.valid_up_to(), e.error_len())),
+            "{bytes:?}"
+        );
+        assert_eq!(
+            super::super::emitter::decode(&bytes),
+            String::from_utf8_lossy(&bytes),
+            "{bytes:?}"
+        );
+    }
+}
+
 #[test]
 fn decode_replaces_invalid_bytes() {
     assert_eq!(super::super::emitter::decode("é".as_bytes()), "é");

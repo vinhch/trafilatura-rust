@@ -339,11 +339,11 @@ pub fn decode_bytes<'a, E>(
 ) -> Result<Cow<'a, str>, E> {
     // Fast path: valid UTF-8, a BOM kept as U+FEFF.
     let content = match content {
-        Cow::Borrowed(bytes) => match std::str::from_utf8(bytes) {
+        Cow::Borrowed(bytes) => match rogue_unit::utf8::validate(bytes) {
             Ok(text) => return Ok(Cow::Borrowed(text)),
             Err(_) => Cow::Borrowed(bytes),
         },
-        Cow::Owned(bytes) => match String::from_utf8(bytes) {
+        Cow::Owned(bytes) => match rogue_unit::utf8::validate_owned(bytes) {
             Ok(text) => return Ok(Cow::Owned(text)),
             Err(err) => Cow::Owned(err.into_bytes()),
         },

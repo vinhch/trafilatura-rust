@@ -31,6 +31,9 @@ adding, changing or removing one. A row is added with the dependency and removed
 - A crate that is not widely used or backed by an organization is also allowed for a parser behind an
   off-by-default feature that the caller also selects at run time. Its row names this exception.
   `rusty_xml` is the one today.
+- A young crate may replace a standard-library routine, by maintainer decision, when its contract is that
+  routine's and a differential test in this repository compares the two. Its row names this exception.
+  `rogue-unit` is the one today.
 - State that a dependency keeps across calls, which the same rule forbids, is also admitted, with no parity
   gate, when it never changes output, is bounded by the number of concurrent callers or of live values and
   not by the number of inputs, and its measured size is in the dependency's row. `regex` (through
@@ -54,6 +57,7 @@ is NCSA), moved by its own Dependabot entry, and never shipped to users.
 | `web_atoms` | always | none | Servo; supplies the entity table for `pyhtml::unescape`, which `entity_table_matches_python` checks, and `LocalName`, the type of tag and attribute names in `Node`. Through `string_cache` that brings a process-wide atom set, admitted as state that never changes output (Policy): an entry is freed with its last atom, so it follows the live trees, and the 4,096-bucket table (64 KiB) stays. Over the 1,047 corpus pages 5.07% of tag and attribute names reach the set, 0.46 MB with all the trees held |
 | `flate2` | feature `decompress` | `gzip`, `zlib` | rust-lang; pure-Rust `miniz_oxide` backend (D-4) |
 | `brotli-decompressor` | feature `decompress` | `brotli` | Decompress-only, forbids `unsafe` by default (D-4) |
+| `rogue-unit` | always | none (CPython's UTF-8 decoder) | SIMD UTF-8 validation with the contract of `str::from_utf8`, on the parser's `decode` and on byte input, borrowed and decompressed; MIT, no dependencies. The maintainer's exception to the Policy: first published December 2026, few users, `unsafe` SIMD on untrusted bytes. `validate` and `validate_owned` panic (`unreachable!`) if the SIMD check rejects valid input, a bug in the crate that `str::from_utf8` cannot have; accepted. The gate is `decode_equals_lossy` |
 | `ruzstd` | feature `decompress` | `zstd` | Pure Rust, no C build (D-4) |
 | `rusty_xml-html`, `rusty_xml-sax`, `rusty_xml-core` | feature `rusty_xml` | `lxml.html` parsing, for `Parser::RustyXml` only | A faster HTML parser following libxml2 2.15.3, fed to the tree through its SAX events (`src/dom/parse/sax.rs`). The maintainer's exception to the Policy: young, with one publisher; used only when the caller turns the feature on and selects the parser. MIT OR Apache-2.0. It brings `rusty_xml-tree`, `compact_str` 0.10 (contains `unsafe`) and `static_assertions` |
 | `dhat` | dev | `tracemalloc` | Peak heap and allocation count per page for `scripts/measure`; dev-only, so stable and widely used is enough (Policy) |

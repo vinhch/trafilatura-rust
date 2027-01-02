@@ -242,10 +242,10 @@ fn text_data(text: &str) -> LeanString {
     data
 }
 
-/// `String::from_utf8_lossy` behind a `str::from_utf8` fast path: the lossy walk takes valid input
-/// chunk by chunk.
+/// `String::from_utf8_lossy` behind a SIMD validity check: the lossy walk takes valid input chunk
+/// by chunk.
 pub(super) fn decode(bytes: &[u8]) -> Cow<'_, str> {
-    match str::from_utf8(bytes) {
+    match rogue_unit::utf8::validate(bytes) {
         Ok(valid) => Cow::Borrowed(valid),
         Err(_) => String::from_utf8_lossy(bytes),
     }
