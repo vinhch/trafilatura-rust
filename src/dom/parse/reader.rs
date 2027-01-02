@@ -29,12 +29,6 @@ const REFERENCES: [(&[u8], u8); 4] = [
 /// Decoded bytes of one chunk of `REFERENCES`.
 const DECODED_BYTES: usize = 256;
 
-#[cfg(test)]
-thread_local! {
-    /// Decoded chunks handed out on this thread.
-    pub(super) static DECODED_CHUNKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 /// html5gum's `StringReader` over the remaining input, plus the byte count that schedules the checks.
 pub(super) struct CheckedReader<'a, 'c> {
     input: &'a [u8],
@@ -93,8 +87,6 @@ impl<'a, 'c> CheckedReader<'a, 'c> {
         }
         self.count(self.input.len().saturating_sub(rest.len()));
         self.input = rest;
-        #[cfg(test)]
-        DECODED_CHUNKS.set(DECODED_CHUNKS.get().saturating_add(1));
         Some(len)
     }
 }

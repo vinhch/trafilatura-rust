@@ -4,7 +4,7 @@ use super::*;
 use crate::cancel::CheckTrip;
 use crate::dom::parse::builder::build_with;
 use crate::dom::parse::emitter::{Emitter, Token, tokens};
-use crate::dom::parse::reader::{CheckedReader, DECODED_CHUNKS, READ_CHECK_BYTES};
+use crate::dom::parse::reader::{CheckedReader, READ_CHECK_BYTES};
 use crate::test_rng::Xorshift;
 
 const BUDGET: usize = READ_CHECK_BYTES;
@@ -150,15 +150,51 @@ fn a_reference_run_past_the_budget_stays_decoded() {
     assert_eq!(decoded, BUDGET);
 }
 
+/// `CheckedReader`, counting the chunks it hands out from outside its input: the decoded runs.
+struct DecodedSpy<'a, 'c> {
+    inner: CheckedReader<'a, 'c>,
+    input: std::ops::Range<*const u8>,
+    decoded: &'a mut usize,
+}
+
+impl Reader for DecodedSpy<'_, '_> {
+    type Error = ExtractError;
+
+    fn read_byte(&mut self) -> Result<Option<u8>, ExtractError> {
+        self.inner.read_byte()
+    }
+
+    fn try_read_string(&mut self, s: &[u8], case_sensitive: bool) -> Result<bool, ExtractError> {
+        self.inner.try_read_string(s, case_sensitive)
+    }
+
+    fn read_until<'b>(
+        &'b mut self,
+        needle: &[u8],
+        buf: &'b mut [u8; 4],
+    ) -> Result<Option<&'b [u8]>, ExtractError> {
+        let chunk = self.inner.read_until(needle, buf)?;
+        if chunk.is_some_and(|chunk| !self.input.contains(&chunk.as_ptr())) {
+            *self.decoded += 1;
+        }
+        Ok(chunk)
+    }
+}
+
 #[test]
 fn the_tokenizer_reaches_the_decoded_run_path() {
     // The path keys on html5gum's needle set; a changed set would turn it off with equal output.
     for html in ["&lt;&lt;", "<title>&lt;&lt;"] {
-        DECODED_CHUNKS.set(0);
         let mut emitter = Emitter::new(&ParseLimits::default(), false);
         let call = Call::default();
-        tokens(html, &mut emitter, &call).for_each(drop);
-        assert!(DECODED_CHUNKS.get() > 0, "{html:?}");
+        let mut decoded = 0;
+        let spy = DecodedSpy {
+            inner: CheckedReader::new(html, &call),
+            input: html.as_bytes().as_ptr_range(),
+            decoded: &mut decoded,
+        };
+        html5gum::Tokenizer::new_with_emitter(spy, &mut emitter).for_each(drop);
+        assert!(decoded > 0, "{html:?}");
     }
 }
 
