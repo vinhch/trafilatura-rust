@@ -1,4 +1,4 @@
-use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip};
+use crate::cancel::{CHECK_INTERVAL, Call, CheckTrip, assert_every_check_stops};
 use crate::dom::{LocalName, ParseLimits, Tree, parse_document};
 use crate::error::ExtractError;
 use crate::readability_lxml::{Measures, summary, transform_misused_divs_into_paragraphs};
@@ -156,6 +156,21 @@ fn summary_stops_past_max_nodes() {
         summary_of(page, Some(4)),
         Err(ExtractError::Rejected(_))
     ));
+}
+
+#[test]
+fn summary_checks_the_call_over_dropped_scripts() {
+    // the loop over `3 * CHECK_INTERVAL` scripts checks at its 0th, 256th and 512th; the later
+    // passes see the same tree with and without them
+    let checks = |scripts: usize| {
+        let page = around(&"<script></script>".repeat(scripts));
+        assert_every_check_stops(|call| {
+            let mut tree = parse_document(&page, &ParseLimits::default(), &Call::default())?;
+            let root = tree.root();
+            summary(&mut tree, root, None, call)
+        })
+    };
+    assert_eq!(checks(3 * CHECK_INTERVAL) - checks(0), 3);
 }
 
 // A marked sibling is not measured, so the walk over a run of them needs a check of its own.

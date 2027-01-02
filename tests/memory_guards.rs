@@ -62,6 +62,7 @@ fn a_text_run_of_nuls_is_held_once_beside_its_replacement() {
 }
 
 // The bounds below are above what rusty_xml 0.11.5 takes, so that a release that copies more fails.
+// The comment page takes about 113%, so one more copy of its input takes it past 200%.
 #[cfg(feature = "rusty_xml")]
 mod rusty_xml {
     use super::*;
@@ -73,7 +74,7 @@ mod rusty_xml {
 
     #[test]
     fn a_comment_holding_a_nul_stays_under_its_bound() {
-        assert_parse_peak(Parser::RustyXml, "<p>x<!--\0", "-", 250);
+        assert_parse_peak(Parser::RustyXml, "<p>x<!--\0", "-", 200);
     }
 
     #[test]
