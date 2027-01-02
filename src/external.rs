@@ -198,7 +198,7 @@ pub fn convert_markup(
         match handle_image(tree, element, Some(ctx))? {
             None => delete_element(tree, element, true),
             Some(image) => {
-                let attrs = tree.node(image).attrs.clone();
+                let attrs = std::mem::take(&mut tree.node_mut(image).attrs);
                 tree.node_mut(element).attrs = attrs;
             }
         }
@@ -382,7 +382,9 @@ pub fn compare_extraction(
         prune_unwanted_nodes(&mut raw, raw_copy, OVERALL_DISCARD_XPATH, false, call)?;
     }
     let (algo, algo_root) = try_readability(raw, raw_copy, limits, call)?;
+    call.check()?;
     let len_algo = trimmed_len(&algo, algo_root);
+    call.check()?;
     let mut readability =
         prefer_readability(tree, body, &algo, algo_root, len_text, len_algo, options)
             .then_some((algo, algo_root));
@@ -395,6 +397,7 @@ pub fn compare_extraction(
         Some((algo, root)) => (algo, *root),
         None => (&*tree, body),
     };
+    call.check()?;
     if let Some(unclean) = justext_gate(current, current_body, len_text, options.min_extracted_size)
     {
         let keeps_images = options.images && current.find(current_body, "graphic").is_some();
