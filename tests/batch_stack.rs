@@ -58,12 +58,16 @@ fn run_corpus(paths: &[PathBuf], fast: bool) {
             match result {
                 Ok(Ok(_)) => extracted += 1,
                 Ok(Err(error)) => {
-                    // Oracle: tests/extraction_cases.rs (utf8_page_raises_invalid_tag) pins this
-                    // kind for the page.
+                    // Oracle: scripts/oracle.sh, upstream `extract` returns None for the page in
+                    // both modes.
                     let path = &paths[index];
                     assert!(
-                        path.ends_with("tests/resources/utf8.html")
-                            && error == ExtractError::Rejected(Rejection::InvalidValue),
+                        path.ends_with("tests/eval/business-punk.com.fitness.html")
+                            && error
+                                == ExtractError::Rejected(Rejection::TooShort {
+                                    text_chars: 0,
+                                    comments_chars: 0
+                                }),
                         "{}: unexpected error {error:?}",
                         path.display()
                     );
@@ -76,7 +80,10 @@ fn run_corpus(paths: &[PathBuf], fast: bool) {
 
     assert_eq!(end, Ok(BatchEnd::Completed));
     assert_eq!(callbacks, paths.len(), "every page gets a callback");
-    assert_eq!(rejected, 1, "only tests/resources/utf8.html is rejected");
+    assert_eq!(
+        rejected, 1,
+        "only tests/eval/business-punk.com.fitness.html is rejected"
+    );
     assert!(extracted > 0, "no corpus page was extracted");
     eprintln!(
         "batch_stack: fast={fast}: {extracted} of {} corpus pages extracted",
