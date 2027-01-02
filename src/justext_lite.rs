@@ -497,9 +497,7 @@ fn open_inline(src: &Tree, node: NodeId, out: &mut Tree) -> NodeId {
 /// A `p` of `out` holding the block's inline markup, elements open at the block's start reopened.
 // upstream: justext_lite.py::_build
 // Upstream copies the same elements: every element open at the block's start is reopened in it, and
-// only `max_nodes` bounds the total. Not done: leaving out an element that a later step strips
-// anyway (formatting off, links off). It saves memory on default options only, and needs proof that
-// the output and the `max_nodes` outcome stay equal for every option set on both parsers.
+// only `max_nodes` bounds the total.
 // deviation: D-5
 fn build(
     src: &Tree,

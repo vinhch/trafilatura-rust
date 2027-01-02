@@ -217,7 +217,8 @@ prints their paths.
   `rich_*_alloc_bytes` and `rich_*_peak_bytes`. This is the option set the binding pays for.
   Slow mode (TXT) has its own keys: `slow_txt_median_ns` and `slow_txt_digest` in the time file,
   `slow_txt_alloc_bytes`, `slow_txt_alloc_count` and `slow_txt_peak_bytes` in the heap file, and
-  `slow_txt_outcome` for the synthetic pages. `measure.py` neither compares nor reports them: read
+  `slow_txt_outcome` and `slow_txt_elapsed_ns` for the synthetic pages. `measure.py` compares
+  `slow_txt_digest` with the other digests, but neither sums nor reports the slow time and heap keys: read
   them from the JSON by hand.
   The Python side covers `load_html` (keys `loaded`, `median_ns` and the heap) and `extract` with
   the fixture options (TXT, fast mode, dedup off; keys `extract_ok`, `extract_median_ns`), and clears
