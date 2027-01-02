@@ -138,7 +138,9 @@ difference below cites its D-n.
   normalization). On 63 MiB pages given to `parse_document` with a 60 ms deadline (a comment of dashes behind a CR and
   a NUL, a run of `&amp;` behind the same two bytes, a comment of dash and CR pairs) it finished or returned within
   63 ms, and with a 5 ms deadline (the dash and CR pairs, a run of CRs) within 5.1 ms (the slowest of five runs each,
-  release, Windows x86_64). These are measured figures, not a bound. Peak memory under this parser also follows the
+  release, Windows x86_64). It does not poll inside one name, one run of blanks in a tag or the digits of one character
+  reference: a 63 MiB run of such digits returned after 110 ms with a 60 ms deadline (the slowest of three runs, same
+  build and host). These are measured figures, not a bound. Peak memory under this parser also follows the
   input where the default parser's need not: `rusty_xml` copies an input that has a CR, copies a comment or raw-text
   run that holds a NUL and reserves a buffer the raw size of a run that has `&`, before the adapter can drop any of it
   (133 MiB of heap for the first of those pages; `tests/memory_guards.rs` bounds the CR, NUL-comment and reference

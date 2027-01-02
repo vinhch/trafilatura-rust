@@ -265,6 +265,12 @@ fn run_of_unmatched_end_tags_is_polled() {
 }
 
 #[test]
+fn inside_of_a_long_comment_is_polled() {
+    let checks = checks_of(&format!("<p>x<!--{}", "-x".repeat(524_288)));
+    assert!(checks >= 32, "{checks}");
+}
+
+#[test]
 fn run_of_elements_is_polled_per_callback() {
     let checks = checks_of(&"<p>".repeat(30_000));
     assert!(checks >= 100, "{checks}");
