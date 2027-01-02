@@ -183,13 +183,29 @@ fn test_htmlprocessing() {
         r#"<table><cell>{}<ref target="/x"></ref></cell></table>"#,
         "word ".repeat(50)
     ));
-    assert!(!link_density_test_tables(&linkless_table, linkless_table.root(), &call).unwrap());
+    assert!(
+        !link_density_test_tables(
+            &linkless_table,
+            linkless_table.root(),
+            &mut Default::default(),
+            &call
+        )
+        .unwrap()
+    );
     // short table (elemlen < 200) is never removed regardless of link ratio
     let short_table = xml_tree(&format!(
         r#"<table><cell>short {}</cell></table>"#,
         r#"<ref target="/x">link</ref> "#.repeat(5)
     ));
-    assert!(!link_density_test_tables(&short_table, short_table.root(), &call).unwrap());
+    assert!(
+        !link_density_test_tables(
+            &short_table,
+            short_table.root(),
+            &mut Default::default(),
+            &call
+        )
+        .unwrap()
+    );
     // replace_element_text: an empty <ref> (no text) yields an empty string
     let mut empty_ref = xml_tree("<ref/>");
     let root = empty_ref.root();

@@ -62,9 +62,10 @@ pub fn prune_unwanted_sections(
         // collected before deleting: a table removed mid-walk would take its nested tables with it
         let mut visited = 0usize;
         let mut boilerplate_tables = Vec::new();
+        let mut lengths = Default::default();
         for table in tree.iter(root, &["table"]) {
             tick(&mut visited, call)?;
-            if link_density_test_tables(tree, table, call)? {
+            if link_density_test_tables(tree, table, &mut lengths, call)? {
                 boilerplate_tables.push(table);
             }
         }

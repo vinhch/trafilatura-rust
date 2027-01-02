@@ -282,6 +282,25 @@ fn slow_mode_nested_links_are_linear() {
     assert!(elapsed < Duration::from_secs(10), "{elapsed:?}");
 }
 
+// Every nested block runs the link density test over all the links below it: rebuilding each link's
+// text per test costs the depth squared times the text.
+#[test]
+fn nested_link_density_tests_are_linear() {
+    let paragraph = format!("<p>{}</p>", "word ".repeat(200));
+    let page = format!(
+        "<html><body>{}{}</body></html>",
+        "<a href=\"x\"><div>".repeat(120),
+        paragraph.repeat(1_200)
+    );
+    let extractor = Options::new().build();
+    let start = Instant::now();
+    let result = extractor.extract(&Input::text(&page), &Call::default());
+    let elapsed = start.elapsed();
+    eprintln!("resource_guards: nested_link_density: {elapsed:?}");
+    assert!(result.is_ok(), "{result:?}");
+    assert!(elapsed < Duration::from_secs(10), "{elapsed:?}");
+}
+
 // An image-only div has no text, so the conditional clean reads its nearest non-empty sibling.
 #[test]
 fn slow_mode_empty_sibling_runs_are_linear() {

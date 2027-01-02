@@ -3,7 +3,7 @@
 //! Every function takes the tree and the element it works on, and the `Call` (directly or through
 //! the `Ctx`) where it loops over nodes.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use lean_string::LeanString;
 
@@ -14,7 +14,7 @@ use crate::dom::{NodeId, Tree};
 use crate::error::ExtractError;
 use crate::pystr;
 use crate::settings::{CUT_EMPTY_ELEMS, Focus, MANUALLY_CLEANED, MANUALLY_STRIPPED};
-use crate::utils::{LINK_FARM_RATIO, image_src, textfilter, trim, trim_owned};
+use crate::utils::{LINK_FARM_RATIO, image_src, textfilter, trim};
 use crate::xml::{delete_element, separates_inline};
 use crate::xpaths::Selector;
 use crate::xpaths::select::descendants;
@@ -224,31 +224,42 @@ pub fn prune_unwanted_nodes(
     Ok(())
 }
 
-/// Heuristics on the text of `links`, the empty ones dropped: the summed length of their trimmed
-/// text, their count, how many are shorter than 10 characters, and the texts. Lengths are code
-/// points. Checks `call` about every `CHECK_INTERVAL` links.
+/// The trimmed length of each link already counted, so that nested elements do not walk a link
+/// again. Holds only while the tree does not change.
+pub(crate) type LinkLengths = HashMap<NodeId, usize>;
+
+fn link_len(tree: &Tree, link: NodeId, lengths: &mut LinkLengths) -> usize {
+    *lengths
+        .entry(link)
+        .or_insert_with(|| trimmed_len(tree, link))
+}
+
+/// Heuristics on the trimmed text of `links`, the empty ones dropped: the summed length, the count,
+/// and how many are shorter than 10 characters. Lengths are code points. Checks `call` about every
+/// `CHECK_INTERVAL` links.
 // upstream: htmlprocessing.py::collect_link_info
 pub fn collect_link_info(
     tree: &Tree,
     links: &[NodeId],
+    lengths: &mut LinkLengths,
     call: &Call<'_>,
-) -> Result<(usize, usize, usize, Vec<String>), ExtractError> {
+) -> Result<(usize, usize, usize), ExtractError> {
     let mut visited = 0usize;
-    let mut texts = Vec::new();
+    let (mut total, mut count, mut short) = (0usize, 0usize, 0usize);
     for &link in links {
         tick(&mut visited, call)?;
-        let text = trim_owned(tree.text_content(link));
-        if !text.is_empty() {
-            texts.push(text);
+        let length = link_len(tree, link, lengths);
+        if length == 0 {
+            continue;
+        }
+        total = total.saturating_add(length);
+        count = count.saturating_add(1);
+        // longer strings impact recall in favor of precision
+        if length < 10 {
+            short = short.saturating_add(1);
         }
     }
-    let lengths: Vec<usize> = texts.iter().map(|text| text.chars().count()).collect();
-    // longer strings impact recall in favor of precision
-    let short = lengths.iter().filter(|&&length| length < 10).count();
-    let total = lengths
-        .iter()
-        .fold(0usize, |sum, &length| sum.saturating_add(length));
-    Ok((total, texts.len(), short, texts))
+    Ok((total, count, short))
 }
 
 /// Whether every link of `links` stands alone in its own paragraph: a document listing, as against
@@ -317,12 +328,14 @@ pub fn char_len(tree: &Tree, id: NodeId) -> usize {
 }
 
 /// Whether `element` is rich in links (probably boilerplate), and whether it is a short one with
-/// links. Checks `call` about every `CHECK_INTERVAL` nodes.
+/// links. `lengths` is shared by the tests of one unchanged tree. Checks `call` about every
+/// `CHECK_INTERVAL` nodes.
 // upstream: htmlprocessing.py::link_density_test
 pub fn link_density_test(
     tree: &Tree,
     element: NodeId,
     favor_precision: bool,
+    lengths: &mut LinkLengths,
     call: &Call<'_>,
 ) -> Result<(bool, bool), ExtractError> {
     let links = find_refs(tree, element, call)?;
@@ -339,7 +352,7 @@ pub fn link_density_test(
     // shortcut
     if let [only] = links[..] {
         let len_threshold = if favor_precision { 10 } else { 100 };
-        let link_len = trimmed_len(tree, only);
+        let link_len = link_len(tree, only, lengths);
         if link_len > len_threshold && link_len as f64 > text_len as f64 * 0.9 {
             return Ok((true, false));
         }
@@ -352,7 +365,7 @@ pub fn link_density_test(
         (false, true) => 100,
     };
     if text_len < limit_len {
-        let (link_len, elem_num, short_elems, _) = collect_link_info(tree, &links, call)?;
+        let (link_len, elem_num, short_elems) = collect_link_info(tree, &links, lengths, call)?;
         if elem_num == 0 {
             return Ok((true, false));
         }
@@ -366,7 +379,7 @@ pub fn link_density_test(
     // large near-total-link farms ("latest news" sidebars) at or above limit_len, which the size
     // gate above never tests; more than 4 links: a handful of long sentence-links is editorial
     if links.len() > 4 {
-        let (link_len, elem_num, _, _) = collect_link_info(tree, &links, call)?;
+        let (link_len, elem_num, _) = collect_link_info(tree, &links, lengths, call)?;
         // an average link length of 100 or more is a catalog or listing (one link per card), kept;
         // a product too large for usize is larger than any link_len
         let below_catalog_average = 100usize
@@ -389,6 +402,7 @@ pub fn link_density_test(
 pub fn link_density_test_tables(
     tree: &Tree,
     element: NodeId,
+    lengths: &mut LinkLengths,
     call: &Call<'_>,
 ) -> Result<bool, ExtractError> {
     let links = find_refs(tree, element, call)?;
@@ -400,7 +414,7 @@ pub fn link_density_test_tables(
     if text_len < 200 {
         return Ok(false);
     }
-    let (link_len, _, _, _) = collect_link_info(tree, &links, call)?;
+    let (link_len, _, _) = collect_link_info(tree, &links, lengths, call)?;
     Ok(if text_len < 1000 {
         link_len as f64 > 0.8 * text_len as f64
     } else {
@@ -425,8 +439,10 @@ pub fn delete_by_link_density(
     // the walk edits nothing: upstream collects the deletions and applies them afterwards
     let candidates = collect_tagged(tree, call, tree.iter(subtree, &[]), &[tagname])?;
     let mut deletions = Vec::new();
+    let mut lengths = LinkLengths::new();
     for element in candidates {
-        let (dense, short_with_links) = link_density_test(tree, element, favor_precision, call)?;
+        let (dense, short_with_links) =
+            link_density_test(tree, element, favor_precision, &mut lengths, call)?;
         if dense
             || (backtracking
                 && short_with_links

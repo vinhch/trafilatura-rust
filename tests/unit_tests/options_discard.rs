@@ -319,7 +319,7 @@ fn test_link_density_tables_threshold() {
     for (html, expected) in rows {
         let tree = xml_tree(&html);
         assert_eq!(
-            link_density_test_tables(&tree, tree.root(), &call).unwrap(),
+            link_density_test_tables(&tree, tree.root(), &mut Default::default(), &call).unwrap(),
             expected,
             "{html}"
         );
@@ -334,7 +334,7 @@ fn test_link_density_tables_textless_links_kept() {
         r#"<table><cell>{}<ref target="/x"><graphic src="/i.png"/></ref></cell></table>"#,
         "data ".repeat(50)
     ));
-    assert!(!link_density_test_tables(&tree, tree.root(), &call).unwrap());
+    assert!(!link_density_test_tables(&tree, tree.root(), &mut Default::default(), &call).unwrap());
 }
 
 #[test]
@@ -408,7 +408,9 @@ fn test_link_density_test() {
             assert!(length > 300, "{id}: {length}");
         }
         assert_eq!(
-            link_density_test(&tree, element, false, &call).unwrap().0,
+            link_density_test(&tree, element, false, &mut Default::default(), &call)
+                .unwrap()
+                .0,
             expected,
             "{id}"
         );
@@ -444,7 +446,11 @@ fn test_link_density_footnote_list_kept() {
         "</list>"
     ));
     assert_eq!(tree.tag(element), "list");
-    assert!(!link_density_test(&tree, element, false, &call).unwrap().0);
+    assert!(
+        !link_density_test(&tree, element, false, &mut Default::default(), &call)
+            .unwrap()
+            .0
+    );
 }
 
 #[test]
@@ -461,7 +467,7 @@ fn test_link_density_two_percent_floor_is_exclusive() {
             "b".repeat(49)
         ));
         assert_eq!(
-            link_density_test(&tree, element, false, &call).unwrap(),
+            link_density_test(&tree, element, false, &mut Default::default(), &call).unwrap(),
             (dense, true),
             "first link {first_link:?}"
         );
@@ -481,7 +487,11 @@ fn test_link_density_menu_list_pruned() {
         "</list>"
     ));
     assert_eq!(tree.tag(element), "list");
-    assert!(link_density_test(&tree, element, false, &call).unwrap().0);
+    assert!(
+        link_density_test(&tree, element, false, &mut Default::default(), &call)
+            .unwrap()
+            .0
+    );
 }
 
 #[test]

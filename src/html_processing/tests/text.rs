@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_rng::Xorshift;
 
 /// Runs `handle_textnode` on the `tag` child of `<p>` given `text` and `tail`; returns whether it
 /// is kept, then the child's tag, text and tail afterwards.
@@ -184,6 +185,53 @@ fn trimmed_len_matches_trim() {
             trim(&tree.text_content(element)).chars().count(),
             "{source:?}"
         );
+    }
+}
+
+#[test]
+fn collect_link_info_counts_as_trimmed_texts_do() {
+    const FRAGMENTS: [&str; 16] = [
+        "<a>",
+        "</a>",
+        "<b>",
+        "</b>",
+        "<div>",
+        "</div>",
+        "<!--c-->",
+        "<br>",
+        "word",
+        "ninechars",
+        "é€",
+        " ",
+        "\n\t",
+        "\u{a0}",
+        "\u{3000}",
+        "\x1c",
+    ];
+    let call = Call::default();
+    let mut rng = Xorshift(0x117);
+    for _ in 0..5_000 {
+        let source: String = (0..rng.below(30))
+            .map(|_| FRAGMENTS[rng.below(FRAGMENTS.len() as u64) as usize])
+            .collect();
+        let (tree, _) = first_body_element(&format!("<p></p>{source}"));
+        let links: Vec<NodeId> = tree.iter(tree.root(), &[]).collect();
+        let expected: Vec<usize> = links
+            .iter()
+            .map(|&link| trim(&tree.text_content(link)).chars().count())
+            .filter(|&length| length > 0)
+            .collect();
+        let expected = (
+            expected.iter().sum(),
+            expected.len(),
+            expected.iter().filter(|&&length| length < 10).count(),
+        );
+        // the second call reads every length from the memo
+        let mut lengths = LinkLengths::new();
+        for _ in 0..2 {
+            let found = collect_link_info(&tree, &links, &mut lengths, &call).unwrap();
+            assert_eq!(found, expected, "{source:?}");
+        }
     }
 }
 
