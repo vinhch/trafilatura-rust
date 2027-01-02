@@ -61,7 +61,7 @@ fn a_text_run_of_nuls_is_held_once_beside_its_replacement() {
     assert_parse_peak(Parser::Libxml2, "<p>", "\0", 500);
 }
 
-// The bounds below are above what rusty_xml 0.11.4 takes, so that a release that copies more fails.
+// The bounds below are above what rusty_xml 0.11.5 takes, so that a release that copies more fails.
 #[cfg(feature = "rusty_xml")]
 mod rusty_xml {
     use super::*;

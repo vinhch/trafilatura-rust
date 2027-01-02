@@ -34,9 +34,9 @@ lean_string = { version = "0.8.0", default-features = false }
 memchr = "2.8"
 psl = { version = "2.1.164", default-features = false }
 regex = "1.13"
-rusty_xml-core = { version = "0.11.4", optional = true }
-rusty_xml-html = { version = "0.11.4", optional = true }
-rusty_xml-sax = { version = "0.11.4", optional = true }
+rusty_xml-core = { version = "0.11.5", optional = true }
+rusty_xml-html = { version = "0.11.5", optional = true }
+rusty_xml-sax = { version = "0.11.5", optional = true }
 ruzstd = { version = "0.9", optional = true }
 web_atoms = "0.3"
 

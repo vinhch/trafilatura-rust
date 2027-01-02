@@ -540,18 +540,18 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rusty_xml-core"
-version = "0.11.4"
+version = "0.11.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae56d6782094ca53a4770c765e5e48dac2fb3900939947a2351c5ffde6f41de0"
+checksum = "0026c74b9cc08a8745b09efd6d0ba366f3f3a573d341dd3a149047da88c7d820"
 dependencies = [
  "rusty_xml-tree",
 ]
 
 [[package]]
 name = "rusty_xml-html"
-version = "0.11.4"
+version = "0.11.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e47dea87b957d1413c9a6094828b9745c2c0c3799375b27446019f7326badbb9"
+checksum = "618d4df3de19b7b576294d7737b311e5ca1f01672197e17b1dc8738e240d45ce"
 dependencies = [
  "rusty_xml-core",
  "rusty_xml-sax",
@@ -560,15 +560,15 @@ dependencies = [
 
 [[package]]
 name = "rusty_xml-sax"
-version = "0.11.4"
+version = "0.11.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8eb668a9b6e574617c24f1fc27e331ee4f1d48e27a9c3a1b81a9284a2b181b0"
+checksum = "0b7cde2fa7140ba6118d9da54ba193c203bdff9703fe4497da4a64935c1c630c"
 
 [[package]]
 name = "rusty_xml-tree"
-version = "0.11.4"
+version = "0.11.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07866566d952884bbb4455e10163148b67d4e6ca6206545c1aa66b40c7d1adde"
+checksum = "9c3f77d0d0835774987e11b7c4dafdcd91a51e8146b30965984f9c2f5f6f2112"
 dependencies = [
  "compact_str",
 ]
