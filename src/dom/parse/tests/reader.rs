@@ -4,7 +4,7 @@ use super::*;
 use crate::cancel::CheckTrip;
 use crate::dom::parse::builder::build_with;
 use crate::dom::parse::emitter::{Emitter, Token, tokens};
-use crate::dom::parse::reader::{CheckedReader, READ_CHECK_BYTES};
+use crate::dom::parse::reader::{CheckedReader, DECODED_CHUNKS, READ_CHECK_BYTES};
 use crate::test_rng::Xorshift;
 
 const BUDGET: usize = READ_CHECK_BYTES;
@@ -148,6 +148,18 @@ fn a_reference_run_past_the_budget_stays_decoded() {
         decoded += chunk.len();
     }
     assert_eq!(decoded, BUDGET);
+}
+
+#[test]
+fn the_tokenizer_reaches_the_decoded_run_path() {
+    // The path keys on html5gum's needle set; a changed set would turn it off with equal output.
+    for html in ["&lt;&lt;", "<title>&lt;&lt;"] {
+        DECODED_CHUNKS.set(0);
+        let mut emitter = Emitter::new(&ParseLimits::default(), false);
+        let call = Call::default();
+        tokens(html, &mut emitter, &call).for_each(drop);
+        assert!(DECODED_CHUNKS.get() > 0, "{html:?}");
+    }
 }
 
 #[test]

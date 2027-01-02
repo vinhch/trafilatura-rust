@@ -130,7 +130,8 @@ difference below cites its D-n.
   parse loop checks about every `CHECK_INTERVAL` tokens, and the reader under the tokenizer
   (`dom/parse/reader.rs`) checks after every `READ_CHECK_BYTES` (256 KiB) bytes it hands out, so a run that
   yields no token still reaches a check, on the fast path (`read_until`, chunks capped at the budget,
-  except a decoded run of references, 256 at most) and on the byte-by-byte paths alike. Under `Parser::RustyXml` the adapter (`dom/parse/sax.rs`) checks before the parse,
+  except a decoded run of references, which can pass the
+  budget by at most 1,536 input bytes) and on the byte-by-byte paths alike. Under `Parser::RustyXml` the adapter (`dom/parse/sax.rs`) checks before the parse,
   about every `CHECK_INTERVAL` parser callbacks, and from the parser's interrupt, polled about every 16 KiB of input,
   which covers input that produces no callback. The parser does not poll inside one text run, comment or attribute
   value, so such a token is bounded only by `max_input_bytes`: the slowest of the measured 64 MiB UTF-8 pages that are one such
