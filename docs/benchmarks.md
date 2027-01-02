@@ -19,7 +19,8 @@ This crate follows upstream Python and is not a line-by-line port; where it diff
 - Host: Intel Core i7-12700H, Windows 11, one Linux x86_64 container (Docker 29, 20 CPUs, 31 GiB).
   Rust 1.101.0, default release profile, system allocator, one thread.
 - Corpus: 1,046 pages of the parity corpus (upstream `tests/eval`, `tests/cache`, `tests/resources`).
-- Options: fast mode (Slow mode has `fast=False`), dedup off, plain text, comments on. The upstream trafilatura 2.4.0 and trafilatura-rust runs use
+- Options: fast mode, except in [Slow mode](#slow-mode); dedup off, plain text, comments on. The
+  upstream trafilatura 2.4.0 and trafilatura-rust runs use
   `max_date` 2026-10-01 and the extensive date search. markusmobius/rust-trafilatura is set to the extensive date
   search; nchapman/trafilatura-rs has none.
 - One timed call decodes, parses and extracts a page. nchapman/trafilatura-rs takes `&str`, so its runner decodes

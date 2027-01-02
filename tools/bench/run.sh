@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Measure this crate, upstream Python and two other Rust ports (docs/benchmarks.md).
-# A -slow contender is the same runner in slow mode; BENCH_CONTENDERS replaces the list.
+# A -slow contender is the same runner in slow mode and, except python-slow, needs its base name in the
+# list, which builds it. BENCH_CONTENDERS replaces the list.
 # Usage: tools/bench/run.sh [--all] [runs]   (default: this crate in both modes with each parser, 3 runs, plus
 # upstream Python's output, untimed; --all also times Python and adds the other two ports. Needs
 # docker, git and unpacked fixtures)

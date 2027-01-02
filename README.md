@@ -312,7 +312,6 @@ let call = Call::default().max_date("2026-12-31");
 
 ## Scope and limitations
 
-- No result. When extraction finds nothing usable it returns a `Rejection` that says why.
 - Bounded input. Besides upstream's limits, `max_nodes`, `max_input_bytes`, `max_output_bytes`, a nesting depth of 256 and 1,000 attributes per tag bound each call; the [deviations](https://github.com/vinhch/trafilatura-rust/blob/main/docs/deviations.md) list every difference from upstream.
 - No I/O. The crate fetches nothing and writes nothing; it takes a page you already have.
 - Threads. Only `extract_batch` starts threads, and none outlives the call.
